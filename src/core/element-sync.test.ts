@@ -128,6 +128,46 @@ describe('a view whose draft a host shares', () => {
     expect(second(b)?.api.actions).toHaveLength(1);
   });
 
+  it('counts no changes on the activity log toggle while the draft is shared', async () => {
+    const badge = (element: DpkViewPlain) =>
+      root(element).querySelector('.dpk-review-toggle[data-section="changes"] .dpk-review-badge');
+    const prototype = `
+      <dpk-view-prototype storage-key="shared" lang="en">
+        <script type="application/json">${JSON.stringify({
+          title: 'Demo',
+          apps: [{ id: 'web', name: 'Web', screens: [{ id: 'landing', title: 'LP', previews: [] }] }],
+          activities: [
+            {
+              id: 'onboarding',
+              name: 'Onboarding',
+              stories: [
+                {
+                  id: 'account',
+                  name: 'Account',
+                  steps: [{ id: 'landing', name: 'Landing', panes: [{ screen: 'landing' }] }],
+                },
+              ],
+            },
+          ],
+        })}</script>
+      </dpk-view-prototype>`;
+    const local = readerOn(null, alice, prototype, 'dpk-view-prototype');
+    const shared = readerOn(new MemorySyncHub(), alice, prototype, 'dpk-view-prototype');
+    await settle(local, shared);
+    for (const element of [local, shared]) {
+      element.api.dispatch({ type: 'SET_STEP_NAME', target: 'landing', payload: { name: 'Top' } });
+    }
+    await settle(local, shared);
+
+    expect(local.api.actions).toHaveLength(1);
+    expect(shared.api.actions).toHaveLength(1);
+    expect(badge(local)?.textContent?.trim()).toBe('1');
+    expect(badge(shared)).toBeNull();
+    expect(root(shared).querySelector('.dpk-review-toggle[data-section="changes"]')?.getAttribute('aria-label')).toBe(
+      messages.reviewChanges,
+    );
+  });
+
   it('says where sharing stands in the header', async () => {
     const hub = new MemorySyncHub();
     hub.online = false;

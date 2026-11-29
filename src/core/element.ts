@@ -1281,12 +1281,15 @@ export abstract class ViewElement<S> extends LitElement {
       : nothing;
   }
 
-  /** One review button: pressed when its section is the one open, showing its count as a badge. */
+  /**
+   * One review button: pressed when its section is the one open, showing its
+   * count as a badge. An `undefined` badge means the section has nothing to count.
+   */
   #renderReviewToggle(
     section: ReviewSection,
     label: string,
     icon: TemplateResult,
-    badge: string | null,
+    badge: string | null | undefined,
   ): TemplateResult {
     const pressed = this.notesOpen && this.#reviewSection === section;
     return html`<button
@@ -1295,14 +1298,14 @@ export abstract class ViewElement<S> extends LitElement {
       data-section=${section}
       aria-controls=${REVIEW_ID}
       aria-pressed=${pressed ? 'true' : 'false'}
-      aria-label=${`${label} (${badge ?? 0})`}
+      aria-label=${badge === undefined ? label : `${label} (${badge ?? 0})`}
       data-tooltip=${label}
       @click=${() => {
         this.notesOpen = !pressed;
         this.reviewSection = section;
       }}
     >
-      ${icon} ${badge === null ? nothing : html`<span class="dpk-review-badge">${badge}</span>`}
+      ${icon} ${badge === null || badge === undefined ? nothing : html`<span class="dpk-review-badge">${badge}</span>`}
     </button>`;
   }
 
@@ -1318,7 +1321,13 @@ export abstract class ViewElement<S> extends LitElement {
     const counts = answerCounts(this.#grill, this.derivation.answers);
     return html`<div class="dpk-review-toggles" role="group" aria-label=${messages.review}>
       ${this.#renderReviewToggle('comments', messages.reviewComments, iconComment(), countOf(commentCount))}
-      ${this.#renderReviewToggle('changes', messages.reviewChanges, iconHistory(), countOf(changeCount))}
+      ${this.#renderReviewToggle(
+        'changes',
+        messages.reviewChanges,
+        iconHistory(),
+        // A shared draft reaches the other readers as it is made, so there is no pile of changes to count.
+        this.controller.sync === null ? countOf(changeCount) : undefined,
+      )}
       ${
         counts.total === 0
           ? nothing
