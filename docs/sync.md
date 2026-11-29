@@ -164,6 +164,74 @@ Pulls and pushes take turns, so an answer never overtakes another, and `push` is
 of the last answer. A hidden tab does not pull, and pulls at once when shown. A push without an
 answer is followed by a pull at once.
 
+### `artifactDb`
+
+A page published as a [Claude Artifact](claude-artifact.md) shares its draft through the Artifact's
+`db` capability instead of a server of its own:
+
+```ts
+artifactDb(
+  db: ArtifactDb,               // the `db` namespace from `claude.use("db")`
+  self: Author,
+  {
+    storageKey: string,
+    template: string,
+    resolveNames?(ids: string[]): Promise<Record<string, string | undefined>>,
+  },
+): Transport
+```
+
+It keeps one log per storage key and template in the Artifact's database, split over several
+documents so that none outgrows the store's size limit, and stamps every append with `self` as it
+writes it. It takes a short lease on a head document to give each op the next place in the log, so
+the order is the order of the leases; a busy lease is retried a bounded number of times, and then
+`push` fails in a way `serveDraftSync` retries. A store refusal a retry cannot change
+(`invalid_argument` for a viewer without write access, `quota_exceeded`) throws
+`{ retryable: false, reason }`. `listen` delivers a whole snapshot on every change.
+
+Names are not stored: the store holds author ids alone. `resolveNames` turns the ids a snapshot
+names into display names for this reader, and an action carries `author.name` when it answers one.
+The page backs it with `user.profiles`.
+
+#### The page
+
+Declare `capabilities: { db: {}, user: { scopes: ["profile"] } }` on the publish. `db` stores the
+shared draft; `user` gives the page the viewer's id for `self` and the names behind the author ids,
+so it needs the `profile` scope.
+
+The page awaits `claude.use` for both, calls `serveDraftSync` with the `db` namespace as the
+transport, and only then imports the view's entry:
+
+```html
+<script type="module">
+  import { serveDraftSync, artifactDb } from './dist/sync.js';
+
+  const [db, user] = await Promise.all([window.claude.use('db'), window.claude.use('user')]);
+  if (db !== null && user !== null) {
+    const self = { id: (await user.id()) ?? 'viewer' };
+    serveDraftSync({
+      self,
+      transport: ({ storageKey, template }) =>
+        artifactDb(db, self, {
+          storageKey,
+          template,
+          resolveNames: async (ids) => {
+            const profiles = await user.profiles(ids);
+            return Object.fromEntries(ids.map((id) => [id, profiles[id]?.name]));
+          },
+        }),
+    });
+  }
+  await import('./dist/views/task-board.js');
+</script>
+```
+
+The await is why the order matters: `claude.use` resolves asynchronously, while an element asks for
+a host once, before it restores its draft. The view must not load until `serveDraftSync` answers,
+or it asks before a host exists and keeps its draft in `localStorage`. A `null` from either
+capability means this view cannot share (served top-level, the capability was not granted, or its
+module failed to load): import the view without a host and the draft stays local.
+
 ## What the server does
 
 The kit trusts the server for the order and for who wrote what:

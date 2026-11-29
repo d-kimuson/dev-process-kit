@@ -1,0 +1,143 @@
+<title>共有タスクボード</title>
+
+<style>
+  html,
+  body {
+    height: 100%;
+    margin: 0;
+  }
+  dpk-app {
+    display: block;
+    height: 100%;
+  }
+</style>
+
+<dpk-app lang="ja" storage-key="artifact-sync-demo">
+  <dpk-page name="task-board">
+    <dpk-view-task-board>
+      <script type="application/json">
+        {
+          "title": "注文一覧 API のページング対応",
+          "status": "working",
+          "designs": [
+            {
+              "id": "paging",
+              "title": "注文一覧のカーソルページング",
+              "body": "## 背景\noffset 方式は深いページほど読み飛ばす行が増え、件数が増えるほど遅くなる。\n\n## 方針\n`GET /orders` のページングを cursor 方式に置き換える。並びは `created_at desc, id desc` で固定し、次のページは `next_cursor` で取る。\n\n- cursor は `(created_at, id)` を base64url で包んだ不透明な文字列\n- 1 ページの上限は 100 件"
+            },
+            {
+              "id": "rollout",
+              "title": "管理画面の切り替えとリリース",
+              "body": "## 移行\n新しい API を出したあと、管理画面の一覧を cursor 方式に切り替える。\n\n## リスク\n- 同時刻の注文が多い日に並べ替えが遅くなる → 複合 index を提案\n- CSV 出力は offset のまま"
+            }
+          ],
+          "members": [
+            { "id": "claude", "name": "Claude", "kind": "agent" },
+            { "id": "reviewer", "name": "Reviewer", "kind": "human" }
+          ],
+          "todos": [
+            {
+              "id": "design",
+              "title": "cursor の形式を決める",
+              "status": "done",
+              "assignee": "claude",
+              "design": "paging"
+            },
+            {
+              "id": "impl",
+              "title": "GET /orders を cursor 方式にする",
+              "status": "doing",
+              "assignee": "claude",
+              "note": "上限件数は仮回答（100 件）で実装中。",
+              "design": "paging"
+            },
+            {
+              "id": "tests",
+              "title": "境界値のテストを足す",
+              "status": "doing",
+              "assignee": "claude",
+              "design": "paging"
+            },
+            {
+              "id": "client",
+              "title": "管理画面の一覧を新しい API に切り替える",
+              "status": "blocked",
+              "note": "旧パラメータの扱いが決まるまで保留。",
+              "design": "rollout"
+            },
+            {
+              "id": "index",
+              "title": "orders に (created_at, id) の複合 index を張る",
+              "status": "todo",
+              "assignee": "claude",
+              "proposed": true,
+              "reason": "今は created_at 単独の index しかなく、同時刻の注文が多い日に並べ替えが遅くなる。",
+              "design": "paging"
+            },
+            {
+              "id": "review",
+              "title": "PR をレビューする",
+              "status": "todo",
+              "assignee": "reviewer",
+              "design": "rollout"
+            }
+          ],
+          "outputs": [
+            {
+              "id": "pr",
+              "label": "#1284 注文一覧を cursor ページングにする",
+              "href": "https://github.com/example/shop/pull/1284",
+              "kind": "PR"
+            },
+            { "id": "handler", "href": "src/api/orders/list.ts" }
+          ],
+          "questions": [
+            {
+              "id": "legacy",
+              "title": "旧パラメータ page / per_page はどう扱いますか？",
+              "blocking": true,
+              "assumption": "当面は両方受け付け、次のリリースで 400 を返す"
+            },
+            {
+              "id": "limit",
+              "title": "1 ページの上限件数はいくつにしますか？",
+              "assumption": "100 件（CSV 出力でも使える大きさ）"
+            }
+          ]
+        }
+      </script>
+    </dpk-view-task-board>
+  </dpk-page>
+</dpk-app>
+
+<script type="module">
+  const capability = async (name) => {
+    try {
+      return (await window.claude?.use(name)) ?? null;
+    } catch {
+      return null;
+    }
+  };
+
+  const [db, user] = await Promise.all([capability('db'), capability('user')]);
+  const id = user === null ? null : await user.id();
+
+  if (db !== null && user !== null && id !== null) {
+    const { serveDraftSync, artifactDb } = await import('./dist/sync.js');
+    const self = { id };
+    serveDraftSync({
+      self,
+      transport: ({ storageKey, template }) =>
+        artifactDb(db, self, {
+          storageKey,
+          template,
+          resolveNames: async (ids) => {
+            const profiles = await user.profiles(ids);
+            return Object.fromEntries(ids.map((author) => [author, profiles[author]?.name]));
+          },
+        }),
+    });
+  }
+
+  await import('./dist/views/task-board.js');
+</script>
