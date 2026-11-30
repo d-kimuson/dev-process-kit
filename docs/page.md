@@ -15,7 +15,8 @@ dpk-app
   header  the document's title; the page switcher, then slot="header"; language, theme, gear
   menu    undo / redo, the review's sections, Check Mode, the changes bell
   main    the page shown; the others stay mounted, hidden
-          (page-nav="sidebar": a rail of the pages stands before it, in place of the switcher)
+          (page-nav="sidebar" / "sidebar-wide": a column of the pages stands before it,
+          in place of the switcher)
 ```
 
 The header carries the switcher ahead of the title, and the settings gear at its end
@@ -34,6 +35,19 @@ The page shown is renamed on its tab, a tab's × removes its page, and **+** und
 Under 720px of width the rail is not drawn and the header's switcher takes its place. Choose the rail when
 the reader moves between four or more pages again and again, or has to see where the pending changes
 are; one or two pages read better without it.
+
+The same pages also come as a wider column of rows: `<dpk-app page-nav="sidebar-wide">` lists them
+one per row — icon, name and the count of the draft's changes and comments — in a column the reader
+widens by dragging its edge, or by focusing that edge and pressing the arrow keys (Shift for larger
+steps, Home and End for the narrowest and widest); a double-click restores the default width. The
+width stays between 160px and 400px, starts at 220px, and is remembered per document in
+`localStorage` (key `dev-process-kit:sidebar-width:<storage-key>:page-list`, where `<storage-key>`
+is the document's own, or the key the kit derives when it has none —
+[index.md](index.md#persistence)) unless `storage` is `off` or `memory`. A long name keeps to one
+line, cut with an ellipsis; the whole of it is the row's title. Everything else is the rail's: the
+page shown is renamed on its row, a row's × removes its page, **+** adds one, and under 720px of
+width the header's switcher takes the column's place. Choose it over the rail when page names are
+long, or when the reader has to read them rather than recognize icons.
 
 The header names the document. A direct child of `<dpk-app>` with `slot="header"` joins it
 after the title and before the kit's own language, theme and settings controls: the place for a
@@ -95,6 +109,7 @@ Example Mapping, Event Storming, Kanban) — whether or not their entry is loade
 | `dpk-app`   | `hash="off"`                               | Leaves `location.hash` alone (neither read nor written); pages still switch in memory.                                                                                                   |
 | `dpk-app`   | `page-nav="none"`                          | Draws no switcher or "+": the app's own header, menu and review still show, for a document embedded where pages are chosen some other way.                                               |
 | `dpk-app`   | `page-nav="sidebar"`                       | Lists the app's pages in a rail on the left of the page shown, in place of the header's switcher (which returns under 720px).                                                            |
+| `dpk-app`   | `page-nav="sidebar-wide"`                  | Lists the app's pages one per row in a column the reader can widen, in place of the header's switcher (which returns under 720px).                                                       |
 | `dpk-page`  | `name` (required)                          | The page's id: letters, digits, `_`, `-`; unique in the app. Targets and the hash use it.                                                                                                |
 | `dpk-page`  | `label`                                    | The page's name in the switcher (and in its trigger's label). Defaults to the content's name; the reader can rename it in place.                                                         |
 | the content | —                                          | Exactly one `dpk-view-*` or `dpk-board-*`. Its base JSON, slots and light DOM are exactly those of the view or board on its own; `storage-key` is ignored, since the draft is the app's. |

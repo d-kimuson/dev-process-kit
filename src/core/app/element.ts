@@ -523,6 +523,8 @@ const pageStyles = css`
     position: static;
     grid-column: 3;
     justify-self: end;
+    /* The row aligns its text to the start; the count is a circle, so its number sits in the middle. */
+    text-align: center;
   }
 
   .dpk-page-list .dpk-page-tab-item[data-selected] .dpk-page-tab {
