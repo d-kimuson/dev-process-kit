@@ -44,6 +44,25 @@ describe('requestDraftSync', () => {
     ).toBeUndefined();
   });
 
+  it('passes on what the host says about counting the changes', () => {
+    const counting = answering((detail) => detail.connect({ ...host, countsChanges: false }));
+    expect(requestDraftSync(counting, { storageKey: 'k', template: 'plain' })?.countsChanges).toBe(false);
+
+    const silent = answering((detail) => detail.connect(host));
+    expect(requestDraftSync(silent, { storageKey: 'k', template: 'plain' })?.countsChanges).toBeUndefined();
+  });
+
+  it('takes a host that says it in another type, leaving the count alone', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const element = answering((detail) => detail.connect({ ...host, countsChanges: 'no' } as never));
+
+    const answered = requestDraftSync(element, { storageKey: 'k', template: 'plain' });
+    expect(answered?.self).toEqual({ id: 'alice' });
+    expect(answered?.countsChanges).toBeUndefined();
+    expect(warn).not.toHaveBeenCalled();
+    warn.mockRestore();
+  });
+
   it('ignores a host of another protocol', () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     const element = answering((detail) => detail.connect({ ...host, protocol: 2 } as never));

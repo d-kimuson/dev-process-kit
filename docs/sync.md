@@ -45,6 +45,8 @@ Load `sync.js` from the same version as the view, and call `serveDraftSync` in a
   the base data meanwhile), **Synced**, **n unsent**, **Offline** or **Sync error** (the host's
   reason is in its tooltip).
 - Each entry in the review names its author (`author.name`).
+- **Activity log** counts the draft's changes as an unshared draft does. A host that counts none —
+  `countsChanges: false`, as `artifactDb` says — leaves the count off the toggle.
 - The server's order is the draft's order. The reader's own unsent changes sit on top of it, and
   one that another reader's change left without a target (say, an edit of an item someone
   deleted) is dropped quietly. A comment is kept, as in an unshared draft.
@@ -78,7 +80,12 @@ type SyncRequestDetail = {
 The event bubbles and is composed. A host answers by calling `connect`, synchronously:
 
 ```ts
-type SyncHost = { protocol: 1; self: Author; open(sink: SyncSink): SyncSession };
+type SyncHost = {
+  protocol: 1;
+  self: Author;
+  countsChanges?: boolean; // `false`: the review counts none of the draft's changes; left out, it counts them
+  open(sink: SyncSink): SyncSession;
+};
 type Author = { id: string; name?: string };
 
 type SyncSink = {
@@ -138,6 +145,7 @@ type Transport = {
     onError: (error: unknown) => void,
   ): () => void;
   push(ops: LocalOp[], cursor: Cursor | undefined): Promise<RemoteUpdate | void>;
+  readonly countsChanges?: boolean; // handed to the element as the host's own
 };
 ```
 
@@ -149,6 +157,8 @@ type Transport = {
   SSE) answers nothing: the channel brings the ops.
 - Throw `{ retryable: false, reason }` for a push the server will never take; anything else is
   retried.
+- `countsChanges` reaches the element as the host's own. Left out, the review counts the draft's
+  changes.
 
 ### `polling`
 
@@ -187,7 +197,8 @@ writes it. It takes a short lease on a head document to give each op the next pl
 the order is the order of the leases; a busy lease is retried a bounded number of times, and then
 `push` fails in a way `serveDraftSync` retries. A store refusal a retry cannot change
 (`invalid_argument` for a viewer without write access, `quota_exceeded`) throws
-`{ retryable: false, reason }`. `listen` delivers a whole snapshot on every change.
+`{ retryable: false, reason }`. `listen` delivers a whole snapshot on every change. It counts no
+changes (`countsChanges: false`).
 
 Names are not stored: the store holds author ids alone. `resolveNames` turns the ids a snapshot
 names into display names for this reader, and an action carries `author.name` when it answers one.

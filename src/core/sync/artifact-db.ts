@@ -481,5 +481,5 @@ export const artifactDb = (db: ArtifactDb, self: Author, options: ArtifactDbOpti
     return result;
   };
 
-  return { listen, push };
+  return { listen, push, countsChanges: false };
 };

@@ -10,6 +10,7 @@ import { SYNC_PROTOCOL, SYNC_REQUEST_EVENT, type SyncHost, type SyncRequestDetai
 const hostSchema = v.object({
   protocol: v.literal(SYNC_PROTOCOL),
   self: v.object({ id: v.string(), name: v.exactOptional(v.string()) }),
+  countsChanges: v.fallback(v.optional(v.boolean()), undefined),
   open: v.function(),
 });
 
@@ -29,7 +30,12 @@ export const requestDraftSync = (
         console.warn('[dev-process-kit] dpk-sync-request: ignored a host that is not protocol 1', candidate);
         return;
       }
-      host = { protocol: SYNC_PROTOCOL, self: parsed.output.self, open: (sink) => candidate.open(sink) };
+      host = {
+        protocol: SYNC_PROTOCOL,
+        self: parsed.output.self,
+        ...(parsed.output.countsChanges === undefined ? {} : { countsChanges: parsed.output.countsChanges }),
+        open: (sink) => candidate.open(sink),
+      };
     },
   };
   element.dispatchEvent(new CustomEvent(SYNC_REQUEST_EVENT, { detail, bubbles: true, composed: true }));

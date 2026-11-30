@@ -223,6 +223,11 @@ const openReader = (db: FakeArtifactDb, selfId: string, options: { resolveNames?
 // --------------------------------------------------------------------- tests
 
 describe('artifactDb', () => {
+  it('says the review counts none of the draft changes', () => {
+    const transport = artifactDb(new FakeArtifactDb(), { id: 'a' }, { storageKey: 'page', template: 'plain' });
+    expect(transport.countsChanges).toBe(false);
+  });
+
   it('spells any storage key and template into distinct, valid document paths', async () => {
     const db = new FakeArtifactDb();
     const pairs: [string, string][] = [

@@ -40,6 +40,11 @@ export type Transport = {
    * other failure is retried.
    */
   push(ops: readonly LocalOp[], cursor: Cursor | undefined): Promise<RemoteUpdate | void>;
+  /**
+   * Handed to the element as the host's `countsChanges`: `false` when the review
+   * counts none of the draft's changes.
+   */
+  readonly countsChanges?: boolean;
 };
 
 export type TransportContext = { readonly storageKey: string; readonly template: string };
@@ -89,6 +94,7 @@ export const serveDraftSync = (options: ServeDraftSyncOptions): (() => void) => 
     const host: SyncHost = {
       protocol: SYNC_PROTOCOL,
       self: options.self,
+      ...(transport.countsChanges === undefined ? {} : { countsChanges: transport.countsChanges }),
       open: (sink) => openSession(options, storage, transport, context, sink),
     };
     connect(host);

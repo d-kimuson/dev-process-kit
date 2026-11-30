@@ -248,6 +248,11 @@ export class DraftController<S> {
     return this.#sync?.state ?? null;
   }
 
+  /** Whether the review counts the draft's changes: always, unless its host counts none. */
+  get countsChanges(): boolean {
+    return this.#sync?.host.countsChanges ?? true;
+  }
+
   /** Who wrote an action of a shared draft; `undefined` for an unshared one. */
   authorOf(id: string): Author | undefined {
     return this.#sync?.authorOf(id);

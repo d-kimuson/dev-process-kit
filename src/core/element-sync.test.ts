@@ -5,7 +5,7 @@ import type { DpkViewPlain } from '../views/plain/element';
 import { DpkBoardKanban } from '../boards/kanban/element';
 import { COMMENT_ACTION } from './action';
 import { coreMessages } from './messages';
-import { serveDraftSync } from './sync/serve';
+import { serveDraftSync, type Transport } from './sync/serve';
 import { MemoryStorageLike, MemorySyncHub, settle as settleHub } from './sync/testing';
 import '../index';
 
@@ -27,13 +27,19 @@ const APP = `
   </dpk-app>`;
 
 /** One reader's page: the markup, inside the node their host listens on. */
-const readerOn = (hub: MemorySyncHub | null, self = alice, markup = PLAIN, tag = 'dpk-view-plain'): DpkViewPlain => {
+const readerOn = (
+  hub: MemorySyncHub | null,
+  self = alice,
+  markup = PLAIN,
+  tag = 'dpk-view-plain',
+  over: (transport: Transport) => Transport = (transport) => transport,
+): DpkViewPlain => {
   const frame = document.createElement('div');
   frame.innerHTML = markup;
   if (hub !== null) {
     serveDraftSync({
       self,
-      transport: () => hub.transport(self),
+      transport: () => over(hub.transport(self)),
       target: frame,
       storage: new MemoryStorageLike(),
       retry: { baseMs: 1, maxMs: 1 },
@@ -128,9 +134,11 @@ describe('a view whose draft a host shares', () => {
     expect(second(b)?.api.actions).toHaveLength(1);
   });
 
-  it('counts no changes on the activity log toggle while the draft is shared', async () => {
+  it('counts the changes on the activity log toggle unless the host counts none', async () => {
     const badge = (element: DpkViewPlain) =>
       root(element).querySelector('.dpk-review-toggle[data-section="changes"] .dpk-review-badge');
+    const label = (element: DpkViewPlain) =>
+      root(element).querySelector('.dpk-review-toggle[data-section="changes"]')?.getAttribute('aria-label');
     const prototype = `
       <dpk-view-prototype storage-key="shared" lang="en">
         <script type="application/json">${JSON.stringify({
@@ -152,20 +160,27 @@ describe('a view whose draft a host shares', () => {
         })}</script>
       </dpk-view-prototype>`;
     const local = readerOn(null, alice, prototype, 'dpk-view-prototype');
-    const shared = readerOn(new MemorySyncHub(), alice, prototype, 'dpk-view-prototype');
-    await settle(local, shared);
-    for (const element of [local, shared]) {
+    const server = readerOn(new MemorySyncHub(), alice, prototype, 'dpk-view-prototype');
+    // The Artifact db route is a transport that counts none, as `artifactDb` is.
+    const artifact = readerOn(new MemorySyncHub(), alice, prototype, 'dpk-view-prototype', (transport) => ({
+      ...transport,
+      countsChanges: false,
+    }));
+    await settle(local, server, artifact);
+    for (const element of [local, server, artifact]) {
       element.api.dispatch({ type: 'SET_STEP_NAME', target: 'landing', payload: { name: 'Top' } });
     }
-    await settle(local, shared);
+    await settle(local, server, artifact);
 
     expect(local.api.actions).toHaveLength(1);
-    expect(shared.api.actions).toHaveLength(1);
+    expect(server.api.actions).toHaveLength(1);
+    expect(artifact.api.actions).toHaveLength(1);
     expect(badge(local)?.textContent?.trim()).toBe('1');
-    expect(badge(shared)).toBeNull();
-    expect(root(shared).querySelector('.dpk-review-toggle[data-section="changes"]')?.getAttribute('aria-label')).toBe(
-      messages.reviewChanges,
-    );
+    expect(badge(server)?.textContent?.trim()).toBe('1');
+    expect(badge(artifact)).toBeNull();
+    expect(label(local)).toBe(`${messages.reviewChanges} (1)`);
+    expect(label(server)).toBe(`${messages.reviewChanges} (1)`);
+    expect(label(artifact)).toBe(messages.reviewChanges);
   });
 
   it('says where sharing stands in the header', async () => {

@@ -56,6 +56,8 @@ export type SyncSession = {
 export type SyncHost = {
   readonly protocol: typeof SYNC_PROTOCOL;
   readonly self: Author;
+  /** `false`: the review counts none of the draft's changes. Left out, it counts them. */
+  readonly countsChanges?: boolean;
   open(sink: SyncSink): SyncSession;
 };
 

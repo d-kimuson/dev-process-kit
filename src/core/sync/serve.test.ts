@@ -51,14 +51,22 @@ const fakeTransport = () => {
   };
 };
 
-const connect = (options: { storage?: MemoryStorageLike; fake?: ReturnType<typeof fakeTransport> } = {}) => {
+const connect = (
+  options: {
+    storage?: MemoryStorageLike;
+    fake?: ReturnType<typeof fakeTransport>;
+    countsChanges?: boolean;
+  } = {},
+) => {
   const target = new EventTarget();
   const storage = options.storage ?? new MemoryStorageLike();
   const fake = options.fake ?? fakeTransport();
+  const transport: Transport =
+    options.countsChanges === undefined ? fake.transport : { ...fake.transport, countsChanges: options.countsChanges };
   let wake = () => {};
   const stop = serveDraftSync({
     self: { id: 'me', name: 'Me' },
-    transport: () => fake.transport,
+    transport: () => transport,
     target,
     storage,
     retry: { baseMs: 100, maxMs: 400 },
@@ -101,6 +109,11 @@ describe('serveDraftSync', () => {
 
   it('answers a request with its reader', () => {
     expect(connect().host.self).toEqual({ id: 'me', name: 'Me' });
+  });
+
+  it('hands the element what its transport says about counting the changes', () => {
+    expect(connect({ countsChanges: false }).host.countsChanges).toBe(false);
+    expect(connect().host.countsChanges).toBeUndefined();
   });
 
   it('sends one unit at a time, in order, with the cursor it stands on', async () => {

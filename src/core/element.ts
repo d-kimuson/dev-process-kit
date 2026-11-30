@@ -1333,8 +1333,7 @@ export abstract class ViewElement<S> extends LitElement {
         'changes',
         messages.reviewChanges,
         iconHistory(),
-        // A shared draft reaches the other readers as it is made, so there is no pile of changes to count.
-        this.controller.sync === null ? countOf(changeCount) : undefined,
+        this.controller.countsChanges ? countOf(changeCount) : undefined,
       )}
       ${
         counts.total === 0
