@@ -12,7 +12,8 @@
  * version has, so the reader can always switch back. The landing pages' own helper, not part of the package.
  */
 
-const LOCAL_BASE = 'https://dev-process-kit.localhost/';
+/** The dev asset server sits beside the landing pages' own origin: `lp.` dropped, same scheme and port. */
+const LOCAL_BASE = `${location.protocol}//${location.host.replace(/^lp\./, '')}/`;
 const VERSION_PARAM = 'dpk-version';
 const LEGACY_VERSION_PARAM = 'version';
 const VERSIONS_API = 'https://data.jsdelivr.com/v1/packages/npm/dev-process-kit';
