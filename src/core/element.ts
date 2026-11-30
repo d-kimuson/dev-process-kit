@@ -444,10 +444,7 @@ export abstract class ViewElement<S> extends LitElement {
    * page's content has none: the page owns the panel.
    */
   readonly #panel = new PanelOwner(this, {
-    persistKey: () =>
-      this.storage === 'off' || this.storage === 'memory'
-        ? null
-        : (this.storageKey ?? defaultStorageKey(this.definition.name)),
+    persistKey: () => this.persistKey,
     mode: () => (this.ownsPanel ? parsePanelMode(this.panel) : 'none'),
     locale: () => this.locale,
     sections: () =>
@@ -466,6 +463,17 @@ export abstract class ViewElement<S> extends LitElement {
   /** The reader's pick from the header, else the closest `lang`. */
   get locale(): Locale {
     return this.#boardHost()?.locale() ?? this.#localeChoice.locale;
+  }
+
+  /**
+   * Where the reader's own view state of this element is kept — the side
+   * panel, the width of a column, the spot of the menu: the document's
+   * `storage-key`, else the content's own. `null` while the reader keeps that
+   * state in memory or turns storage off, so it lasts this page load only.
+   */
+  protected get persistKey(): string | null {
+    if (this.storage === 'off' || this.storage === 'memory') return null;
+    return this.storageKey ?? defaultStorageKey(this.definition.name);
   }
 
   get definition(): ViewDefinition<S> {
