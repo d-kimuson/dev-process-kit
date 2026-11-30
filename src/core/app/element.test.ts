@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { html } from 'lit';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { ElementActionResult } from '../element-actions';
 import type { PageElement } from '../page/element';
@@ -1107,6 +1107,280 @@ describe('<dpk-page>', () => {
     it('draws no rail under page-nav="none"', async () => {
       const page = await mountNav('none');
       expect(page.renderRoot.querySelector('.dpk-page-rail')).toBeNull();
+    });
+  });
+
+  describe('page-nav="sidebar-wide"', () => {
+    const LONG = 'Refund rules and the exceptions the checkout has to carry';
+    // The app's own JSON comes last, so parsing this as a document keeps it in the body.
+    const THREE_PAGES = `<dpk-page name="before" label="Before"><dpk-view-prototype>${BASE}</dpk-view-prototype></dpk-page>
+      <dpk-page name="after" label="After"><dpk-view-prototype>${BASE}</dpk-view-prototype></dpk-page>
+      <dpk-page name="notes" label="${LONG}"><dpk-view-plain><script type="application/json">{}</script></dpk-view-plain></dpk-page>
+      <script type="application/json">{"title":"Checkout"}</script>`;
+
+    const mountWide = async (
+      pageNav = 'sidebar-wide',
+      storageKey?: string,
+      storage?: string,
+      markup = THREE_PAGES,
+    ): Promise<AppElement> => {
+      const page = document.createElement('dpk-app');
+      if (!(page instanceof AppElement)) throw new Error('not upgraded');
+      if (storageKey === undefined) page.storage = storage ?? 'memory';
+      else {
+        page.setAttribute('storage-key', storageKey);
+        if (storage !== undefined) page.storage = storage;
+      }
+      page.hash = 'off';
+      page.pageNav = pageNav;
+      const parsed = new DOMParser().parseFromString(markup, 'text/html');
+      page.append(...Array.from(parsed.body.childNodes, (node) => node.cloneNode(true)));
+      document.body.append(page);
+      await page.api.ready;
+      await page.updateComplete;
+      return page;
+    };
+    const rows = (page: AppElement): HTMLElement[] =>
+      Array.from(page.renderRoot.querySelectorAll<HTMLElement>('.dpk-page-list [role="tab"]'));
+    const selected = (page: AppElement): (string | undefined)[] =>
+      rows(page)
+        .filter((row) => row.getAttribute('aria-selected') === 'true')
+        .map((row) => row.dataset['page']);
+    const labels = (page: AppElement): (string | undefined)[] =>
+      Array.from(page.renderRoot.querySelectorAll<HTMLElement>('.dpk-page-list .dpk-page-tab-label'), (label) =>
+        label instanceof DpkInlineEdit ? label.value : label.textContent?.trim(),
+      );
+    const resizer = (page: AppElement): HTMLElement => {
+      const edge = page.renderRoot.querySelector<HTMLElement>('.dpk-page-list-resizer');
+      if (edge === null) throw new Error('no resizer');
+      return edge;
+    };
+    const body = (page: AppElement): HTMLElement => {
+      const box = page.renderRoot.querySelector<HTMLElement>('.dpk-app-body');
+      if (box === null) throw new Error('no body');
+      return box;
+    };
+    const width = (page: AppElement): string => body(page).style.getPropertyValue('--dpk-page-list-width');
+    const press = (target: HTMLElement, key: string, shiftKey = false): void => {
+      target.dispatchEvent(new KeyboardEvent('keydown', { key, shiftKey, bubbles: true }));
+    };
+    const pointer = (target: HTMLElement, type: string, clientX: number): void => {
+      target.dispatchEvent(new PointerEvent(type, { pointerId: 1, button: 0, clientX, bubbles: true }));
+    };
+
+    afterEach(() => localStorage.clear());
+
+    // jsdom has no pointer capture; every browser the kit targets does.
+    beforeEach(() => {
+      if (!('setPointerCapture' in HTMLElement.prototype)) {
+        Object.defineProperty(HTMLElement.prototype, 'setPointerCapture', { configurable: true, value: () => {} });
+      }
+    });
+
+    it('lists the pages one per row in place of the switcher, and switches on a click', async () => {
+      const page = await mountWide();
+      expect(page.renderRoot.querySelector('.dpk-page-rail')).toBeNull();
+      expect(labels(page)).toEqual(['Before', 'After', LONG]);
+      expect(selected(page)).toEqual(['before']);
+      expect(page.renderRoot.querySelector('.dpk-header h1')?.textContent).toBe('Checkout');
+      const trigger = page.renderRoot.querySelector('.dpk-header .dpk-page-switcher-trigger');
+      expect(trigger?.closest('.dpk-page-switcher-narrow')).not.toBeNull();
+
+      rows(page)[1]?.click();
+      await page.updateComplete;
+      expect(page.api.navigation).toMatchObject({ page: 'after' });
+      expect(selected(page)).toEqual(['after']);
+    });
+
+    it('moves to a page with the arrow keys, Home and End', async () => {
+      const page = await mountWide();
+      const step = async (key: string): Promise<void> => {
+        rows(page)[0]?.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }));
+        await page.updateComplete;
+      };
+      await step('ArrowDown');
+      expect(selected(page)).toEqual(['after']);
+      await step('End');
+      expect(selected(page)).toEqual(['notes']);
+      await step('Home');
+      expect(selected(page)).toEqual(['before']);
+      await step('ArrowUp');
+      expect(selected(page)).toEqual(['before']);
+    });
+
+    it("counts each page's pending changes on its row", async () => {
+      const page = await mountWide();
+      const count = (name: string): string | undefined =>
+        page.renderRoot.querySelector(`.dpk-page-list [data-page="${name}"] .dpk-page-tab-count`)?.textContent?.trim();
+      expect(count('after')).toBeUndefined();
+      const content = page.querySelector('dpk-page[name="after"] > dpk-view-prototype');
+      if (!isBoard(content)) throw new Error('no page content');
+      content.api.comment('page:prototype', 'Tighten this');
+      await page.updateComplete;
+      expect(count('after')).toBe('1');
+      expect(count('before')).toBeUndefined();
+    });
+
+    it('adds a page from the "+", which names what it does in the column', async () => {
+      const page = await mountWide();
+      const add = page.renderRoot.querySelector<HTMLElement>('.dpk-page-list .dpk-page-add');
+      expect(add?.querySelector('.dpk-page-add-label')?.textContent).toBe('Add a page');
+      add?.click();
+      await page.updateComplete;
+      page.renderRoot.querySelector<HTMLElement>('[data-key="content:view:usm"]')?.click();
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      await page.updateComplete;
+      expect(page.api.actions.map((action) => action.type)).toEqual(['ADD_PAGE']);
+      expect(selected(page)).toEqual(['usm']);
+      expect(page.renderRoot.querySelector('#dpk-page-switcher-menu')).toBeNull();
+    });
+
+    it('removes a page from the "×" of its row, once the reader confirms', async () => {
+      const page = await mountWide();
+      page.renderRoot.querySelector<HTMLElement>('.dpk-page-list .dpk-page-tab-remove[data-page="after"]')?.click();
+      await answerRemoval(page, 'confirm');
+      expect(page.api.actions.map((action) => [action.type, action.payload])).toEqual([
+        ['REMOVE_PAGE', { page: 'after' }],
+      ]);
+      expect(labels(page)).toEqual(['Before', LONG]);
+    });
+
+    it('renames the page shown in place, on its row', async () => {
+      const page = await mountWide();
+      const edit = page.renderRoot.querySelector('.dpk-page-list dpk-inline-edit');
+      if (!(edit instanceof DpkInlineEdit)) throw new Error('no row edit');
+      edit.startEditing();
+      await edit.updateComplete;
+      const input = edit.shadowRoot?.querySelector<HTMLTextAreaElement>('.field');
+      if (!input) throw new Error('no field');
+      input.value = 'Checkout flow';
+      input.dispatchEvent(new Event('input'));
+      input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
+      await page.updateComplete;
+      expect(page.api.actions.map((action) => [action.type, action.payload])).toEqual([
+        ['RENAME_PAGE', { page: 'before', label: 'Checkout flow' }],
+      ]);
+      expect(labels(page)).toEqual(['Checkout flow', 'After', LONG]);
+    });
+
+    it('keeps the whole of a long name in the row title, since the row cuts it to one line', async () => {
+      const page = await mountWide();
+      expect(rows(page)[2]?.getAttribute('title')).toBe(LONG);
+      rows(page)[2]?.click();
+      await page.updateComplete;
+      const shown = page.renderRoot.querySelector('.dpk-page-list dpk-inline-edit');
+      expect(shown?.getAttribute('title')).toBe(LONG);
+    });
+
+    it('draws no column under page-nav="none"', async () => {
+      const page = await mountWide('none');
+      expect(page.renderRoot.querySelector('.dpk-page-list')).toBeNull();
+      expect(page.renderRoot.querySelector('.dpk-page-list-resizer')).toBeNull();
+    });
+
+    it('leaves the rail of page-nav="sidebar" without a resizable edge', async () => {
+      const page = await mountWide('sidebar');
+      expect(page.renderRoot.querySelector('.dpk-page-rail')).not.toBeNull();
+      expect(page.renderRoot.querySelector('.dpk-page-list')).toBeNull();
+      expect(page.renderRoot.querySelector('.dpk-page-list-resizer')).toBeNull();
+      expect(body(page).hasAttribute('style')).toBe(false);
+    });
+
+    it('lists a document of one page as one row, with no "×" to remove it', async () => {
+      const page = await mountWide(
+        'sidebar-wide',
+        undefined,
+        undefined,
+        `<dpk-page name="only" label="Only"><dpk-view-plain><script type="application/json">{}</script></dpk-view-plain></dpk-page>
+         <script type="application/json">{"title":"One page"}</script>`,
+      );
+      expect(rows(page)).toHaveLength(1);
+      expect(page.renderRoot.querySelector('.dpk-page-list .dpk-page-tab-remove')).toBeNull();
+    });
+
+    describe('the width of the column', () => {
+      it('starts at the default width, with an edge that names what it controls', async () => {
+        const page = await mountWide();
+        const edge = resizer(page);
+        expect(edge.getAttribute('role')).toBe('separator');
+        expect(edge.getAttribute('aria-orientation')).toBe('vertical');
+        expect(edge.getAttribute('aria-valuemin')).toBe('160');
+        expect(edge.getAttribute('aria-valuemax')).toBe('400');
+        expect(edge.getAttribute('aria-valuenow')).toBe('220');
+        expect(edge.getAttribute('aria-label')).toBe('Resize the page list');
+        const column = page.renderRoot.querySelector(`#${edge.getAttribute('aria-controls') ?? ''}`);
+        expect(column?.classList.contains('dpk-page-list')).toBe(true);
+        expect(width(page)).toBe('220px');
+      });
+
+      it('widens and narrows from the keyboard, and returns to the default on a double-click', async () => {
+        const page = await mountWide();
+        press(resizer(page), 'ArrowRight');
+        await page.updateComplete;
+        expect(resizer(page).getAttribute('aria-valuenow')).toBe('236');
+        expect(width(page)).toBe('236px');
+
+        press(resizer(page), 'ArrowRight', true);
+        await page.updateComplete;
+        expect(width(page)).toBe('300px');
+
+        press(resizer(page), 'Home');
+        await page.updateComplete;
+        expect(width(page)).toBe('160px');
+
+        press(resizer(page), 'End');
+        await page.updateComplete;
+        expect(width(page)).toBe('400px');
+
+        resizer(page).dispatchEvent(new MouseEvent('dblclick', { bubbles: true }));
+        await page.updateComplete;
+        expect(width(page)).toBe('220px');
+      });
+
+      it('follows a pointer drag on the edge until the pointer is released', async () => {
+        const page = await mountWide();
+        const edge = resizer(page);
+        pointer(edge, 'pointerdown', 260);
+        pointer(edge, 'pointermove', 360);
+        await page.updateComplete;
+        expect(width(page)).toBe('320px');
+        expect(body(page).hasAttribute('data-resizing')).toBe(true);
+
+        pointer(edge, 'pointerup', 360);
+        pointer(edge, 'pointermove', 500);
+        await page.updateComplete;
+        expect(width(page)).toBe('320px');
+        expect(body(page).hasAttribute('data-resizing')).toBe(false);
+      });
+
+      it('keeps the width within its bounds while dragging', async () => {
+        const page = await mountWide();
+        pointer(resizer(page), 'pointerdown', 200);
+        pointer(resizer(page), 'pointermove', 2000);
+        await page.updateComplete;
+        expect(width(page)).toBe('400px');
+      });
+
+      it("remembers the reader's width for the same document", async () => {
+        const first = await mountWide('sidebar-wide', 'nav-width');
+        press(resizer(first), 'End');
+        await first.updateComplete;
+        expect(localStorage.getItem('dev-process-kit:sidebar-width:nav-width:page-list')).toBe('400');
+        first.remove();
+
+        const second = await mountWide('sidebar-wide', 'nav-width');
+        expect(resizer(second).getAttribute('aria-valuenow')).toBe('400');
+        expect(width(second)).toBe('400px');
+      });
+
+      it.each(['memory', 'off'])('keeps the width to the page load with storage="%s"', async (storage) => {
+        const page = await mountWide('sidebar-wide', 'nav-width', storage);
+        press(resizer(page), 'End');
+        await page.updateComplete;
+        expect(width(page)).toBe('400px');
+        const keys = Array.from({ length: localStorage.length }, (_, index) => localStorage.key(index) ?? '');
+        expect(keys.filter((key) => key.includes('sidebar-width'))).toEqual([]);
+      });
     });
   });
 

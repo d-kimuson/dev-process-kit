@@ -1,16 +1,21 @@
 /**
- * The page rail of `page-nav="sidebar"`: a column of the app's pages beside
- * the page shown, each a tab of its icon and name, so a document of many pages
- * can be read at a glance. It stands in for the header's switcher
- * (`switcher.ts`) wherever it is drawn, so it carries what the switcher does:
- * the page shown is renamed on its tab, each tab has a "×" and a "+" under the
- * tabs adds a page. This module is the pure half — how the rail renders for a
- * given state, and which page a key moves to.
+ * The page rail of `page-nav`: a column of the app's pages beside the page
+ * shown, so a document of many pages can be read at a glance. It stands in for
+ * the header's switcher (`switcher.ts`) wherever it is drawn, so it carries
+ * what the switcher does: the page shown is renamed on its tab, each tab has a
+ * "×" and a "+" under the tabs adds a page. This module is the pure half —
+ * how the column renders for a given state, and which page a key moves to.
+ *
+ * One rendering serves both columns `page-nav` can ask for: the narrow rail of
+ * icon tabs (`sidebar`) and the wider list of one row per page
+ * (`sidebar-wide`). They share the markup and the keys; only the classes the
+ * app styles, the wrapping of a long name and the "+"'s label differ.
  */
 import { html, nothing, type TemplateResult } from 'lit';
 
 import { onCommit } from '../../lib/dom/events';
 import { iconClose, iconPlus } from '../icons';
+import { PAGE_LIST_ID, type PageColumn } from './page-nav';
 import { SWITCHER_ID } from './switcher';
 
 /** One page of the rail. */
@@ -47,8 +52,9 @@ export const railKeyTarget = (key: string, current: number, count: number): numb
   return null;
 };
 
-const renderTab = (tab: RailTab, on: RailIntents): TemplateResult =>
-  html`<div class="dpk-page-tab-item" role="presentation" ?data-selected=${tab.selected}>
+const renderTab = (tab: RailTab, on: RailIntents, column: PageColumn): TemplateResult => {
+  const list = column === 'list';
+  return html`<div class="dpk-page-tab-item" role="presentation" ?data-selected=${tab.selected}>
     <button
       class="dpk-page-tab"
       type="button"
@@ -69,9 +75,10 @@ const renderTab = (tab: RailTab, on: RailIntents): TemplateResult =>
         ? nothing
         : html`<dpk-inline-edit
             class="dpk-page-tab-label"
-            wrap
+            ?wrap=${!list}
             truncate
             seamless
+            title=${list ? tab.label : nothing}
             .value=${tab.label}
             .label=${tab.rename.label}
             @dpk-commit=${onCommit(tab.rename.commit)}
@@ -92,45 +99,55 @@ const renderTab = (tab: RailTab, on: RailIntents): TemplateResult =>
           </button>`
     }
   </div>`;
+};
 
-export const renderRail = (tabs: readonly RailTab[], m: RailMessages, on: RailIntents): TemplateResult => html`<nav
-  class="dpk-page-rail"
-  aria-label=${m.pages}
->
-  <div
-    class="dpk-page-tabs"
-    role="tablist"
-    aria-orientation="vertical"
-    @keydown=${(event: KeyboardEvent) => {
-      // A key typed into the name being edited is that field's own.
-      if (!(event.target instanceof Element) || !event.target.matches('[role="tab"]')) return;
-      const next = railKeyTarget(
-        event.key,
-        tabs.findIndex((tab) => tab.selected),
-        tabs.length,
-      );
-      const tab = next === null ? undefined : tabs[next];
-      if (tab === undefined) return;
-      event.preventDefault();
-      on.select(tab.id, { focus: true });
-    }}
+export const renderRail = (
+  tabs: readonly RailTab[],
+  m: RailMessages,
+  on: RailIntents,
+  column: PageColumn = 'rail',
+): TemplateResult => {
+  const list = column === 'list';
+  return html`<nav
+    class=${list ? 'dpk-page-list' : 'dpk-page-rail'}
+    id=${list ? PAGE_LIST_ID : nothing}
+    aria-label=${m.pages}
   >
-    ${tabs.map((tab) => renderTab(tab, on))}
-  </div>
-  ${
-    on.add === undefined
-      ? nothing
-      : html`<button
-          class="dpk-page-add"
-          type="button"
-          aria-label=${on.add.label}
-          title=${on.add.label}
-          aria-haspopup="menu"
-          aria-controls=${SWITCHER_ID}
-          aria-expanded=${on.add.open ? 'true' : 'false'}
-          @click=${on.add.toggle}
-        >
-          ${iconPlus()}
-        </button>`
-  }
-</nav>`;
+    <div
+      class="dpk-page-tabs"
+      role="tablist"
+      aria-orientation="vertical"
+      @keydown=${(event: KeyboardEvent) => {
+        // A key typed into the name being edited is that field's own.
+        if (!(event.target instanceof Element) || !event.target.matches('[role="tab"]')) return;
+        const next = railKeyTarget(
+          event.key,
+          tabs.findIndex((tab) => tab.selected),
+          tabs.length,
+        );
+        const tab = next === null ? undefined : tabs[next];
+        if (tab === undefined) return;
+        event.preventDefault();
+        on.select(tab.id, { focus: true });
+      }}
+    >
+      ${tabs.map((tab) => renderTab(tab, on, column))}
+    </div>
+    ${
+      on.add === undefined
+        ? nothing
+        : html`<button
+            class="dpk-page-add"
+            type="button"
+            aria-label=${on.add.label}
+            title=${on.add.label}
+            aria-haspopup="menu"
+            aria-controls=${SWITCHER_ID}
+            aria-expanded=${on.add.open ? 'true' : 'false'}
+            @click=${on.add.toggle}
+          >
+            ${iconPlus()}${list ? html`<span class="dpk-page-add-label">${on.add.label}</span>` : nothing}
+          </button>`
+    }
+  </nav>`;
+};
