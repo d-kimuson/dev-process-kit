@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="icon" href="favicon.ico" sizes="any" />
+    <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png" />
+    <link rel="apple-touch-icon" href="apple-touch-icon.png" />
+    <!--
+      Hides the root element until it upgrades, so the content inside does not flash
+      before the kit paints its chrome (docs/index.md#page-height). The animation is a
+      safety net: if the script fails to load, the content still shows after 2s.
+    -->
+    <style>
+      body > :not(:defined) {
+        visibility: hidden;
+        animation: dpk-reveal 0s 2s forwards;
+      }
+      @keyframes dpk-reveal {
+        to {
+          visibility: visible;
+        }
+      }
+    </style>
+    <title>Page navigation — Sora Market | dev-process-kit</title>
+    <!--
+      The framework is served from `dist/` by the dev asset server (`pnpm dev`), not
+      by this page's own origin: the sample server is a separate origin on purpose,
+      so the cross-origin (CORS) load is exercised locally too. A generated page
+      loads the same files from jsDelivr instead, and so does this page on GitHub
+      Pages or with `?dpk-version=<version>` (`kit.js`).
+
+      One document, three pages, and `?nav=` choosing which of the three page navs
+      the catalog's page-nav entry shows it with: absent is the header's switcher,
+      `sidebar` the rail of icon tabs, `sidebar-wide` the resizable column of rows.
+      Each layout keeps its column width under a key of its own, so opening the
+      three frames side by side does not make them share one width.
+    -->
+    <script type="module">
+      import { loadKit } from './kit.js';
+      const NAVS = new Set(['sidebar', 'sidebar-wide']);
+      const requested = new URLSearchParams(location.search).get('nav');
+      const nav = NAVS.has(requested) ? requested : 'switcher';
+      const app = document.querySelector('dpk-app');
+      if (nav !== 'switcher') app.setAttribute('page-nav', nav);
+      app.setAttribute('storage-key', `sample-page-nav-${nav}`);
+      loadKit(['views/plain.js', 'views/usm.js', 'boards.js']);
+    </script>
+    <style>
+      html,
+      body {
+        height: 100%;
+        margin: 0;
+      }
+      dpk-app {
+        display: block;
+        height: 100%;
+      }
+    </style>
+  </head>
+  <body>
+    <dpk-app hash="off">
+      <script type="application/json">
+        { "title": "Sora Market — 注文キャンセル" }
+      </script>
+
+      <dpk-page name="summary" label="概要"
+        ><dpk-view-plain>
+          <script type="application/json">
+            {
+              "sections": [
+                { "id": "decision", "title": "決めたこと" },
+                { "id": "open", "title": "まだ決めていないこと" }
+              ]
+            }
+          </script>
+          <section slot="main" data-dpk-target="section:decision">
+            <h2>決めたこと</h2>
+            <p>出荷指示の前なら、購入者自身がマイページから注文を取り消せる。返金は元の支払い手段へ戻す。</p>
+          </section>
+          <section slot="main" data-dpk-target="section:open">
+            <h2>まだ決めていないこと</h2>
+            <p>ギフト注文の返金先を、購入者と受け取り人のどちらにするか。</p>
+          </section>
+        </dpk-view-plain></dpk-page
+      >
+
+      <dpk-page name="scope" label="スコープ"
+        ><dpk-view-usm>
+          <script type="application/json">
+            {
+              "title": "注文キャンセルのストーリーマップ",
+              "activities": [
+                {
+                  "id": "cancel",
+                  "name": "注文を取り消す",
+                  "actor": "購入者",
+                  "steps": [
+                    { "id": "find-order", "name": "注文を探す" },
+                    { "id": "confirm-cancel", "name": "取り消しを確定する" }
+                  ]
+                },
+                {
+                  "id": "refund",
+                  "name": "返金を受け取る",
+                  "actor": "購入者",
+                  "steps": [{ "id": "see-refund", "name": "返金の予定を知る" }]
+                }
+              ]
+            }
+          </script>
+        </dpk-view-usm></dpk-page
+      >
+
+      <dpk-page name="rules" label="返金ルールと例外ケースの整理"
+        ><dpk-board-example-mapping>
+          <script type="application/json">
+            {
+              "title": "返金ルールと例外ケースの整理",
+              "stories": [{ "id": "cancel", "name": "注文を取り消す" }],
+              "rules": [{ "id": "before-shipping", "storyId": "cancel", "name": "出荷指示前の注文だけ取り消せる" }],
+              "examples": [{ "id": "paid", "ruleId": "before-shipping", "name": "支払い済み・未出荷の注文" }],
+              "questions": [{ "id": "gift", "ruleId": "before-shipping", "name": "ギフト注文の返金先は誰か" }]
+            }
+          </script>
+        </dpk-board-example-mapping></dpk-page
+      >
+    </dpk-app>
+  </body>
+</html>

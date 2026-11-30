@@ -21,19 +21,24 @@ if (base === undefined) {
   process.exit(2);
 }
 
+/** A sample's shape: a `<dpk-page>`-hosted board, an `<dpk-app>` of pages, or a bare template. */
+type Shape = 'page' | 'app' | 'standalone';
+
 /**
- * Sample page → the template it renders, and the shape that owns its shell:
- * `'app'` for a `<dpk-app>` document of pages (the shell — banner, review rail,
- * header row — lives in the app's shadow root), `'page'` for a bare `<dpk-page>`
+ * Sample page → the template it renders, the shape that owns its shell, and
+ * whether it must draw the column of pages (`page-nav="sidebar-wide"`).
+ *
+ * `'app'` is a `<dpk-app>` document of pages (the shell — banner, review rail,
+ * header row — lives in the app's shadow root), `'page'` a bare `<dpk-page>`
  * sample (shell in the page's shadow root; none at the moment), and
- * `'standalone'` for a template that is still the page root on its own (none at
- * the moment).
+ * `'standalone'` a template that is still the page root on its own (none at the
+ * moment).
  *
  * Every landing sample is an `'app'` now: the chrome moved up from the page to
  * the document that owns it, so the app is where the banner and the review rail
  * are — and it also has to have rendered the board inside its page.
  */
-const SAMPLES = [
+const SAMPLES: readonly (readonly [sample: string, template: string, shape: Shape, list?: true])[] = [
   // The catalog: one `<dpk-app>` with `page-nav="none"`, so it draws no page
   // switcher, but it does own the shell its page renders under.
   ['index', 'plain', 'app'],
@@ -57,7 +62,11 @@ const SAMPLES = [
   ['task-board', 'task-board', 'app'],
   ['delegation-poker', 'delegation-poker', 'app'],
   ['whiteboard', 'whiteboard', 'app'],
-] as const;
+  // The three page navs (`?nav=` picks one) over one document of three pages;
+  // only `?nav=sidebar-wide` draws the column of rows and its edge.
+  ['page-nav', 'plain', 'app'],
+  ['page-nav?nav=sidebar-wide', 'plain', 'app', true],
+];
 const SESSION = process.env['AGENT_BROWSER_SESSION'] ?? 'browser-ops';
 const PROFILE = process.env['AGENT_BROWSER_PROFILE'] ?? `${process.env['HOME']}/.config/agent-browser/profiles/shared`;
 
@@ -67,18 +76,19 @@ const ab = (...args: readonly string[]): string =>
   });
 
 /** A sample's shape: a `<dpk-page>`-hosted board, an `<dpk-app>` of pages, or a bare template. */
-type Shape = 'page' | 'app' | 'standalone';
 
 /**
  * The probe result is external input: validate it instead of trusting its
  * shape. `pages`/`rendered` count the app's pages and those whose content
- * rendered; they are `0` for a sample that is not an app.
+ * rendered; they are `0` for a sample that is not an app. `list` says whether
+ * the app drew the column of pages.
  */
 const probeSchema = v.object({
   banner: v.boolean(),
   rail: v.boolean(),
   pages: v.number(),
   rendered: v.number(),
+  list: v.boolean(),
 });
 
 type ProbeState = v.InferOutput<typeof probeSchema>;
@@ -106,6 +116,7 @@ const probeState = (template: string, shape: Shape): ProbeState | null => {
           rail: !!shadow?.querySelector('dpk-comment-panel'),
           pages: pages.length,
           rendered,
+          list: !!shadow?.querySelector('.dpk-page-list'),
         });
       })()`,
     ).trim();
@@ -174,16 +185,18 @@ const brokenDiagrams = (): readonly string[] | null => {
 };
 
 let failed = 0;
-for (const [sample, template, shape] of SAMPLES) {
+for (const [sample, template, shape, list] of SAMPLES) {
   let errors = '';
   try {
-    ab('open', `${base}/${sample}.html`);
+    // A sample may carry its query, so one page can be checked in more than one state.
+    const [file, query] = sample.split('?');
+    ab('open', `${base}/${file}.html${query === undefined ? '' : `?${query}`}`);
     errors = ab('errors').trim();
   } catch (error) {
     errors = String(error);
   }
   const state = probeReady(template, shape);
-  const ok = state !== null && errors === '' && healthy(state, shape);
+  const ok = state !== null && errors === '' && healthy(state, shape) && (list !== true || state.list);
   if (!ok) failed += 1;
   console.log(`${ok ? 'PASS' : 'FAIL'} ${sample}: errors=${JSON.stringify(errors)} state=${JSON.stringify(state)}`);
   if (sample === 'index') {

@@ -1564,6 +1564,37 @@
           padding: 0 16px;
         }
       }
+
+      /* The page-nav entry: one frame per layout, each wide enough to keep its column. */
+      .page-nav-demos {
+        display: grid;
+        gap: 18px;
+      }
+
+      .page-nav-demo {
+        margin: 0;
+      }
+
+      .page-nav-demo figcaption {
+        margin-bottom: 6px;
+        color: var(--ink-soft);
+        font-size: 12px;
+      }
+
+      .page-nav-frame {
+        overflow-x: auto;
+        border: 1px solid var(--rule);
+        border-radius: 10px;
+        background: var(--paper-raised);
+      }
+
+      .page-nav-frame iframe {
+        display: block;
+        width: 100%;
+        min-width: 760px;
+        height: 420px;
+        border: 0;
+      }
     </style>
   </head>
   <body>
@@ -1772,6 +1803,8 @@
               <a href="#catalog-formal-spec">formal spec</a>
               <a href="#catalog-diff">diff</a>
               <a href="#catalog-composed">custom diagrams</a>
+              <b>App</b>
+              <a href="#catalog-page-nav">page navigation</a>
             </div>
           </nav>
 
@@ -5662,6 +5695,55 @@
                   </div>
                 </article>
               </section>
+
+              <section class="group">
+                <h2>App</h2>
+
+                <article id="catalog-page-nav" class="entry">
+                  <header>
+                    <h3>&lt;dpk-app page-nav&gt;</h3>
+                  </header>
+                  <p>
+                    ページが複数ある文書で、ページの切り替え方を選ぶ。書かなければヘッダーのスイッチャー、<code
+                      >sidebar</code
+                    >
+                    はアイコンの縦列、<code>sidebar-wide</code> は横書きの行を並べた幅を変えられる列。同じ 3
+                    ページの文書を、それぞれのやり方で並べている。
+                  </p>
+                  <div class="demo page-nav-demos">
+                    <figure class="page-nav-demo">
+                      <figcaption><code>&lt;dpk-app&gt;</code> — ヘッダーのスイッチャー</figcaption>
+                      <div class="page-nav-frame">
+                        <iframe
+                          src="page-nav.html"
+                          title="ヘッダーのスイッチャーで切り替える 3 ページの文書"
+                          loading="lazy"
+                        ></iframe>
+                      </div>
+                    </figure>
+                    <figure class="page-nav-demo">
+                      <figcaption><code>page-nav="sidebar"</code> — アイコンの列</figcaption>
+                      <div class="page-nav-frame">
+                        <iframe
+                          src="page-nav.html?nav=sidebar"
+                          title="アイコンの列で切り替える 3 ページの文書"
+                          loading="lazy"
+                        ></iframe>
+                      </div>
+                    </figure>
+                    <figure class="page-nav-demo">
+                      <figcaption><code>page-nav="sidebar-wide"</code> — 幅を変えられる行の列</figcaption>
+                      <div class="page-nav-frame">
+                        <iframe
+                          src="page-nav.html?nav=sidebar-wide"
+                          title="幅を変えられる行の列で切り替える 3 ページの文書"
+                          loading="lazy"
+                        ></iframe>
+                      </div>
+                    </figure>
+                  </div>
+                </article>
+              </section>
             </main>
           </div>
         </dpk-view-plain>
@@ -5902,7 +5984,7 @@
 
       // The thumbnails read both choices when they load: reload them to show the new one.
       const reloadThumbnails = () => {
-        for (const frame of document.querySelectorAll('.thumb iframe'))
+        for (const frame of document.querySelectorAll('.thumb iframe, .page-nav-frame iframe'))
           frame.setAttribute('src', frame.getAttribute('src'));
       };
 
