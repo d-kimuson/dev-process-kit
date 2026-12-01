@@ -65,19 +65,20 @@ Pick the one view whose subject is what you need to agree on with the reader.
 
 A board can be a page's content, or sit inside a view.
 
-| Agree on                                  | Board                        |
-| ----------------------------------------- | ---------------------------- |
-| Domain events, commands and causality     | `dpk-board-event-storming`   |
-| Rules of a story, with concrete examples  | `dpk-board-example-mapping`  |
-| Loose ideas to group, cluster and connect | `dpk-board-whiteboard`       |
-| Schema changes                            | `dpk-board-er-diagram`       |
-| States and transitions                    | `dpk-board-state-diagram`    |
-| Message order                             | `dpk-board-sequence-diagram` |
-| Dependencies and cycles                   | `dpk-board-dependency-graph` |
-| Services and boundaries                   | `dpk-board-architecture-map` |
-| A business process in pools and lanes     | `dpk-board-bpmn`             |
-| A topic and its subtopics                 | `dpk-board-mind-map`         |
-| Cards in columns                          | `dpk-board-kanban`           |
+| Agree on                                   | Board                            |
+| ------------------------------------------ | -------------------------------- |
+| Domain events, commands and causality      | `dpk-board-event-storming`       |
+| Rules of a story, with concrete examples   | `dpk-board-example-mapping`      |
+| Loose ideas to group, cluster and connect  | `dpk-board-whiteboard`           |
+| Schema changes                             | `dpk-board-er-diagram`           |
+| States and transitions                     | `dpk-board-state-diagram`        |
+| Message order                              | `dpk-board-sequence-diagram`     |
+| Dependencies and cycles                    | `dpk-board-dependency-graph`     |
+| Services and boundaries                    | `dpk-board-architecture-map`     |
+| A business process in pools and lanes      | `dpk-board-bpmn`                 |
+| A topic and its subtopics                  | `dpk-board-mind-map`             |
+| Cards in columns                           | `dpk-board-kanban`               |
+| A formal model: state, actions, invariants | `dpk-board-formal-model-diagram` |
 
 Every page is a `<dpk-page name="…">` inside one `<dpk-app>`. A page holds one view or board; a
 board inside a view is embedded, a board directly inside a page is the page. The app has one

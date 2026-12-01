@@ -13,19 +13,20 @@ There is no attribute to switch between the two: what encloses a board decides (
 
 A sketch of a few boxes and lines with no meaning model of its own is not a board: compose it from `dpk-diagram` and its children (`docs/components/diagram.md`).
 
-| Board tag                    | Answers                                               | Page                              |
-| ---------------------------- | ----------------------------------------------------- | --------------------------------- |
-| `dpk-board-state-diagram`    | Which states exist, and what moves between?           | `docs/boards/state-diagram.md`    |
-| `dpk-board-sequence-diagram` | In what order do participants talk?                   | `docs/boards/sequence-diagram.md` |
-| `dpk-board-dependency-graph` | What depends on what, and what is circular?           | `docs/boards/dependency-graph.md` |
-| `dpk-board-er-diagram`       | What changed between two schema snapshots?            | `docs/boards/er-diagram.md`       |
-| `dpk-board-architecture-map` | Which services exist, in which boundary?              | `docs/boards/architecture-map.md` |
-| `dpk-board-bpmn`             | Who does what, in which order, across which pools?    | `docs/boards/bpmn.md`             |
-| `dpk-board-mind-map`         | How does one topic break down?                        | `docs/boards/mind-map.md`         |
-| `dpk-board-whiteboard`       | Loose ideas, placed and connected freely on a canvas? | `docs/boards/whiteboard.md`       |
-| `dpk-board-event-storming`   | What domain events happen, in what causal order?      | `docs/boards/event-storming.md`   |
-| `dpk-board-example-mapping`  | What rules govern a story, with which examples?       | `docs/boards/example-mapping.md`  |
-| `dpk-board-kanban`           | Where do the cards stand, and in which order?         | `docs/boards/kanban.md`           |
+| Board tag                        | Answers                                                            | Page                                  |
+| -------------------------------- | ------------------------------------------------------------------ | ------------------------------------- |
+| `dpk-board-state-diagram`        | Which states exist, and what moves between?                        | `docs/boards/state-diagram.md`        |
+| `dpk-board-sequence-diagram`     | In what order do participants talk?                                | `docs/boards/sequence-diagram.md`     |
+| `dpk-board-dependency-graph`     | What depends on what, and what is circular?                        | `docs/boards/dependency-graph.md`     |
+| `dpk-board-er-diagram`           | What changed between two schema snapshots?                         | `docs/boards/er-diagram.md`           |
+| `dpk-board-architecture-map`     | Which services exist, in which boundary?                           | `docs/boards/architecture-map.md`     |
+| `dpk-board-bpmn`                 | Who does what, in which order, across which pools?                 | `docs/boards/bpmn.md`                 |
+| `dpk-board-mind-map`             | How does one topic break down?                                     | `docs/boards/mind-map.md`             |
+| `dpk-board-whiteboard`           | Loose ideas, placed and connected freely on a canvas?              | `docs/boards/whiteboard.md`           |
+| `dpk-board-event-storming`       | What domain events happen, in what causal order?                   | `docs/boards/event-storming.md`       |
+| `dpk-board-example-mapping`      | What rules govern a story, with which examples?                    | `docs/boards/example-mapping.md`      |
+| `dpk-board-kanban`               | Where do the cards stand, and in which order?                      | `docs/boards/kanban.md`               |
+| `dpk-board-formal-model-diagram` | What states and actions a formal model declares, and how it moves? | `docs/boards/formal-model-diagram.md` |
 
 ```html
 <!-- embedded: a child of a view -->
@@ -44,7 +45,7 @@ A sketch of a few boxes and lines with no meaning model of its own is not a boar
 
 Embedded, a board pairs with any view — `dpk-view-plain` for a page whose subject is something else entirely (`docs/views/plain.md`), or the view whose own subject the diagram illustrates. On its own it is the page (above). Add questions over it with the app's grill (`docs/index.md`, Questions (grill)) when you want to review it with questions instead of, or alongside, comments.
 
-One board is not a diagram and uses no canvas: `dpk-board-kanban` (`docs/boards/kanban.md`) sits in the page's normal flow at its natural height. It follows this page's contract except whatever here is specific to the canvas (pan/zoom, `resetView()`, canvas sizing, the legend); its own page says what differs. `dpk-formal-spec` is a component, not a board (`docs/components/formal-spec.md`), and shares only the comment integration below.
+Two boards use no canvas: `dpk-board-kanban` (`docs/boards/kanban.md`) sits in the page's normal flow at its natural height, and `dpk-board-formal-model-diagram` (`docs/boards/formal-model-diagram.md`) reads as a document switched between panes. Both follow this page's contract except whatever here is specific to the canvas (pan/zoom, `resetView()`, canvas sizing, the legend); their own pages say what differs. `dpk-formal-spec` is a component, not a board (`docs/components/formal-spec.md`), and shares only the comment integration below.
 
 ## Load it
 

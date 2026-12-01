@@ -41,6 +41,21 @@ export { DpkBoardEventStorming, defineEventStorming } from './event-storming/ind
 export type { EventStormingState } from './event-storming/index';
 export { DpkBoardExampleMapping, defineExampleMapping } from './example-mapping/index';
 export type { ExampleMappingState, MappingCard, MappingCardKind } from './example-mapping/index';
+export { DpkBoardFormalModelDiagram, defineFormalModelDiagram } from './formal-model-diagram/index';
+export { EMPTY_FORMAL_MODEL, formalModelSchema, parseFormalModel } from './formal-model-diagram/index';
+export type {
+  Access,
+  Action,
+  Field,
+  FormalModelData,
+  FormalModelSelection,
+  Group,
+  Invariant,
+  Machine,
+  MachineState,
+  MachineTransition,
+  Variable,
+} from './formal-model-diagram/index';
 export { DpkBoardKanban, defineKanban } from './kanban/index';
 export type { KanbanCard, KanbanColor, KanbanColumn, KanbanData } from './kanban/index';
 export { DpkBoardMindMap, defineMindMap } from './mind-map/index';
@@ -58,6 +73,7 @@ import { defineDependencyGraph } from './dependency-graph/index';
 import { defineErDiagram } from './er-diagram/index';
 import { defineEventStorming } from './event-storming/index';
 import { defineExampleMapping } from './example-mapping/index';
+import { defineFormalModelDiagram } from './formal-model-diagram/index';
 import { defineKanban } from './kanban/index';
 import { defineMindMap } from './mind-map/index';
 import { defineSequenceDiagram } from './sequence-diagram/index';
@@ -77,4 +93,5 @@ export const registerBoardElements = (): void => {
   defineExampleMapping();
   defineWhiteboard();
   defineEventStorming();
+  defineFormalModelDiagram();
 };

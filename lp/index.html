@@ -2137,6 +2137,19 @@
                     <!-- prettier-ignore -->
                     <p class="dpk-muted" data-i18n="stateSample">状態と遷移を並べ、選んだ状態の出入りと、条件・副作用を確かめる。</p>
                   </a>
+                  <a class="dpk-card" href="formal-model-diagram.html">
+                    <div class="thumb">
+                      <iframe src="formal-model-diagram.html" loading="lazy" tabindex="-1" aria-hidden="true"></iframe>
+                      <ul class="thumb-tags">
+                        <li>
+                          <span class="dpk-badge" data-tone="violet"><code>dpk-board-formal-model-diagram</code></span>
+                        </li>
+                      </ul>
+                    </div>
+                    <h4>Formal Model</h4>
+                    <!-- prettier-ignore -->
+                    <p class="dpk-muted" data-i18n="formalModelSample">形式モデルの変数・不変条件・アクションを並べ、状態遷移図とコードに切り替えて読む。</p>
+                  </a>
                   <a class="dpk-card" href="bpmn.html">
                     <div class="thumb">
                       <iframe src="bpmn.html" loading="lazy" tabindex="-1" aria-hidden="true"></iframe>
@@ -5850,6 +5863,8 @@
         erdSample: 'What changed between two schemas, table by table and relation by relation.',
         stateSample:
           'Lay out states and transitions, and check what enters and leaves the selected state, with its guards and effects.',
+        formalModelSample:
+          "Lay out a formal model's variables, invariants and actions, and switch to its state diagram or its code.",
         sequenceSample: 'Show the order participants exchange messages in, with each branch collapsible on its own.',
         dependencySample:
           'Follow the dependencies between modules to find cycles and layers that leak into each other.',

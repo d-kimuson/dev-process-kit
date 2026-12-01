@@ -8,6 +8,7 @@ import { parseBpmnData } from './boards/bpmn/model';
 import { parseDependencyData } from './boards/dependency-graph/model';
 import { parseErData } from './boards/er-diagram/model';
 import { parseExampleMappingBase } from './boards/example-mapping/model';
+import { parseFormalModel } from './boards/formal-model-diagram/model';
 import { parseKanbanData } from './boards/kanban/model';
 import { parseMindMapData } from './boards/mind-map/model';
 import { parseSequenceData } from './boards/sequence-diagram/model';
@@ -287,6 +288,25 @@ describe('lp pages', () => {
     expect(frames.length).toBeGreaterThan(1);
     for (const frame of frames) {
       expect(board.items.some((item) => item.kind === 'sticky' && frameOf(board, item)?.id === frame.id)).toBe(true);
+    }
+  });
+
+  it('formal-model-diagram.html carries a model the formal-model board accepts', () => {
+    const html = lpPage('formal-model-diagram.html');
+    expect(entriesOf(html)).toContain('boards.js');
+    const model = parseFormalModel(jsonChild(html, 'dpk-board-formal-model-diagram'));
+    expect(model.variables.length).toBeGreaterThan(1);
+    expect(model.actions.some((action) => action.kind === 'init')).toBe(true);
+    expect(model.invariants.some((invariant) => invariant.scope === 'cross')).toBe(true);
+    expect(model.machines.length).toBeGreaterThan(0);
+    expect(model.code).not.toBeNull();
+    // The code names the module the data declares.
+    expect(model.code?.filename).toContain(model.module.name);
+    // Every state the machine names is one of its own states.
+    const states = new Set(model.machines[0]?.states.map((state) => state.id));
+    for (const transition of model.machines[0]?.transitions ?? []) {
+      expect(states.has(transition.from)).toBe(true);
+      expect(states.has(transition.to)).toBe(true);
     }
   });
 
