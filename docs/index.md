@@ -389,6 +389,8 @@ Framework chrome (shell, sidebar, review rail, preview frames) is Shadow DOM; ev
 --dpk-ease --dpk-ease-spring --dpk-glass --dpk-dots
 ```
 
+Your text already inherits `--dpk-ink`, the colour for anything meant to be read: prose, list items, table cells. `--dpk-ink-soft` is for secondary text beside it (captions, meta, labels) and `--dpk-ink-faint` for hints and placeholders; neither is a body-text colour.
+
 `--dpk-bevel` is the top-edge highlight of a raised surface (combine it with a shadow: `box-shadow: var(--dpk-bevel), var(--dpk-shadow-sm)`), `--dpk-glass` a translucent background for floating chrome (pair it with `backdrop-filter`), and `--dpk-dots` a dot-grid `background` layer for canvases.
 
 Slot content reaches the page through the public API and DOM events, never through framework internals: read `state` / `base` / `actions` as immutable values, change things only with `dispatch()` / `comment()` / `navigate()`, and re-render on `dpk-change` and `dpk-navigate`.
