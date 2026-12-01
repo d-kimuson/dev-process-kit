@@ -25,6 +25,8 @@ export type BadgeGroup = {
   readonly widths: readonly number[];
   /** The author's markup (the gutter) rather than a node inside a component (the corner). */
   readonly gutter: boolean;
+  /** Where a gutter badge lines up with the target's first line of text; the target's top without one. */
+  readonly lineTop?: number;
 };
 
 export type BadgeLayer = {
@@ -41,6 +43,8 @@ const GAP = 5;
 const ROW_GAP = 4;
 /** How far a corner badge hangs past its node's edges. */
 const OVERHANG = 8;
+/** Between the right edge of the marked text and the gutter's column. */
+const GUTTER_GAP = 12;
 
 const cornerOf = (group: BadgeGroup, layer: BadgeLayer): BadgePoint[] => {
   const h = layer.badgeHeight;
@@ -69,11 +73,13 @@ const gutterOf = (groups: readonly BadgeGroup[], layer: BadgeLayer): { points: B
     groups.map((group, index) => ({ group, index })).filter(({ group }) => group.gutter),
     [({ group }) => group.target.top],
   );
+  // One column for every mark, just right of the widest one: beside the text, however narrow the page keeps it.
+  const column = Math.max(0, ...gutter.map(({ group }) => group.target.right)) + GUTTER_GAP;
   let free = Number.NEGATIVE_INFINITY;
   for (const { group, index } of gutter) {
-    let top = Math.max(group.target.top, free);
+    let top = Math.max(group.lineTop ?? group.target.top, free);
     points[index] = group.widths.map((width) => {
-      const point = { x: layer.width - width, y: top };
+      const point = { x: Math.min(column, layer.width - width), y: top };
       top += layer.badgeHeight + ROW_GAP;
       return point;
     });
