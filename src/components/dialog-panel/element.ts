@@ -33,6 +33,10 @@ const CHROME_CONVERTER = {
  *   absolutely; `initial` is the opening view (`fit`, `fit-width`, `actual`
  *   or `none`), `align` where content that fits sits (`center` or `start`),
  *   `fit-mode` what the fit button means (`all`, or `width`).
+ * - `scrolling` makes the canvas scroll its content instead of panning or
+ *   zooming it: the content keeps the place its layout gives it, at 100%,
+ *   and the canvas scrolls no further than the content's own edges. There is
+ *   no zoom control, and the reader cannot drag the content off its position.
  * - The control menu floats at the bottom-right: zoom (with `canvas`),
  *   maximize (with `maximizable`; Escape restores unless something inside
  *   handled the key), a resize grip (with `resizable`), and the `controls`
@@ -229,6 +233,17 @@ export class DpkDialogPanel extends LitElement {
         touch-action: none;
         cursor: grab;
         background: var(--dpk-dots), var(--dpk-paper-sunken);
+      }
+
+      /*
+       * A scrolling canvas: the content stays where its layout put it and the
+       * canvas scrolls it, natively, no further than the content's own edges.
+       * Nothing here is a gesture, so the surface reads like the page it sits in.
+       */
+      :host([canvas][scrolling]) .canvas {
+        overflow: auto;
+        touch-action: auto;
+        cursor: auto;
       }
 
       .canvas:focus-visible {
@@ -454,6 +469,7 @@ export class DpkDialogPanel extends LitElement {
     maximized: { type: Boolean, reflect: true },
     resizable: { type: Boolean, reflect: true },
     canvas: { type: Boolean, reflect: true },
+    scrolling: { type: Boolean, reflect: true },
     contentWidth: { type: Number, attribute: 'content-width' },
     contentHeight: { type: Number, attribute: 'content-height' },
     initial: { type: String },
@@ -475,6 +491,11 @@ export class DpkDialogPanel extends LitElement {
   declare resizable: boolean;
   /** Makes the body a pan/zoom canvas. */
   declare canvas: boolean;
+  /**
+   * Makes the canvas a scroller of its content rather than a surface to pan
+   * and zoom: 100%, at its own place, and no further than its own edges.
+   */
+  declare scrolling: boolean;
   /** The content box's width in world pixels; measured from the content when absent. */
   declare contentWidth: number | null;
   /** The content box's height in world pixels; measured from the content when absent. */
@@ -508,6 +529,7 @@ export class DpkDialogPanel extends LitElement {
       this.dispatchEvent(new CustomEvent('dpk-canvas-change', { detail: { view }, bubbles: true, composed: true }));
     },
     staticSize: () => this.chrome === 'none' && this.canvas,
+    scroll: () => this.scrolling,
   });
   readonly #height = new PanelHeightController(
     this,
@@ -533,6 +555,7 @@ export class DpkDialogPanel extends LitElement {
     this.fitMode = 'all';
     this.label = null;
     this.chrome = CHROME_CONVERTER.fromAttribute(this.getAttribute('chrome'));
+    this.scrolling = this.hasAttribute('scrolling');
     // On the host, so a key or a wheel turn from slotted content is seen too.
     this.addEventListener('keydown', this.#restoreOnEscape);
     this.addEventListener('wheel', this.#holdWheel, { passive: false });
@@ -599,6 +622,7 @@ export class DpkDialogPanel extends LitElement {
     // The controller reads the alignment once; a change rebuilds it.
     const rebuild =
       (changed.has('canvas') && this.canvas !== this.#canvas.attached) ||
+      (changed.has('scrolling') && this.canvas) ||
       (changed.has('chrome') && this.canvas) ||
       (changed.has('align') && changed.get('align') !== undefined && this.canvas);
     if (rebuild) {
@@ -614,7 +638,9 @@ export class DpkDialogPanel extends LitElement {
     const maximizable = this.maximizable && !chromeless;
     const resizable = this.resizable && !chromeless;
     const maximized = this.maximized && maximizable;
-    const showControls = !chromeless && (this.canvas || maximizable || resizable || this.#hasControls);
+    // A scrolling canvas has no view to control, so it alone is no reason for the menu.
+    const showControls =
+      !chromeless && ((this.canvas && !this.scrolling) || maximizable || resizable || this.#hasControls);
     const height = this.#height.height;
     return html`
       ${maximized ? html`<div class="placeholder" style="height:${this.#placeholderHeight}px"></div>` : nothing}
@@ -660,7 +686,7 @@ export class DpkDialogPanel extends LitElement {
       class="body canvas"
       part="body canvas"
       tabindex=${tabindex}
-      aria-label=${this.label ?? this.#m.canvas}
+      aria-label=${this.label ?? (this.scrolling ? this.#m.canvasScroll : this.#m.canvas)}
     >
       <div class="world" part="world"><slot></slot></div>
       <slot name="overlay"></slot>
@@ -671,7 +697,7 @@ export class DpkDialogPanel extends LitElement {
   #renderControls(show: boolean): TemplateResult {
     const m = this.#m;
     const groups = [
-      this.canvas ? this.#renderZoom() : null,
+      this.canvas && !this.scrolling ? this.#renderZoom() : null,
       this.maximizable ? this.#renderMaximize() : null,
       this.resizable && !this.maximized ? this.#renderGrip() : null,
     ].filter((group): group is TemplateResult => group !== null);

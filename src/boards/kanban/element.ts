@@ -183,18 +183,16 @@ export class DpkBoardKanban extends BoardChromeBase<KanbanData, KanbanSelection>
   protected override render(): TemplateResult {
     this.prepareRender();
     const m = this.chromeMessages;
-    const subject = this.subject ?? this.defaultSubject();
     return html`
       <dpk-dialog-panel
         class=${this.shellClass()}
         chrome=${this.panelChrome()}
         ?maximizable=${this.frameControls}
         ?resizable=${this.frameControls}
-        heading=${this.heading ?? this.defaultHeading()}
-        subject=${subject === '' ? nothing : subject}
+        heading=${this.panelHeading()}
         @dpk-maximize-change=${() => this.closeComposer()}
       >
-        ${this.renderToolbarActionsSlot()} ${this.renderTagFilterRow()}
+        ${this.renderToolbar()}
         ${
           this.dataError !== null
             ? html`<p class="kanban-notice" role="alert">${m.dataError}<br />${this.dataError}</p>`

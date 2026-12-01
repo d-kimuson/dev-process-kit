@@ -2,7 +2,7 @@
 
 Event Storming board: sticky notes in timeline order, grouped into slices by the links between them.
 
-Shared contract (data paths, tags, pan/zoom, comments, sizing, toolbar title and subtitle — `heading`, `subject`): `docs/boards/index.md`.
+Shared contract (data paths, tags, pan/zoom, comments, sizing, the board's name — `heading`, `subject`): `docs/boards/index.md`.
 
 ```text
 actor > command > aggregate > event > policy > readmodel (+ external, hotspot)

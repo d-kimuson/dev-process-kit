@@ -3,12 +3,12 @@ import { defineMessages } from '../../core/i18n';
 export const tagFilterMessages = defineMessages({
   en: {
     tagFilter: 'Filter by tag',
-    tagMatch: 'Tag matching',
+    tagMatchValue: (mode: string) => `Tag matching: ${mode}`,
     clearTags: 'Clear',
   },
   ja: {
     tagFilter: 'タグの絞り込み',
-    tagMatch: 'タグの一致条件',
+    tagMatchValue: (mode: string) => `タグの一致条件: ${mode}`,
     clearTags: '解除',
   },
 });

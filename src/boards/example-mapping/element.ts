@@ -1,4 +1,4 @@
-import { html, nothing, type CSSResultGroup, type TemplateResult } from 'lit';
+import { html, type CSSResultGroup, type TemplateResult } from 'lit';
 
 import type { DpkInlineEdit } from '../../components/inline-edit';
 import type { ContextMenuGroup, ContextMenuRequest } from '../../core/context-menu/types';
@@ -162,18 +162,16 @@ export class DpkBoardExampleMapping extends BoardChromeBase<ExampleMappingState,
     this.prepareRender();
     const m = exampleMappingMessages(this.locale);
     const chrome = this.chromeMessages;
-    const subject = this.subject ?? this.defaultSubject();
     return html`
       <dpk-dialog-panel
         class=${this.shellClass()}
         chrome=${this.panelChrome()}
         ?maximizable=${this.frameControls}
         ?resizable=${this.frameControls}
-        heading=${this.heading ?? this.defaultHeading()}
-        subject=${subject === '' ? nothing : subject}
+        heading=${this.panelHeading()}
         @dpk-maximize-change=${() => this.closeComposer()}
       >
-        ${this.renderToolbarActionsSlot()} ${this.renderTagFilterRow()}
+        ${this.renderToolbar()}
         ${
           this.dataError !== null
             ? html`<p class="em-notice" role="alert">${chrome.dataError}<br />${this.dataError}</p>`

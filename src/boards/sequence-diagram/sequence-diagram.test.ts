@@ -139,7 +139,7 @@ describe('sequence comment targets', () => {
     const prefix = `element:${encodeURIComponent(element.id)}`;
     expect(element.commentTargets.map((target) => target.value)).toContain(`${prefix}/message/m6`);
     const targets = element.commentTargets;
-    element.tagFilter = { match: 'single', active: ['absent'] };
+    element.tagFilter = { match: 'all', active: ['absent'] };
     await settle(element);
     expect(element.commentTargets).toEqual(targets);
   });
@@ -477,27 +477,46 @@ describe('dpk-board-sequence-diagram', () => {
     expect(element.renderRoot.querySelector('.diagram-empty')?.textContent).toContain(m.empty);
   });
 
-  it('fits the width on first render and keeps the rail aligned', async () => {
+  it('reads as a document figure: a canvas that scrolls its rows at 100%, with no zoom', async () => {
     const element = await mount();
-    expect(
-      element.renderRoot.querySelector('dpk-dialog-panel')?.shadowRoot?.querySelector('.zoom-value')?.textContent,
-    ).toMatch(/^\d+%$/);
+    const panel = element.renderRoot.querySelector('dpk-dialog-panel');
+    expect(panel?.hasAttribute('canvas')).toBe(true);
+    expect(panel?.hasAttribute('scrolling')).toBe(true);
+    // There is nothing to zoom, so the control menu offers no zoom buttons.
+    expect(panel?.shadowRoot?.querySelector('.zoom-value')).toBeNull();
     const rail = element.renderRoot.querySelector<HTMLElement>('.sequence-rail-world');
-    expect(rail?.style.transform).toContain('translateX');
-    element.resetView();
-    expect(
-      element.renderRoot.querySelector('dpk-dialog-panel')?.shadowRoot?.querySelector('.zoom-value')?.textContent,
-    ).toMatch(/^\d+%$/);
+    expect(rail?.style.transform).toBe('translateX(0px)');
+    expect(rail?.style.getPropertyValue('--sequence-scale')).toBe('1');
   });
 
-  it('follows the zoom with the rail cards’ places, not their size, so a zoomed-in card is not cut off', async () => {
+  it('keeps the rail cards under their lifelines as the canvas scrolls sideways', async () => {
     const element = await mount();
-    element.renderRoot
+    const canvas = element.renderRoot
       .querySelector('dpk-dialog-panel')
-      ?.dispatchEvent(new CustomEvent('dpk-canvas-change', { detail: { view: { x: 30, y: 0, scale: 2 } } }));
-    const rail = element.renderRoot.querySelector<HTMLElement>('.sequence-rail-world');
-    expect(rail?.style.transform).toBe('translateX(30px)');
-    expect(rail?.style.getPropertyValue('--sequence-scale')).toBe('2');
+      ?.shadowRoot?.querySelector<HTMLElement>('.canvas');
+    if (canvas === null || canvas === undefined) throw new Error('no canvas');
+    canvas.scrollLeft = 120;
+    canvas.dispatchEvent(new Event('scroll'));
+    await element.updateComplete;
+    // The rail follows where the cards sit, not their size: a scaled card
+    // would grow past the rail's height and be cut off.
+    expect(element.renderRoot.querySelector<HTMLElement>('.sequence-rail-world')?.style.transform).toBe(
+      'translateX(-120px)',
+    );
+  });
+
+  it('goes back to the diagram’s own start for a reset view', async () => {
+    const element = await mount();
+    const canvas = element.renderRoot
+      .querySelector('dpk-dialog-panel')
+      ?.shadowRoot?.querySelector<HTMLElement>('.canvas');
+    if (canvas === null || canvas === undefined) throw new Error('no canvas');
+    canvas.scrollLeft = 300;
+    element.resetView();
+    expect(canvas.scrollLeft).toBe(0);
+    expect(element.renderRoot.querySelector<HTMLElement>('.sequence-rail-world')?.style.transform).toBe(
+      'translateX(0px)',
+    );
   });
 
   it('renders its kit text in the element’s language', async () => {

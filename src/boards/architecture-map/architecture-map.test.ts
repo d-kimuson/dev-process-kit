@@ -585,7 +585,7 @@ describe('dpk-board-architecture-map', () => {
     ).toEqual(['mail', 'payment']);
     expect(element.renderRoot.querySelectorAll('[data-link]')).toHaveLength(0);
 
-    element.tagFilter = { match: 'single', active: [] };
+    element.tagFilter = { match: 'all', active: [] };
     await element.updateComplete;
     element.select({ kind: 'edge', id: 'orders-payment' });
     await element.updateComplete;

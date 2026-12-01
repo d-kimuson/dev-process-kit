@@ -2,7 +2,7 @@
 
 A central topic and a tree of subtopics, fanned out to the left and the right. Selecting a topic lights its path to the centre and everything beneath it; a topic with subtopics folds down to a count.
 
-Shared contract (data paths, tags, pan/zoom, comments, element actions, sizing, toolbar title and subtitle — `heading`, `subject`): `docs/boards/index.md`.
+Shared contract (data paths, tags, pan/zoom, comments, element actions, sizing, the board's name — `heading`, `subject`): `docs/boards/index.md`.
 
 ```html
 <dpk-board-mind-map id="checkout-mind-map" heading="注文フロー刷新の論点">
@@ -29,7 +29,7 @@ Shared contract (data paths, tags, pan/zoom, comments, element actions, sizing, 
 </dpk-board-mind-map>
 ```
 
-`heading` replaces the toolbar title, so name the diagram after what it shows (the model, aggregate or flow); without it the toolbar reads the diagram's kind (`Mind map` / `マインドマップ`). `subject` adds a smaller subtitle beside the title.
+`heading` names the board (the page switcher and the review list use it, and it groups the board's comment targets), so name it after what it shows — the model, aggregate or flow; without it the name is the diagram's kind (`Mind map` / `マインドマップ`). The board draws the name nowhere: its one row is controls only. `subject`, when given, names its comment groups instead of `heading`.
 
 ## Data
 

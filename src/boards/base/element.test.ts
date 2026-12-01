@@ -108,8 +108,20 @@ class FixedTinyDiagram extends TinyDiagram {
   }
 }
 
+/** A board with nothing to put in a control row: no tags, no stats, no controls. */
+class BareToolbarDiagram extends TinyDiagram {
+  protected override tagItems(): readonly (readonly string[])[] {
+    return [];
+  }
+
+  protected override statsText(): string {
+    return '';
+  }
+}
+
 customElements.define('tiny-diagram', TinyDiagram);
 customElements.define('fixed-tiny-diagram', FixedTinyDiagram);
+customElements.define('bare-toolbar-diagram', BareToolbarDiagram);
 
 const mount = async (tag: string, data: TinyData | null): Promise<TinyDiagram> => {
   const element = document.createElement(tag);
@@ -175,64 +187,86 @@ describe('BoardCanvasElement', () => {
       'element:schema%2Fone/node/c',
       'element:schema%2Fone/edge/ab',
     ]);
-    element.tagFilter = { match: 'single', active: ['absent'] };
+    element.tagFilter = { match: 'all', active: ['absent'] };
     await element.updateComplete;
     expect(element.commentTargets).toEqual(targets);
   });
 
-  it('renders the toolbar, tags, stats and both element kinds', async () => {
+  it('draws one control row: no title, the tags on the left and the stats on the right', async () => {
     const element = await mount('tiny-diagram', tinyData);
     const { panel, filter } = shellOf(element);
-    expect(panel?.getAttribute('heading')).toBe('Tiny');
-    expect(panel?.shadowRoot?.querySelector('.title')?.textContent).toBe('Tiny');
+    // A board is named, not titled: its `heading` draws nothing on the board.
+    expect(panel?.getAttribute('heading')).toBeNull();
+    expect(panel?.shadowRoot?.querySelector('.title')).toBeNull();
+    const rows = element.renderRoot.querySelectorAll<HTMLElement>('.diagram-toolbar');
+    expect(rows).toHaveLength(1);
+    expect(rows[0]?.querySelector('dpk-tag-filter')).not.toBeNull();
+    expect(rows[0]?.querySelector('.diagram-toolbar-actions .diagram-stats')?.textContent).toBe('3 node · 1 edge');
     expect(
       [...(filter?.shadowRoot?.querySelectorAll('.dpk-tag') ?? [])].map((tag) => tag.textContent?.replace(/\s+/g, '')),
     ).toEqual(['x2', 'y2']);
-    expect(element.renderRoot.querySelector('.diagram-stats')?.textContent).toBe('3 node · 1 edge');
     expect(nodeIds(element)).toEqual(['a', 'b', 'c']);
     expect(element.renderRoot.querySelectorAll('.d-edge')).toHaveLength(1);
     expect(element.renderRoot.querySelector('.d-edge-path')?.getAttribute('d')).toMatch(/^M\d/);
     expect(element.renderRoot.querySelector('.diagram-empty')).toBeNull();
   });
 
-  it('hides the whole toolbar row when nothing carries a tag', async () => {
+  it('leaves the tag filter out when nothing carries a tag', async () => {
     const element = await mount('tiny-diagram', {
       nodes: [{ id: 'a', label: 'Alpha', tags: [], width: 100, height: 50 }],
       edges: [],
     });
-    const { filter } = shellOf(element);
-    expect(filter?.shadowRoot?.querySelector('.diagram-match')).toBeNull();
-    expect(filter?.shadowRoot?.textContent?.trim()).toBe('');
+    expect(element.renderRoot.querySelector('dpk-tag-filter')).toBeNull();
+    expect(element.renderRoot.querySelector('.diagram-stats')?.textContent).toBe('1 node · 0 edge');
   });
 
-  it('filters by tag with Single, AND and OR, and clears', async () => {
+  it('draws no toolbar row at all when the board has neither tags nor stats nor controls', async () => {
+    const element = await mount('bare-toolbar-diagram', tinyData);
+    expect(element.renderRoot.querySelector('[slot="toolbar"]')).toBeNull();
+    expect(element.renderRoot.querySelector('.diagram-toolbar')).toBeNull();
+  });
+
+  it('filters by tag with AND by default, OR from the match select, and clears', async () => {
     const element = await mount('tiny-diagram', tinyData);
     const inFilter = (selector: string) =>
-      shellOf(element).filter?.shadowRoot?.querySelector<HTMLButtonElement>(selector) ?? null;
+      shellOf(element).filter?.shadowRoot?.querySelector<HTMLElement>(selector) ?? null;
     const tag = (name: string) => inFilter(`[data-tag="${name}"]`);
+    const match = async (mode: 'all' | 'any'): Promise<void> => {
+      inFilter('.diagram-match')?.click();
+      await settle(element);
+      inFilter(`.dpk-rich-select-option[data-value="${mode}"]`)?.click();
+      await settle(element);
+    };
+    expect(element.tagFilter).toEqual({ active: [], match: 'all' });
+
     tag('x')?.click();
     await settle(element);
     expect(nodeIds(element)).toEqual(['a', 'c']);
     expect(element.renderRoot.querySelectorAll('.d-edge')).toHaveLength(0);
 
-    inFilter('[data-match="all"]')?.click();
-    await settle(element);
     tag('y')?.click();
     await settle(element);
     expect(nodeIds(element)).toEqual(['c']);
 
-    inFilter('[data-match="any"]')?.click();
-    await settle(element);
+    await match('any');
+    expect(element.tagFilter).toEqual({ active: ['x', 'y'], match: 'any' });
     expect(nodeIds(element)).toEqual(['a', 'b', 'c']);
 
-    inFilter('[data-match="single"]')?.click();
-    await settle(element);
-    expect(element.tagFilter).toEqual({ match: 'single', active: ['y'] });
-    expect(nodeIds(element)).toEqual(['b', 'c']);
+    await match('all');
+    expect(element.tagFilter).toEqual({ active: ['x', 'y'], match: 'all' });
+    expect(nodeIds(element)).toEqual(['c']);
 
     inFilter('.dpk-tag-clear')?.click();
     await settle(element);
     expect(nodeIds(element)).toEqual(['a', 'b', 'c']);
+  });
+
+  it('reads an older third match mode as the default AND', async () => {
+    const element = await mount('tiny-diagram', tinyData);
+    element.tagFilter = { match: 'single' as never, active: ['x', 'y'] };
+    await settle(element);
+    expect(element.tagFilter).toEqual({ match: 'all', active: ['x', 'y'] });
+    expect(nodeIds(element)).toEqual(['c']);
   });
 
   it('shows the empty state when a tag matches nothing', async () => {
@@ -371,7 +405,7 @@ describe('BoardCanvasElement', () => {
     expect(nodeIds(element)).toEqual(['a', 'b', 'c']);
 
     const before = element.renderRoot.querySelector<HTMLElement>('[data-node="a"]')?.style.left;
-    element.tagFilter = { match: 'single', active: [] };
+    element.tagFilter = { match: 'all', active: [] };
     await element.updateComplete;
     expect(element.renderRoot.querySelector<HTMLElement>('[data-node="a"]')?.style.left).toBe(before);
 

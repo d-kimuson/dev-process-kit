@@ -348,14 +348,14 @@ describe('<dpk-board-kanban>', () => {
 
   it('hides cards the tag filter excludes and keeps every column', async () => {
     const element = await mount();
-    element.tagFilter = { active: ['API'], match: 'single' };
+    element.tagFilter = { active: ['API'], match: 'all' };
     await settle(element);
     expect(layout(element)).toEqual({ todo: ['api'], doing: [], done: [] });
   });
 
   it('offers every column and card as a comment target, filtered or not', async () => {
     const element = await mount();
-    element.tagFilter = { active: ['API'], match: 'single' };
+    element.tagFilter = { active: ['API'], match: 'all' };
     await settle(element);
     expect(element.commentTargets.map((target) => [target.value, target.label])).toEqual([
       ['element:board/column/todo', 'ToDo'],

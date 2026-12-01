@@ -1904,7 +1904,7 @@ describe('dpk-board-er-diagram', () => {
           orders: positionOf('orders'),
         };
 
-        element.tagFilter = { active: ['BC:認証'], match: 'single' };
+        element.tagFilter = { active: ['BC:認証'], match: 'all' };
         await settle(element);
 
         // Still present (dimmed, not hidden), and no table moved because of the filter.
@@ -1925,7 +1925,7 @@ describe('dpk-board-er-diagram', () => {
         expect(positionOf('customers')).toEqual(before.customers);
         expect(positionOf('orders')).toEqual(before.orders);
 
-        element.tagFilter = { active: [], match: 'single' };
+        element.tagFilter = { active: [], match: 'all' };
         await settle(element);
         expect(element.renderRoot.querySelector('[data-er-table="orders"]')?.classList.contains('is-bc-dimmed')).toBe(
           false,
@@ -2009,7 +2009,7 @@ describe('dpk-board-er-diagram', () => {
           document.body.append(element);
           await settle(element);
 
-          element.tagFilter = { active: ['BC:認証'], match: 'single' };
+          element.tagFilter = { active: ['BC:認証'], match: 'all' };
           await settle(element);
           const callsAfterFocusing = fitTo.mock.calls.length;
           expect(callsAfterFocusing).toBeGreaterThan(0); // the focus itself does pan/zoom once

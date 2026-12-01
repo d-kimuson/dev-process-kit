@@ -2,7 +2,7 @@
 
 Participants on a rail, messages as numbered rows, and `alt` / `opt` / `loop` / `par` fragments that fold individually.
 
-Shared contract (data paths, tags, pan/zoom, comments, sizing, toolbar title and subtitle — `heading`, `subject`): `docs/boards/index.md`.
+Shared contract (data paths, tags, comments, sizing, the board's name — `heading`, `subject`): `docs/boards/index.md`. Unlike the other diagrams it has no pan or zoom: its rows stay where the layout puts them and the canvas scrolls (see [Interaction](#interaction)).
 
 ```html
 <dpk-board-sequence-diagram heading="注文と決済">
@@ -55,7 +55,7 @@ Shared contract (data paths, tags, pan/zoom, comments, sizing, toolbar title and
 </dpk-board-sequence-diagram>
 ```
 
-`heading` replaces the toolbar title, so name the diagram after what it shows (the model, aggregate or flow); without it the toolbar reads the diagram's kind (`Sequence` / `シーケンス図`). `subject` adds a smaller subtitle beside the title.
+`heading` names the board (the page switcher and the review list use it, and it groups the board's comment targets), so name it after what it shows — the model, aggregate or flow; without it the name is the diagram's kind (`Sequence` / `シーケンス図`). The board draws the name nowhere: its one row is controls only. `subject`, when given, names its comment groups instead of `heading`.
 
 ## Data
 
@@ -94,9 +94,11 @@ Message numbers follow declaration order, not the filter, so `Q`-style reference
 
 ## Interaction
 
-With `chrome="none"` (`docs/boards/index.md`, Figure only) the diagram is a static figure fitted in full at its natural height: no pan or zoom, and the participant rail stays above it, following that fit.
+The diagram reads as a document figure rather than a canvas. It draws at 100%, where its own layout puts it, and the canvas around it scrolls — sideways only as far as the diagram's left and right edges, and downwards like any scroll box — instead of being dragged, pinched or zoomed. No zoom control is offered, nothing drifts off the diagram's place, and the participant rail keeps its cards under the lifelines as the canvas scrolls sideways. A page's Check Mode "Show" scrolls a message into view, and `resetView()` goes back to the diagram's own start.
+
+With `chrome="none"` (`docs/boards/index.md`, Figure only) the diagram is a static figure fitted in full at its natural height: no scrolling either, and the participant rail stays above it, following that fit.
 
 - **Fold** a fragment from its header (`▾` / `▸`). Folding is per fragment; there is no "collapse all".
 - A selected participant highlights every message it sends or receives.
 - A selected message, and the messages of a selected participant, animate their flow dots; reduced motion leaves them still.
-- The rows are tall: the diagram opens width-fitted and top-aligned, and pans down from there.
+- **Read down** a long diagram by scrolling the canvas; a row is as tall as its title needs.

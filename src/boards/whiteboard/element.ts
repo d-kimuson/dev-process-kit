@@ -197,7 +197,6 @@ export class DpkBoardWhiteboard extends BoardChromeBase<WhiteboardState, WbSelec
     this.prepareRender();
     const m = whiteboardMessages(this.locale);
     const chrome = this.chromeMessages;
-    const subject = this.subject ?? this.defaultSubject();
     const state = previewState(this.items(), this.gesture);
     const marquee = marqueeRect(this.gesture);
     const selected =
@@ -211,11 +210,10 @@ export class DpkBoardWhiteboard extends BoardChromeBase<WhiteboardState, WbSelec
         flush
         ?maximizable=${this.frameControls}
         ?resizable=${this.frameControls}
-        heading=${this.heading ?? this.defaultHeading()}
-        subject=${subject === '' ? nothing : subject}
+        heading=${this.panelHeading()}
         @dpk-maximize-change=${() => this.closeComposer()}
       >
-        ${this.renderToolbarActionsSlot()} ${this.renderTagFilterRow()}
+        ${this.renderToolbar()}
         ${
           this.dataError !== null
             ? html`<p class="wb-notice" role="alert">${chrome.dataError}<br />${this.dataError}</p>`

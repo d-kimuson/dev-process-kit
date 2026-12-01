@@ -193,6 +193,18 @@ describe('dpk-dialog-panel canvas', () => {
     expect(world?.style.height).toBe('400px');
   });
 
+  it('offers no zoom on a scrolling canvas, and no menu when nothing else is left to control', async () => {
+    const panel = await mountCanvas('scrolling');
+    expect(panel.shadowRoot?.querySelector('.zoom-value')).toBeNull();
+    expect(panel.shadowRoot?.querySelector<HTMLElement>('[part="controls"]')?.hidden).toBe(true);
+  });
+
+  it('keeps the menu of a scrolling canvas for what else it controls', async () => {
+    const panel = await mountCanvas('scrolling maximizable');
+    expect(panel.shadowRoot?.querySelector<HTMLElement>('[part="controls"]')?.hidden).toBe(false);
+    expect(panel.shadowRoot?.querySelector('[part="controls"] .maximize')).not.toBeNull();
+  });
+
   it('zooms from the control menu and reports the view', async () => {
     const panel = await mountCanvas('initial="actual"');
     const views: number[] = [];

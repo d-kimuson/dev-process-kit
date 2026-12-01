@@ -55,7 +55,7 @@ export const ER_DESIGN_PATTERNS = ['immutable', 'mutable', 'sti', 'cti', 'value-
 export type ErDesignPattern = (typeof ER_DESIGN_PATTERNS)[number];
 const designPatternSchema = v.picklist(ER_DESIGN_PATTERNS);
 
-/** Folds a table's Bounded Context into its tags, so the existing tag filter row and its Single/AND/OR semantics cover it for free. */
+/** Folds a table's Bounded Context into its tags, so the existing tag filter row and its AND/OR semantics cover it for free. */
 export { BC_TAG_PREFIX, boundedContextTag } from '../../core/board-model';
 
 const keySchema = v.picklist(['PK', 'FK', 'UQ']);

@@ -36,7 +36,12 @@ export type SequenceSelection =
   | { readonly kind: 'participant'; readonly id: string }
   | { readonly kind: 'message'; readonly id: string };
 
-/** Interaction diagram: participants on a rail, messages as numbered rows. */
+/**
+ * Interaction diagram: participants on a rail, messages as numbered rows. It
+ * reads as a document figure rather than a canvas — the rows keep the place
+ * the layout gives them and the canvas scrolls, sideways no further than the
+ * diagram's own edges — so there is no zoom and nothing to pan off its spot.
+ */
 export class DpkBoardSequenceDiagram extends BoardCanvasChromeElement<SequenceDiagramData, SequenceSelection> {
   static override styles: CSSResultGroup = [diagramStyles, sequenceStyles];
 
@@ -85,15 +90,20 @@ export class DpkBoardSequenceDiagram extends BoardCanvasChromeElement<SequenceDi
     return sequenceDiagramMessages(this.locale).empty;
   }
 
-  protected override fitMode(): 'all' | 'width' {
-    return 'width';
+  protected override get scrollCanvas(): boolean {
+    return true;
   }
 
+  /**
+   * The rail follows the canvas's own scroll, in the same `x` a panned world
+   * would carry, so a card stays under its lifeline. The scale is the
+   * canvas's: 1 for the board, the figure's fit when `chrome="none"`.
+   */
   protected override onViewChange(view: ViewState): void {
     const rail = this.renderRoot.querySelector<HTMLElement>('.sequence-rail-world');
     if (rail === null) return;
-    // The rail follows the canvas's pan and zoom with where its cards sit, not
-    // their size: a scaled card would grow past the rail's height and be cut off.
+    // With where its cards sit, not their size: a scaled card would grow past
+    // the rail's height and be cut off.
     rail.style.transform = `translateX(${view.x}px)`;
     rail.style.setProperty('--sequence-scale', String(view.scale));
   }

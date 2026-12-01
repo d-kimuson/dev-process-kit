@@ -1,4 +1,4 @@
-import { LitElement, css, html, nothing, type CSSResultGroup } from 'lit';
+import { LitElement, css, html, nothing, type CSSResultGroup, type TemplateResult } from 'lit';
 import { repeat } from 'lit/directives/repeat.js';
 
 import {
@@ -9,21 +9,22 @@ import {
   type TagMatch,
   type TagState,
 } from '../../boards/base/model';
+import { toTagMatch } from '../../core/board-model';
 import { LocaleController } from '../../core/locale-controller';
-import { tokens } from '../../core/theme';
+import { SelectController } from '../../core/select/controller';
+import { controls, tokens } from '../../core/theme';
 import { observeJsonChild } from '../../lib/dom/base-data';
 import { tagFilterMessages, type TagFilterMessages } from './messages';
 import { normalizeOptions, parseTagFilterData, type TagFilterOption } from './model';
 
-const MATCH_LABELS: readonly (readonly [TagMatch, string])[] = [
-  ['single', 'Single'],
-  ['all', 'AND'],
-  ['any', 'OR'],
-];
+/** Short on purpose: the mode sits inside the chips' own row, so it reads as a word between them. */
+const MATCH_LABELS: Readonly<Record<TagMatch, string>> = { all: 'AND', any: 'OR' };
+
+const MATCH_OPTIONS = (['all', 'any'] as const).map((value) => ({ value, label: MATCH_LABELS[value] }));
 
 /**
- * `<dpk-tag-filter>` — a row of tag chips with Single / AND / OR
- * matching: the filter row every diagram uses.
+ * `<dpk-tag-filter>` — a row of tag chips with an AND / OR match mode
+ * (AND by default): the filter row every board uses.
  *
  * Give the tags as the `tags` property or a JSON child (a list, or
  * `{ "tags": [...], "active": [...], "match": "any" }`); a tag is a name or
@@ -31,12 +32,14 @@ const MATCH_LABELS: readonly (readonly [TagMatch, string])[] = [
  * in the draft. Every change fires `dpk-tag-filter-change` with
  * `{ active, match }`, and `passes(tags)` answers whether an item's tags pass.
  *
- * With no tags to filter by, the Single/AND/OR toggle has nothing to switch
- * between, so the whole row renders nothing instead of an empty bar.
+ * With no tags to filter by there is nothing to filter and nothing to call a
+ * match mode about, so the whole row renders nothing instead of an empty bar.
+ * A match mode is only offered once two tags can differ under it.
  */
 export class DpkTagFilter extends LitElement {
   static override styles: CSSResultGroup = [
     tokens,
+    controls,
     css`
       :host {
         display: block;
@@ -59,42 +62,55 @@ export class DpkTagFilter extends LitElement {
         background: none;
       }
 
-      .diagram-match {
-        display: flex;
-        gap: 2px;
-        padding: 3px;
-        margin-right: 6px;
-        border: 1px solid var(--dpk-rule);
-        border-radius: var(--dpk-radius-sm);
-        background: var(--dpk-paper-sunken);
-        box-shadow: inset 0 1px 2px var(--dpk-shade-1);
+      /*
+       * Inside a host's control row on a narrow screen, the chips stay on one
+       * line that scrolls sideways: wrapped, a board with many tags spent
+       * several rows of a phone's height before its diagram began.
+       */
+      @media (max-width: 720px) {
+        :host([bare]) .diagram-tags {
+          flex-wrap: nowrap;
+          overflow-x: auto;
+          scrollbar-width: none;
+        }
+
+        :host([bare]) .diagram-tags > * {
+          flex-shrink: 0;
+        }
       }
 
-      .diagram-match button {
-        border: 0;
-        border-radius: var(--dpk-radius-xs);
-        padding: 4px 8px;
-        background: transparent;
+      /*
+       * The match mode is one small word in the chips' row, not a segmented
+       * control of its own: it borrows the kit's select (trigger and listbox)
+       * at the chips' scale, since a full-height control would set the row's
+       * height by itself.
+       */
+      .dpk-rich-select.diagram-match {
+        gap: 3px;
+        min-height: 22px;
+        padding: 0 5px 0 8px;
+        border-color: var(--dpk-rule);
+        background: var(--dpk-paper-sunken);
         color: var(--dpk-ink-soft);
         font-size: 11px;
-        font-weight: 600;
-        letter-spacing: 0.01em;
-        cursor: pointer;
-        transition:
-          background 160ms var(--dpk-ease),
-          color 160ms var(--dpk-ease),
-          box-shadow 160ms var(--dpk-ease);
-      }
-
-      .diagram-match button:hover[aria-pressed='false'] {
-        color: var(--dpk-ink);
-      }
-
-      .diagram-match button[aria-pressed='true'] {
-        background: var(--dpk-paper-raised);
-        color: var(--dpk-ink);
         font-weight: 650;
-        box-shadow: var(--dpk-bevel), var(--dpk-shadow-xs);
+        letter-spacing: 0.01em;
+        box-shadow: none;
+      }
+
+      .dpk-rich-select.diagram-match:hover {
+        border-color: var(--dpk-rule-strong);
+        color: var(--dpk-ink);
+      }
+
+      .dpk-rich-select.diagram-match:focus-visible {
+        border-color: var(--dpk-blue);
+        box-shadow: var(--dpk-focus);
+      }
+
+      .diagram-match .dpk-rich-select-chevron svg {
+        width: 10px;
+        height: 10px;
       }
 
       .dpk-tag {
@@ -169,16 +185,29 @@ export class DpkTagFilter extends LitElement {
   declare tags: readonly TagFilterOption[];
   /** The tags picked. */
   declare active: readonly string[];
-  declare match: TagMatch;
 
   readonly #i18n = new LocaleController(this);
+  readonly #matchSelect = new SelectController(this);
   #stopJsonChild: (() => void) | null = null;
+  #match: TagMatch = 'all';
 
   constructor() {
     super();
     this.tags = [];
     this.active = [];
-    this.match = 'single';
+  }
+
+  /**
+   * How the picked tags combine. Anything but `any` is `all`: a page written
+   * while the element offered a third mode (`single`) still filters rather
+   * than falling into a mode it never asked for.
+   */
+  get match(): TagMatch {
+    return this.#match;
+  }
+
+  set match(next: TagMatch) {
+    this.#match = toTagMatch(next);
   }
 
   override connectedCallback(): void {
@@ -205,29 +234,29 @@ export class DpkTagFilter extends LitElement {
     return tagStateMatches(tags, this.#state);
   }
 
-  protected override render(): unknown {
+  protected override render(): TemplateResult | typeof nothing {
     const options = normalizeOptions(this.tags);
-    // Nothing to filter by: the Single/AND/OR toggle has no meaning without
-    // tags, and with no toggle and no tags the row itself has nothing to
-    // show, so the whole thing collapses rather than leaving an empty bar.
+    // Nothing to filter by: with no tags and no meaning for a match mode, the
+    // row itself has nothing to show, so it collapses rather than leaving an
+    // empty bar.
     if (options.length === 0) return nothing;
     const m = this.#m;
+    const match = this.#match;
     return html`
       <div class="diagram-tags" part="row" role="group" aria-label=${m.tagFilter}>
-        <div class="diagram-match" role="group" aria-label=${m.tagMatch}>
-          ${MATCH_LABELS.map(
-            ([id, label]) => html`
-              <button
-                type="button"
-                data-match=${id}
-                aria-pressed=${this.match === id ? 'true' : 'false'}
-                @click=${() => this.#change(setTagMatch(this.#state, id))}
-              >
-                ${label}
-              </button>
-            `,
-          )}
-        </div>
+        ${
+          // One tag reads the same under either mode, so the mode only appears
+          // once it can change what the filter shows.
+          options.length < 2
+            ? nothing
+            : this.#matchSelect.render({
+                options: MATCH_OPTIONS,
+                value: match,
+                onChange: (value) => this.#change(setTagMatch(this.#state, toTagMatch(value))),
+                ariaLabel: m.tagMatchValue(MATCH_LABELS[match]),
+                className: 'diagram-match',
+              })
+        }
         ${repeat(
           options,
           (option) => option.tag,
@@ -261,7 +290,7 @@ export class DpkTagFilter extends LitElement {
   }
 
   get #state(): TagState {
-    return { active: this.active, match: this.match };
+    return { active: this.active, match: this.#match };
   }
 
   #change(next: TagState): void {

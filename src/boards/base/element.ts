@@ -18,6 +18,7 @@ import { CommentPopoverController, reviewCommentMenuGroup } from '../../componen
 import { defineDialogPanel, type DpkDialogPanel } from '../../components/dialog-panel/index';
 import { defineTagFilter } from '../../components/tag-filter/index';
 import { COMMENT_ACTION } from '../../core/action';
+import { toTagMatch } from '../../core/board-model';
 import { contextMenuMessages } from '../../core/context-menu/messages';
 import { DraftController } from '../../core/controller';
 import { diagramBoardDefinition, type DiagramBoardState } from '../../core/diagram-board';
@@ -142,9 +143,13 @@ export abstract class BoardChromeBase<D, S extends SelectionRef = GraphSelection
 
   /** Element data as a typed property. The JSON child is the HTML-side path. */
   declare data: D | null;
-  /** Toolbar title; falls back to the component's own default. */
+  /**
+   * The board's name: the page switcher and the review list read it, and it is
+   * the accessible name of a chromeless figure. The board draws no title of
+   * its own, so nothing here appears in its control row.
+   */
   declare heading: string | null;
-  /** Toolbar subtitle, e.g. `Order lifecycle`. */
+  /** Used instead of `heading` for the board's comment groups, e.g. `Order lifecycle`. */
   declare subject: string | null;
   /** `embedded` (default) or `board`; see `DiagramVariant`. */
   declare variant: DiagramVariant;
@@ -600,7 +605,7 @@ export abstract class BoardChromeBase<D, S extends SelectionRef = GraphSelection
   }
 
   set tagFilter(state: TagState) {
-    this.#tags = state;
+    this.#tags = { active: state.active, match: toTagMatch(state.match) };
     this.requestUpdate();
   }
 
@@ -759,15 +764,11 @@ export abstract class BoardChromeBase<D, S extends SelectionRef = GraphSelection
     return '';
   }
 
-  protected defaultSubject(): string {
-    return '';
-  }
-
   protected emptyMessage(): string {
     return this.chromeMessages.noMatches;
   }
 
-  /** Component-specific toolbar controls, before the stats line. */
+  /** Component-specific toolbar controls, beside the stats pill at the row's right end. */
   protected renderToolbarActions(): TemplateResult | typeof nothing {
     return nothing;
   }
@@ -783,38 +784,53 @@ export abstract class BoardChromeBase<D, S extends SelectionRef = GraphSelection
     return this.#authored ?? this.emptyData();
   }
 
-  /** `<div slot="actions">`: the component's own toolbar controls plus the stats pill. */
-  protected renderToolbarActionsSlot(): TemplateResult | typeof nothing {
-    if (this.chromeless) return nothing;
-    return html`<div slot="actions" class="diagram-toolbar-actions">
-      ${this.renderToolbarActions()}
-      <span class="diagram-stats">${this.statsText()}</span>
+  /**
+   * `<div slot="toolbar">`: the board's one control row — the tag chips on the
+   * left, its own controls and the stats at the right — followed by `below`,
+   * anything a canvas element draws above its body entirely (the sequence
+   * diagram's participant rail, which has to line up with the canvas).
+   *
+   * A board draws no title row: the reader sees which diagram it is, and the
+   * board's `heading` names it where a name is needed (the page switcher, the
+   * review list, a figure's accessible name). A row with nothing in it is not
+   * drawn at all.
+   */
+  protected renderToolbar(below: TemplateResult | typeof nothing = nothing): TemplateResult | typeof nothing {
+    const row = this.chromeless ? nothing : this.#renderToolbarRow();
+    if (row === nothing && below === nothing) return nothing;
+    return html`<div slot="toolbar" class="diagram-toolbar-rows">${row}${below}</div>`;
+  }
+
+  #renderToolbarRow(): TemplateResult | typeof nothing {
+    const tags = tagCounts(this.tagItems());
+    const actions = this.renderToolbarActions();
+    const stats = this.statsText();
+    if (tags.length === 0 && actions === nothing && stats === '') return nothing;
+    return html`<div class="diagram-toolbar">
+      ${
+        tags.length === 0
+          ? nothing
+          : html`<dpk-tag-filter
+              bare
+              .tags=${tags}
+              .active=${this.#tags.active}
+              .match=${this.#tags.match}
+              @dpk-tag-filter-change=${(event: CustomEvent<TagState>) => {
+                event.stopPropagation();
+                this.#tags = { active: event.detail.active, match: event.detail.match };
+                this.requestUpdate();
+              }}
+            ></dpk-tag-filter>`
+      }
+      <div class="diagram-toolbar-actions">
+        ${actions}${stats === '' ? nothing : html`<span class="diagram-stats">${stats}</span>`}
+      </div>
     </div>`;
   }
 
-  /**
-   * `<div slot="toolbar">`: the tag filter, plus anything a canvas element
-   * renders above its body (the sequence diagram's participant rail). Without
-   * chrome the filter is gone, but that rail still has to line up with the
-   * canvas below it, so it keeps its row.
-   */
-  protected renderTagFilterRow(extra: TemplateResult | typeof nothing = nothing): TemplateResult | typeof nothing {
-    if (this.chromeless) {
-      return extra === nothing ? nothing : html`<div slot="toolbar" class="diagram-toolbar-rows">${extra}</div>`;
-    }
-    return html`<div slot="toolbar" class="diagram-toolbar-rows">
-      <dpk-tag-filter
-        .tags=${tagCounts(this.tagItems())}
-        .active=${this.#tags.active}
-        .match=${this.#tags.match}
-        @dpk-tag-filter-change=${(event: CustomEvent<TagState>) => {
-          event.stopPropagation();
-          this.#tags = { active: event.detail.active, match: event.detail.match };
-          this.requestUpdate();
-        }}
-      ></dpk-tag-filter>
-      ${extra}
-    </div>`;
+  /** What the panel is labelled by: only a figure keeps its name drawn; a board draws no title. */
+  protected panelHeading(): string | typeof nothing {
+    return this.chromeless ? this.boardLabel() : nothing;
   }
 
   /** What a board passes to its panel's `chrome`: `none` only for a figure. */
@@ -1040,6 +1056,17 @@ export abstract class BoardCanvasChromeElement<D, S extends SelectionRef = Graph
     return 0;
   }
 
+  /**
+   * Whether the canvas scrolls its content instead of panning and zooming it:
+   * a diagram read as a document figure, at 100% and at its own place, rather
+   * than a surface the reader moves around. A chrome-less figure scales its
+   * whole content into the page's flow instead, so this only applies to a
+   * board's own shell. Other boards still pan and zoom.
+   */
+  protected get scrollCanvas(): boolean {
+    return false;
+  }
+
   protected fitViewport(): void {
     if (this.chromeless) {
       this.viewport?.fit();
@@ -1150,7 +1177,6 @@ export abstract class BoardCanvasChromeElement<D, S extends SelectionRef = Graph
   protected override render(): TemplateResult {
     this.prepareRender();
     const m = this.chromeMessages;
-    const subject = this.subject ?? this.defaultSubject();
     const controls = this.renderControls();
     const legend = this.renderLegend();
     return html`
@@ -1161,12 +1187,12 @@ export abstract class BoardCanvasChromeElement<D, S extends SelectionRef = Graph
         ?maximizable=${this.frameControls}
         ?resizable=${this.frameControls}
         canvas
+        ?scrolling=${this.scrollCanvas && !this.chromeless}
         initial="none"
         fit-mode=${this.fitMode()}
         align=${this.viewAlign()}
-        label=${m.canvas}
-        heading=${this.heading ?? this.defaultHeading()}
-        subject=${subject === '' ? nothing : subject}
+        label=${this.scrollCanvas && !this.chromeless ? m.canvasScroll : m.canvas}
+        heading=${this.panelHeading()}
         @dpk-maximize-change=${(event: CustomEvent<{ readonly maximized: boolean }>) => {
           this.closeComposer();
           this.onMaximizeChange(event.detail.maximized);
@@ -1184,7 +1210,7 @@ export abstract class BoardCanvasChromeElement<D, S extends SelectionRef = Graph
           this.select(null);
         }}
       >
-        ${this.renderToolbarActionsSlot()} ${this.renderTagFilterRow(this.renderAboveCanvas())}
+        ${this.renderToolbar(this.renderAboveCanvas())}
         <div class="diagram-world">${this.renderCanvas()}</div>
         ${this.chromeless || controls === nothing ? nothing : html`<div slot="controls">${controls}</div>`}
         <div slot="overlay" class="diagram-overlay">
