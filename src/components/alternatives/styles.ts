@@ -19,6 +19,7 @@ export const alternativesStyles = [
   css`
     :host {
       display: block;
+      margin-block: 20px;
       color: var(--dpk-ink);
       font-family: var(--dpk-body);
     }
@@ -37,8 +38,8 @@ export const alternativesStyles = [
     /* Cards wrap into columns once the page has room; one option takes the row. */
     .options {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(min(216px, 100%), 1fr));
-      gap: 8px;
+      grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr));
+      gap: 12px;
       margin: 0;
       padding: 0;
       list-style: none;
@@ -91,40 +92,49 @@ export const alternativesStyles = [
 
     .option-summary {
       margin: 0;
-      color: var(--dpk-ink-soft);
-      font-size: 12.5px;
+      color: var(--dpk-ink);
+      font-size: var(--dpk-text-md);
       line-height: 1.6;
       overflow-wrap: anywhere;
     }
 
     .option-facts {
       display: grid;
-      gap: 8px;
+      gap: 12px;
       margin: 0;
+      color: var(--dpk-ink);
     }
 
     .option-fact {
       display: grid;
-      gap: 1px;
+      gap: 4px;
+    }
+
+    /* The label over each fact, readable at a glance rather than a whisper. */
+    .option-fact > dt {
+      color: var(--dpk-ink-soft);
+      font-family: var(--dpk-body);
+      font-size: 12px;
+      font-weight: 650;
+      letter-spacing: 0.02em;
     }
 
     .option-fact > dd {
       margin: 0;
-      color: var(--dpk-ink-soft);
-      font-size: 12.5px;
+      font-size: var(--dpk-text-md);
       line-height: 1.6;
       overflow-wrap: anywhere;
     }
 
     .option-tradeoffs {
       display: grid;
-      gap: 2px;
+      gap: 4px;
       margin: 0;
-      padding-left: 16px;
+      padding-left: 18px;
     }
 
     .option-tradeoffs > li::marker {
-      color: var(--dpk-ink-faint);
+      color: var(--dpk-ink-soft);
     }
 
     /* ------------------------------------------------------- notice/empty */
