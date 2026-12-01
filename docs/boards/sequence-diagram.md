@@ -74,20 +74,21 @@ Shared contract (data paths, tags, pan/zoom, comments, sizing, toolbar title and
 `items[]` is an ordered list of two node kinds, and its order **is** the order of the diagram:
 
 ```text
-{ kind: 'message',  id, from, to, title, style?, tags?, guard?, detail? }
+{ kind: 'message',  id, from, to, title, style?, tone?, tags?, guard?, detail? }
 { kind: 'fragment', id, operator, title, collapsed?, branches: [{ label, items: [...] }] }
 ```
 
-| Field         | Required       | Meaning                                                                                                                                                      |
-| ------------- | -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `from` / `to` | yes            | Participant ids; `from === to` draws a self-message.                                                                                                         |
-| `style`       | no             | `request` (default) \| `response` (dashed) \| `async` (blue, open arrow head).                                                                               |
-| `tags`        | no             | Filtered by the tag row; a fragment whose messages all disappear goes with them.                                                                             |
-| `guard`       | no             | The condition, shown as the row tooltip.                                                                                                                     |
-| `detail`      | no             | What the message guarantees, shown in the row tooltip labelled by `style` (`Process / guarantee`, `Response / guarantee`, `Async / guarantee`).              |
-| `questions`   | no             | Refs of the page's questions (grill) the message is about, space-separated (`"Q1 Q4"`); each gets a Q badge on the row (`docs/index.md`, Questions (grill)). |
-| `operator`    | yes (fragment) | `alt` \| `opt` \| `loop` \| `par`.                                                                                                                           |
-| `collapsed`   | no             | `true` starts the fragment folded, showing its branch labels on one line.                                                                                    |
+| Field         | Required       | Meaning                                                                                                                                                              |
+| ------------- | -------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `from` / `to` | yes            | Participant ids; `from === to` draws a self-message.                                                                                                                 |
+| `style`       | no             | `request` (default) \| `response` (dashed) \| `async` (open arrow head). A line takes its sender's colour.                                                           |
+| `tone`        | no             | `accent` \| `blue` \| `green` \| `amber` \| `violet` \| `danger`: marks the message as a point of the discussion. Once any message has a tone, the others step back. |
+| `tags`        | no             | Filtered by the tag row; a fragment whose messages all disappear goes with them.                                                                                     |
+| `guard`       | no             | The condition, shown as the row tooltip.                                                                                                                             |
+| `detail`      | no             | What the message guarantees, shown in the row tooltip labelled by `style` (`Process / guarantee`, `Response / guarantee`, `Async / guarantee`).                      |
+| `questions`   | no             | Refs of the page's questions (grill) the message is about, space-separated (`"Q1 Q4"`); each gets a Q badge on the row (`docs/index.md`, Questions (grill)).         |
+| `operator`    | yes (fragment) | `alt` \| `opt` \| `loop` \| `par`.                                                                                                                                   |
+| `collapsed`   | no             | `true` starts the fragment folded, showing its branch labels on one line.                                                                                            |
 
 Message numbers follow declaration order, not the filter, so `Q`-style references stay valid while you narrow the view.
 

@@ -15,6 +15,7 @@ import { sequenceDiagramMessages } from './messages';
 import {
   emptySequenceData,
   flattenMessages,
+  messageLabelBox,
   layoutSequence,
   messageNumbers,
   PARTICIPANT_PITCH,
@@ -27,6 +28,9 @@ import {
   type SequenceParticipant,
 } from './model';
 import { sequenceStyles } from './styles';
+
+/** Each participant takes the next hue in turn, and the messages it sends carry that hue. */
+const PARTICIPANT_HUES = ['blue', 'violet', 'green', 'amber'] as const;
 
 export type SequenceSelection =
   | { readonly kind: 'participant'; readonly id: string }
@@ -274,6 +278,18 @@ export class DpkBoardSequenceDiagram extends BoardCanvasChromeElement<SequenceDi
     `;
   }
 
+  /** A toned message stands out in its tone; once any message is toned, the rest step back. */
+  #emphasis(message: SequenceMessage): { readonly className: string | false; readonly style: string } {
+    if (message.tone !== null) return { className: 'is-toned', style: `--sequence-tone:var(--dpk-${message.tone})` };
+    const anyToned = flattenMessages(this.items().items).some((candidate) => candidate.tone !== null);
+    return { className: anyToned && 'is-quiet', style: '' };
+  }
+
+  #hue(participantId: string): string {
+    const index = this.items().participants.findIndex((participant) => participant.id === participantId);
+    return `--sequence-hue:var(--dpk-${PARTICIPANT_HUES[Math.max(0, index) % PARTICIPANT_HUES.length]})`;
+  }
+
   #renderParticipant(participant: SequenceParticipant, layout: SequenceLayout): TemplateResult {
     const center = layout.x.get(participant.id) ?? 0;
     const state = this.#participantState(participant.id);
@@ -284,7 +300,7 @@ export class DpkBoardSequenceDiagram extends BoardCanvasChromeElement<SequenceDi
         data-participant=${participant.id}
         data-grill-questions=${this.questionsOf(participant)}
         data-dpk-target=${this.commentRef('participant', participant.id)}
-        style="--sequence-center:${center}px"
+        style="--sequence-center:${center}px; ${this.#hue(participant.id)}"
         aria-pressed=${state.selected ? 'true' : 'false'}
         title=${participant.description ?? participant.name}
         @click=${() => this.openSelection({ kind: 'participant', id: participant.id })}
@@ -369,6 +385,7 @@ export class DpkBoardSequenceDiagram extends BoardCanvasChromeElement<SequenceDi
       // and relation recolour the head through `--d-edge-line`, as before.
       const marker = row.message.style === 'async' ? END_MARKERS.openArrow : END_MARKERS.arrow;
       const select = () => this.openSelection({ kind: 'message', id: row.message.id });
+      const emphasis = this.#emphasis(row.message);
       return svg`
         <g
           class=${this.elementClass(
@@ -377,8 +394,10 @@ export class DpkBoardSequenceDiagram extends BoardCanvasChromeElement<SequenceDi
             'd-edge',
             `is-${row.message.style}`,
             state.related && 'is-lit',
+            emphasis.className,
           )}
           data-message=${row.message.id}
+          style="${this.#hue(row.message.from)}; ${emphasis.style}"
         >
           <title>${this.#tooltip(row.message, m)}</title>
           <path class="d-edge-hit" d=${d} role="button" tabindex="0"
@@ -422,7 +441,7 @@ export class DpkBoardSequenceDiagram extends BoardCanvasChromeElement<SequenceDi
         <span class="sequence-frame-chevron">${collapsed ? iconChevronRight() : iconChevronDown()}</span>
         <span class="sequence-operator">${fragment.operator}</span>
         <span class="sequence-text">${fragment.title}</span>
-        <span class="sequence-frame-count">${m.frameCount(count)}</span>
+        ${collapsed ? html`<span class="sequence-frame-count">${m.frameCount(count)}</span>` : nothing}
       </button>
     `;
   }
@@ -435,19 +454,18 @@ export class DpkBoardSequenceDiagram extends BoardCanvasChromeElement<SequenceDi
   ): TemplateResult {
     const from = layout.x.get(message.from) ?? 0;
     const to = layout.x.get(message.to) ?? 0;
-    const self = from === to;
     const state = this.#messageState(message.id);
-    const left = self ? from + 12 : Math.min(from, to) + 14;
-    const width = self ? 175 : Math.abs(to - from) - 28;
+    const { left, width } = messageLabelBox(from, to);
+    const emphasis = this.#emphasis(message);
     return html`
       <button
         type="button"
-        class=${this.elementClass(state, 'sequence-label')}
+        class=${this.elementClass(state, 'sequence-label', `is-${message.style}`, emphasis.className)}
         data-message-label=${message.id}
         data-grill-questions=${this.questionsOf(message)}
         data-dpk-target=${this.commentRef('message', message.id)}
         data-dpk-check="off"
-        style="left:${left}px; top:${y - 28}px; width:${width}px"
+        style="left:${left}px; top:${y - 5}px; width:${width}px; ${this.#hue(message.from)}; ${emphasis.style}"
         title=${this.#tooltip(message, m)}
         @click=${() => this.openSelection({ kind: 'message', id: message.id })}
       >

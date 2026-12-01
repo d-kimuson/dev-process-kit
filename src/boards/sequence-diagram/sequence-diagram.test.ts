@@ -8,7 +8,14 @@ import { parseTargetRef } from '../../core/target';
 import { DpkBoardSequenceDiagram } from './element';
 import { defineSequenceDiagram } from './index';
 import { sequenceDiagramMessages } from './messages';
-import { flattenMessages, layoutSequence, messageNumbers, parseSequenceData, pruneItems } from './model';
+import {
+  estimateLabelLines,
+  flattenMessages,
+  layoutSequence,
+  messageNumbers,
+  parseSequenceData,
+  pruneItems,
+} from './model';
 
 defineSequenceDiagram();
 
@@ -228,6 +235,39 @@ describe('sequence diagram data', () => {
       expect(label.x + label.width).toBeLessThanOrEqual((frame?.x ?? 0) + (frame?.width ?? 0));
     }
   });
+
+  it('insets a folded fragment’s branch labels like an open one’s', () => {
+    const layout = layoutSequence(parseSequenceData(raw), () => true);
+    for (const fold of layout.folds) {
+      const frame = layout.frames.find((box) => box.fragment === fold.fragment);
+      expect(fold.x).toBe((frame?.x ?? 0) + 12);
+    }
+  });
+
+  it('gives a long title more lines, and its row the height they need', () => {
+    expect(estimateLabelLines('POST /login', 212)).toBe(1);
+    expect(estimateLabelLines('対象ユーザーを失効リストに登録し、既存セッションも破棄する', 212)).toBe(3);
+    const data = parseSequenceData({
+      participants: [
+        { id: 'a', name: 'A' },
+        { id: 'b', name: 'B' },
+      ],
+      items: [
+        {
+          kind: 'message',
+          id: 'long',
+          from: 'a',
+          to: 'b',
+          title: '対象ユーザーを失効リストに登録し、既存セッションも破棄する',
+        },
+        { kind: 'message', id: 'short', from: 'b', to: 'a', title: '200' },
+      ],
+    });
+    const [long, short] = layoutSequence(data, () => true).rows;
+    expect(long?.lines).toBe(3);
+    expect((short?.y ?? 0) - (long?.y ?? 0)).toBe(64);
+    expect(long?.y).toBe(25 + 29 + 2 * 17);
+  });
 });
 
 describe('sequence diagram drawn messages', () => {
@@ -285,6 +325,25 @@ describe('sequence diagram drawn messages', () => {
         },
       ]
     `);
+  });
+
+  it('marks a toned message in its tone and steps the others back', async () => {
+    const element = new DpkBoardSequenceDiagram();
+    element.data = parseSequenceData({
+      ...sample,
+      items: sample.items.map((item) => (item.id === 'res' ? { ...item, tone: 'danger' } : item)),
+    });
+    document.body.append(element);
+    await settle(element);
+    const label = (id: string) =>
+      element.renderRoot.querySelector<HTMLElement>(`.sequence-label[data-message-label="${id}"]`);
+    const row = (id: string) => element.renderRoot.querySelector<SVGGElement>(`g[data-message="${id}"]`);
+    expect(label('res')?.classList.contains('is-toned')).toBe(true);
+    expect(label('res')?.style.getPropertyValue('--sequence-tone')).toBe('var(--dpk-danger)');
+    expect(row('res')?.classList.contains('is-toned')).toBe(true);
+    expect(label('req')?.classList.contains('is-quiet')).toBe(true);
+    expect(row('req')?.classList.contains('is-quiet')).toBe(true);
+    expect(() => parseSequenceData({ ...sample, items: [{ ...sample.items[0], tone: 'pink' }] })).toThrow();
   });
 
   it('draws each arrowhead inline, with no <marker> left in the canvas', async () => {

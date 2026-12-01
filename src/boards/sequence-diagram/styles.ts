@@ -40,6 +40,7 @@ export const sequenceStyles = css`
     border: 1px solid var(--dpk-rule-strong);
     border-radius: var(--dpk-radius-sm);
     background: var(--dpk-paper-raised);
+    border-color: color-mix(in srgb, var(--sequence-hue) 40%, var(--dpk-rule-strong));
     box-shadow: var(--dpk-bevel), var(--dpk-shadow-xs);
     text-align: left;
     cursor: pointer;
@@ -78,10 +79,11 @@ export const sequenceStyles = css`
     width: 26px;
     height: 26px;
     border-radius: var(--dpk-radius-xs);
-    background: var(--dpk-paper-inset);
-    color: var(--dpk-ink-faint);
+    background: color-mix(in srgb, var(--sequence-hue) 16%, transparent);
+    color: var(--sequence-hue);
     font-family: var(--dpk-mono);
-    font-size: 9.5px;
+    font-size: 10px;
+    font-weight: 700;
   }
 
   .sequence-participant.is-external .sequence-symbol {
@@ -96,8 +98,9 @@ export const sequenceStyles = css`
 
   .sequence-name {
     display: block;
-    font-size: 11.5px;
-    font-weight: 640;
+    font-size: 13px;
+    font-weight: 650;
+    color: var(--dpk-ink);
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -106,7 +109,7 @@ export const sequenceStyles = css`
   .sequence-role {
     display: block;
     margin-top: 2px;
-    font-size: 9px;
+    font-size: 10.5px;
     color: var(--dpk-ink-faint);
     white-space: nowrap;
     overflow: hidden;
@@ -114,7 +117,7 @@ export const sequenceStyles = css`
   }
 
   .sequence-lifeline {
-    stroke: var(--dpk-rule-strong);
+    stroke: color-mix(in srgb, var(--sequence-hue, var(--dpk-ink-faint)) 35%, transparent);
     stroke-width: 1;
     stroke-dasharray: 4 6;
   }
@@ -126,7 +129,11 @@ export const sequenceStyles = css`
 
   .sequence-message-row {
     /* The shared edge paint colours the inline head from this one property; the message path sets it below. */
-    --d-edge-line: var(--dpk-ink-faint);
+    --d-edge-line: var(--sequence-hue, var(--dpk-ink-faint));
+  }
+
+  .sequence-message-row.is-response {
+    --d-edge-line: color-mix(in srgb, var(--sequence-hue, var(--dpk-ink-faint)) 55%, var(--dpk-ink-faint));
   }
 
   .sequence-message {
@@ -141,16 +148,8 @@ export const sequenceStyles = css`
     stroke-dasharray: 5 4;
   }
 
-  .sequence-message-row.is-async {
-    --d-edge-line: var(--dpk-blue);
-  }
-
-  .sequence-message-row.is-related {
-    --d-edge-line: var(--dpk-green);
-  }
-
   .sequence-message-row.is-related .sequence-message {
-    stroke-width: 2;
+    stroke-width: 2.4;
   }
 
   .sequence-message-row.is-selected {
@@ -189,6 +188,7 @@ export const sequenceStyles = css`
 
   .sequence-frame-chevron {
     display: inline-flex;
+    color: var(--dpk-ink-faint);
   }
 
   .sequence-frame-chevron svg {
@@ -201,13 +201,14 @@ export const sequenceStyles = css`
     display: flex;
     align-items: center;
     gap: 9px;
-    padding: 5px 9px;
-    border: 1px solid var(--dpk-rule-strong);
+    padding: 4px 9px;
+    border: 1px solid transparent;
     border-bottom: 0;
     border-radius: var(--dpk-radius-xs) var(--dpk-radius-xs) 0 0;
-    background: var(--dpk-paper-sunken);
-    color: var(--dpk-ink-soft);
-    font-size: 10px;
+    background: transparent;
+    color: var(--dpk-ink);
+    font-size: 14px;
+    font-weight: 700;
     text-align: left;
     cursor: pointer;
     transition:
@@ -216,14 +217,14 @@ export const sequenceStyles = css`
   }
 
   .sequence-frame-header:hover {
-    background: var(--dpk-paper-inset);
-    color: var(--dpk-ink);
+    background: var(--dpk-paper-sunken);
   }
 
   .sequence-operator {
     flex: none;
     min-width: 26px;
     font-family: var(--dpk-mono);
+    font-size: 12px;
     font-weight: 700;
     color: var(--dpk-blue);
   }
@@ -232,7 +233,8 @@ export const sequenceStyles = css`
     flex: none;
     margin-left: auto;
     font-family: var(--dpk-mono);
-    font-size: 9px;
+    font-size: 10px;
+    font-weight: 400;
     color: var(--dpk-ink-faint);
   }
 
@@ -245,36 +247,65 @@ export const sequenceStyles = css`
 
   .sequence-branch {
     position: absolute;
-    font-size: 9.5px;
+    font-size: 11px;
     color: var(--dpk-ink-faint);
   }
 
   .sequence-fold {
     position: absolute;
-    font-size: 10px;
+    font-size: 11px;
     color: var(--dpk-ink-faint);
   }
 
   .sequence-label {
     position: absolute;
     display: flex;
-    align-items: center;
+    align-items: flex-start;
     gap: 6px;
-    max-height: 27px;
-    padding: 3px 5px;
+    /* Anchored at its bottom edge, just above the line, so a wrapped title grows upwards. */
+    translate: 0 -100%;
+    padding: 2px 5px;
     border: 1px solid transparent;
     border-radius: var(--dpk-radius-xs);
-    background: var(--dpk-paper-raised);
-    color: var(--dpk-ink-soft);
-    font-size: 10px;
+    background: color-mix(in srgb, var(--dpk-paper-raised) 88%, transparent);
+    color: var(--dpk-ink);
+    font-size: 12.5px;
+    font-weight: 500;
+    line-height: 17px;
     text-align: left;
     cursor: pointer;
-    box-shadow: var(--dpk-shadow-xs);
     transition:
       border-color 160ms var(--dpk-ease),
       background 160ms var(--dpk-ease),
       color 160ms var(--dpk-ease),
       box-shadow 160ms var(--dpk-ease);
+  }
+
+  .sequence-label.is-toned {
+    border: 1.5px solid var(--sequence-tone);
+    background: color-mix(in srgb, var(--sequence-tone) 14%, var(--dpk-paper-raised));
+    font-weight: 650;
+  }
+
+  .sequence-message-row.is-toned {
+    --d-edge-line: var(--sequence-tone);
+  }
+
+  .sequence-message-row.is-toned .sequence-message {
+    stroke-width: 2.6;
+  }
+
+  .sequence-label.is-quiet:not(.is-selected, .is-related) {
+    opacity: 0.55;
+  }
+
+  .sequence-message-row.is-quiet:not(.is-selected, .is-related) {
+    opacity: 0.45;
+  }
+
+  .sequence-label.is-response {
+    color: var(--dpk-ink-soft);
+    font-weight: 400;
   }
 
   .sequence-label:hover {
@@ -296,14 +327,15 @@ export const sequenceStyles = css`
     flex-shrink: 0;
     display: grid;
     place-items: center;
-    width: 19px;
-    height: 17px;
-    border: 1px solid var(--dpk-rule-strong);
-    border-radius: 3px;
+    width: 22px;
+    height: 18px;
+    border-radius: 4px;
+    background: color-mix(in srgb, var(--sequence-hue, var(--dpk-ink-faint)) 16%, transparent);
     font-family: var(--dpk-mono);
-    font-size: 8px;
+    font-size: 10px;
+    font-weight: 700;
     font-variant-numeric: tabular-nums;
-    color: var(--dpk-ink-faint);
+    color: var(--sequence-hue, var(--dpk-ink-faint));
   }
 
   .sequence-text {
@@ -311,5 +343,10 @@ export const sequenceStyles = css`
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
+  }
+
+  .sequence-label .sequence-text {
+    white-space: normal;
+    overflow-wrap: anywhere;
   }
 `;
