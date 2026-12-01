@@ -461,11 +461,15 @@ The kit's own text — the review, the kit's chrome, board controls and the titl
 ```html
 <html lang="ja">
   …
-  <dpk-view-usm lang="ja" storage-key="checkout-usm">…</dpk-view-usm>
+  <dpk-app lang="ja">
+    <dpk-page label="Checkout">
+      <dpk-view-usm storage-key="checkout-usm">…</dpk-view-usm>
+    </dpk-page>
+  </dpk-app>
 </html>
 ```
 
-Write `lang` on `<html>`, and also on the content element when you do not control `<html>` (a Claude Artifact wraps your file in its own document). The language is read when the element connects; changing `lang` afterwards has no effect.
+Write `lang` on `<html>`, and also on the root (`<dpk-app>` or `<dpk-plain>`) for when you do not control `<html>` (a Claude Artifact wraps your file in its own document). Do not write it on a page or a content element inside the root: the closest `lang` wins, so it would outrank the reader's language pick, which the root applies to itself. The language is read when the element connects; changing `lang` afterwards has no effect.
 
 The reader picks another language the kit ships in the settings' **General** category. The pick switches the app and every element inside it, and is remembered per origin (`localStorage` key `dev-process-kit:locale`) unless `storage` is `off` or `memory`. Picking the page's own language forgets the pick. The app applies a pick by setting its own `lang`, so do not read that attribute back as the page's language. Your content (base data, slot markup, a board's `heading` / `subject`) is never translated. The hand-off brief keeps its headings and instructions in English for the agent; the action titles in it follow the page's language.
 
