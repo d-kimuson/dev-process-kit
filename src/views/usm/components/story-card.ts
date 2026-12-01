@@ -69,6 +69,19 @@ const cardStyles = css`
     --dpk-card-mark: var(--dpk-violet);
   }
 
+  /*
+   * The map is dense, so its cards read a step below the atom. The description
+   * steps down with the title so nothing in it, a <strong> included, matches
+   * the title's size.
+   */
+  .dpk-card-title {
+    font-size: var(--dpk-text-sm);
+  }
+
+  .dpk-card-text {
+    font-size: var(--dpk-text-xs);
+  }
+
   .card-status {
     flex: none;
     display: inline-flex;
