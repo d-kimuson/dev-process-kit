@@ -207,5 +207,11 @@ describe('comment panel adapter', () => {
     expect(await shown('changes')).toEqual({ composer: false, items: ['update'], heading: 'Changes' });
     expect(await shown('comments')).toEqual({ composer: true, items: ['comment'], heading: 'Review comments' });
     expect(await shown(null)).toMatchObject({ composer: true, items: ['comment', 'update'] });
+
+    panel.headless = true;
+    expect(await shown('comments')).toEqual({ composer: true, items: ['comment'], heading: undefined });
+    expect(
+      [...(panel.shadowRoot?.querySelectorAll('footer button') ?? [])].map((button) => button.textContent?.trim()),
+    ).toContain('Copy changes & comments');
   });
 });

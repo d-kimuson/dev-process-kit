@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import type { DpkViewPlain } from './element';
 
+import { shownCommentPanelOf } from '../../core/layouts/review/element.testing';
 import '../../index';
 import { plainDefinitionFor, plainHasTarget } from './definition';
 import { plainMessages } from './messages';
@@ -118,11 +119,13 @@ describe('<dpk-view-plain>', () => {
     const element = mount();
     await settle(element);
     const root = element.shadowRoot;
-    expect(root?.querySelector('.dpk-header h1')?.textContent).toBe('注文フローの設計メモ');
+    expect(root?.querySelector('.dpk-title-bar h1')?.textContent).toBe('注文フローの設計メモ');
     expect(root?.querySelector('.dpk-banner')).toBeNull();
     expect(root?.querySelector('slot[name="main"]')).not.toBeNull();
-    expect(root?.querySelector('dpk-comment-panel')).not.toBeNull();
-    expect(root?.querySelector('.dpk-review-toggles')).not.toBeNull();
+    expect(root?.querySelector('.dpk-floating-menu .dpk-review-toggles')).not.toBeNull();
+    element.notesOpen = true;
+    await settle(element);
+    expect((await shownCommentPanelOf(element)).querySelector('.composer')).not.toBeNull();
   });
 
   it('accepts page, section and diagram-element comments into one draft', async () => {
@@ -159,15 +162,17 @@ describe('<dpk-view-plain>', () => {
     await settle(english);
     english.api.comment({ type: 'page', id: 'plain' }, 'x');
     await settle(english);
-    const englishPanel = english.shadowRoot?.querySelector('dpk-comment-panel');
-    expect(englishPanel?.shadowRoot?.querySelector('.item-target')?.textContent).toBe(m.wholePage);
+    english.notesOpen = true;
+    const englishPanel = await shownCommentPanelOf(english);
+    expect(englishPanel.querySelector('.item-target')?.textContent).toBe(m.wholePage);
 
     const japanese = mount(base, diagram, 'ja');
     await settle(japanese);
     expect(japanese.locale).toBe('ja');
     japanese.api.comment({ type: 'page', id: 'plain' }, 'x');
     await settle(japanese);
-    const japanesePanel = japanese.shadowRoot?.querySelector('dpk-comment-panel');
-    expect(japanesePanel?.shadowRoot?.querySelector('.item-target')?.textContent).toBe(plainMessages('ja').wholePage);
+    japanese.notesOpen = true;
+    const japanesePanel = await shownCommentPanelOf(japanese);
+    expect(japanesePanel.querySelector('.item-target')?.textContent).toBe(plainMessages('ja').wholePage);
   });
 });

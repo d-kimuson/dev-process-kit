@@ -102,12 +102,11 @@ export type ShellRegions = {
 /**
  * One section of the page's settings, rendered by the template that owns it.
  * `ViewElement.renderSettingsSections` returns them in reading order; the
- * settings put the kit's own `display` and `appearance` sections first, show
- * one at a time, and draw a nav of their labels only when there is more than
- * one.
+ * settings dialog puts the kit's own `display` and `appearance` sections
+ * first, lists them all as categories and shows one at a time.
  *
- * A section is rendered in the side panel's shadow root (the panel of the
- * standalone view, or of the page shown inside `<dpk-app>`), not the
+ * A section is rendered in the settings dialog's shadow root (drawn by the
+ * standalone view, or by `<dpk-app>` for the page it shows), not the
  * template's own root. The template's page CSS does not reach there, so a
  * section has to be self-styled, i.e. render an element with its own shadow
  * root and its own styles (as `<dpk-internal-usm-settings-section>` does), or
@@ -116,7 +115,7 @@ export type ShellRegions = {
 export type SettingsSection<S> = {
   /** Stable within the template; `openSettings(id)` opens the settings on it. */
   readonly id: string;
-  /** The section's label in the settings' nav. */
+  /** The section's label in the settings dialog's list of categories. */
   readonly label: string;
   readonly render: (context: ViewRenderContext<S>) => TemplateResult | typeof nothing;
 };

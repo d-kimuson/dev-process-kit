@@ -20,11 +20,12 @@ export const appMessages = defineMessages({
     pageRemoved: 'Page removed',
     pageRenamed: 'Page renamed',
     renamePage: 'Rename',
-    /** The resizable edge of `page-nav="sidebar-wide"`'s column. */
+    expandPages: 'Expand the page list',
+    collapsePages: 'Collapse the page list',
+    /** The resizable edge of the expanded sidebar of pages. */
     resizePageList: 'Resize the page list',
     resizePageListHint: 'Drag to resize. Double-click to reset',
     switcher: 'Switch page',
-    switcherCount: (count: number) => `Switch page (${count} available)`,
     /** A page's fallback label in the switcher, once its own name (a view's) is kept out of it. */
     pageFallback: (n: number) => `Page ${n}`,
   },
@@ -46,10 +47,11 @@ export const appMessages = defineMessages({
     pageRemoved: 'ページを削除',
     pageRenamed: 'ページ名を変更',
     renamePage: '名前を変更',
+    expandPages: 'ページ一覧を広げる',
+    collapsePages: 'ページ一覧を畳む',
     resizePageList: 'ページ一覧の幅を変更',
     resizePageListHint: 'ドラッグで幅を変更。ダブルクリックで元に戻す',
     switcher: 'ページを切り替え',
-    switcherCount: (count: number) => `ページを切り替え（${count}件）`,
     pageFallback: (n: number) => `ページ${n}`,
   },
 });

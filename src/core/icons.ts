@@ -22,6 +22,7 @@ import {
   History,
   KeyRound,
   Link,
+  List,
   ListChecks,
   Maximize,
   Maximize2,
@@ -32,6 +33,8 @@ import {
   Minus,
   Moon,
   Move,
+  PanelLeftClose,
+  PanelLeftOpen,
   PanelRight,
   Pause,
   Pencil,
@@ -132,6 +135,9 @@ export const iconCaptionsOff = lucide(CaptionsOff);
 export const iconFullscreen = lucide(Maximize);
 export const iconFullscreenExit = lucide(Minimize);
 export const iconPanelRight = lucide(PanelRight);
+export const iconList = lucide(List);
+export const iconPanelLeftOpen = lucide(PanelLeftOpen);
+export const iconPanelLeftClose = lucide(PanelLeftClose);
 
 /**
  * The dev-process-kit mark: one flat path traced from the approved brand artwork

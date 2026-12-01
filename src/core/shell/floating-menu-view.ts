@@ -1,20 +1,21 @@
 /**
  * The floating menu's markup and look.
  *
- * It carries the page's own controls — undo and redo, Check Mode and the
- * changes bell, then the review's sections last, so the review opens right
- * under them — and nothing about where it goes: the spot it rests at, its
+ * It carries the page's own controls, in the order a reader reaches for them:
+ * undo and redo, the tools group (Check Mode and the changes bell), the review's
+ * sections, the side panel's launchers and settings, and the reader's own view
+ * controls last — and nothing about where it goes: the spot it rests at, its
  * orientation and its position come from `floating-menu.ts`, and the effects
  * from `floating-menu-controller.ts`.
  *
  * Every button in it is a `.dpk-chrome-action`, the icon-button class the
- * header's own controls use too, so the screen's chrome is one kind of thing.
+ * screen's own controls use too, so the screen's chrome is one kind of thing.
  */
 import { css, html, nothing, type TemplateResult } from 'lit';
 
 import type { CoreMessages } from '../messages';
 
-import { iconArrowUpToLine, iconGrip, iconGripHorizontal } from '../icons';
+import { iconGrip, iconGripHorizontal } from '../icons';
 import {
   spotOrientation,
   type MenuGhost,
@@ -34,6 +35,10 @@ export type FloatingMenuContents = {
   readonly checkMode: TemplateResult;
   /** The changes bell, or nothing while there is no change log to read. */
   readonly notices: TemplateResult | typeof nothing;
+  /** The side panel's section launchers and its settings gear, or nothing on a page with no panel. */
+  readonly panel: TemplateResult | typeof nothing;
+  /** The sync status and the theme, or nothing when neither is in the menu. */
+  readonly view: TemplateResult | typeof nothing;
 };
 
 export type FloatingMenuIntents = {
@@ -45,11 +50,6 @@ export type FloatingMenuIntents = {
     readonly lostpointercapture: (event: PointerEvent) => void;
     readonly keydown: (event: KeyboardEvent) => void;
   };
-};
-
-export type FloatingMenuSlotIntents = {
-  /** The slot's button, while the menu is elsewhere: it brings the menu back into the header. */
-  readonly toHeader: () => void;
 };
 
 /**
@@ -71,7 +71,7 @@ export const renderFloatingMenu = (
   return html`${renderMenuGhost(placement.ghost)}
     <div
       class="dpk-floating-menu"
-      data-edge=${placement.spot.kind === 'header' ? 'header' : placement.spot.dock.edge}
+      data-edge=${placement.spot.dock.edge}
       data-orientation=${orientation}
       ?data-dragging=${dragging}
       style=${box === null ? insetStyle(placement.insets) : `left: ${box.left}px; top: ${box.top}px`}
@@ -94,41 +94,9 @@ export const renderFloatingMenu = (
       </button>
       ${contents.undoRedo} ${separator(orientation)}
       <div class="dpk-menu-tools">${contents.checkMode} ${contents.notices}</div>
-      ${separator(orientation)} ${contents.review}
+      ${separator(orientation)} ${contents.review} ${contents.panel}
+      ${contents.view === nothing ? nothing : html`${separator(orientation)} ${contents.view}`}
     </div>`;
-};
-
-/**
- * The header's place for the menu, at the end of its row after the settings
- * gear. While the menu is there it is the room the menu takes — the menu is not
- * inside it but stays in the overlay, so a drag keeps its pointer capture, and
- * is drawn over it. While the menu is elsewhere it is a button that brings the
- * menu back. Either way it is where a carried menu can be let go, shown by its
- * look alone: its width does not change under a drag, so neither does the header.
- */
-export const renderFloatingMenuSlot = (
-  m: CoreMessages,
-  placement: FloatingMenuPlacement,
-  intents: FloatingMenuSlotIntents,
-): TemplateResult => {
-  const slot = placement.slot;
-  if (slot.kind === 'return')
-    return html`<button
-      class="dpk-chrome-action dpk-menu-slot dpk-menu-return"
-      type="button"
-      data-drop=${slot.drop}
-      aria-label=${m.menuReturn}
-      data-tooltip=${m.menuReturn}
-      @click=${intents.toHeader}
-    >
-      ${iconArrowUpToLine()}
-    </button>`;
-  return html`<div
-    class="dpk-menu-slot"
-    data-drop=${slot.drop}
-    style=${slot.width === null ? '' : `width: ${slot.width}px`}
-    aria-hidden="true"
-  ></div>`;
 };
 
 /** Where an edge drop would put the menu, outlined while it is carried there. */
@@ -153,9 +121,9 @@ const separator = (orientation: MenuOrientation): TemplateResult =>
 
 /**
  * The menu's own look: a floating pill of icon buttons, one row or one column
- * depending on the edge it hangs from. The header row and the hand-off dock
- * are the two other fixed surfaces, so the menu keeps clear of both by its
- * own margin and by the area the controller measures.
+ * depending on the edge it hangs from. The hand-off dock is the other fixed
+ * surface, so the menu keeps clear of it by its own margin and by the area the
+ * controller measures.
  */
 export const floatingMenuStyles = css`
   .dpk-floating-menu {
@@ -187,51 +155,6 @@ export const floatingMenuStyles = css`
       var(--dpk-bevel),
       var(--dpk-shadow-lg),
       0 18px 40px -18px var(--dpk-shade-3);
-  }
-
-  /* In the header it is one of the header's controls: no pill of its own, the
-     height of the header's buttons. Carried out, it floats as a pill again. */
-  .dpk-floating-menu[data-edge='header']:not([data-dragging]) {
-    padding: 0;
-    border-width: 0;
-    background: transparent;
-    backdrop-filter: none;
-    box-shadow: none;
-    animation: none;
-  }
-
-  /* The header's place for the menu: the menu's own row while the menu is
-     there, a button that brings it back while it is elsewhere, and either way a
-     place to let it go while it is carried. Only its look follows the drag; its
-     width is not animated: the menu is drawn where the slot is, measured after
-     each render. */
-  .dpk-menu-slot {
-    flex: none;
-    height: 32px;
-    border-radius: var(--dpk-radius-lg);
-    outline: 1.5px dashed transparent;
-    outline-offset: 3px;
-    transition:
-      outline-color 160ms var(--dpk-ease),
-      background-color 160ms var(--dpk-ease),
-      color 160ms var(--dpk-ease);
-  }
-
-  /* At rest it is one of the header's buttons like any other; a drag turns it
-     blue, the colour of where the menu can land, and deeper once it is over it. */
-  .dpk-menu-slot[data-drop='offered'] {
-    outline-color: color-mix(in srgb, var(--dpk-blue) 70%, transparent);
-    border-color: color-mix(in srgb, var(--dpk-blue) 45%, transparent);
-    background: var(--dpk-blue-soft);
-    color: var(--dpk-blue);
-  }
-
-  .dpk-menu-slot[data-drop='targeted'] {
-    outline-style: solid;
-    outline-color: var(--dpk-blue);
-    border-color: var(--dpk-blue);
-    background: color-mix(in srgb, var(--dpk-blue) 22%, transparent);
-    color: var(--dpk-blue);
   }
 
   /* Where letting go on an edge would put the menu. */
@@ -308,11 +231,6 @@ export const floatingMenuStyles = css`
     /* A phone keeps the menu on one row's worth of width whatever edge it hangs from. */
     .dpk-floating-menu {
       max-width: calc(100vw - 24px);
-    }
-
-    /* A narrow header has no row to spare: a menu kept in it falls back to its edge. */
-    .dpk-menu-slot {
-      display: none;
     }
   }
 `;

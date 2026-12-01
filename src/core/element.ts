@@ -2,6 +2,7 @@ import { LitElement, html, nothing, type CSSResultGroup, type PropertyDeclaratio
 import { safeParse } from 'valibot';
 
 import type { HandoffOutcome } from './claude-handoff';
+import type { Locale } from './i18n';
 import type {
   BoundSettingsSection,
   SettingsSection,
@@ -50,7 +51,6 @@ import {
   type Grill,
 } from './grill';
 import { presentDock, type DockViewModel } from './handoff-dock';
-import { LOCALES, type Locale } from './i18n';
 import { iconChecklist, iconComment, iconHistory, iconMoon, iconQuestion, iconSun, brandMark } from './icons';
 import { defineLayoutElements, type DpkInternalLayoutSidebar } from './layouts/index';
 import {
@@ -59,13 +59,19 @@ import {
   type SidebarLayout,
   type SidebarSide,
 } from './layouts/sidebar/model';
-import { coreMessages, LANGUAGE_NAMES } from './messages';
+import { coreMessages, type CoreMessages } from './messages';
 import { EMPTY_NAVIGATION, formatHash, parseHash, patchNavigation } from './navigation';
 import { inDraftPage, pageDeliveryOf, pageHostOf, pageNameOf, type PageHost } from './page/host';
 import { pageNavigation, pagePatchFor } from './page/navigation';
 import { resolvePageTarget } from './page/page-target';
 import { PANEL_HOST, panelHostOf, type PanelDetail, type PanelHost } from './panel/host';
-import { parsePanelMode, SETTINGS_SECTION, type DetailIntent } from './panel/model';
+import {
+  isReviewSection,
+  parsePanelMode,
+  type DetailIntent,
+  type ReviewSectionName,
+  type ReviewTab,
+} from './panel/model';
 import { PanelOwner } from './panel/owner';
 import { defaultStorage, defaultStorageKey, MemoryDraftStorage, type DraftStorage } from './persistence';
 import { PopoverController } from './popover-controller';
@@ -92,7 +98,7 @@ import {
 } from './shell/comment-targets';
 import { menuClearanceOf, type MenuArea } from './shell/floating-menu';
 import { FloatingMenuController } from './shell/floating-menu-controller';
-import { floatingMenuStyles, renderFloatingMenu, renderFloatingMenuSlot } from './shell/floating-menu-view';
+import { floatingMenuStyles, renderFloatingMenu } from './shell/floating-menu-view';
 import { collectBadges, GrillBadgeController } from './shell/grill-badges';
 import {
   openQuestionOf,
@@ -102,13 +108,12 @@ import {
   type GrillRoundSelection,
 } from './shell/grill-panel';
 import { HandoffDockController } from './shell/handoff-dock-controller';
-import { HeaderHeightController } from './shell/header-height-controller';
 import { LocaleChoiceController } from './shell/locale-choice-controller';
+import { LogPopoverController } from './shell/log-popover-controller';
 import { readNavigationFromHash, writeNavigationToUrl } from './shell/navigation';
 import { PreviewRouter } from './shell/preview-router';
 import { defineReadingStyles } from './shell/reading-styles';
 import { findTarget, highlightTarget, revealTarget } from './shell/reveal';
-import { ReviewPopoverController } from './shell/review-popover-controller';
 import {
   renderSettingsTrigger,
   SETTINGS_DISPLAY_SECTION,
@@ -134,7 +139,7 @@ const GRILL_SELECTOR = `script[type="application/json"][${GRILL_ATTRIBUTE}]`;
 /** Frames to wait for a target to render after navigating to it. */
 const REVEAL_FRAMES = 30;
 const NOTICE_LIST_SIZE = { width: 360, height: 480 };
-const REVIEW_ID = 'dpk-review';
+const LOG_ID = 'dpk-log';
 
 const isPopoverOpen = (element: Element): boolean => {
   try {
@@ -149,7 +154,7 @@ const nextFrame = (): Promise<void> => new Promise((resolve) => requestAnimation
 /** A badge's text, or none for a count of zero. */
 const countOf = (count: number): string | null => (count > 0 ? String(count) : null);
 
-type ReviewSection = 'changes' | 'questions' | 'comments';
+type ReviewSection = ReviewSectionName;
 
 /**
  * The element that owns the page's chrome, as a board's `openSettings` reaches
@@ -184,8 +189,8 @@ export abstract class ViewElement<S> extends LitElement {
     notes: { type: String },
     theme: { type: String },
     panel: { type: String, reflect: true },
-    notesOpen: { state: true },
     reviewSection: { state: true },
+    logOpen: { state: true },
   };
 
   /** `storage-key="..."` overrides the default LocalStorage key. */
@@ -200,15 +205,16 @@ export abstract class ViewElement<S> extends LitElement {
    */
   declare hash: string | null;
   /**
-   * Review rail visibility. It is closed by default and reached through the
-   * changes, questions and review comments buttons; `notes="on"` (or
-   * `"comments"`) opens it on the review comments on load, `notes="changes"`
-   * on the changes and `notes="questions"` on the page's questions.
+   * Review visibility. It is closed by default and reached through the review
+   * comments, activity log and questions buttons; `notes="on"` (or
+   * `"comments"`) opens the side panel on the review comments on load,
+   * `notes="questions"` on the page's questions, and `notes="changes"` opens
+   * the activity log beside the floating menu.
    */
   declare notes: string | null;
   /**
    * `theme="light|dark"` fixes the default palette. Without it the page follows
-   * `<html data-theme>`, then the OS preference; the header toggle overrides
+   * `<html data-theme>`, then the OS preference; the menu toggle overrides
    * either for this reader.
    */
   declare theme: string | null;
@@ -218,13 +224,13 @@ export abstract class ViewElement<S> extends LitElement {
    * element. The reader's own open or close wins on later visits.
    */
   declare panel: string | null;
-  /** Internal UI state of the review toggles. */
-  declare notesOpen: boolean;
   /**
-   * The part of the review shown: what the reader changed, what the page asks
-   * them, or what they asked the agent to fix.
+   * The part of the review the side panel shows: what the page asks the
+   * reader, or what they asked the agent to fix.
    */
   declare reviewSection: ReviewSection;
+  /** Whether the activity log floats beside the floating menu. */
+  declare logOpen: boolean;
   /** The questions the page asks (`script[data-dpk-grill]`), read apart from the base data. */
   #grill: Grill = EMPTY_GRILL;
   #grillError: string | null = null;
@@ -298,8 +304,10 @@ export abstract class ViewElement<S> extends LitElement {
     state: () => this.controller.derivation.state,
     messages: () => contextMenuMessages(this.locale),
   });
-  /** The settings section the panel shows; the kit's display section until the reader picks another. */
+  /** The category the settings dialog shows; the one `openSettings` asked for until the reader picks another. */
   #settingsSection: string = SETTINGS_DISPLAY_SECTION;
+  /** Whether the settings dialog is open. Viewing state, never part of the draft. */
+  #settingsOpen = false;
   readonly #undoRedoIntents: UndoRedoIntents = {
     undo: () => this.controller.undo(),
     redo: () => this.controller.redo(),
@@ -311,20 +319,19 @@ export abstract class ViewElement<S> extends LitElement {
    */
   readonly #floatingMenu = new FloatingMenuController(this, {
     surface: () => this.renderRoot.querySelector<HTMLElement>('.dpk-floating-menu'),
-    header: () => this.renderRoot.querySelector<HTMLElement>('.dpk-menu-slot'),
     area: () => this.#menuArea(),
     persistKey: () => (this.storage === 'off' || this.storage === 'memory' ? null : this.#persistedName),
   });
   constructor() {
     super();
-    // The review opens from the floating menu, and floats over the page beside it.
-    new ReviewPopoverController(this, {
-      surface: () => this.renderRoot.querySelector<HTMLElement>(`#${REVIEW_ID}`),
+    this.logOpen = false;
+    new LogPopoverController(this, {
+      surface: () => this.renderRoot.querySelector<HTMLElement>(`#${LOG_ID}`),
       anchor: () => this.renderRoot.querySelector('.dpk-floating-menu'),
-      trigger: () => this.renderRoot.querySelector('.dpk-review-toggles'),
-      open: () => this.notesOpen,
+      trigger: () => this.renderRoot.querySelector('.dpk-review-toggle[data-section="changes"]'),
+      open: () => this.logOpen,
       close: () => {
-        this.notesOpen = false;
+        this.logOpen = false;
       },
     });
     // Badges are derived from the DOM (the author's markup, and the shadow roots
@@ -340,7 +347,7 @@ export abstract class ViewElement<S> extends LitElement {
               this,
               this.#grill,
               this.derivation.answers,
-              this.notesOpen && this.reviewSection === 'questions'
+              this.notesOpen && this.#review?.host.section === 'questions'
                 ? openQuestionOf(this.#grill, this.#grillOpen)
                 : null,
               (mark, token) => this.grillRefsOf(mark, token),
@@ -363,20 +370,14 @@ export abstract class ViewElement<S> extends LitElement {
             : messages.checkModeUnchecked;
       },
     });
-    // A board renders no header of its own: its panels stay clear of the
-    // screen's, inherited from the page root through the flattened tree.
-    new HeaderHeightController(this, () =>
-      this.#boardId === null ? this.renderRoot.querySelector<HTMLElement>('.dpk-header') : null,
-    );
   }
 
   /**
    * The template in one language. Called again whenever the locale changes:
-   * on connect, and when the reader picks a language in the header.
+   * on connect, and when the reader picks a language in the floating menu.
    */
   protected abstract definitionFor(locale: Locale): ViewDefinition<S>;
 
-  readonly #langSelect = new SelectController(this);
   readonly #roundSelect = new SelectController(this);
   #localeChoice = new LocaleChoiceController(
     this,
@@ -461,7 +462,7 @@ export abstract class ViewElement<S> extends LitElement {
 
   // ---------------------------------------------------------------- lifecycle
 
-  /** The reader's pick from the header, else the closest `lang`. */
+  /** The reader's pick from the floating menu, else the closest `lang`. */
   get locale(): Locale {
     return this.#boardHost()?.locale() ?? this.#localeChoice.locale;
   }
@@ -588,41 +589,98 @@ export abstract class ViewElement<S> extends LitElement {
     host.showDetail(this, detail, open ? 'open' : this.panelDetailIntent);
   }
 
-  /** The panel that shows this element's settings: its own, or (for the app) the page shown's. */
+  /** The panel the chrome's review and section launchers use: its own, or (for the app) the page shown's. */
   protected settingsPanelHost(): PanelHost | null {
     return this.ownsPanel ? this.#panel : null;
   }
 
-  /** The panel this element's settings are handed to, and the language they were handed in. */
-  #settings: { readonly host: PanelHost; readonly locale: Locale; readonly withdraw: () => void } | null = null;
-
-  /** Whether the side panel shows this element's settings. */
+  /** Whether the settings dialog is open. */
   protected get settingsShown(): boolean {
-    const host = this.#settings?.host;
-    return host !== undefined && host.isOpen && host.section === SETTINGS_SECTION;
+    return this.#settingsOpen;
   }
 
-  /** Hands the panel this element's settings (the chrome's owner only), and redraws them while they show. */
-  #syncSettings(): void {
-    const host = this.#boardId === null && this.#controller ? this.settingsPanelHost() : null;
-    const locale = this.locale;
-    const current = this.#settings;
-    if (current !== null && current.host === host && current.locale === locale) {
-      if (this.settingsShown) host.invalidate(this);
+  /** The panel this element's review is handed to, and the last open state and section it drew the menu for. */
+  #review: { readonly host: PanelHost; readonly withdraw: () => void; seen: string } | null = null;
+  /** The review was asked open (the `notes` attribute, a comment request) before the panel could show it. */
+  #reviewOpenPending = false;
+
+  /** Whether the side panel shows a part of the review. */
+  get notesOpen(): boolean {
+    const host = this.#review?.host;
+    return host !== undefined && host.isOpen && isReviewSection(host.section);
+  }
+
+  set notesOpen(open: boolean) {
+    if (open) {
+      this.#reviewOpenPending = true;
+      this.requestUpdate();
       return;
     }
-    current?.withdraw();
-    this.#settings =
-      host === null
-        ? null
-        : {
-            host,
-            locale,
-            withdraw: host.provideSettings(this, {
-              label: coreMessages(locale).settings,
-              render: () => this.#renderSettingsPanel(),
-            }),
-          };
+    this.#reviewOpenPending = false;
+    if (this.notesOpen) this.#review?.host.close();
+  }
+
+  /** Hands the panel this element's review (the chrome's owner only), and redraws it while it shows. */
+  #syncReview(): void {
+    const host = this.#boardId === null && this.#controller ? this.settingsPanelHost() : null;
+    const current = this.#review;
+    if (current?.host !== host) {
+      current?.withdraw();
+      this.#review = host === null ? null : this.#provideReview(host);
+    }
+    if (host === null) return;
+    if (this.#reviewOpenPending) {
+      this.#reviewOpenPending = false;
+      host.open(this.#reviewSection);
+    } else if (this.notesOpen) host.invalidate(this);
+  }
+
+  #provideReview(host: PanelHost): { readonly host: PanelHost; readonly withdraw: () => void; seen: string } {
+    const review = (): readonly ReviewTab[] => this.#reviewTabs();
+    const withdrawReview = host.provideReview(this, {
+      get sections(): readonly ReviewTab[] {
+        return review();
+      },
+      render: (section) => this.#renderReviewSection(section),
+    });
+    const entry = {
+      host,
+      seen: '',
+      withdraw: () => {
+        unsubscribe();
+        withdrawReview();
+      },
+    };
+    // The menu's review buttons show which part the panel is open on.
+    const unsubscribe = host.subscribe(() => {
+      const seen = `${host.isOpen}:${host.section}`;
+      if (seen === entry.seen) return;
+      entry.seen = seen;
+      this.requestUpdate();
+    });
+    return entry;
+  }
+
+  /** The review's sections the panel lists: the comments, and the questions while the page asks any. */
+  #reviewTabs(): readonly ReviewTab[] {
+    const messages = coreMessages(this.locale);
+    const { commentCount } = this.reviewCounts(this.#renderContext());
+    const counts = answerCounts(this.#grill, this.derivation.answers);
+    return [
+      { name: 'comments', label: messages.reviewComments, badge: countOf(commentCount) },
+      ...(counts.total === 0
+        ? []
+        : [{ name: 'questions' as const, label: messages.grill, badge: `${counts.answered}/${counts.total}` }]),
+    ];
+  }
+
+  #renderReviewSection(section: ReviewSectionName): TemplateResult {
+    const context = this.#renderContext();
+    if (section === 'questions')
+      return html`<dpk-internal-layout-review
+        .content=${this.#renderQuestions(context.actions.length)}
+      ></dpk-internal-layout-review>`;
+    return this.renderReviewPanel(context, section, { headless: true });
   }
 
   /** The standalone view's body, with its side panel beside the main column. */
@@ -651,12 +709,9 @@ export abstract class ViewElement<S> extends LitElement {
     if (!this.#notesInitialized) {
       this.#notesInitialized = true;
       this.notesOpen =
-        this.notes === 'on' ||
-        this.notes === 'open' ||
-        this.notes === 'comments' ||
-        this.notes === 'changes' ||
-        this.notes === 'questions';
-      this.reviewSection = this.notes === 'changes' || this.notes === 'questions' ? this.notes : 'comments';
+        this.notes === 'on' || this.notes === 'open' || this.notes === 'comments' || this.notes === 'questions';
+      this.reviewSection = this.notes === 'questions' ? 'questions' : 'comments';
+      this.logOpen = this.notes === 'changes';
     }
     this.#start();
     if (this.#boardId === null && this.hashMode !== 'off') window.addEventListener('hashchange', this.#onHashChange);
@@ -679,8 +734,8 @@ export abstract class ViewElement<S> extends LitElement {
       if (!this.isConnected) this.#controller?.close();
     });
     window.removeEventListener('hashchange', this.#onHashChange);
-    this.#settings?.withdraw();
-    this.#settings = null;
+    this.#review?.withdraw();
+    this.#review = null;
     this.#withdrawDetail?.();
     this.#withdrawDetail = null;
     this.#detailHost = null;
@@ -735,14 +790,14 @@ export abstract class ViewElement<S> extends LitElement {
     // Reflected on the host so `color-scheme` (and so every `light-dark()`
     // token) cascades into nested components and slotted light DOM.
     this.dataset['theme'] = host?.theme() ?? this.#colorScheme.resolve(parseColorScheme(this.theme));
-    // A board follows the page's language, picked in the page's header.
+    // A board follows the page's language, picked in the page's floating menu.
     if (host !== null && this.#controller && this.#boardLocale !== host.locale()) {
       this.#boardLocale = host.locale();
       this.#controller.setTemplate(this.definition);
     }
-    // Before the render, so the panel this element owns draws the detail and the settings in the same update.
+    // Before the render, so the panel this element owns draws the detail and the review in the same update.
     this.#syncPanelDetail();
-    this.#syncSettings();
+    this.#syncReview();
   }
 
   protected override updated(): void {
@@ -1002,36 +1057,43 @@ export abstract class ViewElement<S> extends LitElement {
   }
 
   /**
-   * Opens the side panel on the settings, at `sectionId` (the kit's `display`
-   * section by default): the entry point a template, a board or the shell's
-   * own chrome uses instead of reaching for the gear. Opening is viewing
-   * state, never a change of the draft.
+   * Opens the settings dialog on the category `sectionId` (the first one by
+   * default: the kit's `display` section, or `appearance` when the template
+   * has no switches): the entry point a template, a board or the shell's own
+   * chrome uses instead of reaching for the gear. Opening is viewing state,
+   * never a change of the draft.
    *
    * A board has no chrome of its own: it asks the element that owns the page
    * (the `<dpk-app>`, or the page root it renders in) to open its settings, so
-   * one panel shows what the reader is looking at.
+   * one dialog shows what the reader is looking at.
    */
   openSettings(sectionId: string = SETTINGS_DISPLAY_SECTION): void {
     const root = this.#settingsRoot();
-    if (root === null || root === this) {
-      this.#settingsSection = sectionId;
-      this.#syncSettings();
-      const host = this.#settings?.host;
-      host?.invalidate(this);
-      host?.open(SETTINGS_SECTION, { focus: true });
+    if (root === null) return;
+    if (root !== this) {
+      root.openSettings(sectionId);
       return;
     }
-    root.openSettings(sectionId);
+    this.#settingsSection = sectionId;
+    this.#settingsOpen = true;
+    this.requestUpdate();
   }
 
-  /** Layout hook. The base provides the page's chrome (the header row, the floating menu) and its body regions. */
+  /** Closes the settings dialog; the focus goes back to what opened it. */
+  #closeSettings(): void {
+    if (!this.#settingsOpen) return;
+    this.#settingsOpen = false;
+    this.requestUpdate();
+  }
+
+  /** Layout hook. The base provides the page's chrome (the title bar, the floating menu) and its body regions. */
   protected abstract renderRegions(context: ViewRenderContext<S>): ShellRegions;
 
   /**
    * The sections the settings offer after the kit's own `display` and
-   * `appearance` sections, in reading order (`SettingsSection`). One is shown
-   * at a time, and the nav that switches between them is drawn only when a
-   * second section exists. `openSettings(id)` opens the panel on one of them.
+   * `appearance` sections, in reading order (`SettingsSection`). Each is a
+   * category in the settings dialog's list, and one is shown at a time.
+   * `openSettings(id)` opens the dialog on one of them.
    */
   protected renderSettingsSections(_context: ViewRenderContext<S>): readonly SettingsSection<S>[] {
     return [];
@@ -1050,17 +1112,16 @@ export abstract class ViewElement<S> extends LitElement {
   }
 
   /**
-   * The gear's intents, wherever the gear is drawn: it opens the panel on the
-   * settings, and closes the panel again while it shows them. A host that
-   * draws its own gear (the app, over the active page) reuses them, so both
-   * gears behave alike.
+   * The gear's intents, wherever the gear is drawn: it opens the settings
+   * dialog on its first category. A host that draws its own gear (the app,
+   * over the active page) reuses them, so both gears behave alike.
    */
   protected get settingsTriggerIntents(): SettingsTriggerIntents {
     return {
       open: this.settingsShown,
       toggle: () => {
         if (this.settingsShown) {
-          this.#settings?.host.close();
+          this.#closeSettings();
           return;
         }
         this.openSettings();
@@ -1086,8 +1147,13 @@ export abstract class ViewElement<S> extends LitElement {
     });
   }
 
-  protected renderReviewPanel(context: ViewRenderContext<S>): TemplateResult {
+  protected renderReviewPanel(
+    context: ViewRenderContext<S>,
+    section: 'comments' | 'changes',
+    { headless }: { readonly headless: boolean },
+  ): TemplateResult {
     return html`<dpk-comment-panel
+      ?headless=${headless}
       .definition=${this.controller.definition}
       .state=${context.state}
       .navigation=${context.navigation}
@@ -1096,7 +1162,7 @@ export abstract class ViewElement<S> extends LitElement {
       .exportBrief=${() => this.api.exportBrief()}
       .sendToClaude=${this.canSendToClaude ? () => this.sendToClaude() : undefined}
       .pendingTarget=${this.#pendingCommentTarget}
-      .section=${this.#reviewSection === 'questions' ? null : this.#reviewSection}
+      .section=${section}
       .onDelete=${(id: string) => this.removeAction(id)}
       .onEditComment=${(id: string, body: string) => this.editComment(id, body)}
       .onClear=${() => void this.#clearFromReview()}
@@ -1114,33 +1180,14 @@ export abstract class ViewElement<S> extends LitElement {
     if (this.#boardId !== null) return this.#renderBoardChrome(regions);
     const draftCount = context.actions.length;
     const { changeCount, commentCount } = this.reviewCounts(context);
-    // The header ellipsizes a long title; its `title` attribute has it whole.
-    const title = this.definition.title(context.state);
-    const messages = coreMessages(this.locale);
     return html`
       <dpk-internal-layout-app class="dpk-shell">
-        <header slot="header" class="dpk-header">
-          <span class="dpk-brand" aria-hidden="true">${brandMark()}</span>
-          ${this.renderHeaderLead(context)}
-          <div class="dpk-title">
-            <h1 title=${title}>${title}</h1>
-          </div>
-          <div class="dpk-header-slot">
-            ${regions.header ?? nothing}
-            <slot name="header"></slot>
-          </div>
-          ${this.#renderSyncStatus()}
-          <div class="dpk-header-tools">${this.#renderLanguageSelect()} ${this.#renderThemeToggle()}</div>
-          <dpk-internal-layout-panel-launchers
-            .host=${this.settingsPanelHost()}
-            .locale=${this.locale}
-          ></dpk-internal-layout-panel-launchers>
-          ${renderSettingsTrigger(messages, this.settingsTriggerIntents)}
-          ${renderFloatingMenuSlot(messages, this.#floatingMenu.placement, { toHeader: this.#floatingMenu.toHeader })}
-        </header>
-        ${this.#renderPanelFrame(this.#renderBody(regions))} ${this.#renderFooter(regions)}
+        ${this.#renderPanelFrame(
+          this.#renderBody(regions, this.hasTitleBar ? this.#renderTitleBar(context, regions) : nothing),
+        )}
+        ${this.#renderFooter(regions)}
         <div slot="overlay" class="dpk-overlay">
-          ${this.#renderMenu(changeCount, commentCount)} ${this.#renderReviewPopover(context)}
+          ${this.#renderMenu(changeCount, commentCount)} ${this.#renderLog(context)}
           ${this.#renderHandoffDock(draftCount)} ${this.#renderNoticeList()} ${this.#renderNoticeToasts()}
           ${this.#confirmDialog.render()}
         </div>
@@ -1149,21 +1196,42 @@ export abstract class ViewElement<S> extends LitElement {
   }
 
   /**
-   * What the header draws between the brand mark and the page's title. Only a
-   * chrome owner with things to switch between has anything there: the app's
-   * page switcher.
+   * The head of the main column: the page's title and the template's own
+   * header controls. It scrolls with the page; the reader's controls are in
+   * the floating menu.
    */
-  protected renderHeaderLead(_context: ViewRenderContext<S>): TemplateResult | typeof nothing {
-    return nothing;
+  #renderTitleBar(context: ViewRenderContext<S>, regions: ShellRegions): TemplateResult {
+    const title = this.renderTitle(context);
+    const slotted = this.querySelector(':scope > [slot="header"]') !== null;
+    const header = regions.header !== undefined && regions.header !== nothing;
+    return html`<div class="dpk-title-bar" ?hidden=${title === nothing && !header && !slotted}>
+      ${title}
+      <div class="dpk-header-slot">
+        ${regions.header ?? nothing}
+        <slot name="header"></slot>
+      </div>
+    </div>`;
+  }
+
+  /**
+   * The page's title at the head of the main column. A chrome owner that
+   * names the document elsewhere (the app, at the head of its pages) draws
+   * none here.
+   */
+  protected renderTitle(context: ViewRenderContext<S>): TemplateResult | typeof nothing {
+    // A long title ellipsizes; its `title` attribute has it whole.
+    const title = this.definition.title(context.state);
+    return html`<span class="dpk-brand" aria-hidden="true">${brandMark()}</span>
+      <div class="dpk-title"><h1 title=${title}>${title}</h1></div>`;
   }
 
   /**
    * A page content: the template's own header controls in a bar, then its
-   * sidebar, main column and footer. The header (with the page's title and
-   * settings), the floating menu and the review are the page's.
+   * sidebar, main column and footer. The page's title, the floating menu
+   * (with the settings) and the review are the page's.
    */
   #renderBoardChrome(regions: ShellRegions): TemplateResult {
-    // The page's header names the page and holds its settings; a bar stays only for the template's own header.
+    // The page names itself; a bar stays only for the template's own header.
     const bar =
       (regions.header !== undefined && regions.header !== nothing) ||
       this.querySelector(':scope > [slot="header"]') !== null;
@@ -1194,7 +1262,9 @@ export abstract class ViewElement<S> extends LitElement {
         undoRedo: renderUndoRedo(this.controller.canUndo, this.controller.canRedo, messages, this.#undoRedoIntents),
         review: this.#renderReviewToggles(changeCount, commentCount),
         checkMode: this.#renderCheckModeToggle(),
-        notices: this.#renderNoticeBell(),
+        notices: this.pageControlsInSidebar ? nothing : this.#renderNoticeBell(),
+        panel: this.#renderPanelTools(messages),
+        view: this.#renderViewTools(),
       },
       { grip: this.#floatingMenu.grip },
       this.#floatingMenu.dragging,
@@ -1202,18 +1272,59 @@ export abstract class ViewElement<S> extends LitElement {
   }
 
   /**
-   * The room the floating menu may use: the screen, less the header's own row,
-   * so a menu docked to the top edge never covers the header's controls.
+   * The side panel's sections the components and the author add, behind one
+   * button while the page has a panel, and the settings gear unless the
+   * page's sidebar holds it.
    */
+  #renderPanelTools(messages: CoreMessages): TemplateResult | typeof nothing {
+    const host = this.settingsPanelHost();
+    const gear = this.pageControlsInSidebar ? nothing : renderSettingsTrigger(messages, this.settingsTriggerIntents);
+    if (host === null) return gear;
+    return html`<dpk-internal-layout-panel-launchers
+        compact
+        .host=${host}
+        .locale=${this.locale}
+      ></dpk-internal-layout-panel-launchers>
+      ${gear}`;
+  }
+
+  /** Where sharing the draft stands, and the theme unless the page's sidebar holds it. */
+  #renderViewTools(): TemplateResult | typeof nothing {
+    const sync = this.#renderSyncStatus();
+    if (this.pageControlsInSidebar) return sync;
+    return html`${sync} ${this.#renderThemeToggle()}`;
+  }
+
+  /**
+   * Whether the main column starts with the title bar (the title and
+   * `slot="header"`). A root whose author writes the whole page has none.
+   */
+  protected get hasTitleBar(): boolean {
+    return true;
+  }
+
+  /**
+   * Whether the page's own sidebar holds the notices, the settings gear and
+   * the theme (see `renderPageControls`) instead of the floating menu.
+   */
+  protected get pageControlsInSidebar(): boolean {
+    return false;
+  }
+
+  /** The notices, the settings gear and the theme, for a sidebar that holds them. */
+  protected renderPageControls(): TemplateResult {
+    return html`${this.#renderNoticeBell()}
+    ${renderSettingsTrigger(coreMessages(this.locale), this.settingsTriggerIntents)} ${this.#renderThemeToggle()}`;
+  }
+
+  /** The room the floating menu may use: the whole screen. */
   #menuArea(): MenuArea {
     const width = window.innerWidth || document.documentElement.clientWidth;
     const height = window.innerHeight || document.documentElement.clientHeight;
-    const header = this.renderRoot.querySelector<HTMLElement>('.dpk-header');
-    const top = Math.min(header?.getBoundingClientRect().height ?? 0, height);
-    return { left: 0, top, width, height: height - top };
+    return { left: 0, top: 0, width, height };
   }
 
-  #renderBody(regions: ShellRegions): TemplateResult {
+  #renderBody(regions: ShellRegions, head: TemplateResult | typeof nothing = nothing): TemplateResult {
     const messages = coreMessages(this.locale);
     const sidebarHidden = regions.sidebarHidden === true || (!regions.sidebar && !this.hasSidebarContent());
     const layout = this.sidebarLayout;
@@ -1247,6 +1358,7 @@ export abstract class ViewElement<S> extends LitElement {
       }
       <main class="dpk-main">
         <div class="dpk-main-body" ?data-fill=${fill}>
+          ${head}
           ${
             this.#baseData.error
               ? html`<div class="dpk-banner" role="alert">
@@ -1294,25 +1406,31 @@ export abstract class ViewElement<S> extends LitElement {
   /**
    * One review button: pressed when its section is the one open, showing its
    * count as a badge. An `undefined` badge means the section has nothing to count.
+   * The activity log opens in its own window beside the menu; the other
+   * sections open in the side panel.
    */
   #renderReviewToggle(
-    section: ReviewSection,
+    section: ReviewSection | 'changes',
     label: string,
     icon: TemplateResult,
     badge: string | null | undefined,
   ): TemplateResult {
-    const pressed = this.notesOpen && this.#reviewSection === section;
+    const pressed = section === 'changes' ? this.logOpen : this.notesOpen && this.#review?.host.section === section;
     return html`<button
       class="dpk-chrome-action dpk-review-toggle"
       type="button"
       data-section=${section}
-      aria-controls=${REVIEW_ID}
+      aria-controls=${section === 'changes' ? LOG_ID : nothing}
       aria-pressed=${pressed ? 'true' : 'false'}
       aria-label=${badge === undefined ? label : `${label} (${badge ?? 0})`}
       data-tooltip=${label}
       @click=${() => {
-        this.notesOpen = !pressed;
+        if (section === 'changes') {
+          this.logOpen = !pressed;
+          return;
+        }
         this.reviewSection = section;
+        this.notesOpen = !pressed;
       }}
     >
       ${icon} ${badge === null || badge === undefined ? nothing : html`<span class="dpk-review-badge">${badge}</span>`}
@@ -1323,8 +1441,8 @@ export abstract class ViewElement<S> extends LitElement {
    * Each part of the review has its own button, in the order the menu reads:
    * the review comments for the agent (what the reader most often came to
    * write), the changes made on the page, then the questions the page asks
-   * (only while it asks any). Pressing the one shown closes the review;
-   * another switches it over.
+   * (only while it asks any). Pressing the one shown closes it; another
+   * switches the side panel over.
    */
   #renderReviewToggles(changeCount: number, commentCount: number): TemplateResult {
     const messages = coreMessages(this.locale);
@@ -1359,28 +1477,18 @@ export abstract class ViewElement<S> extends LitElement {
   }
 
   /**
-   * Kept in the tree while closed, so a comment half written survives closing
-   * it; the popover only shows and hides it, over the page.
+   * The activity log, kept in the tree while closed: the popover only shows
+   * and hides it, over the page.
    */
-  #renderReviewPopover(context: ViewRenderContext<S>): TemplateResult {
-    const messages = coreMessages(this.locale);
-    const section = this.#reviewSection;
-    const label =
-      section === 'changes'
-        ? messages.reviewChanges
-        : section === 'questions'
-          ? messages.grill
-          : messages.reviewComments;
+  #renderLog(context: ViewRenderContext<S>): TemplateResult {
     return html`<div
-      id=${REVIEW_ID}
-      class="dpk-review"
+      id=${LOG_ID}
+      class="dpk-log"
       popover="manual"
       role="dialog"
-      aria-label=${label}
-      data-section=${section}
+      aria-label=${coreMessages(this.locale).reviewChanges}
     >
-      ${section === 'questions' ? this.#renderQuestions(context.actions.length) : nothing}
-      ${this.renderReviewPanel(context)}
+      ${this.renderReviewPanel(context, 'changes', { headless: false })}
     </div>`;
   }
 
@@ -1436,7 +1544,7 @@ export abstract class ViewElement<S> extends LitElement {
 
   /** Keeps the open question in view in the list, and focuses the own-words box just chosen. */
   #settleQuestions(): void {
-    if (!this.notesOpen || this.#reviewSection !== 'questions') return;
+    if (!this.notesOpen || this.#review?.host.section !== 'questions') return;
     const focus = this.#focusFreeText;
     this.#focusFreeText = null;
     if (focus !== null) this.renderRoot.querySelector<HTMLTextAreaElement>(`[data-free-text="${focus}"]`)?.focus();
@@ -1490,10 +1598,15 @@ export abstract class ViewElement<S> extends LitElement {
     const list = this.renderRoot.querySelector<HTMLElement>(`#${NOTICE_LIST_ID}`);
     const bell = this.renderRoot.querySelector('.dpk-bell');
     if (!list || !bell || isPopoverOpen(list)) return;
-    this.#popovers.open(list, bell, {
-      width: NOTICE_LIST_SIZE.width,
-      height: Math.min(NOTICE_LIST_SIZE.height, window.innerHeight - 96),
-    });
+    this.#popovers.open(
+      list,
+      bell,
+      {
+        width: NOTICE_LIST_SIZE.width,
+        height: Math.min(NOTICE_LIST_SIZE.height, window.innerHeight - 96),
+      },
+      this.pageControlsInSidebar ? { placement: 'right-end' } : undefined,
+    );
   }
 
   /** Goes where the change is seen, then points at the element it is about. */
@@ -1537,7 +1650,7 @@ export abstract class ViewElement<S> extends LitElement {
 
   /** Send or copy the draft without opening the rail; the rail has the same buttons when it is open. */
   #renderHandoffDock(draftCount: number): TemplateResult | typeof nothing {
-    const vm = this.#presentDock(draftCount, this.notesOpen);
+    const vm = this.#presentDock(draftCount, this.notesOpen || this.logOpen);
     if (!vm) return nothing;
     const messages = coreMessages(this.locale);
     return html`<div class="dpk-dock" role="group" aria-label=${messages.handoffLabel}>
@@ -1579,21 +1692,6 @@ export abstract class ViewElement<S> extends LitElement {
           ${vm.copy.label}
         </button>
       </div>`;
-  }
-
-  #renderLanguageSelect(): TemplateResult {
-    const locale = this.locale;
-    const label = coreMessages(locale).language;
-    return this.#langSelect.render({
-      options: LOCALES.map((candidate) => ({ value: candidate, label: LANGUAGE_NAMES[candidate] })),
-      value: locale,
-      onChange: (value) => {
-        const picked = LOCALES.find((candidate) => candidate === value);
-        if (picked !== undefined) this.#localeChoice.pick(picked);
-      },
-      ariaLabel: label,
-      className: 'dpk-lang-select',
-    });
   }
 
   /**
@@ -1644,13 +1742,15 @@ export abstract class ViewElement<S> extends LitElement {
     const sync = this.controller.sync;
     if (sync === null) return nothing;
     const label = syncStatusLabel(sync, coreMessages(this.locale));
+    const detail = sync.reason === undefined ? label : `${label}: ${sync.reason}`;
     return html`<span
-      class="dpk-sync-status"
+      class="dpk-chrome-action dpk-sync-status"
       role="status"
       data-status=${sync.status}
-      title=${sync.reason === undefined ? label : `${label}: ${sync.reason}`}
-      >${label}</span
-    >`;
+      aria-label=${detail}
+      data-tooltip=${detail}
+      ><span class="dpk-sync-dot" aria-hidden="true"></span
+    ></span>`;
   }
 
   #renderThemeToggle(): TemplateResult {
@@ -1658,10 +1758,10 @@ export abstract class ViewElement<S> extends LitElement {
     const messages = coreMessages(this.locale);
     const label = dark ? messages.useLightTheme : messages.useDarkTheme;
     return html`<button
-      class="dpk-theme-toggle"
+      class="dpk-chrome-action dpk-theme-toggle"
       type="button"
       aria-label=${label}
-      title=${label}
+      data-tooltip=${label}
       @click=${() => this.#colorScheme.toggle(parseColorScheme(this.theme))}
     >
       ${dark ? iconSun() : iconMoon()}
@@ -1671,19 +1771,34 @@ export abstract class ViewElement<S> extends LitElement {
   protected override render(): TemplateResult | typeof nothing {
     if (!this.#controller) return nothing;
     const context = this.#renderContext();
-    return html`${this.renderChrome(context, this.renderRegions(context))}${this.#renderContextMenu()}`;
+    return html`${this.renderChrome(context, this.renderRegions(context))}${this.#renderContextMenu()}${this.#renderSettingsDialog()}`;
   }
 
   /**
-   * The settings as the side panel draws them, in its shadow root: the kit's
-   * `display` and `appearance` sections, then the template's own. Built only
-   * while the panel shows them, since a template may build its sections from
-   * its whole state.
+   * The settings dialog of the element that owns the chrome: the kit's
+   * `display` and `appearance` categories, then the template's own. Its
+   * content is built only while the dialog is open, since a template may build
+   * its sections from its whole state.
    */
-  #renderSettingsPanel(): TemplateResult {
-    const context = this.#renderContext();
+  #renderSettingsDialog(): TemplateResult | typeof nothing {
+    if (this.#boardId !== null) return nothing;
+    const context = this.#settingsOpen ? this.#renderContext() : null;
+    return html`<dpk-internal-layout-settings
+      ?open=${context !== null}
+      .locale=${this.locale}
+      .display=${context === null ? null : this.settingsSwitches(context)}
+      .appearance=${context === null ? null : this.#settingsAppearance()}
+      .sections=${context === null ? [] : this.#bindSettingsSections(this.renderSettingsSections(context))}
+      .active=${this.#settingsSection}
+      .onPick=${(id: string) => this.#pickSettingsSection(id)}
+      .onClose=${() => this.#closeSettings()}
+    ></dpk-internal-layout-settings>`;
+  }
+
+  /** The reader's habits the dialog's `appearance` category shows, and what picking one does. */
+  #settingsAppearance(): SettingsAppearance {
     const apple = isApplePlatform();
-    const appearance: SettingsAppearance = {
+    return {
       pickLocale: (locale) => this.#localeChoice.pick(locale),
       scheme: this.#colorScheme.resolve(parseColorScheme(this.theme)),
       pickScheme: (next) => this.#colorScheme.pick(parseColorScheme(this.theme), next),
@@ -1692,14 +1807,6 @@ export abstract class ViewElement<S> extends LitElement {
       textSubmitLabel: (key) => textSubmitKeyLabel(key, apple),
       pickTextSubmit: (key) => this.#textSubmitChoice.pick(key),
     };
-    return html`<dpk-internal-layout-settings
-      .locale=${this.locale}
-      .display=${this.settingsSwitches(context)}
-      .appearance=${appearance}
-      .sections=${this.#bindSettingsSections(this.renderSettingsSections(context))}
-      .active=${this.#settingsSection}
-      .onPick=${(id: string) => this.#pickSettingsSection(id)}
-    ></dpk-internal-layout-settings>`;
   }
 
   /** The page's text-submit key as the reader's keyboard names it, for a field that shows it. */
@@ -1707,7 +1814,7 @@ export abstract class ViewElement<S> extends LitElement {
     return this.#textSubmit.label;
   }
 
-  /** The template's sections, each bound to the context the panel renders them with. */
+  /** The template's sections, each bound to the context the dialog renders them with. */
   #bindSettingsSections(sections: readonly SettingsSection<S>[]): readonly BoundSettingsSection[] {
     return sections.map((section) => ({
       id: section.id,
@@ -1719,7 +1826,7 @@ export abstract class ViewElement<S> extends LitElement {
   /** Shows another section of the settings; the reader's choice of what to look at, not a change. */
   #pickSettingsSection(id: string): void {
     this.#settingsSection = id;
-    this.#settings?.host.invalidate(this);
+    this.requestUpdate();
   }
 
   /**

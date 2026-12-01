@@ -31,11 +31,12 @@ import type { DraftAction, Navigation, ViewDefinition } from '../types';
 
 import { announcedEntryUrl } from '../../lib/announce';
 import { DismissController } from '../../lib/dom/dismiss';
+import { defaultJsonStore } from '../../lib/dom/json-store';
 import { contextMenuStyles } from '../context-menu/styles';
 import { dialogStyles } from '../dialog/styles';
 import { ViewElement } from '../element';
 import { GRILL_ATTRIBUTE, GRILL_TARGET_TYPE, type Grill } from '../grill';
-import { iconPlus, iconSwitch, lucide } from '../icons';
+import { lucide } from '../icons';
 import { SidebarResizeController } from '../layouts/sidebar/resize-controller';
 import { PAGE_STATE_EVENT, isPageContentState, type PageContentState } from '../page/element';
 import { pageOfMark, pageGrill, refCandidates } from '../page/grill';
@@ -60,9 +61,9 @@ import {
   type PageSpec,
 } from './definition';
 import { appMessages, type AppMessages } from './messages';
-import { PAGE_LIST_ID, PAGE_LIST_WIDTH, pageColumnOf, parsePageNav, type PageNav } from './page-nav';
+import { PAGE_LIST_ID, PAGE_LIST_WIDTH, parseExpanded, parsePageNav, type PageNav } from './page-nav';
 import { renderRail, type RailIntents, type RailTab } from './rail';
-import { renderSwitcherMenu, renderSwitcherTrigger, SWITCHER_ID, type SwitcherRow } from './switcher';
+import { renderSwitcherMenu, SWITCHER_ID, type SwitcherRow } from './switcher';
 import { boardEntryUrl, siblingEntryUrl } from './template-loader';
 
 /** A view or board a page can be added from, with the icon the switcher shows for its pages. */
@@ -173,32 +174,7 @@ const pageStyles = css`
     animation: none;
   }
 
-  /* The switcher trigger is a .dpk-chrome-action icon button in the header; its
-     popover is sized here, the rest of its rows reuse .dpk-settings as-is. With
-     two or more pages it widens to fit a quiet inline count next to the icon,
-     instead of the corner badge other icon buttons use for something unread
-     (there's nothing to read here, only to pick from). With one page, or none
-     shown, it stays the plain icon square. */
-  .dpk-page-switcher-trigger {
-    width: auto;
-    min-width: 32px;
-    padding: 0 8px;
-    gap: 4px;
-  }
-
-  .dpk-page-switcher-count {
-    /* Inherits the trigger's own color (and its accent tint while the popover is
-       open) rather than a fixed token, so it stays legible in both states; the
-       lower opacity is what keeps it quiet next to the icon. */
-    color: inherit;
-    opacity: 0.68;
-    font-family: var(--dpk-mono);
-    font-size: 11px;
-    font-weight: 600;
-    font-variant-numeric: tabular-nums;
-    line-height: 1;
-  }
-
+  /* The "+" popover reuses .dpk-settings rows; only its width is the app's. */
   .dpk-page-switcher-menu {
     width: 240px;
   }
@@ -265,95 +241,285 @@ const pageStyles = css`
     outline-offset: -2px;
   }
 
-  /* The page shown, with the column of pages page-nav asks for before it. */
+  /* The page shown, with the sidebar of pages before it. */
   .dpk-app-body {
+    position: relative;
     flex: 1 1 0%;
     display: flex;
     min-width: 0;
     min-height: 0;
   }
 
-  .dpk-page-rail {
-    flex: 0 0 auto;
-    padding: 6px 4px;
-    border-right: 1px solid var(--dpk-rule);
-    background: var(--dpk-paper-sunken);
-    overflow-y: auto;
+  /*
+   * The sidebar folds to one column of icons and expands to rows of the same
+   * height, with the icons held in that first column: opening and closing it
+   * moves no icon, only uncovers the names to their right.
+   */
+  .dpk-page-nav-frame {
+    --dpk-page-nav-rail: 48px;
+    position: relative;
+    z-index: 6;
+    flex: none;
+    display: flex;
+    width: var(--dpk-page-nav-rail);
   }
 
-  .dpk-page-tabs {
+  .dpk-page-nav-frame[data-expanded] {
+    width: var(--dpk-page-list-width, 220px);
+  }
+
+  .dpk-page-nav {
+    flex: 1 1 auto;
+    box-sizing: border-box;
     display: flex;
     flex-direction: column;
     gap: 2px;
+    min-width: 0;
+    padding: 8px 4px;
+    border-right: 1px solid var(--dpk-rule);
+    background: var(--dpk-paper-sunken);
   }
 
-  /* One page of the rail: its tab and, beside it, the controls a tab cannot hold. */
+  /* The pages scroll between the head and the controls; the room around them keeps a corner badge whole. */
+  .dpk-page-tabs {
+    flex: 0 1 auto;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-height: 0;
+    margin: -4px -4px 0;
+    padding: 4px;
+    overflow-x: hidden;
+    overflow-y: auto;
+  }
+
+  .dpk-page-nav-head {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    margin-bottom: 4px;
+    min-width: 0;
+  }
+
+  .dpk-page-nav-title {
+    flex: 1 1 auto;
+    min-width: 0;
+    margin: 0;
+    overflow: hidden;
+    color: var(--dpk-ink);
+    font: 650 13px / 1.4 var(--dpk-body);
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+
+  .dpk-page-nav:not([data-expanded]) .dpk-page-nav-title {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .dpk-page-nav-mark {
+    flex: none;
+    width: calc(var(--dpk-page-nav-rail) - 10px);
+    margin-left: 1px;
+    color: var(--dpk-accent);
+    font: 800 15px / 36px var(--dpk-body);
+    letter-spacing: -0.04em;
+    text-align: center;
+  }
+
+  .dpk-page-nav:not([data-expanded]) .dpk-page-nav-mark {
+    display: none;
+  }
+
+  .dpk-page-nav[data-expanded] .dpk-page-nav-toggle {
+    width: 36px;
+    margin-left: auto;
+  }
+
+  .dpk-page-nav[data-expanded] .dpk-page-nav-toggle .dpk-page-tab-icon {
+    width: 36px;
+  }
+
+  /* The page's own controls stand at the foot as rows like the pages': the icon in the icons' column, the name beside it while expanded. */
+  .dpk-page-nav-controls {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    margin-top: auto;
+    padding-top: 8px;
+    border-top: 1px solid var(--dpk-rule);
+  }
+
+  .dpk-page-nav-controls .dpk-chrome-action {
+    justify-content: flex-start;
+    gap: 6px;
+    width: 100%;
+    height: 36px;
+    border: 0;
+    border-radius: var(--dpk-radius);
+    background: transparent;
+    box-shadow: none;
+    font: 500 12px / 1.5 var(--dpk-body);
+    transform: none;
+  }
+
+  .dpk-page-nav-controls .dpk-chrome-action > svg,
+  .dpk-page-nav-controls .dpk-chrome-action > :not(.dpk-review-badge) > svg {
+    flex: none;
+    box-sizing: content-box;
+    width: 18px;
+    height: 18px;
+    padding: 0 10px 0 11px;
+    stroke-width: 1.75;
+  }
+
+  .dpk-page-nav-controls .dpk-chrome-action:hover,
+  .dpk-page-nav-controls .dpk-chrome-action[aria-expanded='true'],
+  .dpk-page-nav-controls .dpk-chrome-action[aria-pressed='true'] {
+    background: var(--dpk-paper-raised);
+    color: var(--dpk-ink);
+    box-shadow: none;
+    transform: none;
+  }
+
+  .dpk-page-nav-controls .dpk-chrome-action:focus-visible {
+    outline: 2px solid var(--dpk-focus);
+    outline-offset: 2px;
+  }
+
+  .dpk-page-nav-controls .dpk-review-badge {
+    top: 2px;
+    right: auto;
+    left: calc(var(--dpk-page-nav-rail) - 10px - 14px);
+    border-color: var(--dpk-paper-sunken);
+  }
+
+  .dpk-page-nav:not([data-expanded]) .dpk-page-nav-controls .dpk-chrome-action[data-tooltip]::after {
+    top: 50%;
+    right: auto;
+    left: calc(100% + 8px);
+    transform: translate(-2px, -50%);
+  }
+
+  .dpk-page-nav:not([data-expanded]) .dpk-page-nav-controls .dpk-chrome-action[data-tooltip]:hover::after,
+  .dpk-page-nav:not([data-expanded]) .dpk-page-nav-controls .dpk-chrome-action[data-tooltip]:focus-visible::after {
+    transform: translate(0, -50%);
+  }
+
+  .dpk-page-nav[data-expanded] .dpk-page-nav-controls .dpk-chrome-action[data-tooltip]::after {
+    position: static;
+    flex: 1 1 auto;
+    min-width: 0;
+    padding: 0;
+    overflow: hidden;
+    background: none;
+    color: inherit;
+    font: inherit;
+    text-align: start;
+    text-overflow: ellipsis;
+    box-shadow: none;
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+
+  /* One page: its tab and, beside it, the controls a tab cannot hold. */
   .dpk-page-tab-item {
     position: relative;
     display: flex;
-    flex-direction: column;
     align-items: center;
-    width: 56px;
     border: 1px solid transparent;
     border-radius: var(--dpk-radius);
     color: var(--dpk-ink-soft);
-    font: 600 10px / 1.2 var(--dpk-body);
-    text-align: center;
+    font: 500 12px / 1.5 var(--dpk-body);
     transition:
       background 160ms var(--dpk-ease),
       color 160ms var(--dpk-ease);
   }
 
-  .dpk-page-tab {
+  .dpk-page-tab,
+  .dpk-page-nav-toggle,
+  .dpk-page-add {
+    box-sizing: border-box;
     display: flex;
-    flex-direction: column;
     align-items: center;
-    gap: 3px;
-    width: 100%;
-    padding: 6px 2px 5px;
+    gap: 6px;
+    min-width: 0;
+    height: 36px;
+    padding: 0;
     border: 0;
-    border-radius: inherit;
+    border-radius: var(--dpk-radius);
     background: transparent;
-    color: inherit;
+    color: var(--dpk-ink-soft);
     font: inherit;
+    text-align: start;
     cursor: pointer;
   }
 
+  .dpk-page-tab {
+    flex: 1 1 auto;
+    width: 100%;
+    color: inherit;
+  }
+
+  .dpk-page-nav-toggle {
+    flex: none;
+    width: calc(var(--dpk-page-nav-rail) - 10px);
+  }
+
+  .dpk-page-add {
+    flex: none;
+    width: 100%;
+    font: 500 12px / 1.5 var(--dpk-body);
+  }
+
+  .dpk-page-add {
+    margin-top: 4px;
+    border: 1px dashed var(--dpk-rule-strong);
+  }
+
   .dpk-page-tab-icon {
+    flex: none;
     display: grid;
     place-items: center;
+    width: calc(var(--dpk-page-nav-rail) - 10px);
   }
 
   .dpk-page-tab-icon svg {
-    width: 22px;
-    height: 22px;
+    width: 18px;
+    height: 18px;
     stroke-width: 1.75;
   }
 
-  /* A long name keeps to two lines; the tab's title has the whole of it. */
   .dpk-page-tab-label {
-    display: -webkit-box;
-    max-width: 100%;
+    flex: 1 1 auto;
+    min-width: 0;
     overflow: hidden;
-    overflow-wrap: anywhere;
-    -webkit-box-orient: vertical;
-    -webkit-line-clamp: 2;
+    white-space: nowrap;
+    text-overflow: ellipsis;
   }
 
-  /* The page shown is named by an inline edit under its tab, since a button holds no field. */
-  .dpk-page-tab-item[data-selected] .dpk-page-tab {
-    padding-bottom: 3px;
-  }
-
+  /* The page shown is renamed over its own name, at that name's width. */
   dpk-inline-edit.dpk-page-tab-label {
-    display: block;
-    box-sizing: border-box;
-    width: 100%;
-    padding: 0 2px 5px;
-    --dpk-inline-edit-lines: 2;
+    position: absolute;
+    top: 50%;
+    left: calc(var(--dpk-page-nav-rail) - 4px);
+    right: 28px;
+    transform: translateY(-50%);
+    --dpk-inline-edit-lines: 1;
   }
 
-  .dpk-page-tab-item:hover {
+  .dpk-page-nav:not([data-expanded]) .dpk-page-tab-label {
+    display: none;
+  }
+
+  .dpk-page-tab-item:hover,
+  .dpk-page-nav-toggle:hover,
+  .dpk-page-add:hover,
+  .dpk-page-add[aria-expanded='true'] {
     background: var(--dpk-paper-raised);
     color: var(--dpk-ink);
   }
@@ -367,35 +533,45 @@ const pageStyles = css`
 
   .dpk-page-tab:focus-visible,
   .dpk-page-tab-remove:focus-visible,
+  .dpk-page-nav-toggle:focus-visible,
   .dpk-page-add:focus-visible {
     outline: 2px solid var(--dpk-focus);
     outline-offset: 2px;
   }
 
   .dpk-page-tab-count {
-    position: absolute;
-    top: -3px;
-    right: -3px;
+    flex: none;
     min-width: 16px;
     height: 16px;
+    margin-right: 4px;
     padding: 0 4px;
-    border: 2px solid var(--dpk-paper-sunken);
+    box-sizing: border-box;
     border-radius: 999px;
     background: var(--dpk-accent);
     color: var(--dpk-accent-ink);
-    font-size: 9px;
-    line-height: 12px;
+    font: 600 9px / 16px var(--dpk-body);
+    text-align: center;
+  }
+
+  /* Folded, the count sits on the icon's corner, since the row has no room beside it. */
+  .dpk-page-nav:not([data-expanded]) .dpk-page-tab-count {
+    position: absolute;
+    top: -3px;
+    right: -3px;
+    margin: 0;
+    border: 2px solid var(--dpk-paper-sunken);
+    height: 18px;
+    line-height: 14px;
   }
 
   /* The "×" of a tab shows while the pointer or the focus is on that page. */
   .dpk-page-tab-remove {
-    position: absolute;
-    top: -4px;
-    left: -4px;
+    flex: none;
     display: grid;
     place-items: center;
-    width: 16px;
-    height: 16px;
+    width: 18px;
+    height: 18px;
+    margin-right: 4px;
     padding: 0;
     border: 1px solid var(--dpk-rule-strong);
     border-radius: 999px;
@@ -403,6 +579,15 @@ const pageStyles = css`
     color: var(--dpk-ink-soft);
     opacity: 0;
     cursor: pointer;
+  }
+
+  .dpk-page-nav:not([data-expanded]) .dpk-page-tab-remove {
+    position: absolute;
+    top: -4px;
+    left: -4px;
+    width: 16px;
+    height: 16px;
+    margin: 0;
   }
 
   .dpk-page-tab-remove svg {
@@ -419,147 +604,14 @@ const pageStyles = css`
     opacity: 1;
   }
 
-  .dpk-page-add {
-    display: grid;
-    place-items: center;
-    width: 58px;
-    height: 32px;
-    margin-top: 6px;
-    padding: 0;
-    border: 1px dashed var(--dpk-rule-strong);
-    border-radius: var(--dpk-radius);
-    background: transparent;
-    color: var(--dpk-ink-soft);
-    cursor: pointer;
-  }
-
-  .dpk-page-add:hover,
-  .dpk-page-add[aria-expanded='true'] {
-    background: var(--dpk-paper-raised);
-    color: var(--dpk-ink);
-  }
-
-  .dpk-page-add svg {
-    width: 16px;
-    height: 16px;
-  }
-
   /*
-   * page-nav="sidebar-wide": the same pages, one row each, in a column the
-   * reader widens. The rail's rules above are left as they are and every row
-   * rule below overrides them, so neither column changes the other.
-   */
-  .dpk-page-list {
-    flex: 0 0 auto;
-    box-sizing: border-box;
-    width: var(--dpk-page-list-width, 220px);
-    padding: 6px;
-    border-right: 1px solid var(--dpk-rule);
-    background: var(--dpk-paper-sunken);
-    overflow-y: auto;
-  }
-
-  /* The rows share one set of columns, so every name starts where the others do. */
-  .dpk-page-list .dpk-page-tabs {
-    display: grid;
-    grid-template-columns: auto minmax(0, 1fr) auto auto;
-    gap: 2px 8px;
-  }
-
-  .dpk-page-list .dpk-page-tab-item {
-    display: grid;
-    grid-template-columns: subgrid;
-    grid-column: 1 / -1;
-    align-items: center;
-    width: auto;
-    font: 500 12px / 1.5 var(--dpk-body);
-    text-align: start;
-  }
-
-  /*
-   * No side padding: a subgrid's own padding would shift its tracks off the
-   * rows'. The button's own text-align is the browser's centred default, and
-   * the name would inherit it rather than the row's start.
-   */
-  .dpk-page-list .dpk-page-tab {
-    grid-column: 1 / -1;
-    grid-row: 1;
-    display: grid;
-    grid-template-columns: subgrid;
-    align-items: center;
-    width: 100%;
-    padding: 5px 0;
-    text-align: start;
-  }
-
-  .dpk-page-list .dpk-page-tab-icon svg {
-    width: 16px;
-    height: 16px;
-  }
-
-  /* A row holds its name on one line; the whole of it is the row's title. */
-  .dpk-page-list .dpk-page-tab-label {
-    grid-column: 2;
-    display: block;
-    max-width: 100%;
-    padding: 0 4px;
-    overflow: hidden;
-    white-space: nowrap;
-    text-overflow: ellipsis;
-  }
-
-  /* The page shown is renamed over its own name's column, at that column's width. */
-  .dpk-page-list dpk-inline-edit.dpk-page-tab-label {
-    position: relative;
-    grid-column: 2;
-    grid-row: 1;
-    z-index: 1;
-    align-self: center;
-    padding: 0;
-    --dpk-inline-edit-lines: 1;
-  }
-
-  .dpk-page-list .dpk-page-tab-count {
-    position: static;
-    grid-column: 3;
-    justify-self: end;
-    /* The row aligns its text to the start; the count is a circle, so its number sits in the middle. */
-    text-align: center;
-  }
-
-  .dpk-page-list .dpk-page-tab-item[data-selected] .dpk-page-tab {
-    padding: 5px 0;
-  }
-
-  .dpk-page-list .dpk-page-tab-remove {
-    position: static;
-    grid-column: 4;
-    grid-row: 1;
-    margin: 0 4px 0 2px;
-  }
-
-  /* The "+" of a wide column names what it does, since the column has the room. */
-  .dpk-page-list .dpk-page-add {
-    display: flex;
-    align-items: center;
-    justify-content: flex-start;
-    gap: 8px;
-    box-sizing: border-box;
-    width: 100%;
-    height: 30px;
-    margin-top: 4px;
-    padding: 0 8px;
-    font: 500 12px / 1 var(--dpk-body);
-  }
-
-  /*
-   * The edge between the wide column and the page: a hit area straddling the
-   * border that takes no room of its own, with an accent line while hovered,
-   * focused or dragged.
+   * The edge between the expanded sidebar and the page: a hit area straddling
+   * the border that takes no room of its own, with an accent line while
+   * hovered, focused or dragged.
    */
   .dpk-page-list-resizer {
     position: relative;
-    z-index: 6;
+    z-index: 1;
     flex: none;
     width: 9px;
     margin: 0 -5px 0 -4px;
@@ -600,21 +652,21 @@ const pageStyles = css`
     pointer-events: none;
   }
 
-  /* With a column, the header's switcher shows only where the column does not: a
-     phone has no column to spare. */
-  .dpk-page-switcher-narrow {
-    display: none;
-  }
-
+  /* A phone keeps the folded column in the flow and lays the expanded one over the page. */
   @media (max-width: 720px) {
-    .dpk-page-rail,
-    .dpk-page-list,
-    .dpk-page-list-resizer {
-      display: none;
+    .dpk-page-nav-frame[data-expanded] {
+      width: var(--dpk-page-nav-rail);
     }
 
-    .dpk-page-switcher-narrow {
-      display: contents;
+    .dpk-page-nav-frame[data-expanded] > .dpk-page-nav {
+      position: absolute;
+      inset: 0 auto 0 0;
+      width: min(var(--dpk-page-list-width, 220px), calc(100vw - 48px));
+      box-shadow: var(--dpk-shadow-lg);
+    }
+
+    .dpk-page-list-resizer {
+      display: none;
     }
   }
 
@@ -625,6 +677,13 @@ const pageStyles = css`
     grid-template-rows: minmax(0, 1fr);
     min-width: 0;
     min-height: 0;
+  }
+
+  /* The shell's gutter already clears the menu on a wide screen, so the pages inside it have none to step aside from. */
+  @media (min-width: 721px) {
+    .dpk-app-pages {
+      --dpk-floating-menu-clearance: 0px;
+    }
   }
 
   ::slotted(*) {
@@ -687,12 +746,11 @@ export class AppElement extends ViewElement<AppState> {
   #host: PageHost | undefined;
   /** The app's navigation as of the last `dpk-navigate` handed to its pages. */
   #lastPageNavigation: Navigation | null = null;
-  /** Whether the switcher popover is open. */
+  /** Whether the "+" popover of addable content is open. */
   #switcherOpen = false;
-  /** Within the open switcher, whether it shows addable content instead of the app's pages. */
-  #switcherAdding = false;
-  /** Whether the page column's "+" opened the popover, which then stands beside the column. */
-  #switcherFromColumn = false;
+  /** The reader's choice to expand or fold the page sidebar, read back from the document's view state. */
+  #expandedPreference: boolean | null = null;
+  readonly #expandedStore = defaultJsonStore(parseExpanded);
   #switcherCloseTimer: ReturnType<typeof setTimeout> | undefined;
   readonly #popovers = new PopoverController(this);
   /**
@@ -712,18 +770,14 @@ export class AppElement extends ViewElement<AppState> {
 
   constructor() {
     super();
-    // A page's panel opening or closing redraws the header's gear.
+    // A page's panel opening or closing redraws the floating menu's gear.
     this.addEventListener(PANEL_CHANGE_EVENT, (event) => {
       if (event.target instanceof Element && event.target.parentElement === this) this.requestUpdate();
     });
     new DismissController(this, {
       open: () => this.#switcherOpen,
       closesOn: (path) =>
-        !path.some(
-          (node) =>
-            node instanceof Element &&
-            (node.id === SWITCHER_ID || node.matches('.dpk-page-switcher-trigger, .dpk-page-add')),
-        ),
+        !path.some((node) => node instanceof Element && (node.id === SWITCHER_ID || node.matches('.dpk-page-add'))),
       ownsEscape: () => true,
       dismiss: () => this.#closeSwitcher(),
     });
@@ -750,6 +804,8 @@ export class AppElement extends ViewElement<AppState> {
 
   override connectedCallback(): void {
     super.connectedCallback();
+    const key = this.persistKey;
+    this.#expandedPreference = key === null ? null : this.#expandedStore.read(`${key}:page-nav-expanded`);
     this.addEventListener('dpk-comment-targets-change', this.#onPageTargetsChange);
     this.addEventListener('dpk-navigate', this.#onPageNavigate);
     this.addEventListener(PAGE_STATE_EVENT, this.#onPageState);
@@ -1125,40 +1181,76 @@ export class AppElement extends ViewElement<AppState> {
     return state.layout.find((entry) => entry.id === navigation[PAGE_KEY]);
   }
 
-  /** The nav the author asked for; an unknown value is the header's switcher. */
+  /** The nav the author asked for; an unknown value is the folded sidebar. */
   #nav(): PageNav {
     return parsePageNav(this.pageNav);
   }
 
+  /** Whether the sidebar is expanded: the reader's last choice, or else what `page-nav` starts it at. */
+  #expanded(): boolean {
+    return this.#expandedPreference ?? this.#nav() === 'sidebar-wide';
+  }
+
+  #toggleExpanded(): void {
+    const next = !this.#expanded();
+    this.#expandedPreference = next;
+    const key = this.persistKey;
+    if (key !== null) this.#expandedStore.write(`${key}:page-nav-expanded`, next);
+    if (!next) this.#closeSwitcher();
+    this.requestUpdate();
+  }
+
+  /** The sidebar names the document; the main column starts with the page. */
+  protected override renderTitle(): typeof nothing {
+    return nothing;
+  }
+
+  /** The sidebar of pages holds the notices, the settings and the theme, unless the author asked for none. */
+  protected override get pageControlsInSidebar(): boolean {
+    return this.#hasPageColumn(this.#addableContents());
+  }
+
+  #hasPageColumn(addable: readonly unknown[]): boolean {
+    return this.#nav() !== 'none' && (this.api.state.layout.length > 0 || addable.length > 0);
+  }
+
   protected override renderRegions(context: ViewRenderContext<AppState>): ShellRegions {
-    // The pages themselves and, when the author asks for it, their column; the
-    // title (with the author's `slot="header"` markup) is the shell's own.
-    const column = pageColumnOf(this.#nav());
+    // The pages themselves and, unless the author asked for none, the sidebar of them.
+    const expanded = this.#expanded();
     const main = html`<div
       class="dpk-app-body"
-      ?data-resizing=${column === 'list' && this.#pageListWidth.dragging}
-      style=${column === 'list' ? `--dpk-page-list-width: ${this.#pageListWidth.width}px` : nothing}
+      ?data-resizing=${expanded && this.#pageListWidth.dragging}
+      style=${`--dpk-page-list-width: ${this.#pageListWidth.width}px`}
     >
-      ${this.#renderPageColumn(context)}
+      ${this.#renderPageColumn(context, expanded)}
       <div class="dpk-app-pages"><slot @slotchange=${() => this.#onPagesChange()}></slot></div>
     </div>`;
     return { main };
   }
 
   /**
-   * The column of pages `page-nav` asks for: the rail of icon tabs or the wider
-   * list of rows, with the edge that resizes it. Both are the app's pages, named
-   * and managed as the switcher names them, so the two differ only in how they
-   * are drawn ([`rail.ts`](rail.ts)).
+   * The sidebar of the app's pages, folded to its icons or expanded to rows
+   * with the edge that resizes it ([`rail.ts`](rail.ts)), and the popover its
+   * "+" opens.
    */
-  #renderPageColumn(context: ViewRenderContext<AppState>): TemplateResult | typeof nothing {
-    const column = pageColumnOf(this.#nav());
-    const layout = context.state.layout;
+  #renderPageColumn(context: ViewRenderContext<AppState>, expanded: boolean): TemplateResult | typeof nothing {
     const addable = this.#addableContents();
-    if (column === null || (layout.length === 0 && addable.length === 0)) return nothing;
+    if (!this.#hasPageColumn(addable)) return nothing;
     const messages = appMessages(this.locale);
-    const nav = renderRail(this.#pageTabs(context, messages), messages, this.#pageIntents(messages), column);
-    return column === 'rail' ? nav : html`${nav}${this.#renderPageListResizer(messages)}`;
+    const nav = renderRail(this.#pageTabs(context, messages), messages, this.#pageIntents(messages), expanded, {
+      title: this.definition.title(context.state),
+      controls: this.renderPageControls(),
+    });
+    const menu = this.#switcherOpen
+      ? renderSwitcherMenu(this.#switcherRows(addable), messages, {
+          cancelClose: () => this.#cancelSwitcherClose(),
+          scheduleClose: () => this.#scheduleSwitcherClose(),
+        })
+      : nothing;
+    return html`<div class="dpk-page-nav-frame" ?data-expanded=${expanded}>
+        ${nav}${expanded ? this.#renderPageListResizer(messages) : nothing}
+      </div>
+      ${menu}`;
   }
 
   /** One tab (or row) per page of the app's state, each carrying its part of the draft's count. */
@@ -1194,6 +1286,7 @@ export class AppElement extends ViewElement<AppState> {
   #pageIntents(messages: AppMessages): RailIntents {
     const addable = this.#addableContents();
     return {
+      toggle: () => this.#toggleExpanded(),
       select: (id, { focus }) => {
         this.navigate({ [PAGE_KEY]: id });
         if (!focus) return;
@@ -1206,7 +1299,7 @@ export class AppElement extends ViewElement<AppState> {
         : {
             add: {
               label: messages.addPage,
-              open: this.#switcherOpen && this.#switcherFromColumn,
+              open: this.#switcherOpen,
               toggle: () => this.#toggleColumnAdd(),
             },
           }),
@@ -1240,142 +1333,33 @@ export class AppElement extends ViewElement<AppState> {
     ></div>`;
   }
 
-  /** The column's "+": the switcher's popover, opened straight on what a page can be added from. */
+  /** The sidebar's "+": a popover of what a page can be added from. */
   #toggleColumnAdd(): void {
     if (this.#switcherOpen) {
       this.#closeSwitcher();
       return;
     }
     this.#switcherOpen = true;
-    this.#switcherAdding = true;
-    this.#switcherFromColumn = true;
     this.requestUpdate();
     this.#focusFirstSwitcherRowAfterUpdate();
   }
 
-  /**
-   * The header's lead: the switcher trigger ahead of the page's title, so the
-   * trigger never moves as a page is added or renamed, and, while it is open,
-   * the popover of the app's pages.
-   */
-  protected override renderHeaderLead(context: ViewRenderContext<AppState>): TemplateResult | typeof nothing {
-    if (this.#nav() === 'none') return nothing;
-    const layout = context.state.layout;
-    const active = this.#activeEntry(context.state, context.navigation);
-    return this.#renderPageSwitcher(layout, active, this.definition.title(context.state), this.#addableContents());
-  }
-
-  /**
-   * The switcher trigger — one icon in the header that opens the popover of the
-   * app's pages on hover, click or focus, "+" its last row — and, while open,
-   * that popover. The page shown is named in the trigger's own label and
-   * marked in the list, rather than written out beside it: the header names the
-   * document, not the page.
-   */
-  #renderPageSwitcher(
-    layout: readonly PageEntry[],
-    active: PageEntry | undefined,
-    title: string,
-    addable: readonly PageContent[],
-  ): TemplateResult | typeof nothing {
-    if (layout.length === 0 && addable.length === 0) return nothing;
-    const messages = appMessages(this.locale);
-    const intents = {
-      open: () => this.#openSwitcher(),
-      scheduleClose: () => this.#scheduleSwitcherClose(),
-    };
-    const trigger = renderSwitcherTrigger(iconSwitch, this.#switcherOpen, layout.length, messages, intents, {
-      active: active === undefined ? null : this.#switcherLabel(active, this.#indexOf(layout, active), title),
-    });
-    return html`
-      ${pageColumnOf(this.#nav()) === null ? trigger : html`<span class="dpk-page-switcher-narrow">${trigger}</span>`}
-      ${
-        this.#switcherOpen
-          ? renderSwitcherMenu(this.#switcherRows(layout, active, title, addable), messages, {
-              cancelClose: () => this.#cancelSwitcherClose(),
-              scheduleClose: () => this.#scheduleSwitcherClose(),
-            })
-          : nothing
-      }
-    `;
-  }
-
-  #indexOf(layout: readonly PageEntry[], entry: PageEntry): number {
-    return layout.findIndex((candidate) => candidate.id === entry.id);
-  }
-
-  /** The switcher's rows: the app's pages, or — past its trailing "+" — the views and boards it can add. */
-  #switcherRows(
-    layout: readonly PageEntry[],
-    active: PageEntry | undefined,
-    title: string,
-    addable: readonly PageContent[],
-  ): readonly SwitcherRow[] {
-    const messages = appMessages(this.locale);
-    if (this.#switcherAdding) {
-      return addable.map((content) => ({
-        key: `content:${content.kind}:${content.name}`,
-        label: content.label,
-        icon: content.icon,
-        current: false,
-        kind: 'action' as const,
-        activate: () => {
-          this.#closeSwitcher();
-          void this.#onAddContent(content);
-        },
-      }));
-    }
-    const pages: SwitcherRow[] = layout.map((entry, index) => {
-      const label = this.#switcherLabel(entry, index, title);
-      const current = entry.id === active?.id;
-      return {
-        key: `page:${entry.id}`,
-        label,
-        icon: this.#iconOf(entry),
-        current,
-        activate: () => {
-          this.#closeSwitcher();
-          this.navigate({ [PAGE_KEY]: entry.id });
-        },
-        // The page shown now is renamed where it is listed: it has nowhere else to be named.
-        ...(current
-          ? { rename: { label: messages.renamePage, commit: (name: string) => this.#renamePage(entry.id, name) } }
-          : {}),
-        ...(layout.length > 1
-          ? {
-              remove: {
-                label: messages.removePage(label),
-                activate: () => void this.#askToRemovePage(entry.id, label),
-              },
-            }
-          : {}),
-      };
-    });
-    if (addable.length === 0) return pages;
-    return [
-      ...pages,
-      {
-        key: 'add',
-        label: messages.addPage,
-        icon: iconPlus,
-        current: false,
-        kind: 'action' as const,
-        activate: () => {
-          this.#switcherAdding = true;
-          this.requestUpdate();
-          this.#focusFirstSwitcherRowAfterUpdate();
-        },
+  /** The "+" popover's rows: the views and boards a page can be added from. */
+  #switcherRows(addable: readonly PageContent[]): readonly SwitcherRow[] {
+    return addable.map((content) => ({
+      key: `content:${content.kind}:${content.name}`,
+      label: content.label,
+      icon: content.icon,
+      current: false,
+      kind: 'action' as const,
+      activate: () => {
+        this.#closeSwitcher();
+        void this.#onAddContent(content);
       },
-    ];
+    }));
   }
 
-  /**
-   * Moves focus into the add view once it has rendered in place of the page list (#86). The
-   * "+" row that was just clicked does not survive that swap (the row sets differ in length), so
-   * the browser drops focus to nothing of its own accord; without somewhere to land it inside the
-   * menu, that reads as a press outside and schedules the whole menu closed (`@focusin` on the
-   * menu is what cancels that schedule once this focus lands).
-   */
+  /** Moves focus to the popover's first row once it has rendered. */
   #focusFirstSwitcherRowAfterUpdate(): void {
     void this.updateComplete.then(() => {
       this.renderRoot.querySelector<HTMLElement>(`#${SWITCHER_ID} .dpk-page-switcher-option`)?.focus();
@@ -1387,14 +1371,7 @@ export class AppElement extends ViewElement<AppState> {
     this.dispatch({ type: 'RENAME_PAGE', target: APP_WIDE_TARGET, payload: { page: id, label: name } });
   }
 
-  #openSwitcher(): void {
-    this.#cancelSwitcherClose();
-    if (this.#switcherOpen) return;
-    this.#switcherOpen = true;
-    this.requestUpdate();
-  }
-
-  /** Closes the switcher a moment out, so the pointer can cross from the trigger into its popover. */
+  /** Closes the popover a moment out, so the pointer can cross from the "+" into it. */
   #scheduleSwitcherClose(): void {
     this.#cancelSwitcherClose();
     this.#switcherCloseTimer = setTimeout(() => this.#closeSwitcher(), SWITCHER_CLOSE_DELAY_MS);
@@ -1408,10 +1385,8 @@ export class AppElement extends ViewElement<AppState> {
 
   #closeSwitcher(): void {
     this.#cancelSwitcherClose();
-    if (!this.#switcherOpen && !this.#switcherAdding) return;
+    if (!this.#switcherOpen) return;
     this.#switcherOpen = false;
-    this.#switcherAdding = false;
-    this.#switcherFromColumn = false;
     this.requestUpdate();
   }
 
@@ -1532,12 +1507,10 @@ export class AppElement extends ViewElement<AppState> {
 
   #placeSwitcherMenu(): void {
     const menu = this.renderRoot.querySelector<HTMLElement>(`#${SWITCHER_ID}`);
-    const anchor = this.renderRoot.querySelector(
-      this.#switcherFromColumn ? '.dpk-page-add' : '.dpk-page-switcher-trigger',
-    );
+    const anchor = this.renderRoot.querySelector('.dpk-page-add');
     if (!menu || !anchor || isPopoverOpen(menu)) return;
     this.#popovers.open(menu, anchor, SWITCHER_SIZE, {
-      placement: this.#switcherFromColumn ? 'right-end' : 'bottom-end',
+      placement: 'right-end',
     });
   }
 

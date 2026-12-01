@@ -1,13 +1,12 @@
 /**
- * The page's settings: a gear at the end of the header row and, behind it, the
- * side panel's `settings` section holding everything the reader can adjust
+ * The page's settings: a gear in the floating menu or the sidebar of pages and,
+ * behind it, a modal dialog holding everything the reader can adjust
  * about the page — the template's own switches (`ViewDefinition.settings`),
  * the reader's language, theme and text-submit key, and any section the
  * template renders itself (`ViewElement.renderSettingsSections`).
  *
- * The section is drawn in the panel's shadow root, where the chrome's styles
- * do not reach, so `<dpk-internal-layout-settings>` (`../layouts/settings`)
- * carries its own: the element that owns the chrome hands it what to show and
+ * The dialog is `<dpk-internal-layout-settings>` (`../layouts/settings`),
+ * which carries its own styles: the element that owns the chrome hands it what to show and
  * what each control changes.
  *
  * The general section (id `appearance`) is always there, so a page whose
@@ -54,12 +53,12 @@ export type SettingsAppearance = {
 };
 
 export type SettingsTriggerIntents = {
-  /** Whether the panel shows the settings. */
+  /** Whether the settings dialog is open. */
   readonly open: boolean;
   readonly toggle: () => void;
 };
 
-/** The gear. Its `aria-expanded` follows the panel's settings section, wherever the gear is drawn. */
+/** The gear. Its `aria-expanded` follows the settings dialog, wherever the gear is drawn. */
 export const renderSettingsTrigger = (m: CoreMessages, on: SettingsTriggerIntents): TemplateResult =>
   html`<button
     class="dpk-chrome-action dpk-settings-trigger"

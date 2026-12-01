@@ -20,7 +20,7 @@ import type { PanelTab } from '../../panel/model';
 
 import { deepActiveElement } from '../../../lib/dom/focus';
 import { closePopover, openPopover } from '../../../lib/dom/popover';
-import { iconCheck, iconChevronDown } from '../../icons';
+import { iconCheck, iconChevronDown, iconList } from '../../icons';
 import { panelMessages } from '../../panel/messages';
 import { tokens } from '../../theme';
 import { fittingLaunchers } from './model';
@@ -38,6 +38,27 @@ const launcherStyles = css`
 
   :host([data-empty]) {
     display: none;
+  }
+
+  :host([compact]) {
+    flex: none;
+    min-width: 0;
+  }
+
+  :host([compact]) .more {
+    border-color: transparent;
+    background: transparent;
+    box-shadow: none;
+  }
+
+  :host([compact]) .more:hover {
+    background: var(--dpk-paper-sunken);
+  }
+
+  :host([compact]) .more[data-holds-active] {
+    border-color: color-mix(in srgb, var(--dpk-accent-strong) 70%, transparent);
+    background: linear-gradient(145deg, var(--dpk-accent-bright), var(--dpk-accent-strong));
+    color: var(--dpk-accent-ink);
   }
 
   .row {
@@ -178,10 +199,13 @@ export class DpkInternalLayoutPanelLaunchers extends LitElement {
   static override properties = {
     host: { attribute: false },
     locale: { attribute: false },
+    compact: { type: Boolean, reflect: true },
   };
 
   declare host: PanelHost | null;
   declare locale: Locale;
+  /** Every section in the menu, behind one panel button: the floating menu has no room for a row of names. */
+  declare compact: boolean;
 
   #subscribed: PanelHost | null = null;
   #unsubscribe: (() => void) | null = null;
@@ -195,6 +219,7 @@ export class DpkInternalLayoutPanelLaunchers extends LitElement {
     super();
     this.host = null;
     this.locale = 'en';
+    this.compact = false;
   }
 
   override connectedCallback(): void {
@@ -245,11 +270,11 @@ export class DpkInternalLayoutPanelLaunchers extends LitElement {
     const tabs = this.#tabs;
     if (tabs.length === 0) return nothing;
     const m = panelMessages(this.locale);
-    const shown = Math.min(this.#fitting, tabs.length);
+    const shown = this.compact ? 0 : Math.min(this.#fitting, tabs.length);
     const rest = tabs.slice(shown);
     const restActive = rest.some((tab) => this.#shows(tab.name));
     return html`<div class="row" role="group" aria-label=${m.sections}>
-      ${tabs.map((tab, index) => this.#renderLauncher(tab, index >= shown, m))}
+      ${this.compact ? nothing : tabs.map((tab, index) => this.#renderLauncher(tab, index >= shown, m))}
       <button
         class="launcher more"
         type="button"
@@ -258,12 +283,12 @@ export class DpkInternalLayoutPanelLaunchers extends LitElement {
         aria-expanded=${this.#menuOpen ? 'true' : 'false'}
         aria-label=${m.moreSections}
         title=${m.moreSections}
-        ?data-overflow=${rest.length === 0}
+        ?data-overflow=${!this.compact && rest.length === 0}
         ?data-holds-active=${restActive}
         tabindex=${rest.length === 0 ? '-1' : nothing}
         @click=${() => this.#toggleMenu()}
       >
-        ${iconChevronDown()}
+        ${this.compact ? iconList() : iconChevronDown()}
       </button>
       <div
         class="menu"
@@ -313,6 +338,7 @@ export class DpkInternalLayoutPanelLaunchers extends LitElement {
 
   /** Counts the buttons the row has room for, from each button's own width (an overflowing one is measured hidden). */
   #fit(): void {
+    if (this.compact) return;
     const buttons = Array.from(this.renderRoot.querySelectorAll<HTMLElement>('.launcher[data-section]'));
     const menu = this.renderRoot.querySelector<HTMLElement>('.more');
     if (buttons.length === 0 || menu === null) return;

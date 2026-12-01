@@ -1,7 +1,6 @@
 /**
- * The effects behind the floating menu: measuring it and the header's slot, the
- * pointer drag on its grip, the keyboard on that grip, and the reader's
- * remembered spot.
+ * The effects behind the floating menu: measuring it, the pointer drag on its
+ * grip, the keyboard on that grip, and the reader's remembered spot.
  *
  * Everything about where it may go is the pure `floating-menu.ts`; this module
  * only reads the screen, wires the events and writes the one preference. The
@@ -21,13 +20,10 @@ import {
   measuredMenu,
   menuGhostOf,
   menuPlacedAt,
-  menuRowWidth,
-  menuSlotOf,
   parseMenuSpot,
   restingMenuBox,
   restingMenuInsets,
   spotOrientation,
-  HEADER_SPOT,
   type MenuArea,
   type MenuBox,
   type MenuDrag,
@@ -67,10 +63,9 @@ const IDLE: DragState = { kind: 'idle' };
  */
 type Correction = 'none' | 'unmeasurable' | 'misplaced';
 
-/** What one read of the screen gives: the menu's box, the header's slot, and the room the menu has. */
+/** What one read of the screen gives: the menu's box and the room the menu has. */
 type Screen = {
   readonly rect: MeasuredRect | null;
-  readonly slot: MeasuredRect | null;
   readonly area: MenuArea;
 };
 
@@ -87,12 +82,7 @@ export type FloatingMenuGripHandlers = {
 export type FloatingMenuOptions = {
   /** The menu's own element: measured for its size and its box. */
   readonly surface: () => HTMLElement | null;
-  /**
-   * The header's slot the menu sits on: measured for where it is. One that is
-   * not laid out (a narrow screen hides it) leaves a header spot at its fallback edge.
-   */
-  readonly header: () => HTMLElement | null;
-  /** The part of the screen the menu may occupy: the viewport less the header row. */
+  /** The part of the screen the menu may occupy: the viewport. */
   readonly area: () => MenuArea;
   /** Read on connect: `null` keeps the spot to this page load. */
   readonly persistKey: () => string | null;
@@ -170,36 +160,23 @@ export class FloatingMenuController implements ReactiveController {
     const screen = this.#screen();
     const spot = this.#resolved(screen);
     const drag = this.#drag;
-    const drop =
-      drag.kind === 'dragging' ? droppedMenuSpot(drag.box, drag.size, screen.area, screen.slot !== null) : null;
+    const drop = drag.kind === 'dragging' ? droppedMenuSpot(drag.box, drag.size, screen.area) : null;
     const ghost =
-      drag.kind === 'dragging' && drop?.kind === 'edge'
+      drag.kind === 'dragging' && drop !== null
         ? menuGhostOf(drop.dock, drag.size, drag.orientation, screen.area)
         : null;
-    // The slot holds open the room of the menu lying as one row, whichever way it lies now;
-    // while it is carried, the room it had as the drag started, so the header does not shift.
-    const size = drag.kind === 'dragging' ? drag.size : screen.rect;
-    const width = size === null ? null : menuRowWidth(size);
     return {
       spot,
       box: this.#boxOf(spot, screen),
-      insets: restingMenuInsets(spot, screen.slot, screen.area),
+      insets: restingMenuInsets(spot, screen.area),
       drop,
       ghost,
-      slot: menuSlotOf(spot, drop, width),
     };
   }
 
   get dragging(): boolean {
     return this.#drag.kind === 'dragging';
   }
-
-  /** Bound to the button the header's slot shows while the menu is elsewhere: it brings the menu back. */
-  readonly toHeader = (): void => {
-    this.#spot = HEADER_SPOT;
-    this.#save();
-    this.#host.requestUpdate();
-  };
 
   /** Bound to the grip in the menu's own markup. */
   readonly grip: FloatingMenuGripHandlers = {
@@ -214,7 +191,7 @@ export class FloatingMenuController implements ReactiveController {
       const size = menuSizeOf(screen.rect);
       const box =
         screen.rect === null
-          ? restingMenuBox(spot, screen.slot, size, screen.area)
+          ? restingMenuBox(spot, size, screen.area)
           : { left: screen.rect.left, top: screen.rect.top };
       this.#drag = {
         kind: 'dragging',
@@ -239,13 +216,7 @@ export class FloatingMenuController implements ReactiveController {
     lostpointercapture: (event) => this.#endDrag(event, null),
     keydown: (event) => {
       const screen = this.#screen();
-      const next = keyedMenuSpot(
-        this.#resolved(screen),
-        event,
-        menuSizeOf(screen.rect),
-        screen.area,
-        screen.slot !== null,
-      );
+      const next = keyedMenuSpot(this.#resolved(screen), event, menuSizeOf(screen.rect), screen.area);
       if (next === null) return;
       event.preventDefault();
       this.#spot = next;
@@ -258,14 +229,14 @@ export class FloatingMenuController implements ReactiveController {
     this.#host.requestUpdate();
   };
 
-  /** The drag is over: the menu snaps into the header, or to the edge nearest where it was let go. */
+  /** The drag is over: the menu snaps to the edge nearest where it was let go. */
   #endDrag(event: PointerEvent, at: { readonly clientX: number; readonly clientY: number } | null): void {
     const drag = this.#drag;
     if (drag.kind !== 'dragging' || drag.pointerId !== event.pointerId) return;
     this.#drag = IDLE;
     const screen = this.#screen();
     const box = at === null ? drag.box : draggedMenuBox(drag.drag, at.clientX, at.clientY);
-    this.#spot = droppedMenuSpot(box, drag.size, screen.area, screen.slot !== null);
+    this.#spot = droppedMenuSpot(box, drag.size, screen.area);
     this.#save();
     this.#host.requestUpdate();
   }
@@ -277,10 +248,8 @@ export class FloatingMenuController implements ReactiveController {
 
   #screen(): Screen {
     const surface = this.#options.surface();
-    const header = this.#options.header();
     return {
       rect: surface === null ? null : measuredMenu(surface),
-      slot: header === null ? null : measuredMenu(header),
       area: this.#options.area(),
     };
   }
@@ -300,21 +269,18 @@ export class FloatingMenuController implements ReactiveController {
   }
 
   /**
-   * The spot the menu rests at on this screen: a header spot with no slot to
-   * sit on is drawn at its fallback edge, and an edge's dock is held inside the
-   * room it has. The reader's choice itself is left as it was.
+   * The spot the menu rests at on this screen: its dock held inside the room the
+   * menu has. The reader's choice itself is left as it was.
    */
-  #resolved({ rect, slot, area }: Screen): MenuSpot {
+  #resolved({ rect, area }: Screen): MenuSpot {
     const spot = this.#spot ?? FLOATING_MENU.default;
-    if (spot.kind === 'header' && slot !== null) return spot;
-    const dock = spot.kind === 'edge' ? spot.dock : FLOATING_MENU.fallback;
-    return { kind: 'edge', dock: clampMenuDock(dock, menuSizeOf(rect), area) };
+    return { kind: 'edge', dock: clampMenuDock(spot.dock, menuSizeOf(rect), area) };
   }
 
   /** Where the menu is drawn: under the pointer while it is carried, else at its spot. */
-  #boxOf(spot: MenuSpot, { rect, slot, area }: Screen): MenuBox | null {
+  #boxOf(spot: MenuSpot, { rect, area }: Screen): MenuBox | null {
     const drag = this.#drag;
     if (drag.kind === 'dragging') return drag.box;
-    return rect === null ? null : restingMenuBox(spot, slot, rect, area);
+    return rect === null ? null : restingMenuBox(spot, rect, area);
   }
 }

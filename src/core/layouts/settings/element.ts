@@ -1,17 +1,23 @@
 /**
- * `<dpk-internal-layout-settings>`: the side panel's `settings` section. One
- * section shows at a time; the nav that switches between them is drawn only
- * when a second one exists. Ids are unique: the first section with an id
- * wins, so the kit's own keep theirs even when a template reuses one.
+ * `<dpk-internal-layout-settings>`: the page's settings, a modal dialog over
+ * the whole screen. The categories (one per settings section) stand in a
+ * column on the left and the chosen one's settings fill the rest; under 720px
+ * the dialog fills the screen and the categories become a row above them. Ids
+ * are unique: the first section with an id wins, so the kit's own keep theirs
+ * even when a template reuses one.
  *
- * The panel draws it in its own shadow root, where the chrome's styles do not
- * reach: it carries the rows' styles itself, and owns its language picker.
+ * The element that owns the page's chrome draws it in its overlay and keeps
+ * whether it is open; Escape, the close button and a press on the backdrop
+ * ask that element to close it, and the focus goes back to what opened it.
  */
 import { css, html, LitElement, nothing, type CSSResultGroup, type TemplateResult } from 'lit';
 
 import type { BoundSettingsSection } from '../../shell/contracts';
 import type { ActionInput, ViewSetting } from '../../types';
 
+import { DialogController } from '../../dialog/controller';
+import { renderDialogShell } from '../../dialog/render';
+import { dialogStyles } from '../../dialog/styles';
 import { LOCALES, type Locale } from '../../i18n';
 import { iconCheck } from '../../icons';
 import { coreMessages, LANGUAGE_NAMES, type CoreMessages } from '../../messages';
@@ -45,30 +51,54 @@ export class DpkInternalLayoutSettings extends LitElement {
     tokens,
     controls,
     settingsOptionStyles,
+    dialogStyles,
     css`
       :host {
-        display: grid;
-        gap: 12px;
+        display: contents;
         color: var(--dpk-ink);
+      }
+
+      .dpk-dialog {
+        height: min(540px, calc(100dvh - 48px));
+      }
+
+      @media (min-width: 721px) {
+        .dpk-dialog:not(:has(.nav-item + .nav-item)) {
+          height: min(320px, calc(100dvh - 48px));
+        }
+      }
+
+      .dpk-dialog-body {
+        display: grid;
+        grid-template-columns: 188px minmax(0, 1fr);
+        padding: 0;
+        overflow: hidden;
       }
 
       .nav {
         display: flex;
-        flex-wrap: wrap;
+        flex-direction: column;
         gap: 2px;
+        min-height: 0;
+        padding: 12px 8px;
+        background: var(--dpk-paper);
+        overflow: auto;
       }
 
       .nav-item {
         flex: none;
-        padding: 5px 10px;
+        padding: 7px 12px;
         border: 0;
-        border-radius: 999px;
+        border-radius: var(--dpk-radius-sm);
         background: transparent;
         color: var(--dpk-ink-soft);
         font: inherit;
-        font-size: 12px;
+        font-size: 13px;
         font-weight: 550;
+        text-align: start;
         white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
         cursor: pointer;
         transition:
           background var(--dpk-dur-fast) var(--dpk-ease),
@@ -90,9 +120,64 @@ export class DpkInternalLayoutSettings extends LitElement {
         box-shadow: var(--dpk-focus);
       }
 
+      .pane {
+        display: grid;
+        align-content: start;
+        gap: 12px;
+        min-height: 0;
+        padding: 18px 22px 22px;
+        border-left: 1px solid var(--dpk-rule);
+        overflow: auto;
+        overscroll-behavior: contain;
+      }
+
+      .pane-title {
+        margin: 0 0 2px;
+        font-family: var(--dpk-display);
+        font-size: 15px;
+        font-weight: 650;
+        letter-spacing: -0.01em;
+        color: var(--dpk-ink);
+      }
+
       .dpk-settings-list {
         display: grid;
         gap: 2px;
+      }
+
+      @media (max-width: 720px) {
+        .dpk-dialog {
+          width: 100vw;
+          height: 100dvh;
+          max-height: 100dvh;
+          border: 0;
+          border-radius: 0;
+        }
+
+        .dpk-dialog-body {
+          grid-template-columns: minmax(0, 1fr);
+          grid-template-rows: auto minmax(0, 1fr);
+        }
+
+        .nav {
+          flex-direction: row;
+          gap: 4px;
+          padding: 8px 12px;
+          border-bottom: 1px solid var(--dpk-rule);
+          overflow-x: auto;
+          scrollbar-width: none;
+        }
+
+        .nav-item {
+          padding: 6px 14px;
+          border-radius: 999px;
+          overflow: visible;
+        }
+
+        .pane {
+          padding: 16px;
+          border-left: 0;
+        }
       }
 
       .dpk-settings-row {
@@ -112,7 +197,7 @@ export class DpkInternalLayoutSettings extends LitElement {
 
       .dpk-settings-row-label {
         color: var(--dpk-ink);
-        font-size: 12px;
+        font-size: 13px;
       }
 
       .dpk-settings-row .dpk-rich-select {
@@ -160,6 +245,7 @@ export class DpkInternalLayoutSettings extends LitElement {
   ];
 
   static override properties = {
+    open: { type: Boolean },
     locale: { attribute: false },
     display: { attribute: false },
     appearance: { attribute: false },
@@ -168,6 +254,8 @@ export class DpkInternalLayoutSettings extends LitElement {
     onPick: { attribute: false },
   };
 
+  /** Whether the dialog shows: the chrome owner's state, never the engine's. */
+  declare open: boolean;
   declare locale: Locale;
   /** The template's switches; `null` when it has none, and then there is no `display` section. */
   declare display: SettingsSwitches | null;
@@ -177,19 +265,28 @@ export class DpkInternalLayoutSettings extends LitElement {
   /** The id of the section shown; one not offered falls back to the first. */
   declare active: string;
   declare onPick: ((id: string) => void) | null;
+  /** Asked when the reader dismisses the dialog (Escape, the close button, the backdrop). */
+  declare onClose: (() => void) | null;
 
   readonly #langSelect = new SelectController(this);
+  readonly #dialog = new DialogController(this, {
+    dialog: () => this.renderRoot.querySelector('dialog'),
+    open: () => this.open,
+    dismiss: () => this.onClose?.(),
+  });
   /** A radio picked from the arrow keys, which takes the focus once it shows as picked. */
   #focusChoice: string | null = null;
 
   constructor() {
     super();
+    this.open = false;
     this.locale = 'en';
     this.display = null;
     this.appearance = null;
     this.sections = [];
     this.active = SETTINGS_DISPLAY_SECTION;
     this.onPick = null;
+    this.onClose = null;
   }
 
   protected override render(): TemplateResult {
@@ -203,24 +300,36 @@ export class DpkInternalLayoutSettings extends LitElement {
       ...this.sections,
     ]);
     const shown = sections.find((section) => section.id === this.active) ?? sections[0];
-    return html`${
-      sections.length < 2
-        ? nothing
-        : html`<nav class="nav" aria-label=${m.settingsSections}>
-            ${sections.map(
-              (section) => html`<button
-                class="nav-item"
-                type="button"
-                data-section=${section.id}
-                aria-current=${section === shown ? 'true' : 'false'}
-                @click=${() => this.onPick?.(section.id)}
-              >
-                ${section.label}
-              </button>`,
-            )}
-          </nav>`
-    }
-    ${shown === undefined ? nothing : html`<section data-settings-section=${shown.id}>${shown.render()}</section>`}`;
+    return renderDialogShell({
+      label: m.settings,
+      closeLabel: m.close,
+      controller: this.#dialog,
+      size: 'lg',
+      content: this.open
+        ? html`<nav class="nav" aria-label=${m.settingsSections}>
+              ${sections.map(
+                (section) => html`<button
+                  class="nav-item"
+                  type="button"
+                  data-section=${section.id}
+                  aria-current=${section === shown ? 'true' : 'false'}
+                  ?autofocus=${section === shown}
+                  @click=${() => this.onPick?.(section.id)}
+                >
+                  ${section.label}
+                </button>`,
+              )}
+            </nav>
+            ${
+              shown === undefined
+                ? nothing
+                : html`<section class="pane" data-settings-section=${shown.id} aria-labelledby="settings-pane-title">
+                    <h3 class="pane-title" id="settings-pane-title">${shown.label}</h3>
+                    ${shown.render()}
+                  </section>`
+            }`
+        : nothing,
+    });
   }
 
   protected override updated(): void {

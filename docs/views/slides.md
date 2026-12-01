@@ -11,9 +11,9 @@ dpk-view-slides
            · the comments on this slide and a form to add one, beneath it
 ```
 
-The header, the floating menu and the review are the app's ([page.md](../page.md)).
+The title, the floating menu and the review are the app's ([page.md](../page.md)).
 
-A reader produces two kinds of thing here, and the review rail keeps them apart. Their **comments** are questions and remarks about the deck: the form beneath the slide writes to the slide on screen (the page's [text submit key](../index.md#text-submit-key), `⌘` / `Ctrl` + `Enter` by default, adds it), an unsent comment stays with its slide while the reader moves through the deck, and each comment in the list above the form can be deleted there. The review composer offers the same attachment, and a comment on the deck as a whole. The **speaker notes** are the author's own material; a reader who rewrites them asks for a change to the page, so that edit is listed with the changes — see [Speaker notes](#speaker-notes).
+A reader produces two kinds of thing here, and the review keeps them apart. Their **comments** are questions and remarks about the deck: the form beneath the slide writes to the slide on screen (the page's [text submit key](../index.md#text-submit-key), `⌘` / `Ctrl` + `Enter` by default, adds it), an unsent comment stays with its slide while the reader moves through the deck, and each comment in the list above the form can be deleted there. The review composer offers the same attachment, and a comment on the deck as a whole. The **speaker notes** are the author's own material; a reader who rewrites them asks for a change to the page, so that edit is listed with the changes — see [Speaker notes](#speaker-notes).
 
 ## Base data
 
@@ -40,7 +40,7 @@ A reader produces two kinds of thing here, and the review rail keeps them apart.
 | `slides[]`          | no       | The deck, in order.                                                                  |
 | `slides[].id`       | yes      | Stable id: comments, the URL hash and the slide body refer to it.                    |
 | `slides[].layout`   | no       | `title` (opens the deck), `section` (a chapter divider) or `content` (default).      |
-| `slides[].title`    | yes      | The slide heading; also its label in the outline and the review rail (`3. 仕組み`).  |
+| `slides[].title`    | yes      | The slide heading; also its label in the outline and the review (`3. 仕組み`).       |
 | `slides[].subtitle` | no       | One line under the heading.                                                          |
 | `slides[].points`   | no       | Bullet points, as plain text.                                                        |
 | `slides[].notes`    | no       | What the presenter says over this slide. Never drawn on the slide; defaults to `''`. |
@@ -65,7 +65,7 @@ A saved note is a draft action, `SET_SLIDE_NOTES`, a patch on `slide:<id>`:
 }
 ```
 
-It is the view's only action of its own, and it is a **change**, not a comment: the review rail lists it under Changes (so editing the same slide's notes twice leaves one entry, the last), the hand-off brief carries it with the other requested changes, and a note left on a slide the next version removed goes stale exactly as a comment there does. Applying it in the base data means writing the `payload.notes` string back into that slide.
+It is the view's only action of its own, and it is a **change**, not a comment: the review lists it under Changes (so editing the same slide's notes twice leaves one entry, the last), the hand-off brief carries it with the other requested changes, and a note left on a slide the next version removed goes stale exactly as a comment there does. Applying it in the base data means writing the `payload.notes` string back into that slide.
 
 ## Slide bodies
 
@@ -131,7 +131,7 @@ The slide on screen lives in the URL hash: `#slide=<id>`. An unknown or missing 
 - The speaker notes are shown beside the slide for the presenter, whenever the slide has any — presentation is exactly when they are wanted, so there is no toggle to find. They are never projected _onto_ the slide: a screen recording of the slide, or the reader in review, never sees them.
 - **Full screen** inside presentation (where `document.fullscreenEnabled` allows it) makes the same surface fill the screen through the browser's own API; the button is absent where a frame refuses it, and presentation works either way.
 
-While the review rail is open, `Esc` closes the rail first and presentation on the next press: the rail is the layer on top.
+While the review is open in the side panel, `Esc` with the focus in the panel closes the panel first, and presentation on the next press.
 
 ## Change notices
 

@@ -81,7 +81,7 @@ const withPanel = async (element: DpkBoardKanban): Promise<FakePanel> => {
     },
     addSection: () => ({ name: '', update: () => undefined, withdraw: () => undefined }),
     invalidate: () => undefined,
-    provideSettings: () => () => undefined,
+    provideReview: () => () => undefined,
     close: () => undefined,
     open: (section) => panel.opened.push(section),
     section: 'detail',

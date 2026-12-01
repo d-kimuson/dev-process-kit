@@ -159,7 +159,6 @@ describe('usm labels: element', () => {
     expect(root.querySelector('[role="tab"][data-tab="labels"]')).toBeNull();
     el.openSettings('labels');
     await settle(el);
-    expect(el.panelOpen).toBe(true);
     expect((await shownSettingsOf(el)).querySelector('.nav-item[aria-current="true"]')?.textContent?.trim()).toBe(
       m.labelsSection,
     );

@@ -100,19 +100,7 @@ export class DpkDialogPanel extends LitElement {
        */
       .panel.is-maximized {
         position: fixed;
-        /*
-         * Not inset: 0 — the kit's own header sits above this panel in the
-         * document, but this panel is a top-layer popover, which paints over
-         * everything regardless of position in the document or z-index. The
-         * header's real height (set by the page/template root as
-         * --dpk-header-height; 0 with no such ancestor) keeps this panel's
-         * box clear of it instead, so the header and its actions stay put
-         * and clickable.
-         */
-        top: var(--dpk-header-height, 0px);
-        right: 0;
-        bottom: 0;
-        left: 0;
+        inset: 0;
         z-index: 2147483000;
         width: auto !important;
         height: auto !important;

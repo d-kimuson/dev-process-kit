@@ -5,6 +5,7 @@ import type { DpkInlineEdit } from '../components/inline-edit';
 import type { DpkViewPrototype } from '../views/prototype/element';
 
 import { prototypeAction } from '../views/prototype/actions';
+import { shownCommentPanelOf } from './layouts/review/element.testing';
 import {
   forgetUnsentText,
   recordUnsentText,
@@ -135,9 +136,10 @@ describe('keeping unsent text through a reload', () => {
 
   it('keeps a review comment through a reload until it is sent', async () => {
     const composer = async (el: DpkViewPrototype): Promise<HTMLTextAreaElement> => {
-      const panel = el.shadowRoot?.querySelector('dpk-comment-panel');
-      await (panel as DpkInlineEdit | null)?.updateComplete;
-      const area = panel?.shadowRoot?.querySelector<HTMLTextAreaElement>('.composer textarea');
+      el.notesOpen = true;
+      await el.updateComplete;
+      const panel = await shownCommentPanelOf(el);
+      const area = panel.querySelector<HTMLTextAreaElement>('.composer textarea');
       if (!area) throw new Error('no composer');
       return area;
     };

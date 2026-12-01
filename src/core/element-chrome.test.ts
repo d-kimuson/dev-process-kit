@@ -33,7 +33,8 @@ const root = (element: DpkViewPlain): ShadowRoot => {
   return element.shadowRoot;
 };
 
-const header = (element: DpkViewPlain): HTMLElement | null => root(element).querySelector<HTMLElement>('.dpk-header');
+const titleBar = (element: DpkViewPlain): HTMLElement | null =>
+  root(element).querySelector<HTMLElement>('.dpk-title-bar');
 const menu = (element: DpkViewPlain): HTMLElement | null =>
   root(element).querySelector<HTMLElement>('.dpk-floating-menu');
 
@@ -73,47 +74,36 @@ afterEach(() => {
 });
 
 describe('the page chrome', () => {
-  it('draws one header and one floating menu, and no rail and no second bar', async () => {
+  it('draws the title in the main column and one floating menu, and no rail, header row or second bar', async () => {
     const element = mount();
     await settle(element);
     expect(root(element).querySelector('.dpk-rail')).toBeNull();
+    expect(root(element).querySelector('.dpk-header')).toBeNull();
 
-    // The header is the screen's one row: the brand, the title, the reader's own
-    // controls and the settings gear, and the template's header content beside them.
-    const row = header(element);
-    expect(row?.tagName).toBe('HEADER');
-    expect(root(element).querySelectorAll('.dpk-header')).toHaveLength(1);
-    // It takes its height from the screen, out of the main column the content scrolls in.
-    expect(row?.closest('.dpk-main')).toBeNull();
-    expect(row?.querySelector('.dpk-brand')).not.toBeNull();
-    expect(row?.querySelector('.dpk-title h1')?.textContent).toBe('Cancel orders');
-    expect(row?.querySelector('.dpk-title h1')?.getAttribute('title')).toBe('Cancel orders');
-    expect(row?.querySelector('.dpk-header-slot slot[name="header"]')).not.toBeNull();
-    expect(row?.querySelector('.dpk-header-tools .dpk-lang-select')).not.toBeNull();
-    expect(row?.querySelector('.dpk-header-tools .dpk-theme-toggle')).not.toBeNull();
-    expect(row?.querySelector('.dpk-header .dpk-settings-trigger')).not.toBeNull();
-    // The floating menu's place ends the row, after the settings gear; jsdom lays it
-    // out nowhere, so the menu it would hold is at its fallback edge, and the place
-    // is the button that brings it back.
-    const slot = row?.querySelector<HTMLButtonElement>('.dpk-settings-trigger + .dpk-menu-slot');
-    expect(row?.lastElementChild).toBe(slot);
-    expect(slot?.tagName).toBe('BUTTON');
-    expect(slot?.getAttribute('aria-label')).toBe(messages.menuReturn);
-    expect(slot?.getAttribute('data-drop')).toBe('none');
-    // The review's toggles end the menu, so the review opens right under them.
-    expect(menu(element)?.lastElementChild?.classList.contains('dpk-review-toggles')).toBe(true);
-    // A page with nothing to switch has no switcher; the app adds one.
-    expect(row?.querySelector('.dpk-page-switcher-trigger')).toBeNull();
+    // The title scrolls with the page, at the head of the main column.
+    const bar = titleBar(element);
+    expect(bar?.closest('.dpk-main')).not.toBeNull();
+    expect(bar?.hidden).toBe(false);
+    expect(bar?.querySelector('.dpk-brand')).not.toBeNull();
+    expect(bar?.querySelector('.dpk-title h1')?.textContent).toBe('Cancel orders');
+    expect(bar?.querySelector('.dpk-title h1')?.getAttribute('title')).toBe('Cancel orders');
+    expect(bar?.querySelector('.dpk-header-slot slot[name="header"]')).not.toBeNull();
+    // A page with nothing to switch has no page nav; the app adds one.
+    expect(root(element).querySelector('.dpk-page-nav')).toBeNull();
     // A view that owns the screen draws no second bar for its own controls.
     expect(root(element).querySelector('.dpk-board-bar')).toBeNull();
+    // No header row is measured any more.
+    expect(element.style.getPropertyValue('--dpk-header-height')).toBe('');
 
-    // The row publishes its height, which is what keeps a maximized panel clear of it.
-    expect(element.style.getPropertyValue('--dpk-header-height')).toBe('0px');
-
-    // The menu carries the page's own controls, and a grip that names itself.
+    // The menu carries the page's own controls, the panel's and the reader's own view, and a grip that names itself.
     expect(menu(element)?.getAttribute('aria-label')).toBe(messages.menu);
     expect(grip(element).getAttribute('aria-label')).toBe(messages.menuMove);
     expect(grip(element).getAttribute('data-tooltip')).toBe(messages.menuMove);
+    expect(menu(element)?.querySelector('dpk-internal-layout-panel-launchers[compact]')).not.toBeNull();
+    // A view standing alone has no page sidebar, so the settings gear and the theme stay in the menu; the language is picked in the settings.
+    expect(menu(element)?.querySelector('.dpk-settings-trigger')).not.toBeNull();
+    expect(menu(element)?.querySelector('.dpk-theme-toggle')).not.toBeNull();
+    expect(menu(element)?.querySelector('.dpk-lang-toggle')).toBeNull();
     expect(itemNames(element)).toEqual([
       messages.menuMove,
       messages.undo,
@@ -121,10 +111,12 @@ describe('the page chrome', () => {
       messages.checkModeOff,
       `${messages.reviewComments} (0)`,
       `${messages.reviewChanges} (0)`,
+      messages.settings,
+      messages.useDarkTheme,
     ]);
   });
 
-  it("repeats the reader's language and theme in the panel's settings, but not the version", async () => {
+  it("repeats the reader's language and theme in the settings dialog, but not the version", async () => {
     const element = mount();
     await settle(element);
     root(element).querySelector<HTMLButtonElement>('.dpk-settings-trigger')?.click();
@@ -136,13 +128,15 @@ describe('the page chrome', () => {
     // Language, theme, and the key that saves a multi-line text field.
     expect(settings.querySelectorAll('.dpk-settings-row')).toHaveLength(3);
     expect(settings.querySelector('.dpk-settings-segment')?.getAttribute('role')).toBe('radiogroup');
-    // One section: no nav to switch between sections.
-    expect(settings.querySelector('.nav')).toBeNull();
+    // One category, General, listed beside it all the same.
+    expect([...settings.querySelectorAll('.nav-item')].map((item) => item.textContent?.trim())).toEqual([
+      messages.settingsGeneral,
+    ]);
     // The page runs the version its URL was opened with: no row offers another.
     expect(settings.querySelector('.dpk-version')).toBeNull();
   });
 
-  it('has no panel toggle in the header: the gear opens the panel on the settings and closes it again', async () => {
+  it('has no panel toggle in the header: the gear opens the settings dialog, not the panel', async () => {
     const element = mount();
     await settle(element);
     expect(root(element).querySelector('[data-role="panel-toggle"]')).toBeNull();
@@ -151,17 +145,30 @@ describe('the page chrome', () => {
     expect(gear.getAttribute('aria-expanded')).toBe('false');
     gear.click();
     await settle(element);
-    expect(element.panelOpen).toBe(true);
     expect(gear.getAttribute('aria-expanded')).toBe('true');
-    const selected = (await panelFrameOf(element)).querySelector('[role="tab"][aria-selected="true"]');
-    expect(selected?.id).toBe('tab-settings');
+    const dialog = (await shownSettingsOf(element)).querySelector('dialog');
+    expect(dialog?.getAttribute('aria-label')).toBe(messages.settings);
+    expect(element.panelOpen).toBe(false);
     gear.click();
     await settle(element);
-    expect(element.panelOpen).toBe(false);
+    expect(dialog?.hasAttribute('open')).toBe(false);
   });
 
-  describe('Escape on the side panel', () => {
-    const openOnSettings = async (): Promise<{ element: DpkViewPlain; gear: HTMLButtonElement }> => {
+  it('lists no settings among the panel sections', async () => {
+    const element = mount();
+    await settle(element);
+    element.openPanel();
+    await settle(element);
+    const tabs = [...(await panelFrameOf(element)).querySelectorAll('[role="tab"]')].map((tab) => tab.id);
+    expect(tabs).not.toContain('tab-settings');
+  });
+
+  describe('the settings dialog', () => {
+    const openSettings = async (): Promise<{
+      element: DpkViewPlain;
+      gear: HTMLButtonElement;
+      dialog: HTMLDialogElement;
+    }> => {
       const element = mount();
       await settle(element);
       const gear = root(element).querySelector<HTMLButtonElement>('.dpk-settings-trigger');
@@ -169,8 +176,65 @@ describe('the page chrome', () => {
       gear.focus();
       gear.click();
       await settle(element);
-      await panelFrameOf(element);
-      return { element, gear };
+      const dialog = (await shownSettingsOf(element)).querySelector('dialog');
+      if (dialog === null) throw new Error('no dialog');
+      return { element, gear, dialog };
+    };
+
+    it('starts on the first category, with the focus on it', async () => {
+      const { dialog } = await openSettings();
+      const current = dialog.querySelector('.nav-item[aria-current="true"]');
+      expect(current).not.toBeNull();
+      expect(dialog.getRootNode()).toBeInstanceOf(ShadowRoot);
+      expect((dialog.getRootNode() as ShadowRoot).activeElement).toBe(current);
+    });
+
+    it('closes on Escape and gives the focus back to the gear', async () => {
+      const { element, gear, dialog } = await openSettings();
+      dialog.dispatchEvent(new Event('cancel', { cancelable: true }));
+      await settle(element);
+      expect(dialog.hasAttribute('open')).toBe(false);
+      expect(gear.getAttribute('aria-expanded')).toBe('false');
+      expect(root(element).activeElement).toBe(gear);
+    });
+
+    it('closes from its close button and gives the focus back to the gear', async () => {
+      const { element, gear, dialog } = await openSettings();
+      const close = dialog.querySelector<HTMLButtonElement>('.dpk-dialog-close');
+      expect(close?.getAttribute('aria-label')).toBe(messages.close);
+      close?.click();
+      await settle(element);
+      expect(dialog.hasAttribute('open')).toBe(false);
+      expect(root(element).activeElement).toBe(gear);
+    });
+  });
+
+  it('keeps a working gear with panel="none"', async () => {
+    const element = mount('storage="memory" panel="none"');
+    await settle(element);
+    const gear = root(element).querySelector<HTMLButtonElement>('.dpk-settings-trigger');
+    if (gear === null) throw new Error('no gear');
+    gear.click();
+    await settle(element);
+    expect((await shownSettingsOf(element)).querySelectorAll('.dpk-settings-row')).toHaveLength(3);
+  });
+
+  describe('Escape on the side panel', () => {
+    const openPanel = async (): Promise<{
+      element: DpkViewPlain;
+      gear: HTMLButtonElement;
+      close: HTMLButtonElement;
+    }> => {
+      const element = mount();
+      await settle(element);
+      const gear = root(element).querySelector<HTMLButtonElement>('.dpk-settings-trigger');
+      if (gear === null) throw new Error('no gear');
+      gear.focus();
+      element.openPanel('comments');
+      await settle(element);
+      const close = (await panelFrameOf(element)).querySelector<HTMLButtonElement>('[data-role="close-panel"]');
+      if (close === null) throw new Error('no close button');
+      return { element, gear, close };
     };
 
     const escape = (target: EventTarget, init: KeyboardEventInit = {}): KeyboardEvent => {
@@ -186,29 +250,25 @@ describe('the page chrome', () => {
     };
 
     it('closes the panel and gives the focus back to what had it before', async () => {
-      const { element, gear } = await openOnSettings();
-      const choice = (await shownSettingsOf(element)).querySelector<HTMLElement>('[data-theme-choice="dark"]');
-      if (choice === null) throw new Error('no choice');
-      choice.focus();
-      escape(choice);
+      const { element, gear, close } = await openPanel();
+      close.focus();
+      escape(close);
       await settle(element);
       expect(element.panelOpen).toBe(false);
       expect(root(element).activeElement).toBe(gear);
     });
 
     it('leaves an Escape that something inside already used, or that ends a composition', async () => {
-      const { element } = await openOnSettings();
-      const choice = (await shownSettingsOf(element)).querySelector<HTMLElement>('[data-theme-choice="dark"]');
-      if (choice === null) throw new Error('no choice');
-      choice.addEventListener('keydown', (event) => event.preventDefault(), { once: true });
-      escape(choice);
-      escape(choice, { isComposing: true });
+      const { element, close } = await openPanel();
+      close.addEventListener('keydown', (event) => event.preventDefault(), { once: true });
+      escape(close);
+      escape(close, { isComposing: true });
       await settle(element);
       expect(element.panelOpen).toBe(true);
     });
 
     it('leaves an Escape pressed outside the panel', async () => {
-      const { element } = await openOnSettings();
+      const { element } = await openPanel();
       escape(document.body);
       await settle(element);
       expect(element.panelOpen).toBe(true);
@@ -261,18 +321,6 @@ describe('the page chrome', () => {
     press(grip(element), 'PageDown');
     await settle(element);
     expect(storedDock('plain')).toMatchObject({ kind: 'edge', dock: { edge: 'left', offset: 12 } });
-  });
-
-  it("brings the menu back into the header from the header's own button", async () => {
-    const element = mount('storage="on"');
-    await settle(element);
-    press(grip(element), 'ArrowLeft');
-    await settle(element);
-    root(element).querySelector<HTMLButtonElement>('.dpk-header .dpk-menu-slot')?.click();
-    await settle(element);
-    // jsdom has no header row to draw it in, so it is still drawn at its fallback
-    // edge; the reader's choice is the header, kept for a screen that has the room.
-    expect(storedDock('plain')).toEqual({ kind: 'header' });
   });
 
   it('keeps the dock to the page load with storage="memory"', async () => {

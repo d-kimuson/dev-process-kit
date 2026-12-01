@@ -238,8 +238,8 @@ export type ViewDefinition<S> = {
   currentTarget?(state: S, nav: Navigation): CommentTargetOption | null;
 
   /**
-   * The page's settings, behind the gear in the shared header. Without it (or
-   * with no items) the header has no settings button.
+   * The page's settings, behind the gear in the floating menu. Without it (or
+   * with no items) the floating menu has no settings button.
    */
   settings?(state: S): ViewSettings;
 

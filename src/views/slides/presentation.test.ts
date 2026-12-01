@@ -8,6 +8,8 @@ import { afterEach, describe, expect, it } from 'vitest';
 
 import type { DpkViewSlides } from './element';
 
+import { shownLogOf } from '../../core/layouts/review/element.testing';
+import { panelFrameOf } from '../../core/layouts/settings/element.testing';
 import '../../index';
 import { parseSlidesBase } from './model';
 
@@ -169,10 +171,11 @@ describe('speaker notes', () => {
       root(element).querySelector('.dpk-review-toggle[data-section="changes"] .dpk-review-badge')?.textContent,
     ).toBe('1');
     expect(root(element).querySelector('.dpk-review-toggle[data-section="comments"] .dpk-review-badge')).toBeNull();
-    const panel = root(element).querySelector('dpk-comment-panel');
-    // The rail is on its changes section, so it lists one group: the edit itself.
-    expect(panel?.shadowRoot?.querySelector('header h2')?.textContent?.trim()).toBe('Changes');
-    const item = panel?.shadowRoot?.querySelector('.groups .item');
+    expect(element.logOpen).toBe(true);
+    const panel = await shownLogOf(element);
+    // The activity log lists one group: the edit itself.
+    expect(panel.querySelector('header h2')?.textContent?.trim()).toBe('Changes');
+    const item = panel.querySelector('.groups .item');
     expect(item?.querySelector('.item-title')?.textContent?.trim()).toBe('Speaker notes');
     expect(item?.querySelector('.item-target')?.textContent).toContain('3. 仕組み');
     expect(item?.querySelector('.item-code')?.textContent).toContain('SET_SLIDE_NOTES slide:how');
@@ -302,14 +305,28 @@ describe('presentation mode', () => {
     expect(window.location.hash).toBe('#slide=problem');
   });
 
-  it('leaves Escape to the review rail while the rail is open', async () => {
+  it('leaves an Escape pressed in the open review panel to the panel, and the next one leaves presentation', async () => {
     const element = mount({ hash: '#present=1', attrs: ' storage="memory" notes="on"' });
     await settle(element);
     expect(element.notesOpen).toBe(true);
-    press('Escape');
+    const tab = (await panelFrameOf(element)).querySelector<HTMLElement>('[role="tab"][aria-selected="true"]');
+    if (tab === null) throw new Error('no review tab');
+    press('Escape', tab);
     await settle(element);
     expect(element.notesOpen).toBe(false);
     expect(presentation(element)).not.toBeNull();
+    press('Escape');
+    await settle(element);
+    expect(presentation(element)).toBeNull();
+  });
+
+  it('leaves presentation on Escape pressed outside the open review panel', async () => {
+    const element = mount({ hash: '#present=1', attrs: ' storage="memory" notes="on"' });
+    await settle(element);
+    expect(element.notesOpen).toBe(true);
+    // Whichever the first Escape closes, the review panel or the deck, the reader is out after two.
+    press('Escape');
+    await settle(element);
     press('Escape');
     await settle(element);
     expect(presentation(element)).toBeNull();

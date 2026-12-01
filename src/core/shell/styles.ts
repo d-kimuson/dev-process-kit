@@ -124,7 +124,7 @@ export const chromeStyles = [
 
     /*
      * A page content's own bar: the template's controls, in a row of their own
-     * under the screen's header. It is hidden while the template offers none,
+     * at the top of the page's column. It is hidden while the template offers none,
      * so an empty one takes no room.
      */
     .dpk-board-bar {
@@ -142,37 +142,36 @@ export const chromeStyles = [
       display: none;
     }
 
-    /* ------------------------------------------------------------- header */
+    /* --------------------------------------------------------- title bar */
 
-    .dpk-header {
-      position: relative;
-      z-index: 20;
+    /*
+     * The page's title and the template's own header controls, at the head of
+     * the main column: it scrolls away with the page, and a filled column
+     * (a canvas) keeps it as a row above the canvas. It stays clear of the
+     * floating menu docked to the right edge.
+     */
+    .dpk-title-bar {
       display: flex;
       flex-wrap: wrap;
       align-items: center;
       gap: 8px 14px;
-      min-height: 44px;
+      min-height: 32px;
+      padding-right: var(--dpk-floating-menu-clearance, 0px);
+    }
+
+    .dpk-title-bar[hidden] {
+      display: none;
+    }
+
+    .dpk-main-body[data-fill] > .dpk-title-bar {
+      flex: none;
       padding: 6px 16px;
       border-bottom: 1px solid var(--dpk-rule);
       background: var(--dpk-glass);
-      backdrop-filter: saturate(1.6) blur(14px);
-      box-shadow: 0 1px 0 var(--dpk-highlight) inset;
     }
 
-    /* A hairline of the accent along the bottom edge, fading out to the right. */
-    .dpk-header::after {
-      content: '';
-      position: absolute;
-      left: 0;
-      right: 0;
-      bottom: -1px;
-      height: 1px;
-      background: linear-gradient(
-        90deg,
-        color-mix(in srgb, var(--dpk-accent) 70%, transparent),
-        color-mix(in srgb, var(--dpk-accent) 0%, transparent) 38%
-      );
-      pointer-events: none;
+    .dpk-main-body[data-fill] > .dpk-title-bar h1 {
+      font-size: 15px;
     }
 
     /* Kit mark: the dev-process-kit brand mark (src/core/icons.ts#brandMark), fixed
@@ -202,7 +201,7 @@ export const chromeStyles = [
     }
 
     .dpk-title h1 {
-      font-size: 16px;
+      font-size: 20px;
       font-weight: 680;
       letter-spacing: -0.02em;
       white-space: nowrap;
@@ -218,97 +217,30 @@ export const chromeStyles = [
       gap: 10px;
     }
 
-    /* Where sharing the draft stands, only while a host shares it. */
+    /* Where sharing the draft stands, only while a host shares it: a dot in
+       the floating menu, its words in the tooltip. */
     .dpk-sync-status {
-      flex: none;
-      padding: 3px 9px;
-      border: 1px solid var(--dpk-rule);
-      border-radius: 999px;
-      font-size: 11.5px;
-      font-weight: 520;
-      color: var(--dpk-ink-soft);
-      white-space: nowrap;
+      cursor: default;
     }
 
-    .dpk-sync-status[data-status='pending'],
-    .dpk-sync-status[data-status='offline'] {
-      border-color: color-mix(in srgb, var(--dpk-amber) 40%, transparent);
-      background: var(--dpk-amber-soft);
-      color: var(--dpk-amber);
+    .dpk-sync-status:hover {
+      transform: none;
     }
 
-    .dpk-sync-status[data-status='error'] {
-      border-color: color-mix(in srgb, var(--dpk-danger) 40%, transparent);
-      color: var(--dpk-danger);
+    .dpk-sync-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--dpk-accent);
     }
 
-    /* The reader's own controls, in one pill at the end of the row: the
-       language select and the theme toggle. */
-    .dpk-header-tools {
-      display: flex;
-      flex: none;
-      align-items: center;
-      gap: 2px;
-      padding: 2px;
-      border: 1px solid var(--dpk-rule);
-      border-radius: 999px;
-      background: var(--dpk-paper-sunken);
+    .dpk-sync-status[data-status='pending'] .dpk-sync-dot,
+    .dpk-sync-status[data-status='offline'] .dpk-sync-dot {
+      background: var(--dpk-amber);
     }
 
-    .dpk-lang-select {
-      flex: none;
-      height: 26px;
-      padding: 0 8px 0 10px;
-      border: 0;
-      border-radius: 999px;
-      background: transparent;
-      color: var(--dpk-ink-soft);
-      font: inherit;
-      font-size: 12px;
-      font-weight: 520;
-      transition:
-        color 160ms var(--dpk-ease),
-        background-color 160ms var(--dpk-ease);
-    }
-
-    .dpk-lang-select:hover {
-      color: var(--dpk-ink);
-      background-color: var(--dpk-paper-raised);
-    }
-
-    .dpk-theme-toggle {
-      display: inline-flex;
-      flex: none;
-      align-items: center;
-      justify-content: center;
-      width: 26px;
-      height: 26px;
-      padding: 0;
-      border: 0;
-      border-radius: 999px;
-      background: transparent;
-      color: var(--dpk-ink-soft);
-      cursor: pointer;
-      transition:
-        color 160ms var(--dpk-ease),
-        background 160ms var(--dpk-ease),
-        transform 300ms var(--dpk-ease-spring);
-    }
-
-    .dpk-theme-toggle svg {
-      width: 14px;
-      height: 14px;
-    }
-
-    .dpk-theme-toggle:hover {
-      color: var(--dpk-ink);
-      background: var(--dpk-paper-raised);
-      transform: rotate(-18deg);
-    }
-
-    .dpk-theme-toggle:focus-visible {
-      outline: none;
-      box-shadow: var(--dpk-focus);
+    .dpk-sync-status[data-status='error'] .dpk-sync-dot {
+      background: var(--dpk-danger);
     }
 
     /* The author's panel sections show only while the panel is on them. */
@@ -660,6 +592,14 @@ export const chromeStyles = [
       gap: 0;
     }
 
+    /* A wide screen keeps a gutter under the menu docked to the right, so a
+       board's own bar and its rightmost column stay uncovered. */
+    @media (min-width: 721px) {
+      .dpk-main-body[data-fill] {
+        padding-right: var(--dpk-floating-menu-clearance, 0px);
+      }
+    }
+
     /*
      * Scrolled to the end, the last of the content clears the hand-off dock
      * floating over the bottom right. \`--dpk-dock-clearance\` is how far up
@@ -725,12 +665,19 @@ export const chromeStyles = [
       color: var(--dpk-ink-faint);
     }
 
-    /* --------------------------------------------------- floating review */
+    /* ------------------------------------------------------ review toggles */
 
-    /* The review floats over the page from its toggles, as tall as the screen
-       allows: the main column keeps its whole width while it is open. The
-       popover positions it; this only shapes the surface. */
-    .dpk-review {
+    .dpk-review-toggles {
+      display: flex;
+      gap: 6px;
+    }
+
+    /* ------------------------------------------------------- activity log */
+
+    /* The activity log floats over the page beside the floating menu, as tall
+       as the screen allows: the main column keeps its whole width while it is
+       open. The popover positions it; this only shapes the surface. */
+    .dpk-log {
       box-sizing: border-box;
       position: fixed;
       inset: auto;
@@ -745,25 +692,13 @@ export const chromeStyles = [
       color: var(--dpk-ink);
     }
 
-    .dpk-review:popover-open {
+    .dpk-log:popover-open {
       display: flex;
-      animation: dpk-review-in 180ms var(--dpk-ease);
+      animation: dpk-popover-in 180ms var(--dpk-ease);
     }
 
-    @keyframes dpk-review-in {
-      from {
-        opacity: 0;
-        transform: translateY(-6px);
-      }
-    }
-
-    .dpk-review > dpk-comment-panel {
+    .dpk-log > dpk-comment-panel {
       flex: 1 1 auto;
-    }
-
-    .dpk-review-toggles {
-      display: flex;
-      gap: 6px;
     }
 
     .dpk-undo-redo {
@@ -925,7 +860,14 @@ export const chromeStyles = [
       display: grid;
       align-content: start;
       gap: 2px;
-      animation: dpk-review-in 180ms var(--dpk-ease);
+      animation: dpk-popover-in 180ms var(--dpk-ease);
+    }
+
+    @keyframes dpk-popover-in {
+      from {
+        opacity: 0;
+        transform: translateY(-6px);
+      }
     }
 
     /* ------------------------------------------------------ hand-off dock */
@@ -975,13 +917,6 @@ export const chromeStyles = [
     }
 
     /* ---------------------------------------------------------- questions */
-
-    /* The questions the page asks, in the review popover beside the changes and
-       the review comments. The comment panel stays mounted (it holds the
-       composer's unsent text) but steps aside. */
-    .dpk-review[data-section='questions'] > dpk-comment-panel {
-      display: none;
-    }
 
     .dpk-grill {
       display: flex;
@@ -1399,19 +1334,13 @@ export const chromeStyles = [
     }
 
     @media (max-width: 720px) {
-      /* The title takes the first row whole; the reader's tools wrap below it. */
+      /* The title takes the first row whole; the template's own content wraps below it. */
       .dpk-title {
         flex: 1 0 100%;
       }
 
       .dpk-brand {
         display: none;
-      }
-
-      /* The template's own content goes last, so a long one cannot push the
-         reader's tools below it. */
-      .dpk-header-slot {
-        order: 1;
       }
     }
   `,

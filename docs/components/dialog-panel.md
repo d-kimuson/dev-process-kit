@@ -92,7 +92,6 @@ The control menu floats at the bottom right and carries, in order, your `control
 | `--dpk-dialog-panel-padding`    | `16px`                 | The body's padding (ignored with `flush`).                                                   |
 | `--dpk-dialog-panel-radius`     | `var(--dpk-radius-lg)` | The frame's corner radius; a page-content board sets it to `0` to square the frame it fills. |
 | `--dpk-canvas-height`           | `420px`                | The canvas's height when the panel is not otherwise sized.                                   |
-| `--dpk-header-height`           | read                   | Keeps a maximized panel clear of the page's own header.                                      |
 
 The rendered box exposes `part` names `panel`, `header`, `body`, `canvas`, `world`, `controls` and `grip`, and the `--dpk-*` tokens re-theme it like any other component.
 

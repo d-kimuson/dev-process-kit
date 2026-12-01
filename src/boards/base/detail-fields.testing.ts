@@ -18,7 +18,7 @@ export const connectInPanelOwner = (board: HTMLElement): PanelReport[] => {
     addSection: () => ({ name: '', update: () => undefined, withdraw: () => undefined }),
     invalidate: () => undefined,
     open: () => undefined,
-    provideSettings: () => () => undefined,
+    provideReview: () => () => undefined,
     close: () => undefined,
     isOpen: false,
     section: 'detail',

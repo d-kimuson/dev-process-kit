@@ -10,7 +10,7 @@ lib <- core <- components <- templates
 
 `lib` contains small helpers that know nothing about dev-process-kit. `core` owns the draft pipeline without knowing any template. Components provide reusable public UI, and templates provide domain-specific models and actions. Genuinely shared behavior belongs in a lower layer rather than coupling templates to one another.
 
-The whole-screen layouts (`dpk-internal-layout-*`) live in `core`, internal to the shell: `src/core/layouts/<name>/` registers `dpk-internal-layout-<name>`. The criterion is whether the element divides **the whole screen** (fixed bars, the scrolling column, a sidebar on either side of the main column, the page's rail). They are not exported or documented for authors: a page gets these regions through the slots of its template or `<dpk-page>`, a region with no content draws nothing, and what floats over the screen (the floating menu) is one fixed element per screen, drawn by the element that owns the page's chrome ([ADR](../adr/20261022_page-as-the-base-form.md)). Anything that lays out part of the screen (a toolbar, a canvas, a card grid) is a component or an atom class instead. A template asks the shell for a layout through `sidebarLayout` and `mainLayout` rather than overriding the shell's classes.
+The whole-screen layouts (`dpk-internal-layout-*`) live in `core`, internal to the shell: `src/core/layouts/<name>/` registers `dpk-internal-layout-<name>`. The criterion is whether the element divides **the whole screen** (the scrolling column, a sidebar on either side of the main column, the side panel, the app's sidebar of pages). They are not exported or documented for authors: a page gets these regions through the slots of its template or `<dpk-page>`, a region with no content draws nothing, and what floats over the screen (the floating menu) is one fixed element per screen, drawn by the element that owns the page's chrome ([ADR](../adr/20261022_page-as-the-base-form.md)). Anything that lays out part of the screen (a toolbar, a canvas, a card grid) is a component or an atom class instead. A template asks the shell for a layout through `sidebarLayout` and `mainLayout` rather than overriding the shell's classes.
 
 Entrypoints assemble these layers into public distributions; they are not shared implementation modules.
 
@@ -20,7 +20,7 @@ Entrypoints assemble these layers into public distributions; they are not shared
 
 A template element has a base state and an ordered draft of human actions. The visible state is derived by reducing those actions over the base state. UI code must not mutate domain state directly; every human-authored change enters through the action pipeline.
 
-Applying an action is a pure operation. It returns the next state, or `null` when the action cannot apply to the current base. This distinction lets the review rail preserve and explain stale or incompatible actions instead of silently discarding them.
+Applying an action is a pure operation. It returns the next state, or `null` when the action cannot apply to the current base. This distinction lets the review preserve and explain stale or incompatible actions instead of silently discarding them.
 
 The draft is the plain log of what the reader did, in order: nothing is dropped because it cancels out with something else, so an addition deleted again still shows both steps, and so does a move and its move back. The core still cleans up two narrower things that are not about history: a patch the base (or an earlier patch) already satisfies is dropped as a no-op, and adjacent patches to the same target replace one another so a draft stays one entry per edit rather than one per keystroke. The reader can undo and redo this log (keyboard shortcuts and the floating menu's buttons, core-owned, not per template); a new action clears the redo stack. See the [ADR](../adr/20261023_draft-is-the-log.md), which supersedes the earlier interpretive-drafts ADR.
 
@@ -49,7 +49,7 @@ Prefer a shared template inside an existing shadow root when UI must share slots
 
 ## Template responsibility
 
-A template supplies a semantic model and action vocabulary; it does not reimplement the core pipeline. The core owns the shell, review rail, persistence, navigation, and preview routing. A template owns parsing its base data, applying and describing its actions, resolving navigation, and rendering its domain regions.
+A template supplies a semantic model and action vocabulary; it does not reimplement the core pipeline. The core owns the shell, review, persistence, navigation, and preview routing. A template owns parsing its base data, applying and describing its actions, resolving navigation, and rendering its domain regions.
 
 Keep these semantic details in mind:
 
@@ -66,7 +66,7 @@ Besides the selected element's detail and the author's `<dpk-panel-section>`, an
 - **Another component** finds its owner with `panelHostOf` (`src/core/panel/host.ts`) and calls `addSection`, keeping the returned handle: `update` replaces the spec in place, `withdraw` removes it, and `invalidate(source)` redraws the content.
 - **`render()` runs in the panel's shadow root**, where the component's styles do not reach. Return an internal element with its own shadow root, as a detail does.
 - **Names are the component's own.** A board names its sections uniquely among themselves; the owner keeps sections of different components apart by giving a section whose name is taken `<name>-<n>` when it is added, and the section keeps that name while it stays, so the panel's name (`handle.name`) can differ from the spec's. `showPanelSection(name)` takes the spec's name and turns an open panel to it; a closed panel stays closed, since the header's button is how the reader opens it.
-- **Every section gets a header button**, like an author's section. A component therefore adds a section only for something a reader looks for on its own, not for a transient state that a selection bar or a detail already shows.
+- **Every section gets an entry in the floating menu's panel button**, like an author's section. A component therefore adds a section only for something a reader looks for on its own, not for a transient state that a selection bar or a detail already shows.
 
 `src/boards/base/panel-sections.test.ts` pins this behaviour against the real owner and frame.
 

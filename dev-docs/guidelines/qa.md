@@ -28,7 +28,7 @@ Exercise the built bundle from the sample's separate origin. This preserves the 
 
 - the sample renders without an error banner or console error;
 - the module loads across origins;
-- the review rail accepts a comment;
+- the review accepts a comment;
 - an authored action changes the visible state;
 - draft state survives a reload;
 - navigation is canonicalized.

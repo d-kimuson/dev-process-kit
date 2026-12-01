@@ -81,7 +81,7 @@ Branches are not selectable and are not comment targets: comment on the topic in
 
 The action bar under a selected topic offers **+ Subtopic** and **Comment** (the latter needs a board `id`). Type a label and press `Enter` to add a subtopic; `Escape` cancels. The new topic is drawn with a dashed border, its parent unfolds, and the new topic is selected.
 
-An added topic is not written into the JSON child. It is recorded as an element action in the enclosing view's draft — or the page's, when the board is its content — next to its actions and comments, and appears in that draft's review rail. The map replays these actions over the authored data, so they survive a reload and reach the agent in the brief. Outside a view or a page, or without a board `id`, there is nothing to record into: the bar shows an error and keeps the input.
+An added topic is not written into the JSON child. It is recorded as an element action in the enclosing view's draft — or the page's, when the board is its content — next to its actions and comments, and appears in that draft's review. The map replays these actions over the authored data, so they survive a reload and reach the agent in the brief. Outside a view or a page, or without a board `id`, there is nothing to record into: the bar shows an error and keeps the input.
 
 | Action      | Target                                | Payload                             | Result                                                                   |
 | ----------- | ------------------------------------- | ----------------------------------- | ------------------------------------------------------------------------ |

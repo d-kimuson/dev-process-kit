@@ -6,14 +6,14 @@
  *
  * - The default slot is the main column. On a wide screen the panel stands to
  *   its right and the column narrows; the reader drags the panel's edge
- *   between `PANEL_WIDTH.min` and `.max`. Maximized, the panel covers the column.
+ *   between `PANEL_WIDTH.min` and `.max`.
  * - At 760px and below the panel is a sheet from the bottom: half the
  *   height, which leaves the column usable, or all of it.
  * - The `sections` slot takes the author's `<dpk-panel-section>` elements,
  *   forwarded by the owner; the owner marks the one that shows.
  * - Escape inside the panel closes it, unless an input or a popup inside used
  *   that Escape itself (an IME's conversion, a list of candidates closing):
- *   it first restores a maximized panel or shrinks a full sheet.
+ *   it first shrinks a full sheet.
  * - `--dpk-panel-width` sets the width before the reader changes it.
  * - The main column carries what the open panel takes of the screen, for
  *   what floats over the column (the selection bar) to keep clear of it:
@@ -24,9 +24,9 @@
 import { css, html, LitElement, nothing, type CSSResultGroup, type PropertyValues, type TemplateResult } from 'lit';
 import { keyed } from 'lit/directives/keyed.js';
 
-import { iconChevronLeft, iconClose, iconComment, iconMaximize, iconMinimize } from '../../icons';
+import { iconChevronLeft, iconClose, iconComment } from '../../icons';
 import { panelMessages } from '../../panel/messages';
-import { DETAIL_SECTION, PANEL_WIDTH, SETTINGS_SECTION, tabKeyTarget, type PanelTab } from '../../panel/model';
+import { DETAIL_SECTION, isReviewSection, PANEL_WIDTH, tabKeyTarget, type PanelTab } from '../../panel/model';
 import { SIDE_PANEL_ATTRIBUTE, type PanelOwner } from '../../panel/owner';
 import { controls, tokens } from '../../theme';
 import { NarrowScreenController } from '../sidebar/narrow-screen-controller';
@@ -70,17 +70,11 @@ const panelStyles = css`
     grid-template-rows: auto minmax(0, 1fr);
     box-sizing: border-box;
     min-height: 0;
+    padding-right: var(--dpk-floating-menu-clearance, 0px);
     border-left: 1px solid var(--dpk-rule);
     background: var(--dpk-paper-raised);
     color: var(--dpk-ink);
     font-family: var(--dpk-body);
-  }
-
-  .panel[data-maximized] {
-    position: absolute;
-    inset: 0;
-    width: auto !important;
-    border-left: 0;
   }
 
   .panel:focus {
@@ -339,6 +333,7 @@ const panelStyles = css`
   /* A phone-width screen: a sheet from the bottom, half the height or all of it. */
   :host([data-narrow]) .panel {
     position: absolute;
+    padding-right: 0;
     right: 0;
     bottom: 0;
     left: 0;
@@ -483,7 +478,7 @@ export class DpkInternalLayoutPanel extends LitElement {
   protected override render(): TemplateResult {
     const owner = this.owner;
     const open = owner?.isOpen === true;
-    const cover = open && (owner.maximized || (this.#narrow.narrow && owner.sheet === 'full'));
+    const cover = open && this.#narrow.narrow && owner.sheet === 'full';
     return html`<div class="main" ?inert=${cover}><slot></slot></div>
       ${open ? this.#renderPanel(owner) : nothing}`;
   }
@@ -500,9 +495,8 @@ export class DpkInternalLayoutPanel extends LitElement {
       role=${full ? 'dialog' : 'complementary'}
       aria-modal=${full ? 'true' : nothing}
       aria-label=${m.panel}
-      ?data-maximized=${!narrow && owner.maximized}
       data-sheet=${narrow ? owner.sheet : nothing}
-      style=${narrow ? nothing : `width: ${this.#width.width}px`}
+      style=${narrow ? nothing : `width: calc(${this.#width.width}px + var(--dpk-floating-menu-clearance, 0px))`}
       data-dpk-side-panel
     >
       ${narrow ? this.#renderHandle(owner, m) : this.#renderResizer(m)}
@@ -511,20 +505,6 @@ export class DpkInternalLayoutPanel extends LitElement {
           ${tabs.map((tab) => this.#renderTab(owner, tab, section, m))}
         </div>
         <div class="head-tools">
-          ${
-            narrow
-              ? nothing
-              : html`<button
-                  class="dpk-icon-btn"
-                  type="button"
-                  aria-label=${owner.maximized ? m.restorePanel : m.maximizePanel}
-                  title=${owner.maximized ? m.restorePanel : m.maximizePanel}
-                  aria-pressed=${owner.maximized ? 'true' : 'false'}
-                  @click=${() => owner.setMaximized(!owner.maximized)}
-                >
-                  ${owner.maximized ? iconMinimize() : iconMaximize()}
-                </button>`
-          }
           <button
             class="dpk-icon-btn"
             type="button"
@@ -551,20 +531,18 @@ export class DpkInternalLayoutPanel extends LitElement {
           </div>`,
         )}
         <div class="authored" ?hidden=${!authored}><slot name="sections"></slot></div>
-        ${
-          owner.settings !== null && section === SETTINGS_SECTION
-            ? html`<div
-                class="section"
-                role="tabpanel"
-                id=${`panel-${SETTINGS_SECTION}`}
-                aria-labelledby=${`tab-${SETTINGS_SECTION}`}
-              >
-                ${owner.settings.render()}
-              </div>`
-            : nothing
-        }
+        ${this.#renderReview(owner, section)}
       </div>
     </aside>`;
+  }
+
+  #renderReview(owner: PanelOwner, section: string): TemplateResult | typeof nothing {
+    const review = owner.review;
+    if (review === null || !isReviewSection(section)) return nothing;
+    if (!review.sections.some((tab) => tab.name === section)) return nothing;
+    return html`<div class="section" role="tabpanel" id=${`panel-${section}`} aria-labelledby=${`tab-${section}`}>
+      ${review.render(section)}
+    </div>`;
   }
 
   #renderTab(owner: PanelOwner, tab: PanelTab, section: string, m: ReturnType<typeof panelMessages>): TemplateResult {
@@ -691,15 +669,14 @@ export class DpkInternalLayoutPanel extends LitElement {
     this.requestUpdate();
   }
 
-  /** Escape steps a maximized panel or a full sheet back, then leaves the detail for its section or closes the panel. */
+  /** Escape steps a full sheet back, then leaves the detail for its section or closes the panel. */
   readonly #onKey = (event: KeyboardEvent): void => {
     const owner = this.owner;
     if (event.key !== 'Escape' || event.isComposing || event.defaultPrevented || owner?.isOpen !== true) return;
     const panel = this.renderRoot.querySelector('.panel');
     if (panel === null || !event.composedPath().includes(panel)) return;
     event.preventDefault();
-    if (owner.maximized) owner.setMaximized(false);
-    else if (this.#narrow.narrow && owner.sheet === 'full') owner.setSheet('half');
+    if (this.#narrow.narrow && owner.sheet === 'full') owner.setSheet('half');
     else owner.escape();
   };
 
@@ -710,7 +687,7 @@ export class DpkInternalLayoutPanel extends LitElement {
     const owner = this.owner;
     const open = owner?.isOpen === true;
     const narrow = this.#narrow.narrow;
-    const cover = open && (owner.maximized || (narrow && owner.sheet === 'full'));
+    const cover = open && narrow && owner.sheet === 'full';
     const frame = this.getBoundingClientRect();
     const right = open && !cover && !narrow ? window.innerWidth - (frame.right - this.#width.width) : null;
     const bottom =

@@ -1,14 +1,9 @@
 /**
- * The page switcher of `page-nav`: one icon button in the header row that, on
- * hover, click or keyboard focus, opens a kit-styled popover listing the app's
- * pages (the one shown now checked); choosing one switches. Its last row is
- * "+", so the add menu header-nav used to show as a separate button next to
- * the switcher now lives inside the same list, by way of the same addable
- * contents (`PageContent`). `AppElement` owns when it is open, the close delay
- * (so moving the pointer from the trigger into the popover does not close it)
- * and which view (pages or contents) is showing; this module is the pure half —
- * how the trigger and list render for a given state, and what each row does
- * when it is picked.
+ * The popover the page sidebar's "+" opens: a kit-styled menu of the views
+ * and boards a page can be added from (`PageContent`). `AppElement` owns when
+ * it is open and the close delay (so moving the pointer from the "+" into the
+ * popover does not close it); this module is the pure half — how the list
+ * renders for a given state, and what each row does when it is picked.
  */
 import { html, nothing, type TemplateResult } from 'lit';
 
@@ -44,53 +39,11 @@ export type SwitcherRow = {
 
 export type SwitcherMessages = {
   readonly switcher: string;
-  readonly switcherCount: (count: number) => string;
-};
-
-export type SwitcherTriggerIntents = {
-  /** Opens the menu, cancelling any close the pointer leaving it had scheduled. */
-  readonly open: () => void;
-  /** Schedules a close a moment out, so crossing the gap to the menu does not cancel it. */
-  readonly scheduleClose: () => void;
 };
 
 export type SwitcherMenuIntents = {
   readonly cancelClose: () => void;
   readonly scheduleClose: () => void;
-};
-
-export const renderSwitcherTrigger = (
-  icon: () => TemplateResult,
-  open: boolean,
-  boardCount: number,
-  m: SwitcherMessages,
-  on: SwitcherTriggerIntents,
-  /** The page shown now: the trigger's own label names it, so no second label stands beside the icon. */
-  active: { readonly active: string | null } = { active: null },
-): TemplateResult => {
-  const label =
-    active.active === null ? m.switcherCount(boardCount) : `${active.active} · ${m.switcherCount(boardCount)}`;
-  return html`<button
-    class="dpk-chrome-action dpk-page-switcher-trigger"
-    type="button"
-    aria-haspopup="menu"
-    aria-controls=${SWITCHER_ID}
-    aria-expanded=${open ? 'true' : 'false'}
-    aria-label=${label}
-    data-tooltip=${label}
-    @pointerenter=${on.open}
-    @pointerleave=${on.scheduleClose}
-    @focus=${on.open}
-    @click=${on.open}
-  >
-    ${icon()}
-    ${
-      // A single board is nothing to choose between, so the count would only draw an eye it
-      // doesn't need to; from two on, it shows as quiet inline text, never the corner badge
-      // `.dpk-icon-badge` uses elsewhere for something unread.
-      boardCount > 1 ? html`<span class="dpk-page-switcher-count" aria-hidden="true">${boardCount}</span>` : nothing
-    }
-  </button>`;
 };
 
 export const renderSwitcherMenu = (

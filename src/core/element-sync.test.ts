@@ -4,6 +4,7 @@ import type { DpkViewPlain } from '../views/plain/element';
 
 import { DpkBoardKanban } from '../boards/kanban/element';
 import { COMMENT_ACTION } from './action';
+import { shownCommentPanelOf } from './layouts/review/element.testing';
 import { coreMessages } from './messages';
 import { serveDraftSync, type Transport } from './sync/serve';
 import { MemoryStorageLike, MemorySyncHub, settle as settleHub } from './sync/testing';
@@ -66,16 +67,15 @@ const root = (element: DpkViewPlain): ShadowRoot => {
 };
 
 const status = (element: DpkViewPlain): string | undefined =>
-  root(element).querySelector('.dpk-sync-status')?.textContent?.trim();
+  root(element).querySelector('.dpk-floating-menu .dpk-sync-status')?.getAttribute('aria-label') ?? undefined;
 
 const comment = (element: DpkViewPlain, body: string) =>
   element.api.dispatch({ type: COMMENT_ACTION, target: 'page:plain', payload: { body } });
 
-const panel = (element: DpkViewPlain): ShadowRoot => {
+const panel = async (element: DpkViewPlain): Promise<ShadowRoot> => {
   element.notesOpen = true;
-  const found = root(element).querySelector('dpk-comment-panel');
-  if (found === null || found.shadowRoot === null) throw new Error('no review panel');
-  return found.shadowRoot;
+  await element.updateComplete;
+  return shownCommentPanelOf(element);
 };
 
 beforeEach(() => {
@@ -107,8 +107,8 @@ describe('a view whose draft a host shares', () => {
     await settle(b);
 
     expect(b.api.actions).toHaveLength(1);
-    expect(panel(b).querySelector('.item-author')?.textContent).toBe('Alice');
-    expect(panel(b).querySelector('.item-edit')).toBeNull();
+    expect((await panel(b)).querySelector('.item-author')?.textContent).toBe('Alice');
+    expect((await panel(b)).querySelector('.item-edit')).toBeNull();
     expect(Object.keys(localStorage).filter((key) => key.includes(':draft:'))).toEqual([]);
   });
 
@@ -183,7 +183,7 @@ describe('a view whose draft a host shares', () => {
     expect(label(artifact)).toBe(messages.reviewChanges);
   });
 
-  it('says where sharing stands in the header', async () => {
+  it('says where sharing stands in the floating menu', async () => {
     const hub = new MemorySyncHub();
     hub.online = false;
     const element = readerOn(hub);
@@ -209,7 +209,9 @@ describe('a view whose draft a host shares', () => {
     a.notesOpen = true;
     await settle(a);
 
-    [...panel(a).querySelectorAll('button')].find((button) => button.textContent?.trim() === 'Clear all')?.click();
+    [...(await panel(a)).querySelectorAll('button')]
+      .find((button) => button.textContent?.trim() === 'Clear all')
+      ?.click();
     await settle(a);
     const dialog = root(a).querySelector('dialog.dpk-confirm-dialog');
     expect(dialog?.textContent).toContain(messages.clearSharedBody);

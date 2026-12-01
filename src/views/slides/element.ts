@@ -7,6 +7,7 @@ import type { Slide, SlidesState } from './model';
 import { atomStyles } from '../../components/atoms/styles';
 import { COMMENT_ACTION } from '../../core/action';
 import { ViewElement } from '../../core/element';
+import { inSidePanel } from '../../core/layouts/panel/index';
 import { slidesAction } from './actions';
 import { slidesDefinitionFor } from './definition';
 import { slideKeyStep, stepSlide, type SlideStep } from './interactions';
@@ -199,9 +200,8 @@ export class DpkViewSlides extends ViewElement<SlidesState> {
     // hidden) must not swallow keys meant for the deck the reader is looking at.
     if (event.defaultPrevented || !isShowing(this)) return;
     if (event.key === 'Escape') {
-      // An open review rail outranks the deck: the Escape is for closing it, and
-      // the next one leaves presentation.
-      if (!slidesPresenting(this.navigation) || this.notesOpen || event.isComposing) return;
+      // An Escape inside the side panel closes the panel; the next one leaves presentation.
+      if (!slidesPresenting(this.navigation) || inSidePanel(event) || event.isComposing) return;
       event.preventDefault();
       this.#setPresenting(false);
       return;

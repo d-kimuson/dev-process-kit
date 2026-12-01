@@ -10,6 +10,7 @@
 export { DpkInternalLayoutApp, defineLayoutApp } from './app/index';
 export { DpkInternalLayoutPanel, defineLayoutPanel } from './panel/index';
 export { DpkInternalLayoutPanelLaunchers, defineLayoutPanelLaunchers } from './panel-launchers/index';
+export { DpkInternalLayoutReview, defineLayoutReview } from './review/index';
 export { DpkInternalLayoutSettings, defineLayoutSettings } from './settings/index';
 export { DpkInternalLayoutSidebar, defineLayoutSidebar } from './sidebar/index';
 export type { SidebarLayout, SidebarNarrow, SidebarPane, SidebarSide } from './sidebar/index';
@@ -17,6 +18,7 @@ export type { SidebarLayout, SidebarNarrow, SidebarPane, SidebarSide } from './s
 import { defineLayoutApp } from './app/index';
 import { defineLayoutPanelLaunchers } from './panel-launchers/index';
 import { defineLayoutPanel } from './panel/index';
+import { defineLayoutReview } from './review/index';
 import { defineLayoutSettings } from './settings/index';
 import { defineLayoutSidebar } from './sidebar/index';
 
@@ -26,5 +28,6 @@ export const defineLayoutElements = (): void => {
   defineLayoutSidebar();
   defineLayoutPanel();
   defineLayoutPanelLaunchers();
+  defineLayoutReview();
   defineLayoutSettings();
 };

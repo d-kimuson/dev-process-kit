@@ -8,12 +8,11 @@ export const coreMessages = defineMessages({
   en: {
     review: 'Review',
     reviewChanges: 'Activity log',
-    reviewComments: 'Review comments',
+    reviewComments: 'Review',
     settings: 'Settings',
     /** The floating menu of the page's own controls. */
     menu: 'Page menu',
     menuMove: 'Move this menu',
-    menuReturn: 'Put the menu back in the header',
     /** The settings' first (kit) section: the template's switches. */
     settingsDisplay: 'Display',
     settingsGeneral: 'General',
@@ -22,6 +21,7 @@ export const coreMessages = defineMessages({
     themeLight: 'Light',
     themeDark: 'Dark',
     settingsSections: 'Settings sections',
+    close: 'Close',
     undoRedo: 'Undo / redo',
     undo: 'Undo',
     redo: 'Redo',
@@ -106,11 +106,10 @@ export const coreMessages = defineMessages({
   ja: {
     review: 'レビュー',
     reviewChanges: '操作ログ',
-    reviewComments: 'レビューコメント',
+    reviewComments: 'レビュー',
     settings: '設定',
     menu: 'ページのメニュー',
     menuMove: 'このメニューを移動',
-    menuReturn: 'メニューをヘッダーに戻す',
     settingsDisplay: '表示',
     settingsGeneral: '一般',
     settingsTheme: 'テーマ',
@@ -118,6 +117,7 @@ export const coreMessages = defineMessages({
     themeLight: 'ライト',
     themeDark: 'ダーク',
     settingsSections: '設定のセクション',
+    close: '閉じる',
     undoRedo: '取り消し・やり直し',
     undo: '取り消し',
     redo: 'やり直し',

@@ -2,7 +2,7 @@
  * Which palette a template renders with.
  *
  * Three sources decide it, strongest first: the reader's own choice from the
- * header toggle (persisted per browser), the author's `theme` attribute, and the
+ * menu toggle (persisted per browser), the author's `theme` attribute, and the
  * environment (the page's `<html data-theme>`, then the OS preference).
  */
 export type ColorScheme = 'light' | 'dark';

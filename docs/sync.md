@@ -41,9 +41,9 @@ Load `sync.js` from the same version as the view, and call `serveDraftSync` in a
 
 ## What the reader sees
 
-- The header says where sharing stands: **Syncing** until the host's first answer (the page shows
-  the base data meanwhile), **Synced**, **n unsent**, **Offline** or **Sync error** (the host's
-  reason is in its tooltip).
+- A dot in the floating menu says where sharing stands, in its tooltip: **Syncing** until the host's first answer (the page shows
+  the base data meanwhile), **Synced**, **n unsent**, **Offline** or **Sync error** (with the host's
+  reason).
 - Each entry in the review names its author (`author.name`).
 - **Activity log** counts the draft's changes as an unshared draft does. A host that counts none —
   `countsChanges: false`, as `artifactDb` says — leaves the count off the toggle.
@@ -63,7 +63,7 @@ Load `sync.js` from the same version as the view, and call `serveDraftSync` in a
 
 Every kind of action is shared: changes, comments, answers and component actions.
 
-A board used on its own shares its draft too, but it has no header or review: it shows no status,
+A board used on its own shares its draft too, but it has no floating menu or review: it shows no status,
 author names or warning before clearing.
 
 ## The event
@@ -127,7 +127,7 @@ serveDraftSync({
 - One push at a time, in order. Unsent ops are kept in storage under the storage key, the
   template and `self.id`, so a reload sends them once.
 - A failed push is retried with a capped exponential backoff, and at once when the browser comes
-  back online or the tab becomes visible. The header says **Offline** meanwhile.
+  back online or the tab becomes visible. The floating menu says **Offline** meanwhile.
 - A push rejected with `{ retryable: false, reason }` drops those ops and reports `error` with the
   reason, until a later push goes through.
 - When `transport` throws, the request is left unanswered and the draft stays in the reader's

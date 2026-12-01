@@ -1,18 +1,16 @@
 /**
  * Where the floating menu sits, and which way it lies.
  *
- * The menu opens in the header's own slot, one row among the header's controls.
- * The reader drags it out anywhere on the screen; on release it snaps into the
- * header again when let go over the header row, else to the nearest edge, and
- * its orientation follows that edge: a menu on the top or bottom edge is one
- * row, on the left or right edge one column. Orientation is therefore never a
- * separate setting — it is `spotOrientation(spot)`.
+ * The menu opens at the top of the right edge and the reader drags it anywhere
+ * on the screen; on release it snaps to the nearest edge, and its orientation
+ * follows that edge: a menu on the top or bottom edge is one row, on the left
+ * or right edge one column. Orientation is therefore never a separate setting
+ * — it is `spotOrientation(spot)`.
  *
  * Every position the menu takes passes through these functions, so it is
- * always inside the area the shell leaves it (the viewport less the header
- * row)
- * with a margin, at the pixel: a stored dock from a wider window, a drag past
- * the edge, and a keyboard move all come out the same way.
+ * always inside the area the shell leaves it (the viewport) with a margin, at
+ * the pixel: a stored dock from a wider window, a drag past the edge, and a
+ * keyboard move all come out the same way.
  */
 
 /** The edge of the screen the menu is docked to. */
@@ -54,22 +52,18 @@ export type MenuBox = {
 export type MeasuredRect = MenuSize & MenuBox;
 
 /**
- * Where the menu is: in the header's slot, or docked to an edge of the screen.
- * The header's slot is not there on every screen (a narrow one has no room for
- * it); a header spot is then drawn at `FLOATING_MENU.fallback`, and stays the
- * reader's choice for a screen that has the room.
+ * Where the menu is: docked to an edge of the screen. The kind carries the
+ * stored format, so a spot written by this version reads back unchanged.
  */
-export type MenuSpot = { readonly kind: 'header' } | { readonly kind: 'edge'; readonly dock: MenuDock };
+export type MenuSpot = { readonly kind: 'edge'; readonly dock: MenuDock };
 
-export const HEADER_SPOT: MenuSpot = { kind: 'header' };
+/** The gap the menu keeps from the edges of its area, at its dock and at both ends. */
+const MARGIN = 12;
 
 export const FLOATING_MENU = {
-  /** The gap the menu keeps from the edges of its area, at its dock and at both ends. */
-  margin: 12,
-  /** Where the menu opens: among the header's controls, where it covers nothing of the page. */
-  default: HEADER_SPOT,
-  /** The dock of a header spot on a screen with no slot for it: the top of the right edge, clear of the hand-off dock. */
-  fallback: { edge: 'right', offset: 12 } as MenuDock,
+  margin: MARGIN,
+  /** Where the menu opens: the top of the right edge, clear of the page's own corner. */
+  default: { kind: 'edge', dock: { edge: 'right', offset: MARGIN } } as MenuSpot,
 } as const;
 
 const EDGES: readonly MenuEdge[] = ['top', 'right', 'bottom', 'left'];
@@ -78,9 +72,8 @@ const EDGES: readonly MenuEdge[] = ['top', 'right', 'bottom', 'left'];
 export const orientationOf = (edge: MenuEdge): MenuOrientation =>
   edge === 'top' || edge === 'bottom' ? 'horizontal' : 'vertical';
 
-/** The header holds the menu as one row, the way it holds its other controls. */
-export const spotOrientation = (spot: MenuSpot): MenuOrientation =>
-  spot.kind === 'header' ? 'horizontal' : orientationOf(spot.dock.edge);
+/** The menu lies along the edge it is docked to. */
+export const spotOrientation = (spot: MenuSpot): MenuOrientation => orientationOf(spot.dock.edge);
 
 /**
  * The size a menu measured lying one way will have lying the other: the same
@@ -176,60 +169,18 @@ export const dockedMenuInsets = (dock: MenuDock, area: MenuArea): readonly MenuI
  * `--dpk-floating-menu-clearance` a shell publishes to its own chrome and the
  * page content: the toasts, a stage's tools and a panel's close button step
  * aside by it instead of sitting under the menu. Only a right dock takes any:
- * the other edges and the header leave the top-right corner free.
+ * the other edges leave the top-right corner free.
  */
 export const menuClearanceOf = (spot: MenuSpot, width: number): number =>
-  spot.kind === 'edge' && spot.dock.edge === 'right' && width > 0 ? width + FLOATING_MENU.margin : 0;
+  spot.dock.edge === 'right' && width > 0 ? width + FLOATING_MENU.margin : 0;
 
-/**
- * The room a menu takes lying as one row: its long side, whichever way it was
- * last drawn. The menu is a run of square buttons, so it is never as tall as a
- * row as it is long, and the measurement alone says which way it lay — even in
- * the render that turns it, before it has been drawn the new way.
- */
-export const menuRowWidth = (size: MenuSize): number => Math.max(size.width, size.height);
+/** Where a menu resting at `spot` is drawn once measured: against the edge it is docked to. */
+export const restingMenuBox = (spot: MenuSpot, size: MenuSize, area: MenuArea): MenuBox =>
+  dockedMenuBox(spot.dock, size, area);
 
-/** Whether the header's slot is where a carried menu would land: `targeted` when letting go now would put it there. */
-export type MenuSlotDrop = 'none' | 'offered' | 'targeted';
-
-/**
- * What the header's slot shows. While the menu is there, the room it sits in;
- * while it is elsewhere, a button the size of one header control that brings
- * it back. Either is where a carried menu can be let go, and carrying the menu
- * changes only how it looks, never its width, so the header does not shift
- * under the drag.
- */
-export type MenuSlot =
-  | {
-      readonly kind: 'room';
-      readonly drop: MenuSlotDrop;
-      /** The room the slot holds open: the menu's size as one row, once it is known. */
-      readonly width: number | null;
-    }
-  | { readonly kind: 'return'; readonly drop: MenuSlotDrop };
-
-export const menuSlotOf = (spot: MenuSpot, drop: MenuSpot | null, width: number | null): MenuSlot => {
-  const target: MenuSlotDrop = drop === null ? 'none' : drop.kind === 'header' ? 'targeted' : 'offered';
-  return spot.kind === 'header' ? { kind: 'room', drop: target, width } : { kind: 'return', drop: target };
-};
-
-/** The dock a spot is drawn at: its own, or the fallback of a header with no slot to hold it. */
-const restingDock = (spot: MenuSpot): MenuDock => (spot.kind === 'edge' ? spot.dock : FLOATING_MENU.fallback);
-
-/** Where a menu resting at `spot` is drawn once measured: on the header's slot, else against its edge. */
-export const restingMenuBox = (spot: MenuSpot, slot: MenuBox | null, size: MenuSize, area: MenuArea): MenuBox =>
-  spot.kind === 'header' && slot !== null
-    ? { left: slot.left, top: slot.top }
-    : dockedMenuBox(restingDock(spot), size, area);
-
-/** The same place before it is measured: the slot's corner, or the dock's insets. */
-export const restingMenuInsets = (spot: MenuSpot, slot: MenuBox | null, area: MenuArea): readonly MenuInset[] =>
-  spot.kind === 'header' && slot !== null
-    ? [
-        { side: 'left', value: slot.left },
-        { side: 'top', value: slot.top },
-      ]
-    : dockedMenuInsets(restingDock(spot), area);
+/** The same place before it is measured: the dock's insets. */
+export const restingMenuInsets = (spot: MenuSpot, area: MenuArea): readonly MenuInset[] =>
+  dockedMenuInsets(spot.dock, area);
 
 /** A box with its size: where a dragged menu would land on an edge. */
 export type MenuGhost = MenuBox & MenuSize;
@@ -248,15 +199,13 @@ export const menuGhostOf = (dock: MenuDock, size: MenuSize, measured: MenuOrient
  * that place it there; and while it is carried, where letting go would put it.
  */
 export type MenuPlacement = {
-  /** Where it is, as drawn: a header spot on a screen with no slot for it is its fallback edge. */
   readonly spot: MenuSpot;
   readonly box: MenuBox | null;
   readonly insets: readonly MenuInset[];
   /** Where letting go would put it, while it is carried. */
   readonly drop: MenuSpot | null;
-  /** The box an edge drop would take, drawn as a ghost while it is carried; `null` for the header. */
+  /** The box an edge drop would take, drawn as a ghost while it is carried. */
   readonly ghost: MenuGhost | null;
-  readonly slot: MenuSlot;
 };
 
 /** A sub-pixel difference between where a box is drawn and where it belongs is not a placement. */
@@ -319,12 +268,11 @@ export const droppedMenuDock = (
   area: MenuArea,
 ): MenuDock => dockedMenuAt(draggedMenuBox(drag, clientX, clientY), size, area);
 
-/**
- * Where a box let go lands: in the header when its top reaches into the header
- * row above the area (and the header has a slot for it), else the nearest edge.
- */
-export const droppedMenuSpot = (box: MenuBox, size: MenuSize, area: MenuArea, header: boolean): MenuSpot =>
-  header && box.top < area.top ? HEADER_SPOT : { kind: 'edge', dock: dockedMenuAt(box, size, area) };
+/** Where a box let go lands: the edge nearest to where the reader let go. */
+export const droppedMenuSpot = (box: MenuBox, size: MenuSize, area: MenuArea): MenuSpot => ({
+  kind: 'edge',
+  dock: dockedMenuAt(box, size, area),
+});
 
 export type MenuKey = {
   readonly key: string;
@@ -353,24 +301,8 @@ export const keyedMenuDock = (dock: MenuDock, { key }: MenuKey, size: MenuSize, 
   return null;
 };
 
-/**
- * The spot after a key press on the grip, or `null` for a key it does not use.
- * ArrowUp on the top edge goes on up into the header, when it has a slot; out
- * of the header, the other arrows dock the menu to the start of their edge.
- */
-export const keyedMenuSpot = (
-  spot: MenuSpot,
-  key: MenuKey,
-  size: MenuSize,
-  area: MenuArea,
-  header: boolean,
-): MenuSpot | null => {
-  if (spot.kind === 'header') {
-    const edge = EDGE_OF_KEY[key.key];
-    if (edge === undefined || edge === 'top') return null;
-    return { kind: 'edge', dock: clampMenuDock({ edge, offset: FLOATING_MENU.margin }, size, area) };
-  }
-  if (header && key.key === 'ArrowUp' && spot.dock.edge === 'top') return HEADER_SPOT;
+/** The spot after a key press on the grip, or `null` for a key it does not use. */
+export const keyedMenuSpot = (spot: MenuSpot, key: MenuKey, size: MenuSize, area: MenuArea): MenuSpot | null => {
   const dock = keyedMenuDock(spot.dock, key, size, area);
   return dock === null ? null : { kind: 'edge', dock };
 };
@@ -396,12 +328,14 @@ export const parseMenuDock = (value: unknown): MenuDock | null => {
 
 /**
  * Whether a value read back from storage is a spot this version understands. A
- * bare dock is an edge spot stored before the header had a slot for the menu.
+ * bare dock is an edge spot stored before spots carried their kind. A header
+ * spot was stored by a version whose header held the menu, and this version
+ * has no place for it: refusing it leaves the default to place the menu.
  */
 export const parseMenuSpot = (value: unknown): MenuSpot | null => {
   if (typeof value !== 'object' || value === null) return null;
   const { kind, dock: stored } = value as { kind?: unknown; dock?: unknown };
-  if (kind === 'header') return HEADER_SPOT;
+  if (kind === 'header') return null;
   const dock = parseMenuDock(kind === 'edge' ? stored : value);
   return dock === null ? null : { kind: 'edge', dock };
 };

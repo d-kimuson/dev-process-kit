@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { closePopover, openPopover } from '../../lib/dom/popover';
-import { ReviewPopoverController } from './review-popover-controller';
+import { LogPopoverController } from './log-popover-controller';
 
 vi.mock('../../lib/dom/popover', () => ({ openPopover: vi.fn(() => vi.fn()), closePopover: vi.fn() }));
 
@@ -20,7 +20,7 @@ const setup = (initiallyOpen: boolean) => {
   const close = vi.fn(() => {
     state.open = false;
   });
-  const controller = new ReviewPopoverController(host, {
+  const controller = new LogPopoverController(host, {
     surface: () => surface,
     anchor: () => anchor,
     trigger: () => trigger,
@@ -42,8 +42,8 @@ afterEach(() => {
   vi.mocked(closePopover).mockClear();
 });
 
-describe('review popover', () => {
-  it('floats the review below its toggles once it opens, and only once while it stays open', () => {
+describe('activity log popover', () => {
+  it('floats the log below its toggle once it opens, and only once while it stays open', () => {
     const { controller, surface, anchor, state } = setup(false);
     controller.hostConnected();
     controller.hostUpdated();
@@ -62,7 +62,7 @@ describe('review popover', () => {
     anchor.getBoundingClientRect = () => new DOMRect(0, 12, 120, 36);
     controller.hostConnected();
     controller.hostUpdated();
-    // jsdom's innerHeight is 768: a header-row anchor still has the screen below it to open into.
+    // jsdom's innerHeight is 768: an anchor at the top still has the screen below it to open into.
     expect(vi.mocked(openPopover).mock.calls[0]?.[2]).toEqual({ width: 440, height: window.innerHeight - 48 - 16 });
     expect(vi.mocked(openPopover).mock.calls[0]?.[3]).toMatchObject({ placement: 'bottom-end' });
   });
@@ -126,14 +126,14 @@ describe('review popover', () => {
     expect(close).toHaveBeenCalledOnce();
   });
 
-  it('does not close on a press inside the popover, so a draft being typed is left alone', () => {
+  it('does not close on a press inside the popover, so deleting an entry leaves it open', () => {
     const { controller, surface, close } = setup(true);
     controller.hostConnected();
     controller.hostUpdated();
-    const composer = document.createElement('textarea');
-    surface.append(composer);
+    const remove = document.createElement('button');
+    surface.append(remove);
 
-    press(composer);
+    press(remove);
     expect(close).not.toHaveBeenCalled();
   });
 

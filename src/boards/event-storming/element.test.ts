@@ -338,7 +338,7 @@ describe('<dpk-board-event-storming>', () => {
       addSection: () => ({ name: '', update: () => undefined, withdraw: () => undefined }),
       invalidate: () => undefined,
       open: () => undefined,
-      provideSettings: () => () => undefined,
+      provideReview: () => () => undefined,
       close: () => undefined,
       isOpen: false,
       tabs: [],

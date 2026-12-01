@@ -20,7 +20,7 @@ Place it inside a view, or make it the content of a page, to keep the comments: 
 
 A marked element is `data-dpk-item="<kind>:<id>"`. Both segments follow the common id rule (letters, digits, `_`, `-`), and the reference has to be unique inside the element: an ambiguous one is dropped, with a console warning, rather than guessing which element a comment belongs to.
 
-The label the review rail shows is the first of:
+The label the review shows is the first of:
 
 1. `data-dpk-label` on the marked element,
 2. the text of its first heading (`h1`–`h6`, `summary`, `caption`, `legend`),
@@ -38,11 +38,11 @@ Marked items belong to their nearest `dpk-commentable`: items inside a nested on
 | Name      | Kind                  | Meaning                                                                                                |
 | --------- | --------------------- | ------------------------------------------------------------------------------------------------------ |
 | `id`      | attribute (reflected) | The provider id used in every target value. Without it there are no targets and no comment affordance. |
-| `heading` | attribute             | The group label the review rail lists the items under; defaults to the kit's own "Content".            |
+| `heading` | attribute             | The group label the review lists the items under; defaults to the kit's own "Content".                 |
 
-| Property         | Type                         | Meaning                                                               |
-| ---------------- | ---------------------------- | --------------------------------------------------------------------- |
-| `commentTargets` | `{ value, label, group? }[]` | Every marked item, read-only — the same entries the review rail uses. |
+| Property         | Type                         | Meaning                                                          |
+| ---------------- | ---------------------------- | ---------------------------------------------------------------- |
+| `commentTargets` | `{ value, label, group? }[]` | Every marked item, read-only — the same entries the review uses. |
 
 ## Events
 

@@ -8,7 +8,7 @@
  */
 import type { TemplateResult } from 'lit';
 
-import type { ComponentSection, DetailIntent, PanelTab } from './model';
+import type { ComponentSection, DetailIntent, PanelTab, ReviewSectionName, ReviewTab } from './model';
 
 /** The selected element's detail, as the content hands it to the panel. */
 export type PanelDetail = {
@@ -44,10 +44,14 @@ export type PanelSectionHandle = {
   withdraw(): void;
 };
 
-/** The page's settings, which the element that owns the page's chrome hands the panel. */
-export type PanelSettingsSpec = {
-  readonly label: string;
-  render(): TemplateResult;
+/**
+ * The review of the draft (comments, questions), which the element that owns
+ * the page's chrome hands the panel. Its sections are read on every
+ * render, so their counts follow the draft.
+ */
+export type PanelReviewSpec = {
+  readonly sections: readonly ReviewTab[];
+  render(section: ReviewSectionName): TemplateResult;
 };
 
 /**
@@ -63,8 +67,8 @@ export type PanelHost = {
   showDetail(source: Element, detail: PanelDetail | null, report: DetailReport): void;
   /** A component adds a section: the panel lists it after the detail, and the header gives it a button. */
   addSection(source: Element, section: PanelSectionSpec): PanelSectionHandle;
-  /** The chrome's owner offers the page's settings: the panel lists them last until the returned function runs. */
-  provideSettings(source: Element, settings: PanelSettingsSpec): () => void;
+  /** The chrome's owner offers the review: the panel lists its sections last until the returned function runs. */
+  provideReview(source: Element, review: PanelReviewSpec): () => void;
   readonly isOpen: boolean;
   /** The name of the section the panel shows. */
   readonly section: string;

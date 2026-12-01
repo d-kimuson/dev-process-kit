@@ -20,7 +20,7 @@ import type { UsmState } from '../model';
 
 import { controlAtom } from '../../../components/atoms/controls';
 import { PopoverController } from '../../../core/popover-controller';
-import { popoverSurface, tokens } from '../../../core/theme';
+import { controls, popoverSurface, tokens } from '../../../core/theme';
 import { presentLabelOverview } from '../label-overview';
 import { presentMemberOverview } from '../member-overview';
 import { usmMessages } from '../messages';
@@ -284,7 +284,14 @@ export const settingsSectionStyles = css`
  * of its own about the map.
  */
 export class DpkInternalUsmSettingsSection extends LitElement {
-  static override styles: CSSResultGroup = [tokens, controlAtom, statusStyles, popoverSurface, settingsSectionStyles];
+  static override styles: CSSResultGroup = [
+    tokens,
+    controls,
+    controlAtom,
+    statusStyles,
+    popoverSurface,
+    settingsSectionStyles,
+  ];
 
   static override properties: PropertyDeclarations = {
     kind: { type: String },

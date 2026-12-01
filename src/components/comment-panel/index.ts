@@ -51,6 +51,7 @@ export class DpkCommentPanel extends LitElement {
     canEditComment: { attribute: false },
     sendToClaude: { attribute: false },
     embedded: { type: Boolean },
+    headless: { type: Boolean },
     section: { type: String },
   };
 
@@ -58,6 +59,8 @@ export class DpkCommentPanel extends LitElement {
   declare section: string | null;
 
   declare embedded: boolean;
+  /** Hides the heading alone, for a host that names the section itself. */
+  declare headless: boolean;
   declare definition: ViewDefinition<unknown> | null;
   declare state: unknown;
   declare navigation: Navigation;
@@ -84,6 +87,7 @@ export class DpkCommentPanel extends LitElement {
   constructor() {
     super();
     this.embedded = false;
+    this.headless = false;
     this.definition = null;
     this.state = undefined;
     this.navigation = {};
@@ -134,7 +138,10 @@ export class DpkCommentPanel extends LitElement {
   protected override render(): TemplateResult | typeof nothing {
     const inputs = this.#inputs();
     return inputs
-      ? renderPanel(panelMessages(this.#i18n.locale), presentPanel(inputs, this.#ui), this.#send, this.embedded)
+      ? renderPanel(panelMessages(this.#i18n.locale), presentPanel(inputs, this.#ui), this.#send, {
+          embedded: this.embedded,
+          headless: this.headless,
+        })
       : nothing;
   }
 

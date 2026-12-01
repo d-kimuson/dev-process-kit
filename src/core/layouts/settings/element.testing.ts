@@ -1,6 +1,7 @@
 /**
- * Reaches the settings the side panel draws, from the tests of the element
- * that owns the panel (`<dpk-page>`, a standalone view or board).
+ * Reaches the side panel and the settings dialog from the tests of the
+ * element that owns them (`<dpk-page>`, a standalone view or board, or the
+ * `<dpk-app>` around a page).
  */
 type Updating = HTMLElement & { readonly updateComplete: Promise<unknown> };
 
@@ -18,12 +19,25 @@ export const panelFrameOf = async (owner: Element): Promise<ShadowRoot> => {
   return frame.shadowRoot;
 };
 
-/** The shadow root of the settings the owner's panel shows. */
-export const shownSettingsOf = async (owner: Element): Promise<ShadowRoot> => {
-  const frame = await panelFrameOf(owner);
-  const settings = frame.querySelector('dpk-internal-layout-settings');
-  if (!isUpdating(settings)) throw new Error('no settings in the panel');
-  await settings.updateComplete;
-  if (settings.shadowRoot === null) throw new Error('no settings shadow root');
-  return settings.shadowRoot;
+/** The settings element the element or the nearest owner above it draws, open or not. */
+export const settingsElementOf = async (element: Element): Promise<Updating> => {
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  for (let current: Element | null = element; current !== null; current = current.parentElement) {
+    if (isUpdating(current)) await current.updateComplete;
+    const settings = current.shadowRoot?.querySelector('dpk-internal-layout-settings');
+    if (isUpdating(settings)) {
+      await settings.updateComplete;
+      return settings;
+    }
+  }
+  throw new Error('no settings element');
+};
+
+/** The shadow root of the open settings dialog of the element or the nearest owner above it. */
+export const shownSettingsOf = async (element: Element): Promise<ShadowRoot> => {
+  const settings = await settingsElementOf(element);
+  const root = settings.shadowRoot;
+  if (root === null) throw new Error('no settings shadow root');
+  if (root.querySelector('dialog')?.hasAttribute('open') !== true) throw new Error('the settings dialog is not open');
+  return root;
 };

@@ -33,9 +33,9 @@ export const renderPanel = (
   m: PanelMessages,
   vm: PanelViewModel,
   send: PanelSend,
-  embedded = false,
+  { embedded = false, headless = false }: { readonly embedded?: boolean; readonly headless?: boolean } = {},
 ): TemplateResult => html`
-  ${embedded ? nothing : html`<header><h2>${headingOf(m, vm.section)}</h2></header>`}
+  ${embedded || headless ? nothing : html`<header><h2>${headingOf(m, vm.section)}</h2></header>`}
   ${
     vm.issues.length > 0
       ? html`<div class="issues" role="alert">

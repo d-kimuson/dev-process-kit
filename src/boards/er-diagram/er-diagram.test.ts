@@ -1146,7 +1146,7 @@ describe('dpk-board-er-diagram', () => {
         addSection: () => ({ name: '', update: () => undefined, withdraw: () => undefined }),
         invalidate: () => undefined,
         open: () => undefined,
-        provideSettings: () => () => undefined,
+        provideReview: () => () => undefined,
         close: () => undefined,
         isOpen: false,
         tabs: [],

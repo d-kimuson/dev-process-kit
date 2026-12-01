@@ -10,7 +10,8 @@ import { panelMessages } from './panel/messages';
 import '../index';
 
 const m = panelMessages('en');
-const settings = coreMessages('en').settings;
+/** The review's sections, which the panel lists after the author's. */
+const review = [coreMessages('en').reviewComments];
 
 type Frame = HTMLElement & { updateComplete: Promise<boolean> };
 
@@ -74,13 +75,13 @@ afterEach(() => {
 });
 
 describe('supplements as sections of the side panel', () => {
-  it('starts closed with only the settings when the author slots no supplement', async () => {
+  it('starts closed with only the review when the author slots no supplement', async () => {
     const element = mount();
     await settle(element);
     expect(element.panelOpen).toBe(false);
     element.openPanel();
     await settle(element);
-    expect(tabLabels(element)).toEqual([settings]);
+    expect(tabLabels(element)).toEqual([...review]);
   });
 
   it('starts closed, and opens on the first supplement', async () => {
@@ -98,7 +99,7 @@ describe('supplements as sections of the side panel', () => {
     await settle(element);
     element.openPanel();
     await settle(element);
-    expect(tabLabels(element)).toEqual(['ERD', 'Checklist', 'Sequence', settings]);
+    expect(tabLabels(element)).toEqual(['ERD', 'Checklist', 'Sequence', ...review]);
     expect(shown(element)).toEqual(['ERD']);
 
     tab(element, 'Sequence').click();
@@ -113,7 +114,7 @@ describe('supplements as sections of the side panel', () => {
     await settle(element);
     element.openPanel();
     await settle(element);
-    expect(tabLabels(element)).toEqual([m.notes, settings]);
+    expect(tabLabels(element)).toEqual([m.notes, ...review]);
   });
 
   it('keeps supplements and the author panel sections in the order written', async () => {
@@ -124,7 +125,7 @@ describe('supplements as sections of the side panel', () => {
     await settle(element);
     element.openPanel();
     await settle(element);
-    expect(tabLabels(element)).toEqual(['Decisions', 'ERD', 'Risks', settings]);
+    expect(tabLabels(element)).toEqual(['Decisions', 'ERD', 'Risks', ...review]);
   });
 
   it('follows supplements the author adds later', async () => {
@@ -138,7 +139,7 @@ describe('supplements as sections of the side panel', () => {
     element.append(added);
     await new Promise((resolve) => setTimeout(resolve, 0));
     await settle(element);
-    expect(tabLabels(element)).toEqual(['ERD', 'Checklist', 'Sequence', 'Glossary', settings]);
+    expect(tabLabels(element)).toEqual(['ERD', 'Checklist', 'Sequence', 'Glossary', ...review]);
   });
 
   it('leads from the detail of an element in a supplement back to that supplement', async () => {
