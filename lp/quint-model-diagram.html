@@ -39,16 +39,18 @@
          ===================================================================== */
       /*
        * One frame, not a stack of them: the whole view is a single
-       * `<dpk-dialog-panel>` and this root only gives it the page height.
+       * `<dpk-dialog-panel>`, and this root only stacks it in the column.
+       * The main column gives a slotted child no definite height, so the panel
+       * carries its own and the reader resizes or maximizes it
+       * (docs/components/dialog-panel.md). The right gutter keeps the panel's
+       * own controls clear of the floating menu.
        */
       .qc-root {
         box-sizing: border-box;
         display: flex;
         flex-direction: column;
-        width: 100%;
-        height: calc(100vh - 96px);
-        min-height: 480px;
-        padding: 0 16px 16px;
+        min-width: 0;
+        padding-right: var(--dpk-floating-menu-clearance, 0px);
         color: var(--dpk-ink);
         font-family: var(--dpk-body);
         font-size: 12.5px;
@@ -56,10 +58,8 @@
       }
 
       .qc-panel {
-        flex: 1 1 auto;
-        min-height: 0;
-        /* The canvas needs a definite height to fill; the root gives it one. */
-        --dpk-dialog-panel-height: 100%;
+        /* The canvas fills the panel, so the panel needs a height of its own. */
+        --dpk-dialog-panel-height: 760px;
         --dpk-dialog-panel-padding: 0;
       }
 
@@ -70,14 +70,6 @@
         gap: 6px;
         flex-wrap: wrap;
         justify-content: flex-end;
-      }
-
-      .qc-group {
-        display: flex;
-        flex-wrap: wrap;
-        align-items: center;
-        gap: 6px;
-        min-width: 0;
       }
 
       /* A compact `dpk-input` in the header's menu. */
@@ -1605,171 +1597,29 @@
       }
 
       /* =====================================================================
-         Page 2: unified diff of the Quint module.
+         Page 2: the module's diff and what changed, read in `dpk-diff` and
+         `dpk-table`.
          ===================================================================== */
       .qd-doc {
         box-sizing: border-box;
+        display: flex;
+        flex-direction: column;
+        gap: 20px;
         width: 100%;
         max-width: 1180px;
         margin: 0 auto;
-        padding: 4px 20px 64px;
-        color: var(--dpk-ink);
-        font-family: var(--dpk-body);
-        font-size: 13px;
-        line-height: 1.65;
       }
       .qd-lead {
         display: flex;
         flex-direction: column;
-        gap: 4px;
-        margin-bottom: 10px;
+        gap: 8px;
       }
-      .qd-lead h2 {
-        margin: 0;
-        font-size: 15px;
-        font-weight: 650;
-        letter-spacing: -0.01em;
-      }
+      .qd-lead h2,
       .qd-lead p {
         margin: 0;
-        color: var(--dpk-ink-soft);
-        font-size: 12px;
-      }
-      .qd-summary {
-        display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-        gap: 8px;
-        margin-bottom: 12px;
-      }
-      .qd-stat {
-        display: flex;
-        flex-direction: column;
-        gap: 2px;
-        padding: 8px 10px;
-        border: 1px solid var(--dpk-rule);
-        border-radius: var(--dpk-radius);
-        background: var(--dpk-paper-raised);
-        box-shadow: var(--dpk-bevel), var(--dpk-shadow-xs);
-      }
-      .qd-stat-label {
-        color: var(--dpk-ink-faint);
-        font-size: 9.5px;
-        font-weight: 700;
-        letter-spacing: 0.05em;
-        text-transform: uppercase;
-      }
-      .qd-stat-value {
-        display: flex;
-        flex-wrap: wrap;
-        align-items: center;
-        gap: 4px;
-        color: var(--dpk-ink);
-        font-family: var(--dpk-mono);
-        font-size: 11px;
-      }
-      .qd-card {
-        overflow: hidden;
-        border: 1px solid var(--dpk-rule);
-        border-radius: var(--dpk-radius-lg);
-        background: var(--dpk-paper-raised);
-        box-shadow: var(--dpk-bevel), var(--dpk-shadow-xs);
-      }
-      .qd-head {
-        display: flex;
-        flex-wrap: wrap;
-        align-items: center;
-        justify-content: space-between;
-        gap: 6px 10px;
-        padding: 9px 12px;
-        border-bottom: 1px solid var(--dpk-rule);
-        background: var(--dpk-paper-sunken);
-      }
-      .qd-title {
-        color: var(--dpk-ink);
-        font-family: var(--dpk-mono);
-        font-size: 11.5px;
-        font-weight: 700;
-      }
-      .qd-body {
-        overflow-x: auto;
-        background: var(--dpk-paper);
-        font-family: var(--dpk-mono);
-        font-size: 11px;
-        line-height: 1.7;
-      }
-      .qd-line {
-        display: flex;
-        align-items: flex-start;
-        min-width: max-content;
-      }
-      .qd-ln {
-        flex: 0 0 40px;
-        padding: 0 5px;
-        text-align: right;
-        color: var(--dpk-ink-faint);
-        user-select: none;
-      }
-      .qd-sign {
-        flex: 0 0 14px;
-        text-align: center;
-        font-weight: 700;
-        color: var(--dpk-ink-faint);
-        user-select: none;
-      }
-      .qd-code {
-        flex: 1 1 auto;
-        padding-right: 16px;
-        color: var(--dpk-ink);
-        white-space: pre;
-      }
-      .qd-line.is-add {
-        background: var(--dpk-green-soft);
-      }
-      .qd-line.is-del {
-        background: var(--dpk-danger-soft);
-      }
-      .qd-line.is-add .qd-sign {
-        color: var(--dpk-green);
-      }
-      .qd-line.is-del .qd-sign {
-        color: var(--dpk-danger);
-      }
-      .qd-line.is-del .qd-code {
-        color: var(--dpk-ink-soft);
-      }
-      .qd-hunk {
-        min-width: max-content;
-        padding: 2px 10px;
-        border-top: 1px solid var(--dpk-rule);
-        border-bottom: 1px solid var(--dpk-rule);
-        background: var(--dpk-blue-soft);
-        color: var(--dpk-blue);
-        font-weight: 650;
-      }
-      .qd-foot {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 6px;
-        margin-top: 10px;
       }
 
       /* ---- small utilities shared by both pages ---- */
-      .qc-count-add {
-        color: var(--dpk-green);
-        font-weight: 700;
-      }
-      .qc-count-del {
-        color: var(--dpk-danger);
-        font-weight: 700;
-      }
-      .qc-count-chg {
-        color: var(--dpk-amber);
-        font-weight: 700;
-      }
-      .qc-count-same {
-        color: var(--dpk-ink-faint);
-        font-weight: 600;
-      }
       .qc-cross-id .qc-status {
         margin-left: auto;
       }
@@ -1779,12 +1629,6 @@
       .qc-tooltip-expr code {
         min-width: 0;
         overflow-wrap: anywhere;
-      }
-      .qc-stat {
-        display: inline-flex;
-        flex-wrap: wrap;
-        align-items: center;
-        gap: 4px;
       }
     </style>
     <script type="module">
@@ -1954,16 +1798,10 @@
                 diff にしたものです。図の差分は同じスナップショットから <code>deriveQuintDiff()</code> で
                 導出しているため、図と差分が食い違うことはありません。
               </p>
+              <p id="qd-bc-counts"></p>
             </div>
-            <div class="qd-summary" id="qd-summary"></div>
-            <div class="qd-card">
-              <div class="qd-head">
-                <span class="qd-title">unified diff — order_fulfillment_v2.qnt</span>
-                <span class="qc-group" id="qd-stats"></span>
-              </div>
-              <div class="qd-body" id="qd-body"></div>
-            </div>
-            <div class="qd-foot" id="qd-foot"></div>
+            <dpk-table id="quint-change-counts" heading="種別ごとの変更数" readonly></dpk-table>
+            <dpk-diff id="quint-source-diff" heading="unified diff — order_fulfillment_v2.qnt"></dpk-diff>
           </div>
         </dpk-view-plain>
       </dpk-page>
@@ -3576,77 +3414,77 @@
       }
 
       /* ===================================================================
-         4. Page 2 renderer.
+         4. Page 2: the module's diff, read in `dpk-diff`, and the counts of
+         what changed, read in `dpk-table`. Both come from the snapshots the
+         diagram reads, so neither can disagree with it.
          =================================================================== */
-      function renderQuintDiffPage() {
-        const bodyEl = document.getElementById('qd-body');
-        if (!bodyEl) return;
-        const summaryEl = document.getElementById('qd-summary');
-        const statsEl = document.getElementById('qd-stats');
-        const footEl = document.getElementById('qd-foot');
-
-        const beforeLines = quintSource(QUINT_BEFORE);
-        const afterLines = quintSource(QUINT_AFTER);
+      /** The unified diff of the two sources, as `git diff` prints one file. */
+      function unifiedDiffText(beforeLines, afterLines, path) {
         const ops = lineDiff(beforeLines, afterLines);
-        const hunks = diffHunks(ops);
-
-        const counts = QUINT_DIFF.counts;
-        const statChip = (label, count) =>
-          `<span class="qc-chip qc-chip--mono">${label} <span class="qc-stat">` +
-          `<span class="qc-count-add">+${count.added}</span> ` +
-          `<span class="qc-count-del">−${count.removed}</span> ` +
-          `<span class="qc-count-chg">~${count.changed}</span> ` +
-          `<span class="qc-count-same">=${count.same}</span>` +
-          `</span></span>`;
-
-        summaryEl.innerHTML = [
-          `<div class="qd-stat"><span class="qd-stat-label">Module</span><span class="qd-stat-value">${QUINT_AFTER.module}.qnt</span></div>`,
-          `<div class="qd-stat"><span class="qd-stat-label">State models</span><span class="qd-stat-value">${statChip('model', counts.models)}</span></div>`,
-          `<div class="qd-stat"><span class="qd-stat-label">Actions</span><span class="qd-stat-value">${statChip('action', counts.actions)}</span></div>`,
-          `<div class="qd-stat"><span class="qd-stat-label">Invariants</span><span class="qd-stat-value">${statChip('inv', counts.invariants)}</span></div>`,
-          `<div class="qd-stat"><span class="qd-stat-label">Fields</span><span class="qd-stat-value">${statChip('field', counts.fields)}</span></div>`,
-        ].join('');
-
-        statsEl.innerHTML = [
-          `<span class="qc-chip qc-chip--green">+${ops.filter((op) => op.type === 'add').length} 行</span>`,
-          `<span class="qc-chip qc-chip--danger">−${ops.filter((op) => op.type === 'del').length} 行</span>`,
-          `<span class="qc-chip qc-chip--blue">${hunks.length} ハンク</span>`,
-          `<span class="qc-chip qc-chip--faint">context 3 行</span>`,
-        ].join('');
-
-        const parts = [];
-        for (const hunk of hunks) {
-          parts.push(
-            `<div class="qd-hunk">@@ -${hunk.beforeStart},${hunk.beforeLines} +${hunk.afterStart},${hunk.afterLines} @@</div>`,
-          );
-          let beforeNo = hunk.beforeStart;
-          let afterNo = hunk.afterStart;
-          for (let index = hunk.start; index <= hunk.end; index += 1) {
-            const op = ops[index];
-            const beforeLabel = op.type === 'add' ? '' : String(beforeNo);
-            const afterLabel = op.type === 'del' ? '' : String(afterNo);
-            if (op.type === 'add') afterNo += 1;
-            else if (op.type === 'del') beforeNo += 1;
-            else {
-              beforeNo += 1;
-              afterNo += 1;
-            }
-            const className = op.type === 'add' ? 'is-add' : op.type === 'del' ? 'is-del' : 'is-same';
-            const sign = op.type === 'add' ? '+' : op.type === 'del' ? '−' : ' ';
-            parts.push(
-              `<div class="qd-line ${className}"><span class="qd-ln">${beforeLabel}</span>` +
-                `<span class="qd-ln">${afterLabel}</span>` +
-                `<span class="qd-sign">${sign}</span>` +
-                `<span class="qd-code">${escapeHtml(op.text)}</span></div>`,
-            );
-          }
+        const sign = { same: ' ', del: '-', add: '+' };
+        const lines = [`diff --git a/${path} b/${path}`, `--- a/${path}`, `+++ b/${path}`];
+        for (const hunk of diffHunks(ops)) {
+          lines.push(`@@ -${hunk.beforeStart},${hunk.beforeLines} +${hunk.afterStart},${hunk.afterLines} @@`);
+          for (const op of ops.slice(hunk.start, hunk.end + 1)) lines.push(`${sign[op.type]}${op.text}`);
         }
-        bodyEl.innerHTML = parts.join('');
+        return lines.join('\n');
+      }
 
-        footEl.innerHTML = [
-          `<span class="qc-chip qc-chip--faint">図の差分は <code>deriveQuintDiff(QUINT_BEFORE, QUINT_AFTER)</code> で同じスナップショットから導出</span>`,
-          `<span class="qc-chip qc-chip--faint">BC: ${BCS.map((bc) => `${bc.id} (${QUINT_DIFF.bcModels.find((entry) => entry.id === bc.id).models.length})`).join(' · ')}</span>`,
-        ].join('');
+      const CHANGED_KINDS = [
+        { id: 'models', label: 'State model' },
+        { id: 'actions', label: 'Action' },
+        { id: 'invariants', label: 'Invariant' },
+        { id: 'fields', label: 'Field' },
+      ];
+
+      /** The counts table as its base data: one row per kind of element. */
+      const changeCountsData = () => ({
+        columns: [
+          { id: 'kind', label: '種別', type: 'text' },
+          { id: 'added', label: '追加', type: 'number' },
+          { id: 'removed', label: '削除', type: 'number' },
+          { id: 'changed', label: '変更', type: 'number' },
+          { id: 'unchanged', label: '変更なし', type: 'number' },
+        ],
+        rows: CHANGED_KINDS.map((kind) => {
+          const count = QUINT_DIFF.counts[kind.id];
+          return {
+            id: kind.id,
+            cells: {
+              kind: kind.label,
+              added: count.added,
+              removed: count.removed,
+              changed: count.changed,
+              unchanged: count.same,
+            },
+          };
+        }),
+      });
+
+      function renderQuintDiffPage() {
+        const diffEl = document.getElementById('quint-source-diff');
+        const tableEl = document.getElementById('quint-change-counts');
+        const bcsEl = document.getElementById('qd-bc-counts');
+        if (!diffEl || !tableEl || !bcsEl) return;
+
+        const path = `${QUINT_AFTER.module}.qnt`;
+        const text = unifiedDiffText(quintSource(QUINT_BEFORE), quintSource(QUINT_AFTER), path);
+
+        // A property set before the element is upgraded is an own value its
+        // accessor never sees, so the diff waits for its definition.
+        customElements.whenDefined('dpk-diff').then(() => {
+          diffEl.diff = text;
+        });
+
+        // The table takes the same JSON child a page written by hand would.
+        const data = document.createElement('script');
+        data.type = 'application/json';
+        data.textContent = JSON.stringify(changeCountsData());
+        tableEl.append(data);
+
+        bcsEl.textContent = `BC ごとの State model 数: ${BCS.map(
+          (bc) => `${bc.id} ${QUINT_DIFF.bcModels.find((entry) => entry.id === bc.id).models.length}`,
+        ).join(' · ')}`;
       }
 
       const escapeHtml = (value) =>
@@ -3713,11 +3551,15 @@
         const labelFilterEl = byId('quint-label-filter');
         const modeButtons = [...rootEl.querySelectorAll('#qc-mode button')];
 
+        const NARROW = window.matchMedia('(max-width: 720px)');
+
         const state = {
           mode: 'diff',
           bcFrames: true,
           showExpr: false,
-          panelCollapsed: false,
+          /* A narrow screen has no room for the canvas and the drawer side by
+             side, so the drawer starts folded there; the Actions toggle opens it. */
+          panelCollapsed: NARROW.matches,
           drawerWidth: 400,
           lockedAction: null,
           hoveredAction: null,
@@ -4959,6 +4801,8 @@
         function boot() {
           panel.classList.toggle('has-drawer', !state.panelCollapsed);
           drawerEl.hidden = state.panelCollapsed;
+          togglePanelBtn.setAttribute('aria-expanded', String(!state.panelCollapsed));
+          togglePanelBtn.setAttribute('aria-pressed', String(!state.panelCollapsed));
           setDrawerWidth(state.drawerWidth);
           seedTagFilter();
           updateSubject();

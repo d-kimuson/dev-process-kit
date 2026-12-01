@@ -6,22 +6,7 @@
     <link rel="icon" href="favicon.ico" sizes="any" />
     <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png" />
     <link rel="apple-touch-icon" href="apple-touch-icon.png" />
-    <style>
-      body > :not(:defined) {
-        visibility: hidden;
-        animation: dpk-reveal 0s 2s forwards;
-      }
-      @keyframes dpk-reveal {
-        to {
-          visibility: visible;
-        }
-      }
-    </style>
     <title>注文処理 — Business process | dev-process-kit</title>
-    <script type="module">
-      import { loadKit } from './kit.js';
-      loadKit(['components.js', 'boards.js']);
-    </script>
     <style>
       html,
       body {
@@ -32,16 +17,31 @@
         display: block;
         height: 100%;
       }
+
+      /* Hide the root until the kit upgrades it, so its light DOM never flashes before the first paint. */
+      body > :not(:defined) {
+        visibility: hidden;
+        animation: dpk-reveal 0s 2s forwards;
+      }
+      @keyframes dpk-reveal {
+        to {
+          visibility: visible;
+        }
+      }
     </style>
+    <script type="module">
+      import { loadKit } from './kit.js';
+      loadKit(['boards.js']);
+    </script>
   </head>
   <body>
-    <dpk-app storage-key="sample-bpmn-order">
+    <dpk-app storage-key="sample-bpmn-order" lang="ja">
       <script type="application/json">
         { "title": "Sora Market — 注文処理" }
       </script>
 
       <dpk-page name="bpmn" label="業務プロセス">
-        <dpk-board-bpmn id="order-process" heading="注文処理" subject="受注から出荷まで">
+        <dpk-board-bpmn id="order-process" heading="業務プロセス" subject="注文処理（受注から出荷まで）">
           <script type="application/json">
             {
               "pools": [

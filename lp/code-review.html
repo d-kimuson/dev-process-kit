@@ -48,93 +48,45 @@
         height: 100%;
       }
 
-      /* Everything below is author content inside slot="main". */
+      /*
+        Everything below is author content inside slot="main". The kit sets that
+        text at reading sizes and in --dpk-ink, so only the sample's own layout
+        lives here: a readable measure, section spacing, and inline code. The
+        meta row and the checks are drawn with the CSS atoms
+        (.dpk-cluster, .dpk-grid, .dpk-card, .dpk-status) instead.
+      */
       .doc {
         width: 100%;
         max-width: 1080px;
-        margin: 0 auto 64px;
-        color: var(--dpk-ink);
-        font-size: 13.5px;
-        line-height: 1.75;
-        counter-reset: section;
+        margin-inline: auto;
       }
-      .pr-title {
-        margin: 4px 0 8px;
-        font-family: var(--dpk-display);
-        font-size: 22px;
-        line-height: 1.35;
+      .doc section + section {
+        margin-top: 2.5em;
+      }
+      .doc :not(pre) > code {
+        padding: 0.08em 0.35em;
+        border-radius: var(--dpk-radius-xs);
+        background: var(--dpk-paper-sunken);
+        font-family: var(--dpk-mono);
+        font-size: 0.88em;
       }
       .pr-title span {
-        color: var(--dpk-ink-faint);
+        color: var(--dpk-ink-soft);
         font-weight: 400;
       }
       .meta {
-        display: flex;
-        flex-wrap: wrap;
-        align-items: center;
-        gap: 8px;
-        margin: 0;
-        padding: 0 0 20px;
+        margin: 0.4em 0 1.6em;
+        padding-bottom: 1.2em;
         border-bottom: 1px solid var(--dpk-rule);
-        color: var(--dpk-ink-soft);
-        font-size: 12px;
       }
-      .meta code {
-        padding: 1px 7px;
-        border-radius: var(--dpk-radius-xs);
-        background: var(--dpk-blue-soft);
-        color: var(--dpk-blue);
-        font-family: var(--dpk-mono);
-        font-size: 11.5px;
-      }
-      .doc section {
-        margin-top: 36px;
-        counter-increment: section;
-      }
-      .doc h2 {
-        display: flex;
-        align-items: baseline;
-        gap: 10px;
-        margin: 0 0 10px;
-        font-size: 16px;
-      }
-      .doc h2::before {
-        content: counter(section, decimal-leading-zero);
-        color: var(--dpk-ink-faint);
-        font-family: var(--dpk-mono);
-        font-size: 11.5px;
-        font-weight: 550;
-      }
-      .lede {
-        margin: 0 0 12px;
+      .meta-note {
         color: var(--dpk-ink-soft);
       }
-      .summary p,
-      .summary ul {
-        margin: 0 0 8px;
-      }
-      .summary ul {
-        padding-left: 20px;
-      }
+      /* A list of cards: the grid atom lays them out, the list resets its bullets. */
       .verify {
-        display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-        gap: 8px;
-        margin: 12px 0 0;
+        margin: 1em 0 0;
         padding: 0;
         list-style: none;
-      }
-      .verify li {
-        padding: 8px 12px;
-        border: 1px solid var(--dpk-rule);
-        border-radius: var(--dpk-radius-sm);
-        background: var(--dpk-paper-raised);
-        font-size: 12.5px;
-      }
-      .verify b {
-        display: block;
-        color: var(--dpk-green);
-        font-size: 12px;
       }
     </style>
   </head>
@@ -151,12 +103,18 @@
           </script>
 
           <div class="doc" slot="main">
-            <h1 class="pr-title">注文合計の型付けと割引の丸め <span>#128</span></h1>
-            <p class="meta"><code>agent/order-total-types</code> → <code>main</code> · 5 ファイル · +22 −8 · CI 通過</p>
+            <h2 class="pr-title">注文合計の型付けと割引の丸め <span>#128</span></h2>
+            <div class="meta dpk-cluster">
+              <code>agent/order-total-types</code>
+              <span aria-hidden="true">→</span>
+              <code>main</code>
+              <span class="meta-note">5 ファイル · +22 −8</span>
+              <span class="dpk-status" data-status="done">CI 通過</span>
+            </div>
 
             <section>
-              <h2>変更の概要</h2>
-              <dpk-commentable id="pr-summary" heading="変更の概要" class="summary">
+              <h3>変更の概要</h3>
+              <dpk-commentable id="pr-summary" heading="変更の概要">
                 <p data-dpk-item="note:why" data-dpk-label="変更の理由">
                   注文合計まわりの関数に型がなく、割引後の金額に 1
                   円未満の端数が残ってレシートの表示とずれることがありました。
@@ -170,16 +128,25 @@
                   </li>
                   <li data-dpk-item="note:sum">使わなくなった <code>util/sum.ts</code> を削除した</li>
                 </ul>
-                <ul class="verify">
-                  <li data-dpk-item="check:unit"><b>✓ 単体テスト</b>24 件通過（丸めのケースを 1 件追加）</li>
-                  <li data-dpk-item="check:types"><b>✓ 型検査</b>エラーなし</li>
-                  <li data-dpk-item="check:receipt"><b>✓ レシートとの突き合わせ</b>直近 1 週間の注文 312 件で一致</li>
+                <ul class="verify dpk-grid">
+                  <li class="dpk-card" data-tone="success" data-dpk-item="check:unit">
+                    <div class="dpk-card-title">単体テスト</div>
+                    <div class="dpk-card-text">24 件通過（丸めのケースを 1 件追加）</div>
+                  </li>
+                  <li class="dpk-card" data-tone="success" data-dpk-item="check:types">
+                    <div class="dpk-card-title">型検査</div>
+                    <div class="dpk-card-text">エラーなし</div>
+                  </li>
+                  <li class="dpk-card" data-tone="success" data-dpk-item="check:receipt">
+                    <div class="dpk-card-title">レシートとの突き合わせ</div>
+                    <div class="dpk-card-text">直近 1 週間の注文 312 件で一致</div>
+                  </li>
                 </ul>
               </dpk-commentable>
             </section>
 
             <section>
-              <h2>見てほしい点</h2>
+              <h3>見てほしい点</h3>
               <p class="lede">
                 確認できたものにチェックを付けてください。気になる点は行にコメントするか、変更を提案してください。
               </p>
@@ -209,7 +176,7 @@
             </section>
 
             <section>
-              <h2>差分</h2>
+              <h3>差分</h3>
               <p class="lede">
                 行の「+」からコメントか変更の提案を残せます。投稿したコメントは行の下にスレッドとして残り、返信を続けられます。
               </p>

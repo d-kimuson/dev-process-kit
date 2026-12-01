@@ -31,7 +31,7 @@
       dpk-formal-spec element restates each checked theorem in prose —
       what it is about, what it assumes, what it concludes, what it does NOT
       claim — and how strongly it holds. How it was proved is left out on purpose.
-      Each claim, clause and term is a comment target of the enclosing template.
+      Each claim, clause and term is a comment target of the enclosing view.
     -->
     <script type="module">
       import { loadKit } from './kit.js';
@@ -48,18 +48,18 @@
         height: 100%;
       }
 
-      /* Everything below is author content inside slot="main". */
+      /*
+        Author content inside slot="main" is already set at reading sizes and in
+        --dpk-ink, so this block keeps only the sample's own layout: a readable
+        measure and the space between the lede and the spec.
+      */
       .doc {
         width: 100%;
         max-width: 860px;
-        margin: 0 auto 64px;
-        color: var(--dpk-ink);
-        font-size: 13.5px;
-        line-height: 1.75;
+        margin-inline: auto;
       }
-      .doc > p {
-        margin: 6px 0 20px;
-        color: var(--dpk-ink-soft);
+      .doc > p:first-child {
+        margin-bottom: 1.5em;
       }
     </style>
   </head>

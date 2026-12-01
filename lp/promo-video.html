@@ -22,7 +22,7 @@
       The framework is served by the dev asset server, not by this page's own origin (see design-doc.html).
 
       A video made of HTML: dpk-video plays the scenes of promo/promo.css against one clock with the
-      narration that promo/generate.ts records, and dpk-template-plain keeps the review comments and the notes.
+      narration that promo/generate.ts records, and dpk-view-plain keeps the review comments and the notes.
     -->
     <script type="module">
       import { loadKit } from './kit.js';
@@ -45,17 +45,21 @@
         height: 100%;
       }
 
+      /* Author content inside slot="main": a readable measure around the player. */
       .promo-page {
         width: 100%;
         max-width: 1080px;
-        margin: 0 auto 48px;
-        color: var(--dpk-ink);
+        margin-inline: auto;
       }
 
+      /* The credit is secondary text: ink-soft at the small step, not the hint colour. */
       .promo-credit {
-        margin: 12px 0 0;
-        font-size: 12px;
-        line-height: 1.7;
+        margin-top: 0.75em;
+        color: var(--dpk-ink-soft);
+        font-size: var(--dpk-text-sm);
+      }
+      .promo-credit a {
+        color: inherit;
       }
     </style>
   </head>
@@ -468,7 +472,7 @@
                 <img class="speaker" data-voice="四国めたん" src="promo/cast/metan.webp" alt="" />
               </div>
             </dpk-video>
-            <p class="promo-credit dpk-muted">
+            <p class="promo-credit">
               音声: VOICEVOX:ずんだもん / VOICEVOX:四国めたん（<a href="https://zunko.jp/con_ongen_kiyaku.html"
                 >音源利用規約</a
               >）<br />

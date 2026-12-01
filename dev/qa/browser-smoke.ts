@@ -21,8 +21,8 @@ if (base === undefined) {
   process.exit(2);
 }
 
-/** A sample's shape: a `<dpk-page>`-hosted board, an `<dpk-app>` of pages, or a bare template. */
-type Shape = 'page' | 'app' | 'standalone';
+/** A sample's shape: a `<dpk-page>`-hosted board, an `<dpk-app>` of pages, a `<dpk-plain>` page, or a bare template. */
+type Shape = 'page' | 'app' | 'plain' | 'standalone';
 
 /**
  * Sample page → the template it renders, the shape that owns its shell, and
@@ -30,18 +30,19 @@ type Shape = 'page' | 'app' | 'standalone';
  *
  * `'app'` is a `<dpk-app>` document of pages (the shell — banner, review rail,
  * header row — lives in the app's shadow root), `'page'` a bare `<dpk-page>`
- * sample (shell in the page's shadow root; none at the moment), and
- * `'standalone'` a template that is still the page root on its own (none at the
- * moment).
+ * sample (shell in the page's shadow root; none at the moment), `'plain'` a
+ * `<dpk-plain>` page whose author writes the whole body (shell in its own
+ * shadow root, no pages), and `'standalone'` a template that is still the page
+ * root on its own (none at the moment).
  *
- * Every landing sample is an `'app'` now: the chrome moved up from the page to
- * the document that owns it, so the app is where the banner and the review rail
- * are — and it also has to have rendered the board inside its page.
+ * Every landing sample but the catalog is an `'app'`: the chrome moved up from
+ * the page to the document that owns it, so the app is where the banner and the
+ * review rail are — and it also has to have rendered the board inside its page.
  */
 const SAMPLES: readonly (readonly [sample: string, template: string, shape: Shape, list?: true])[] = [
-  // The catalog: one `<dpk-app>` with `page-nav="none"`, so it draws no page
-  // switcher, but it does own the shell its page renders under.
-  ['index', 'plain', 'app'],
+  // The catalog: a `<dpk-plain>`, so it brings the menu and the review but no
+  // page switcher.
+  ['index', 'plain', 'plain'],
   ['prototype', 'prototype', 'app'],
   ['usm', 'usm', 'app'],
   ['event-storming', 'event-storming', 'app'],
@@ -56,8 +57,8 @@ const SAMPLES: readonly (readonly [sample: string, template: string, shape: Shap
   ['ddd-primer', 'plain', 'app'],
   ['formal-spec', 'plain', 'app'],
   ['quint-model-diagram', 'plain', 'app'],
-  ['diff', 'plain', 'app'],
   ['formal-model-diagram', 'formal-model-diagram', 'app'],
+  ['diff', 'plain', 'app'],
   ['code-review', 'plain', 'app'],
   ['slides', 'slides', 'app'],
   ['task-board', 'task-board', 'app'],
@@ -103,7 +104,14 @@ type ProbeState = v.InferOutput<typeof probeSchema>;
  * held to what a page is, plus its pages having rendered.
  */
 const probeState = (template: string, shape: Shape): ProbeState | null => {
-  const scope = shape === 'page' ? 'dpk-page' : shape === 'app' ? 'dpk-app' : `dpk-view-${template}`;
+  const scope =
+    shape === 'page'
+      ? 'dpk-page'
+      : shape === 'app'
+        ? 'dpk-app'
+        : shape === 'plain'
+          ? 'dpk-plain'
+          : `dpk-view-${template}`;
   try {
     const raw = ab(
       'eval',
@@ -117,7 +125,7 @@ const probeState = (template: string, shape: Shape): ProbeState | null => {
           rail: !!shadow?.querySelector('dpk-comment-panel'),
           pages: pages.length,
           rendered,
-          list: !!shadow?.querySelector('.dpk-page-list'),
+          list: !!shadow?.querySelector('.dpk-page-nav[data-expanded]'),
         });
       })()`,
     ).trim();

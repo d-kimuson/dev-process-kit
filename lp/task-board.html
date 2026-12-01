@@ -42,7 +42,7 @@
     -->
     <script type="module">
       import { loadKit } from './kit.js';
-      loadKit(['views/task-board.js', 'components.js', 'boards.js']);
+      loadKit(['views/task-board.js', 'boards.js']);
     </script>
     <style>
       html,
@@ -57,12 +57,12 @@
     </style>
   </head>
   <body>
-    <dpk-app>
+    <dpk-app lang="ja">
       <script type="application/json">
         { "title": "注文一覧 API のページング対応" }
       </script>
 
-      <dpk-page name="task-board"
+      <dpk-page name="task-board" label="ページング対応"
         ><dpk-view-task-board>
           <script type="application/json">
             {

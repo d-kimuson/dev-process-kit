@@ -31,8 +31,8 @@
       Pages or with `?dpk-version=<version>` (`kit.js`).
 
       Grill (the agent's questions on top of a page) is a core feature of every
-      template's shell, not a template of its own: this page is an dpk-template-plain
-      whose `data-dpk-grill` block carries the questions, the same way `diagrams.html`
+      page's shell, not a view of its own: this page is a dpk-view-plain whose
+      `data-dpk-grill` block carries the questions, the same way `diagrams.html`
       is a plain page that happens to hold diagrams.
     -->
     <script type="module">
@@ -50,41 +50,16 @@
         height: 100%;
       }
 
-      /* Everything below is author content inside slot="main". */
+      /*
+        Author content inside slot="main" is already set at reading sizes and in
+        --dpk-ink, so this block keeps only the sample's own layout: a readable
+        measure and the space between the intro and the two diagrams.
+      */
       .intro {
         max-width: 860px;
-        color: var(--dpk-ink-soft);
-        font-size: 12.5px;
-        line-height: 1.95;
       }
-      .intro h2 {
-        margin: 0 0 6px;
-        color: var(--dpk-ink);
-        font-size: 15px;
-        letter-spacing: -0.01em;
-      }
-      .intro p {
-        margin: 0 0 10px;
-      }
-      .intro code {
-        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-        font-size: 11.5px;
-      }
-      .block {
-        margin-top: 24px;
-      }
-      .block h3 {
-        display: flex;
-        align-items: baseline;
-        gap: 9px;
-        margin: 0 0 8px;
-        color: var(--dpk-ink);
-        font-size: 13.5px;
-      }
-      .block h3 span {
-        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-        font-size: 10px;
-        color: var(--dpk-ink-faint);
+      .block + .block {
+        margin-top: 2em;
       }
     </style>
   </head>
@@ -103,11 +78,10 @@
           </script>
 
           <!--
-        Grill is core now: the questions live in their own `data-dpk-grill` block, apart
-        from the plain template's base data above. The shell opens them from the header's
-        question toggle; the `questions` fields inside the two diagrams' data (and the
-        `data-grill-questions` marks in the main markup below) put Q badges on the exact
-        table, field and message each question is about.
+        Grill is core: the questions live in their own `data-dpk-grill` block, apart
+        from the plain view's base data above. The floating menu opens them from its
+        question toggle; the `questions` fields inside the two diagrams' data put Q
+        badges on the exact table, field and message each question is about.
       -->
           <script type="application/json" data-dpk-grill>
             {
@@ -222,7 +196,7 @@
             }
           </script>
 
-          <!-- The main area is free author markup, as in any dpk-template-plain page. -->
+          <!-- The main area is free author markup, as in any dpk-view-plain page. -->
           <div slot="main">
             <section class="intro">
               <h2>注文のセルフキャンセル</h2>

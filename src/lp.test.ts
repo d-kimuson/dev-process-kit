@@ -166,7 +166,7 @@ describe('lp pages', () => {
 
   it('example-mapping.html maps the flow through the example-mapping diagram', () => {
     const html = lpPage('example-mapping.html');
-    expect(entriesOf(html)).toContain('components.js');
+    expect(entriesOf(html)).toContain('boards.js');
     const mapping = parseExampleMappingBase(jsonChild(html, 'dpk-board-example-mapping'));
     expect(mapping.title).not.toBe('');
     expect(mapping.stories.length).toBeGreaterThan(1);
@@ -226,7 +226,7 @@ describe('lp pages', () => {
   it('task-board.html follows a task through the task-board template', () => {
     const html = lpPage('task-board.html');
     expect(entriesOf(html)).toContain('views/task-board.js');
-    expect(entriesOf(html)).toContain('components.js');
+    expect(entriesOf(html)).toContain('boards.js');
     const board = parseTaskBoardBase(jsonChild(html, 'dpk-view-task-board'));
     expect(board.title).not.toBe('');
     expect(board.status).not.toBeNull();
@@ -276,7 +276,7 @@ describe('lp pages', () => {
 
   it('whiteboard.html lays out a brainstorm on the whiteboard diagram', () => {
     const html = lpPage('whiteboard.html');
-    expect(entriesOf(html)).toContain('components.js');
+    expect(entriesOf(html)).toContain('boards.js');
     const board = parseWhiteboardBase(jsonChild(html, 'dpk-board-whiteboard'));
     expect(board.title).not.toBe('');
     // Every kind of item, and connectors with and without a label.

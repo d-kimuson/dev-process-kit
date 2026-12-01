@@ -30,9 +30,9 @@
       loads the same files from jsDelivr instead, and so does this page on GitHub
       Pages or with `?dpk-version=<version>` (`kit.js`).
 
-      A concept explainer: dpk-template-plain brings the header and the review
-      pipeline, components.js the mind map and the context map, and the
-      glossary and the aggregate figure are hand-written markup.
+      A concept explainer: one dpk-view-plain page in a dpk-app. boards.js draws the
+      mind map and the context map, components.js the aggregate figure; the glossary
+      table is ordinary markup.
     -->
     <script type="module">
       import { loadKit } from './kit.js';
@@ -49,98 +49,28 @@
         height: 100%;
       }
 
-      /* Everything below is author content inside slot="main". */
-      .primer {
+      /* Layout only: the text in slot="main" is set at the kit's reading sizes. */
+      .doc {
         width: 100%;
         max-width: 940px;
         margin: 0 auto 64px;
-        color: var(--dpk-ink);
-        font-size: 13.5px;
-        line-height: 1.75;
-        counter-reset: section;
       }
-      .primer section {
-        margin-top: 44px;
-        counter-increment: section;
+      .doc > section {
+        margin-top: 48px;
       }
-      .primer section:first-child {
-        margin-top: 8px;
+      .doc > section:first-child {
+        margin-top: 0;
       }
       .head {
         display: flex;
-        align-items: baseline;
-        gap: 10px;
-        margin-bottom: 10px;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px 12px;
       }
       .head h2 {
-        display: flex;
-        align-items: baseline;
-        gap: 10px;
+        flex: 1 1 auto;
         margin: 0;
-        font-size: 16px;
-      }
-      .head h2::before {
-        content: counter(section, decimal-leading-zero);
-        color: var(--dpk-ink-faint);
-        font-family: var(--dpk-mono);
-        font-size: 11.5px;
-        font-weight: 550;
-        letter-spacing: 0.02em;
-      }
-      .head button {
-        display: inline-flex;
-        align-items: center;
-        gap: 5px;
-        margin-left: auto;
-        padding: 4px 10px;
-        border: 1px solid transparent;
-        border-radius: var(--dpk-radius-sm);
-        background: transparent;
-        color: var(--dpk-ink-faint);
-        font: inherit;
-        font-size: 11px;
-        cursor: pointer;
-        opacity: 0.55;
-        transition:
-          opacity 160ms var(--dpk-ease),
-          background 160ms var(--dpk-ease),
-          color 160ms var(--dpk-ease),
-          border-color 160ms var(--dpk-ease),
-          box-shadow 160ms var(--dpk-ease);
-      }
-      .head button::before {
-        content: '';
-        display: block;
-        width: 13px;
-        height: 13px;
-        background-color: currentColor;
-        mask: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23000' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'><path d='M2 3.5h12v7H8.5L5 13v-2.5H2z'/></svg>")
-          center / contain no-repeat;
-        -webkit-mask: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23000' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'><path d='M2 3.5h12v7H8.5L5 13v-2.5H2z'/></svg>")
-          center / contain no-repeat;
-      }
-      .primer section:hover .head button,
-      .head button:hover,
-      .head button:focus-visible {
-        opacity: 1;
-      }
-      .head button:hover {
-        border-color: var(--dpk-rule-strong);
-        background: var(--dpk-paper-raised);
-        color: var(--dpk-blue);
-        box-shadow: var(--dpk-bevel), var(--dpk-shadow-xs);
-      }
-      .head button:focus-visible {
-        outline: none;
-        box-shadow: var(--dpk-focus);
-      }
-      .primer p {
-        margin: 0 0 12px;
-        color: var(--dpk-ink-soft);
-      }
-      .primer strong {
-        color: var(--dpk-ink);
-        font-weight: 600;
       }
       .diagram {
         --diagram-height: 560px;
@@ -148,156 +78,15 @@
       #context-map {
         --diagram-height: 660px;
       }
-
-      /* Custom: the same word, three meanings. */
-      table {
-        width: 100%;
-        border-collapse: separate;
-        border-spacing: 0;
+      .glossary {
         margin-top: 4px;
-        border: 1px solid var(--dpk-rule-strong);
-        border-radius: var(--dpk-radius-lg);
-        overflow: hidden;
-        font-size: 12.5px;
-        line-height: 1.6;
-      }
-      thead tr {
-        background: var(--dpk-paper-sunken);
-      }
-      th,
-      td {
-        text-align: left;
-        vertical-align: top;
-        padding: 10px 14px;
-        border-bottom: 1px solid var(--dpk-rule);
-      }
-      th {
-        color: var(--dpk-ink-faint);
-        font-weight: 600;
-        font-size: 10.5px;
-        letter-spacing: 0.04em;
-        text-transform: uppercase;
-      }
-      td:first-child {
-        white-space: nowrap;
-        font-weight: 600;
-      }
-      td code {
-        font-size: 11.5px;
-        color: var(--dpk-ink-soft);
-      }
-      tbody tr:last-child td {
-        border-bottom: 0;
-      }
-      tbody tr:hover td {
-        background: var(--dpk-paper-inset);
-      }
-
-      /* Custom: an aggregate and what lives outside it. */
-      .aggregate-figure {
-        display: grid;
-        grid-template-columns: minmax(0, 1fr) 190px;
-        gap: 16px;
-        margin-top: 6px;
-      }
-      .boundary {
-        position: relative;
-        padding: 32px 18px 18px;
-        border: 1.5px dashed var(--dpk-blue);
-        border-radius: var(--dpk-radius-lg);
-        background: var(--dpk-dots), var(--dpk-blue-soft);
-      }
-      .boundary > .label {
-        position: absolute;
-        top: 10px;
-        left: 16px;
-        padding: 2px 9px;
-        border-radius: 999px;
-        background: var(--dpk-paper-raised);
-        box-shadow: var(--dpk-bevel), var(--dpk-shadow-xs);
-        color: var(--dpk-blue);
-        font-size: 11px;
-        font-weight: 650;
-      }
-      .root {
-        padding: 11px 14px;
-        border: 2px solid var(--dpk-blue);
-        border-radius: var(--dpk-radius);
-        background: var(--dpk-paper-raised);
-        box-shadow: var(--dpk-bevel), var(--dpk-shadow-sm);
-      }
-      .members {
-        display: grid;
-        grid-template-columns: repeat(3, minmax(0, 1fr));
-        gap: 10px;
-        margin-top: 10px;
-      }
-      .member {
-        padding: 8px 12px;
-        border: 1px solid var(--dpk-rule-strong);
-        border-radius: var(--dpk-radius);
-        background: var(--dpk-paper-raised);
-        box-shadow: var(--dpk-bevel), var(--dpk-shadow-xs);
-        transition:
-          box-shadow 160ms var(--dpk-ease),
-          transform 160ms var(--dpk-ease);
-      }
-      .member:hover {
-        transform: translateY(-1px);
-        box-shadow: var(--dpk-bevel), var(--dpk-shadow-sm);
-      }
-      .member.is-value {
-        border-style: dotted;
-      }
-      .root b,
-      .member b,
-      .outside b {
-        display: block;
-        font-size: 12.5px;
-      }
-      .root small,
-      .member small,
-      .outside small {
-        display: block;
-        color: var(--dpk-ink-faint);
-        font-size: 11px;
-        line-height: 1.5;
-      }
-      .outside-list {
-        display: grid;
-        align-content: center;
-        gap: 10px;
-      }
-      .outside {
-        padding: 8px 12px;
-        border: 1px solid var(--dpk-rule-strong);
-        border-radius: var(--dpk-radius);
-        background: var(--dpk-paper-sunken);
-        box-shadow: var(--dpk-shadow-xs);
-      }
-      .outside small code {
-        font-size: 10.5px;
       }
       .rules {
-        margin: 20px 0 0;
-        padding: 14px 16px 14px 34px;
-        border: 1px solid var(--dpk-rule-strong);
-        border-radius: var(--dpk-radius);
-        background: var(--dpk-violet-soft);
-        color: var(--dpk-ink-soft);
+        margin-top: 20px;
       }
-      .rules li {
-        margin-bottom: 4px;
-      }
-      .rules li:last-child {
-        margin-bottom: 0;
-      }
-
-      @media (max-width: 720px) {
-        .aggregate-figure,
-        .members {
-          grid-template-columns: minmax(0, 1fr);
-        }
+      .rules ol {
+        margin: 0;
+        padding-left: 1.2em;
       }
     </style>
   </head>
@@ -321,11 +110,16 @@
             }
           </script>
 
-          <div class="primer" slot="main">
-            <section>
+          <div class="doc" slot="main">
+            <section class="dpk-hover-host" data-dpk-target="section:overview">
               <div class="head">
                 <h2>全体像</h2>
-                <button type="button" data-dpk-comment="section:overview">このセクションにコメント</button>
+                <button type="button" class="dpk-comment-btn" data-reveal data-dpk-comment="section:overview">
+                  <svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5">
+                    <path d="M2.5 3.2h11v7.4H7.4L4 13.3v-2.7H2.5z" />
+                  </svg>
+                  このセクションにコメント
+                </button>
               </div>
               <p>
                 ドメイン駆動設計（DDD）は、業務の知識をそのままソフトウェアの形にするための考え方です。
@@ -432,10 +226,15 @@
               </dpk-board-mind-map>
             </section>
 
-            <section>
+            <section class="dpk-hover-host" data-dpk-target="section:contexts">
               <div class="head">
                 <h2>境界づけられたコンテキスト</h2>
-                <button type="button" data-dpk-comment="section:contexts">このセクションにコメント</button>
+                <button type="button" class="dpk-comment-btn" data-reveal data-dpk-comment="section:contexts">
+                  <svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5">
+                    <path d="M2.5 3.2h11v7.4H7.4L4 13.3v-2.7H2.5z" />
+                  </svg>
+                  このセクションにコメント
+                </button>
               </div>
               <p>
                 1 つの巨大なモデルで業務全体を表そうとすると、言葉の意味がぶつかって破綻します。そこで、
@@ -517,92 +316,107 @@
               </dpk-board-architecture-map>
             </section>
 
-            <section>
+            <section class="dpk-hover-host" data-dpk-target="section:language">
               <div class="head">
                 <h2>ユビキタス言語</h2>
-                <button type="button" data-dpk-comment="section:language">このセクションにコメント</button>
+                <button type="button" class="dpk-comment-btn" data-reveal data-dpk-comment="section:language">
+                  <svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5">
+                    <path d="M2.5 3.2h11v7.4H7.4L4 13.3v-2.7H2.5z" />
+                  </svg>
+                  このセクションにコメント
+                </button>
               </div>
               <p>
                 同じ「商品」という言葉でも、コンテキストによって関心がまったく違います。無理に 1
                 つのクラスにまとめず、<strong>コンテキストごとに別のモデル</strong>として持つのが DDD の考え方です。
                 コンテキストの中では、業務の人と開発者が同じ言葉を同じ意味で使い、コードの名前にもそのまま使います。
               </p>
-              <table>
-                <thead>
-                  <tr>
-                    <th>コンテキスト</th>
-                    <th>「商品」が意味するもの</th>
-                    <th>モデルが持つもの</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  <tr>
-                    <td>注文</td>
-                    <td>カートに入れて買うもの</td>
-                    <td><code>商品ID</code> · 注文時点の価格 · 数量</td>
-                  </tr>
-                  <tr>
-                    <td>在庫</td>
-                    <td>倉庫の棚にあるもの</td>
-                    <td><code>SKU</code> · 倉庫ごとの在庫数 · 引当数</td>
-                  </tr>
-                  <tr>
-                    <td>配送</td>
-                    <td>箱に詰めて運ぶもの</td>
-                    <td>重さ · サイズ · 温度帯</td>
-                  </tr>
-                </tbody>
-              </table>
+              <div class="dpk-table-wrap">
+                <table class="dpk-table">
+                  <thead>
+                    <tr>
+                      <th>コンテキスト</th>
+                      <th>「商品」が意味するもの</th>
+                      <th>モデルが持つもの</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      <th scope="row">注文</th>
+                      <td>カートに入れて買うもの</td>
+                      <td><code>商品ID</code> · 注文時点の価格 · 数量</td>
+                    </tr>
+                    <tr>
+                      <th scope="row">在庫</th>
+                      <td>倉庫の棚にあるもの</td>
+                      <td><code>SKU</code> · 倉庫ごとの在庫数 · 引当数</td>
+                    </tr>
+                    <tr>
+                      <th scope="row">配送</th>
+                      <td>箱に詰めて運ぶもの</td>
+                      <td>重さ · サイズ · 温度帯</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
             </section>
 
-            <section>
+            <section class="dpk-hover-host" data-dpk-target="section:aggregate">
               <div class="head">
                 <h2>集約</h2>
-                <button type="button" data-dpk-comment="section:aggregate">このセクションにコメント</button>
+                <button type="button" class="dpk-comment-btn" data-reveal data-dpk-comment="section:aggregate">
+                  <svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5">
+                    <path d="M2.5 3.2h11v7.4H7.4L4 13.3v-2.7H2.5z" />
+                  </svg>
+                  このセクションにコメント
+                </button>
               </div>
               <p>
                 集約は<strong>一緒に整合性を守るオブジェクトのまとまり</strong>です。「注文の合計金額は明細の合計と一致する」
                 のようなルールは、集約の中で必ず守られます。外からはルート（ここでは Order）だけを触り、他の集約は ID
                 で参照します。
               </p>
-              <div class="aggregate-figure" aria-label="Order 集約の構成">
-                <div class="boundary">
-                  <span class="label">Order 集約</span>
-                  <div class="root">
-                    <b>Order（集約ルート）</b>
-                    <small>状態 · 合計金額を持ち、明細の追加やキャンセルはすべてここを通す</small>
-                  </div>
-                  <div class="members">
-                    <div class="member">
-                      <b>OrderLine</b>
-                      <small>エンティティ · 注文明細。Order の外では意味を持たない</small>
-                    </div>
-                    <div class="member is-value">
-                      <b>Money</b>
-                      <small>値オブジェクト · 金額と通貨</small>
-                    </div>
-                    <div class="member is-value">
-                      <b>ShippingAddress</b>
-                      <small>値オブジェクト · 配送先の住所</small>
-                    </div>
-                  </div>
-                </div>
-                <div class="outside-list">
-                  <div class="outside">
-                    <b>Customer 集約</b>
-                    <small><code>customerId</code> で参照</small>
-                  </div>
-                  <div class="outside">
-                    <b>Product（価格）</b>
-                    <small><code>productId</code> で参照</small>
-                  </div>
-                </div>
+              <dpk-diagram id="order-aggregate" label="Order 集約" layout="grid">
+                <dpk-diagram-group id="order-aggregate-boundary" label="Order 集約" tone="blue">
+                  <dpk-diagram-node id="order" tone="blue" col="1" row="0">
+                    <div><b>Order</b>（集約ルート）</div>
+                    <div>状態 · 合計金額を持ち、明細の追加やキャンセルはすべてここを通す</div>
+                  </dpk-diagram-node>
+                  <dpk-diagram-node id="money" col="0" row="1">
+                    <div><b>Money</b></div>
+                    <div>値オブジェクト · 金額と通貨</div>
+                  </dpk-diagram-node>
+                  <dpk-diagram-node id="shipping-address" col="1" row="1">
+                    <div><b>ShippingAddress</b></div>
+                    <div>値オブジェクト · 配送先の住所</div>
+                  </dpk-diagram-node>
+                  <dpk-diagram-node id="order-line" col="2" row="1">
+                    <div><b>OrderLine</b></div>
+                    <div>エンティティ · 注文明細。Order の外では意味を持たない</div>
+                  </dpk-diagram-node>
+                </dpk-diagram-group>
+                <dpk-diagram-node id="customer" col="4" row="0">
+                  <div><b>Customer 集約</b></div>
+                  <div>customerId で参照</div>
+                </dpk-diagram-node>
+                <dpk-diagram-node id="product" col="4" row="1">
+                  <div><b>Product（価格）</b></div>
+                  <div>productId で参照</div>
+                </dpk-diagram-node>
+                <dpk-diagram-edge id="order-customer" from="order" to="customer" line="dashed"
+                  >customerId</dpk-diagram-edge
+                >
+                <dpk-diagram-edge id="order-line-product" from="order-line" to="product" line="dashed"
+                  >productId</dpk-diagram-edge
+                >
+              </dpk-diagram>
+              <div class="dpk-callout rules" data-tone="note">
+                <ol>
+                  <li>1 つのトランザクションで更新するのは 1 つの集約だけ。</li>
+                  <li>集約をまたぐ整合性は、ドメインイベント（例: <code>OrderPlaced</code>）で後から合わせる。</li>
+                  <li>集約は小さく保つ。迷ったら分けて、ID で参照する。</li>
+                </ol>
               </div>
-              <ol class="rules">
-                <li>1 つのトランザクションで更新するのは 1 つの集約だけ。</li>
-                <li>集約をまたぐ整合性は、ドメインイベント（例: <code>OrderPlaced</code>）で後から合わせる。</li>
-                <li>集約は小さく保つ。迷ったら分けて、ID で参照する。</li>
-              </ol>
             </section>
           </div>
         </dpk-view-plain></dpk-page

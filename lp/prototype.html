@@ -25,21 +25,22 @@
     <title>UX Prototype — 注文とキャンセル | dev-process-kit</title>
 
     <!--
-      Single-file HTML page:
-        1. pin the framework version
-        2. bake the base data in as JSON
-        3. put prototype markup in the light DOM, tagged with data-preview-id
-    -->
-    <!--
       The framework is served from `dist/` by the dev asset server (`pnpm dev`), not
       by this page's own origin: the sample server is a separate origin on purpose,
       so the cross-origin (CORS) load is exercised locally too. A generated page
       loads the same files from jsDelivr instead, and so does this page on GitHub
       Pages or with `?dpk-version=<version>` (`kit.js`).
+
+      One shop and one admin console as the product's apps, their screens as
+      renditions (a browser and an app for the buyer, the desktop for the shop),
+      and the stories the two parties walk through as the steps that show them.
+      The mocks are written in the light DOM, tagged with `data-preview-id`, and
+      link to each other with `data-dpk-navigate`; the screens nobody has drawn
+      are declared as stub screens so their links still lead somewhere.
     -->
     <script type="module">
       import { loadKit } from './kit.js';
-      loadKit(['views/prototype.js', 'components.js', 'boards.js']);
+      loadKit(['views/prototype.js', 'boards.js']);
     </script>
 
     <style>
@@ -136,13 +137,13 @@
 
       .sm-sub {
         margin: 0;
-        color: var(--sm-ink-faint);
+        color: var(--sm-ink-soft);
         font-size: 11.5px;
         line-height: 1.6;
       }
 
       .sm-eyebrow {
-        color: var(--sm-ink-faint);
+        color: var(--sm-ink-soft);
         font-family: var(--dpk-mono);
         font-size: 9.5px;
         font-weight: 550;
@@ -151,7 +152,7 @@
       }
 
       .sm-note {
-        color: var(--sm-ink-faint);
+        color: var(--sm-ink-soft);
         font-size: 11px;
         line-height: 1.65;
       }
@@ -190,6 +191,7 @@
         align-items: center;
         gap: 8px;
         min-width: 0;
+        text-decoration: none;
       }
 
       .sm-brand-mark {
@@ -227,6 +229,13 @@
       .sm-site > .dpk-chip {
         margin-left: auto;
         flex: none;
+        text-decoration: none;
+      }
+
+      .sm-site > .dpk-chip:hover,
+      .sm-site > .dpk-chip:focus-visible {
+        border-color: var(--sm-line-strong);
+        color: var(--sm-ink);
       }
 
       .sm-site > .dpk-chip > svg {
@@ -240,9 +249,14 @@
         align-items: center;
         gap: 6px;
         padding: 9px var(--sm-pad) 0;
-        color: var(--sm-ink-faint);
+        color: var(--sm-ink-soft);
         font-size: 11px;
         line-height: 1.4;
+      }
+
+      .sm-crumbbar > a {
+        color: var(--sm-ink-soft);
+        text-decoration: none;
       }
 
       .sm-crumbbar > b {
@@ -303,7 +317,7 @@
       }
 
       .sm-section-note {
-        color: var(--sm-ink-faint);
+        color: var(--sm-ink-soft);
         font-size: 10.5px;
         white-space: nowrap;
       }
@@ -486,7 +500,7 @@
       }
 
       .sm-item-variant {
-        color: var(--sm-ink-faint);
+        color: var(--sm-ink-soft);
         font-size: 10.5px;
         line-height: 1.45;
       }
@@ -553,7 +567,7 @@
       }
 
       dl.sm-kv > dt {
-        color: var(--sm-ink-faint);
+        color: var(--sm-ink-soft);
         font-weight: 500;
       }
 
@@ -583,7 +597,7 @@
       }
 
       .sm-total > span > small {
-        color: var(--sm-ink-faint);
+        color: var(--sm-ink-soft);
         font-size: 10px;
         font-weight: 500;
       }
@@ -681,7 +695,7 @@
       }
 
       .sm-option-sub {
-        color: var(--sm-ink-faint);
+        color: var(--sm-ink-soft);
         font-size: 10.5px;
         line-height: 1.5;
       }
@@ -807,6 +821,11 @@
         color: var(--sm-ink-soft);
         font-size: 20px;
         line-height: 1;
+        text-decoration: none;
+      }
+
+      a.sm-appbar-back:hover {
+        background: var(--dpk-paper-sunken);
       }
 
       .sm-appbar-title {
@@ -841,7 +860,7 @@
         justify-items: center;
         gap: 2px;
         padding: 0 2px;
-        color: var(--sm-ink-faint);
+        color: var(--sm-ink-soft);
         font-size: 9.5px;
         line-height: 1.3;
         text-decoration: none;
@@ -1028,7 +1047,7 @@
 
       .sm-order-meta {
         overflow: hidden;
-        color: var(--sm-ink-faint);
+        color: var(--sm-ink-soft);
         font-size: 10.5px;
         line-height: 1.5;
         white-space: nowrap;
@@ -1072,7 +1091,7 @@
         gap: 8px;
         padding: 10px 20px;
         border-bottom: 1px solid var(--sm-line);
-        color: var(--sm-ink-faint);
+        color: var(--sm-ink-soft);
         font-size: 10.5px;
         letter-spacing: 0.02em;
       }
@@ -1102,7 +1121,7 @@
       }
 
       .sm-mailbody > .sm-sign {
-        color: var(--sm-ink-faint);
+        color: var(--sm-ink-soft);
         font-size: 11.5px;
         line-height: 1.7;
       }
@@ -1247,7 +1266,7 @@
 
       .sm-side-brand small {
         display: block;
-        color: var(--sm-ink-faint);
+        color: var(--sm-ink-soft);
         font-size: 9.5px;
         line-height: 1.4;
       }
@@ -1284,7 +1303,7 @@
       }
 
       .sm-side-foot > span {
-        color: var(--sm-ink-faint);
+        color: var(--sm-ink-soft);
         font-size: 10px;
         line-height: 1.5;
       }
@@ -1330,7 +1349,7 @@
         flex-wrap: wrap;
         align-items: center;
         gap: 4px 8px;
-        color: var(--sm-ink-faint);
+        color: var(--sm-ink-soft);
         font-size: 11.5px;
         line-height: 1.5;
       }
@@ -1409,7 +1428,7 @@
         padding: 8px 12px;
         border-top: 1px solid var(--sm-line);
         background: var(--sm-surface);
-        color: var(--sm-ink-faint);
+        color: var(--sm-ink-soft);
         font-size: 10.5px;
       }
 
@@ -1545,12 +1564,12 @@
     </style>
   </head>
   <body>
-    <dpk-app storage-key="sample-prototype-sora-market">
+    <dpk-app lang="ja" storage-key="sample-prototype-sora-market">
       <script type="application/json">
         { "title": "Sora Market — 注文とキャンセル" }
       </script>
 
-      <dpk-page name="prototype"
+      <dpk-page name="prototype" label="注文とキャンセル"
         ><dpk-view-prototype>
           <script type="application/json">
             {
@@ -1759,6 +1778,62 @@
                           "description": "注文を経由せずにお問い合わせを開いたとき",
                           "fill": { "[name='order']": "", "[name='topic']": "other", "[name='body']": "" }
                         }
+                      ]
+                    },
+                    {
+                      "id": "home",
+                      "title": "ホーム",
+                      "description": "まだ描いていない。タブバーの「ホーム」が開く、おすすめと新着を並べた入口になる",
+                      "previews": [
+                        {
+                          "id": "home-mobile",
+                          "viewport": "mobile",
+                          "label": "ブラウザ",
+                          "url": "https://sora-market.example.com/"
+                        },
+                        { "id": "home-app", "kind": "native", "viewport": "mobile", "label": "アプリ" }
+                      ]
+                    },
+                    {
+                      "id": "search",
+                      "title": "さがす",
+                      "description": "まだ描いていない。キーワードとカテゴリから商品を探す画面になる",
+                      "previews": [
+                        {
+                          "id": "search-mobile",
+                          "viewport": "mobile",
+                          "label": "ブラウザ",
+                          "url": "https://sora-market.example.com/search"
+                        },
+                        { "id": "search-app", "kind": "native", "viewport": "mobile", "label": "アプリ" }
+                      ]
+                    },
+                    {
+                      "id": "mypage",
+                      "title": "マイページ",
+                      "description": "まだ描いていない。注文履歴と登録情報への入口になる",
+                      "previews": [
+                        {
+                          "id": "mypage-mobile",
+                          "viewport": "mobile",
+                          "label": "ブラウザ",
+                          "url": "https://sora-market.example.com/mypage"
+                        },
+                        { "id": "mypage-app", "kind": "native", "viewport": "mobile", "label": "アプリ" }
+                      ]
+                    },
+                    {
+                      "id": "returns",
+                      "title": "返品について",
+                      "description": "まだ描いていない。返品できる条件と手順、送料の扱いをまとめた案内になる",
+                      "previews": [
+                        {
+                          "id": "returns-mobile",
+                          "viewport": "mobile",
+                          "label": "ブラウザ",
+                          "url": "https://sora-market.example.com/returns"
+                        },
+                        { "id": "returns-app", "kind": "native", "viewport": "mobile", "label": "アプリ" }
                       ]
                     }
                   ]
@@ -2243,20 +2318,20 @@
           <div slot="preview" data-preview-id="cart-mobile">
             <div class="sm" data-dpk-theme>
               <header class="sm-site">
-                <div class="sm-brand">
+                <a class="sm-brand" href="#screen=home" data-dpk-navigate="screen=home">
                   <span class="sm-brand-mark" aria-hidden="true">S</span>
                   <span class="sm-brand-name">Sora Market</span>
-                </div>
-                <span class="dpk-chip">
+                </a>
+                <a class="dpk-chip" href="#screen=cart" data-dpk-navigate="screen=cart">
                   <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true">
                     <path d="M3.4 5.2h9.2l.6 7.6a.9.9 0 0 1-.9 1H3.7a.9.9 0 0 1-.9-1z" />
                     <path d="M5.9 5.2V4a2.1 2.1 0 0 1 4.2 0v1.2" />
                   </svg>
                   カート<b>2</b>
-                </span>
+                </a>
               </header>
               <div class="sm-crumbbar">
-                <span>ホーム</span>
+                <a href="#screen=home" data-dpk-navigate="screen=home">ホーム</a>
                 <span aria-hidden="true">›</span>
                 <b>カート</b>
               </div>
@@ -2399,8 +2474,8 @@
                 >
               </div>
               <nav class="sm-tabbar">
-                <span class="sm-tab" data-icon="home">ホーム</span>
-                <span class="sm-tab" data-icon="search">さがす</span>
+                <a class="sm-tab" data-icon="home" href="#screen=home" data-dpk-navigate="screen=home">ホーム</a>
+                <a class="sm-tab" data-icon="search" href="#screen=search" data-dpk-navigate="screen=search">さがす</a>
                 <a
                   class="sm-tab"
                   data-icon="bag"
@@ -2416,7 +2491,9 @@
                   data-dpk-navigate="screen=order-history"
                   >注文履歴</a
                 >
-                <span class="sm-tab" data-icon="user">マイページ</span>
+                <a class="sm-tab" data-icon="user" href="#screen=mypage" data-dpk-navigate="screen=mypage"
+                  >マイページ</a
+                >
               </nav>
             </div>
           </div>
@@ -2424,17 +2501,17 @@
           <div slot="preview" data-preview-id="delivery-payment-mobile">
             <div class="sm" data-dpk-theme>
               <header class="sm-site">
-                <div class="sm-brand">
+                <a class="sm-brand" href="#screen=home" data-dpk-navigate="screen=home">
                   <span class="sm-brand-mark" aria-hidden="true">S</span>
                   <span class="sm-brand-name">Sora Market</span>
-                </div>
-                <span class="dpk-chip">
+                </a>
+                <a class="dpk-chip" href="#screen=cart" data-dpk-navigate="screen=cart">
                   <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true">
                     <path d="M3.4 5.2h9.2l.6 7.6a.9.9 0 0 1-.9 1H3.7a.9.9 0 0 1-.9-1z" />
                     <path d="M5.9 5.2V4a2.1 2.1 0 0 1 4.2 0v1.2" />
                   </svg>
                   カート<b>2</b>
-                </span>
+                </a>
               </header>
               <div class="sm-body">
                 <div class="sm-checkout">
@@ -2503,7 +2580,7 @@
           <div slot="preview" data-preview-id="delivery-payment-app">
             <div class="sm sm--app" data-dpk-theme>
               <header class="sm-appbar">
-                <span class="sm-appbar-back">‹</span>
+                <a class="sm-appbar-back" href="#screen=cart" data-dpk-navigate="screen=cart" aria-label="戻る">‹</a>
                 <span class="sm-appbar-title">配送・支払い</span>
                 <span></span>
               </header>
@@ -2569,8 +2646,8 @@
                 >
               </div>
               <nav class="sm-tabbar">
-                <span class="sm-tab" data-icon="home">ホーム</span>
-                <span class="sm-tab" data-icon="search">さがす</span>
+                <a class="sm-tab" data-icon="home" href="#screen=home" data-dpk-navigate="screen=home">ホーム</a>
+                <a class="sm-tab" data-icon="search" href="#screen=search" data-dpk-navigate="screen=search">さがす</a>
                 <a
                   class="sm-tab"
                   data-icon="bag"
@@ -2586,7 +2663,9 @@
                   data-dpk-navigate="screen=order-history"
                   >注文履歴</a
                 >
-                <span class="sm-tab" data-icon="user">マイページ</span>
+                <a class="sm-tab" data-icon="user" href="#screen=mypage" data-dpk-navigate="screen=mypage"
+                  >マイページ</a
+                >
               </nav>
             </div>
           </div>
@@ -2594,17 +2673,17 @@
           <div slot="preview" data-preview-id="review-mobile">
             <div class="sm" data-dpk-theme>
               <header class="sm-site">
-                <div class="sm-brand">
+                <a class="sm-brand" href="#screen=home" data-dpk-navigate="screen=home">
                   <span class="sm-brand-mark" aria-hidden="true">S</span>
                   <span class="sm-brand-name">Sora Market</span>
-                </div>
-                <span class="dpk-chip">
+                </a>
+                <a class="dpk-chip" href="#screen=cart" data-dpk-navigate="screen=cart">
                   <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true">
                     <path d="M3.4 5.2h9.2l.6 7.6a.9.9 0 0 1-.9 1H3.7a.9.9 0 0 1-.9-1z" />
                     <path d="M5.9 5.2V4a2.1 2.1 0 0 1 4.2 0v1.2" />
                   </svg>
                   カート<b>2</b>
-                </span>
+                </a>
               </header>
               <div class="sm-body">
                 <div class="sm-checkout">
@@ -2689,7 +2768,13 @@
           <div slot="preview" data-preview-id="review-app">
             <div class="sm sm--app" data-dpk-theme>
               <header class="sm-appbar">
-                <span class="sm-appbar-back">‹</span>
+                <a
+                  class="sm-appbar-back"
+                  href="#screen=delivery-payment"
+                  data-dpk-navigate="screen=delivery-payment"
+                  aria-label="戻る"
+                  >‹</a
+                >
                 <span class="sm-appbar-title">注文内容の確認</span>
                 <span></span>
               </header>
@@ -2771,8 +2856,8 @@
                 </button>
               </div>
               <nav class="sm-tabbar">
-                <span class="sm-tab" data-icon="home">ホーム</span>
-                <span class="sm-tab" data-icon="search">さがす</span>
+                <a class="sm-tab" data-icon="home" href="#screen=home" data-dpk-navigate="screen=home">ホーム</a>
+                <a class="sm-tab" data-icon="search" href="#screen=search" data-dpk-navigate="screen=search">さがす</a>
                 <a
                   class="sm-tab"
                   data-icon="bag"
@@ -2788,7 +2873,9 @@
                   data-dpk-navigate="screen=order-history"
                   >注文履歴</a
                 >
-                <span class="sm-tab" data-icon="user">マイページ</span>
+                <a class="sm-tab" data-icon="user" href="#screen=mypage" data-dpk-navigate="screen=mypage"
+                  >マイページ</a
+                >
               </nav>
             </div>
           </div>
@@ -2796,17 +2883,17 @@
           <div slot="preview" data-preview-id="order-complete-mobile">
             <div class="sm" data-dpk-theme>
               <header class="sm-site">
-                <div class="sm-brand">
+                <a class="sm-brand" href="#screen=home" data-dpk-navigate="screen=home">
                   <span class="sm-brand-mark" aria-hidden="true">S</span>
                   <span class="sm-brand-name">Sora Market</span>
-                </div>
-                <span class="dpk-chip">
+                </a>
+                <a class="dpk-chip" href="#screen=cart" data-dpk-navigate="screen=cart">
                   <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true">
                     <path d="M3.4 5.2h9.2l.6 7.6a.9.9 0 0 1-.9 1H3.7a.9.9 0 0 1-.9-1z" />
                     <path d="M5.9 5.2V4a2.1 2.1 0 0 1 4.2 0v1.2" />
                   </svg>
                   カート<b>2</b>
-                </span>
+                </a>
               </header>
               <div class="sm-body">
                 <div class="sm-hero">
@@ -2891,8 +2978,8 @@
                 >
               </div>
               <nav class="sm-tabbar">
-                <span class="sm-tab" data-icon="home">ホーム</span>
-                <span class="sm-tab" data-icon="search">さがす</span>
+                <a class="sm-tab" data-icon="home" href="#screen=home" data-dpk-navigate="screen=home">ホーム</a>
+                <a class="sm-tab" data-icon="search" href="#screen=search" data-dpk-navigate="screen=search">さがす</a>
                 <a
                   class="sm-tab"
                   data-icon="bag"
@@ -2908,7 +2995,9 @@
                   data-dpk-navigate="screen=order-history"
                   >注文履歴</a
                 >
-                <span class="sm-tab" data-icon="user">マイページ</span>
+                <a class="sm-tab" data-icon="user" href="#screen=mypage" data-dpk-navigate="screen=mypage"
+                  >マイページ</a
+                >
               </nav>
             </div>
           </div>
@@ -2917,22 +3006,24 @@
           <div slot="preview" data-preview-id="order-history-mobile">
             <div class="sm" data-dpk-theme>
               <header class="sm-site">
-                <div class="sm-brand">
+                <a class="sm-brand" href="#screen=home" data-dpk-navigate="screen=home">
                   <span class="sm-brand-mark" aria-hidden="true">S</span>
                   <span class="sm-brand-name">Sora Market</span>
-                </div>
-                <span class="dpk-chip">
+                </a>
+                <a class="dpk-chip" href="#screen=cart" data-dpk-navigate="screen=cart">
                   <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true">
                     <path d="M3.4 5.2h9.2l.6 7.6a.9.9 0 0 1-.9 1H3.7a.9.9 0 0 1-.9-1z" />
                     <path d="M5.9 5.2V4a2.1 2.1 0 0 1 4.2 0v1.2" />
                   </svg>
                   カート<b>2</b>
-                </span>
+                </a>
               </header>
               <div class="sm-crumbbar">
-                <span>ホーム</span>
+                <a href="#screen=home" data-dpk-navigate="screen=home">ホーム</a>
                 <span aria-hidden="true">›</span>
-                <b>マイページ</b>
+                <a href="#screen=mypage" data-dpk-navigate="screen=mypage">マイページ</a>
+                <span aria-hidden="true">›</span>
+                <b>注文履歴</b>
               </div>
               <div class="sm-body">
                 <div class="sm-pagehead">
@@ -2977,7 +3068,7 @@
                       <span class="sm-order-price">¥3,300</span>
                     </span>
                   </a>
-                  <div class="dpk-card sm-order">
+                  <a class="dpk-card sm-order" href="#screen=shipped-detail" data-dpk-navigate="screen=shipped-detail">
                     <span class="sm-order-thumbs" aria-hidden="true"
                       ><span class="sm-thumb" data-thumb="sage" data-size="sm" aria-hidden="true"></span
                       ><span class="sm-thumb" data-thumb="ink" data-size="sm" aria-hidden="true"></span
@@ -2991,8 +3082,9 @@
                       <span class="dpk-badge" data-tone="success">お届け済み</span>
                       <span class="sm-order-price">¥8,970</span>
                     </span>
-                  </div>
-                  <div class="dpk-card sm-order">
+                  </a>
+
+                  <a class="dpk-card sm-order" href="#screen=shipped-detail" data-dpk-navigate="screen=shipped-detail">
                     <span class="sm-order-thumbs" aria-hidden="true"
                       ><span class="sm-thumb" data-thumb="clay" data-size="sm" aria-hidden="true"></span
                     ></span>
@@ -3004,8 +3096,9 @@
                       <span class="dpk-badge" data-tone="success">お届け済み</span>
                       <span class="sm-order-price">¥2,480</span>
                     </span>
-                  </div>
-                  <div class="dpk-card sm-order">
+                  </a>
+
+                  <a class="dpk-card sm-order" href="#screen=shipped-detail" data-dpk-navigate="screen=shipped-detail">
                     <span class="sm-order-thumbs" aria-hidden="true"
                       ><span class="sm-thumb" data-thumb="ink" data-size="sm" aria-hidden="true"></span
                       ><span class="sm-thumb" data-thumb="sage" data-size="sm" aria-hidden="true"></span
@@ -3018,8 +3111,9 @@
                       <span class="dpk-badge" data-tone="success">お届け済み</span>
                       <span class="sm-order-price">¥5,600</span>
                     </span>
-                  </div>
-                  <div class="dpk-card sm-order">
+                  </a>
+
+                  <a class="dpk-card sm-order" href="#screen=shipped-detail" data-dpk-navigate="screen=shipped-detail">
                     <span class="sm-order-thumbs" aria-hidden="true"
                       ><span class="sm-thumb" data-thumb="mug" data-size="sm" aria-hidden="true"></span
                     ></span>
@@ -3031,8 +3125,9 @@
                       <span class="dpk-badge" data-tone="success">お届け済み</span>
                       <span class="sm-order-price">¥4,400</span>
                     </span>
-                  </div>
-                  <div class="dpk-card sm-order">
+                  </a>
+
+                  <a class="dpk-card sm-order" href="#screen=shipped-detail" data-dpk-navigate="screen=shipped-detail">
                     <span class="sm-order-thumbs" aria-hidden="true"
                       ><span class="sm-thumb" data-thumb="linen" data-size="sm" aria-hidden="true"></span
                       ><span class="sm-thumb" data-thumb="clay" data-size="sm" aria-hidden="true"></span
@@ -3046,8 +3141,9 @@
                       <span class="dpk-badge" data-tone="success">お届け済み</span>
                       <span class="sm-order-price">¥12,360</span>
                     </span>
-                  </div>
-                  <div class="dpk-card sm-order">
+                  </a>
+
+                  <a class="dpk-card sm-order" href="#screen=shipped-detail" data-dpk-navigate="screen=shipped-detail">
                     <span class="sm-order-thumbs" aria-hidden="true"
                       ><span class="sm-thumb" data-thumb="ink" data-size="sm" aria-hidden="true"></span
                     ></span>
@@ -3059,8 +3155,9 @@
                       <span class="dpk-badge" data-tone="success">お届け済み</span>
                       <span class="sm-order-price">¥1,980</span>
                     </span>
-                  </div>
-                  <div class="dpk-card sm-order">
+                  </a>
+
+                  <a class="dpk-card sm-order" href="#screen=shipped-detail" data-dpk-navigate="screen=shipped-detail">
                     <span class="sm-order-thumbs" aria-hidden="true"
                       ><span class="sm-thumb" data-thumb="sage" data-size="sm" aria-hidden="true"></span
                       ><span class="sm-thumb" data-thumb="mug" data-size="sm" aria-hidden="true"></span
@@ -3073,12 +3170,11 @@
                       <span class="dpk-badge" data-tone="success">お届け済み</span>
                       <span class="sm-order-price">¥7,150</span>
                     </span>
-                  </div>
+                  </a>
                 </div>
               </div>
             </div>
           </div>
-
           <div slot="preview" data-preview-id="order-history-app">
             <div class="sm sm--app" data-dpk-theme>
               <header class="sm-appbar">
@@ -3129,7 +3225,7 @@
                       <span class="sm-order-price">¥3,300</span>
                     </span>
                   </a>
-                  <div class="dpk-card sm-order">
+                  <a class="dpk-card sm-order" href="#screen=shipped-detail" data-dpk-navigate="screen=shipped-detail">
                     <span class="sm-order-thumbs" aria-hidden="true"
                       ><span class="sm-thumb" data-thumb="sage" data-size="sm" aria-hidden="true"></span
                       ><span class="sm-thumb" data-thumb="ink" data-size="sm" aria-hidden="true"></span
@@ -3143,8 +3239,9 @@
                       <span class="dpk-badge" data-tone="success">お届け済み</span>
                       <span class="sm-order-price">¥8,970</span>
                     </span>
-                  </div>
-                  <div class="dpk-card sm-order">
+                  </a>
+
+                  <a class="dpk-card sm-order" href="#screen=shipped-detail" data-dpk-navigate="screen=shipped-detail">
                     <span class="sm-order-thumbs" aria-hidden="true"
                       ><span class="sm-thumb" data-thumb="clay" data-size="sm" aria-hidden="true"></span
                     ></span>
@@ -3156,8 +3253,9 @@
                       <span class="dpk-badge" data-tone="success">お届け済み</span>
                       <span class="sm-order-price">¥2,480</span>
                     </span>
-                  </div>
-                  <div class="dpk-card sm-order">
+                  </a>
+
+                  <a class="dpk-card sm-order" href="#screen=shipped-detail" data-dpk-navigate="screen=shipped-detail">
                     <span class="sm-order-thumbs" aria-hidden="true"
                       ><span class="sm-thumb" data-thumb="ink" data-size="sm" aria-hidden="true"></span
                       ><span class="sm-thumb" data-thumb="sage" data-size="sm" aria-hidden="true"></span
@@ -3170,8 +3268,9 @@
                       <span class="dpk-badge" data-tone="success">お届け済み</span>
                       <span class="sm-order-price">¥5,600</span>
                     </span>
-                  </div>
-                  <div class="dpk-card sm-order">
+                  </a>
+
+                  <a class="dpk-card sm-order" href="#screen=shipped-detail" data-dpk-navigate="screen=shipped-detail">
                     <span class="sm-order-thumbs" aria-hidden="true"
                       ><span class="sm-thumb" data-thumb="mug" data-size="sm" aria-hidden="true"></span
                     ></span>
@@ -3183,8 +3282,9 @@
                       <span class="dpk-badge" data-tone="success">お届け済み</span>
                       <span class="sm-order-price">¥4,400</span>
                     </span>
-                  </div>
-                  <div class="dpk-card sm-order">
+                  </a>
+
+                  <a class="dpk-card sm-order" href="#screen=shipped-detail" data-dpk-navigate="screen=shipped-detail">
                     <span class="sm-order-thumbs" aria-hidden="true"
                       ><span class="sm-thumb" data-thumb="linen" data-size="sm" aria-hidden="true"></span
                       ><span class="sm-thumb" data-thumb="clay" data-size="sm" aria-hidden="true"></span
@@ -3198,8 +3298,9 @@
                       <span class="dpk-badge" data-tone="success">お届け済み</span>
                       <span class="sm-order-price">¥12,360</span>
                     </span>
-                  </div>
-                  <div class="dpk-card sm-order">
+                  </a>
+
+                  <a class="dpk-card sm-order" href="#screen=shipped-detail" data-dpk-navigate="screen=shipped-detail">
                     <span class="sm-order-thumbs" aria-hidden="true"
                       ><span class="sm-thumb" data-thumb="ink" data-size="sm" aria-hidden="true"></span
                     ></span>
@@ -3211,8 +3312,9 @@
                       <span class="dpk-badge" data-tone="success">お届け済み</span>
                       <span class="sm-order-price">¥1,980</span>
                     </span>
-                  </div>
-                  <div class="dpk-card sm-order">
+                  </a>
+
+                  <a class="dpk-card sm-order" href="#screen=shipped-detail" data-dpk-navigate="screen=shipped-detail">
                     <span class="sm-order-thumbs" aria-hidden="true"
                       ><span class="sm-thumb" data-thumb="sage" data-size="sm" aria-hidden="true"></span
                       ><span class="sm-thumb" data-thumb="mug" data-size="sm" aria-hidden="true"></span
@@ -3225,12 +3327,12 @@
                       <span class="dpk-badge" data-tone="success">お届け済み</span>
                       <span class="sm-order-price">¥7,150</span>
                     </span>
-                  </div>
+                  </a>
                 </div>
               </div>
               <nav class="sm-tabbar">
-                <span class="sm-tab" data-icon="home">ホーム</span>
-                <span class="sm-tab" data-icon="search">さがす</span>
+                <a class="sm-tab" data-icon="home" href="#screen=home" data-dpk-navigate="screen=home">ホーム</a>
+                <a class="sm-tab" data-icon="search" href="#screen=search" data-dpk-navigate="screen=search">さがす</a>
                 <a class="sm-tab" data-icon="bag" href="#screen=cart" data-dpk-navigate="screen=cart">カート</a>
                 <a
                   class="sm-tab"
@@ -3240,28 +3342,29 @@
                   aria-current="page"
                   >注文履歴</a
                 >
-                <span class="sm-tab" data-icon="user">マイページ</span>
+                <a class="sm-tab" data-icon="user" href="#screen=mypage" data-dpk-navigate="screen=mypage"
+                  >マイページ</a
+                >
               </nav>
             </div>
           </div>
-
           <div slot="preview" data-preview-id="order-detail-mobile">
             <div class="sm" data-dpk-theme>
               <header class="sm-site">
-                <div class="sm-brand">
+                <a class="sm-brand" href="#screen=home" data-dpk-navigate="screen=home">
                   <span class="sm-brand-mark" aria-hidden="true">S</span>
                   <span class="sm-brand-name">Sora Market</span>
-                </div>
-                <span class="dpk-chip">
+                </a>
+                <a class="dpk-chip" href="#screen=cart" data-dpk-navigate="screen=cart">
                   <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true">
                     <path d="M3.4 5.2h9.2l.6 7.6a.9.9 0 0 1-.9 1H3.7a.9.9 0 0 1-.9-1z" />
                     <path d="M5.9 5.2V4a2.1 2.1 0 0 1 4.2 0v1.2" />
                   </svg>
                   カート<b>2</b>
-                </span>
+                </a>
               </header>
               <div class="sm-crumbbar">
-                <span>ホーム</span>
+                <a href="#screen=home" data-dpk-navigate="screen=home">ホーム</a>
                 <span aria-hidden="true">›</span>
                 <b>注文詳細</b>
               </div>
@@ -3346,7 +3449,13 @@
           <div slot="preview" data-preview-id="order-detail-app">
             <div class="sm sm--app" data-dpk-theme>
               <header class="sm-appbar">
-                <span class="sm-appbar-back">‹</span>
+                <a
+                  class="sm-appbar-back"
+                  href="#screen=order-history"
+                  data-dpk-navigate="screen=order-history"
+                  aria-label="戻る"
+                  >‹</a
+                >
                 <span class="sm-appbar-title">注文詳細</span>
                 <span></span>
               </header>
@@ -3426,8 +3535,8 @@
                 </section>
               </div>
               <nav class="sm-tabbar">
-                <span class="sm-tab" data-icon="home">ホーム</span>
-                <span class="sm-tab" data-icon="search">さがす</span>
+                <a class="sm-tab" data-icon="home" href="#screen=home" data-dpk-navigate="screen=home">ホーム</a>
+                <a class="sm-tab" data-icon="search" href="#screen=search" data-dpk-navigate="screen=search">さがす</a>
                 <a class="sm-tab" data-icon="bag" href="#screen=cart" data-dpk-navigate="screen=cart">カート</a>
                 <a
                   class="sm-tab"
@@ -3437,7 +3546,9 @@
                   aria-current="page"
                   >注文履歴</a
                 >
-                <span class="sm-tab" data-icon="user">マイページ</span>
+                <a class="sm-tab" data-icon="user" href="#screen=mypage" data-dpk-navigate="screen=mypage"
+                  >マイページ</a
+                >
               </nav>
             </div>
           </div>
@@ -3445,20 +3556,20 @@
           <div slot="preview" data-preview-id="cancel-confirm-mobile">
             <div class="sm" data-dpk-theme>
               <header class="sm-site">
-                <div class="sm-brand">
+                <a class="sm-brand" href="#screen=home" data-dpk-navigate="screen=home">
                   <span class="sm-brand-mark" aria-hidden="true">S</span>
                   <span class="sm-brand-name">Sora Market</span>
-                </div>
-                <span class="dpk-chip">
+                </a>
+                <a class="dpk-chip" href="#screen=cart" data-dpk-navigate="screen=cart">
                   <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true">
                     <path d="M3.4 5.2h9.2l.6 7.6a.9.9 0 0 1-.9 1H3.7a.9.9 0 0 1-.9-1z" />
                     <path d="M5.9 5.2V4a2.1 2.1 0 0 1 4.2 0v1.2" />
                   </svg>
                   カート<b>2</b>
-                </span>
+                </a>
               </header>
               <div class="sm-crumbbar">
-                <span>ホーム</span>
+                <a href="#screen=home" data-dpk-navigate="screen=home">ホーム</a>
                 <span aria-hidden="true">›</span>
                 <b>キャンセルの確認</b>
               </div>
@@ -3517,7 +3628,13 @@
           <div slot="preview" data-preview-id="cancel-confirm-app">
             <div class="sm sm--app" data-dpk-theme>
               <header class="sm-appbar">
-                <span class="sm-appbar-back">‹</span>
+                <a
+                  class="sm-appbar-back"
+                  href="#screen=order-detail"
+                  data-dpk-navigate="screen=order-detail"
+                  aria-label="戻る"
+                  >‹</a
+                >
                 <span class="sm-appbar-title">キャンセルの確認</span>
                 <span></span>
               </header>
@@ -3571,8 +3688,8 @@
                 </button>
               </div>
               <nav class="sm-tabbar">
-                <span class="sm-tab" data-icon="home">ホーム</span>
-                <span class="sm-tab" data-icon="search">さがす</span>
+                <a class="sm-tab" data-icon="home" href="#screen=home" data-dpk-navigate="screen=home">ホーム</a>
+                <a class="sm-tab" data-icon="search" href="#screen=search" data-dpk-navigate="screen=search">さがす</a>
                 <a class="sm-tab" data-icon="bag" href="#screen=cart" data-dpk-navigate="screen=cart">カート</a>
                 <a
                   class="sm-tab"
@@ -3582,7 +3699,9 @@
                   aria-current="page"
                   >注文履歴</a
                 >
-                <span class="sm-tab" data-icon="user">マイページ</span>
+                <a class="sm-tab" data-icon="user" href="#screen=mypage" data-dpk-navigate="screen=mypage"
+                  >マイページ</a
+                >
               </nav>
             </div>
           </div>
@@ -3590,17 +3709,17 @@
           <div slot="preview" data-preview-id="cancel-accepted-mobile">
             <div class="sm" data-dpk-theme>
               <header class="sm-site">
-                <div class="sm-brand">
+                <a class="sm-brand" href="#screen=home" data-dpk-navigate="screen=home">
                   <span class="sm-brand-mark" aria-hidden="true">S</span>
                   <span class="sm-brand-name">Sora Market</span>
-                </div>
-                <span class="dpk-chip">
+                </a>
+                <a class="dpk-chip" href="#screen=cart" data-dpk-navigate="screen=cart">
                   <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true">
                     <path d="M3.4 5.2h9.2l.6 7.6a.9.9 0 0 1-.9 1H3.7a.9.9 0 0 1-.9-1z" />
                     <path d="M5.9 5.2V4a2.1 2.1 0 0 1 4.2 0v1.2" />
                   </svg>
                   カート<b>2</b>
-                </span>
+                </a>
               </header>
               <div class="sm-body">
                 <div class="sm-hero">
@@ -3715,8 +3834,8 @@
                 >
               </div>
               <nav class="sm-tabbar">
-                <span class="sm-tab" data-icon="home">ホーム</span>
-                <span class="sm-tab" data-icon="search">さがす</span>
+                <a class="sm-tab" data-icon="home" href="#screen=home" data-dpk-navigate="screen=home">ホーム</a>
+                <a class="sm-tab" data-icon="search" href="#screen=search" data-dpk-navigate="screen=search">さがす</a>
                 <a class="sm-tab" data-icon="bag" href="#screen=cart" data-dpk-navigate="screen=cart">カート</a>
                 <a
                   class="sm-tab"
@@ -3726,7 +3845,9 @@
                   aria-current="page"
                   >注文履歴</a
                 >
-                <span class="sm-tab" data-icon="user">マイページ</span>
+                <a class="sm-tab" data-icon="user" href="#screen=mypage" data-dpk-navigate="screen=mypage"
+                  >マイページ</a
+                >
               </nav>
             </div>
           </div>
@@ -3745,14 +3866,14 @@
                   >
                 </span>
               </a>
-              <div class="sm-push">
+              <a class="sm-push" href="#screen=cancel-accepted" data-dpk-navigate="screen=cancel-accepted">
                 <span class="dpk-avatar" data-size="lg" aria-hidden="true">S</span>
                 <span>
                   <span class="sm-push-title">メール <small>昨日</small></span>
                   <p class="sm-push-body"><b>Sora Market</b> — キャンセルを受け付けました</p>
                   <small class="sm-push-meta">返金の手続きを進めています。完了したらあらためてお知らせします。</small>
                 </span>
-              </div>
+              </a>
             </div>
           </div>
 
@@ -3787,20 +3908,20 @@
           <div slot="preview" data-preview-id="refunded-detail-mobile">
             <div class="sm" data-dpk-theme>
               <header class="sm-site">
-                <div class="sm-brand">
+                <a class="sm-brand" href="#screen=home" data-dpk-navigate="screen=home">
                   <span class="sm-brand-mark" aria-hidden="true">S</span>
                   <span class="sm-brand-name">Sora Market</span>
-                </div>
-                <span class="dpk-chip">
+                </a>
+                <a class="dpk-chip" href="#screen=cart" data-dpk-navigate="screen=cart">
                   <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true">
                     <path d="M3.4 5.2h9.2l.6 7.6a.9.9 0 0 1-.9 1H3.7a.9.9 0 0 1-.9-1z" />
                     <path d="M5.9 5.2V4a2.1 2.1 0 0 1 4.2 0v1.2" />
                   </svg>
                   カート<b>2</b>
-                </span>
+                </a>
               </header>
               <div class="sm-crumbbar">
-                <span>ホーム</span>
+                <a href="#screen=home" data-dpk-navigate="screen=home">ホーム</a>
                 <span aria-hidden="true">›</span>
                 <b>注文詳細</b>
               </div>
@@ -3866,7 +3987,13 @@
           <div slot="preview" data-preview-id="refunded-detail-app">
             <div class="sm sm--app" data-dpk-theme>
               <header class="sm-appbar">
-                <span class="sm-appbar-back">‹</span>
+                <a
+                  class="sm-appbar-back"
+                  href="#screen=order-history"
+                  data-dpk-navigate="screen=order-history"
+                  aria-label="戻る"
+                  >‹</a
+                >
                 <span class="sm-appbar-title">注文詳細（取消済み）</span>
                 <span></span>
               </header>
@@ -3927,8 +4054,8 @@
                 <p class="sm-note">カード明細への反映は、カード会社によって数日遅れることがあります。</p>
               </div>
               <nav class="sm-tabbar">
-                <span class="sm-tab" data-icon="home">ホーム</span>
-                <span class="sm-tab" data-icon="search">さがす</span>
+                <a class="sm-tab" data-icon="home" href="#screen=home" data-dpk-navigate="screen=home">ホーム</a>
+                <a class="sm-tab" data-icon="search" href="#screen=search" data-dpk-navigate="screen=search">さがす</a>
                 <a class="sm-tab" data-icon="bag" href="#screen=cart" data-dpk-navigate="screen=cart">カート</a>
                 <a
                   class="sm-tab"
@@ -3938,7 +4065,9 @@
                   aria-current="page"
                   >注文履歴</a
                 >
-                <span class="sm-tab" data-icon="user">マイページ</span>
+                <a class="sm-tab" data-icon="user" href="#screen=mypage" data-dpk-navigate="screen=mypage"
+                  >マイページ</a
+                >
               </nav>
             </div>
           </div>
@@ -3947,20 +4076,20 @@
           <div slot="preview" data-preview-id="shipped-detail-mobile">
             <div class="sm" data-dpk-theme>
               <header class="sm-site">
-                <div class="sm-brand">
+                <a class="sm-brand" href="#screen=home" data-dpk-navigate="screen=home">
                   <span class="sm-brand-mark" aria-hidden="true">S</span>
                   <span class="sm-brand-name">Sora Market</span>
-                </div>
-                <span class="dpk-chip">
+                </a>
+                <a class="dpk-chip" href="#screen=cart" data-dpk-navigate="screen=cart">
                   <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true">
                     <path d="M3.4 5.2h9.2l.6 7.6a.9.9 0 0 1-.9 1H3.7a.9.9 0 0 1-.9-1z" />
                     <path d="M5.9 5.2V4a2.1 2.1 0 0 1 4.2 0v1.2" />
                   </svg>
                   カート<b>2</b>
-                </span>
+                </a>
               </header>
               <div class="sm-crumbbar">
-                <span>ホーム</span>
+                <a href="#screen=home" data-dpk-navigate="screen=home">ホーム</a>
                 <span aria-hidden="true">›</span>
                 <b>注文詳細</b>
               </div>
@@ -4012,7 +4141,13 @@
                     data-dpk-navigate="screen=contact"
                     >この注文について問い合わせる</a
                   >
-                  <div class="dpk-btn sm-cta" data-variant="ghost">返品について</div>
+                  <a
+                    class="dpk-btn sm-cta"
+                    data-variant="ghost"
+                    href="#screen=returns"
+                    data-dpk-navigate="screen=returns"
+                    >返品について</a
+                  >
                 </section>
               </div>
             </div>
@@ -4021,7 +4156,13 @@
           <div slot="preview" data-preview-id="shipped-detail-app">
             <div class="sm sm--app" data-dpk-theme>
               <header class="sm-appbar">
-                <span class="sm-appbar-back">‹</span>
+                <a
+                  class="sm-appbar-back"
+                  href="#screen=order-history"
+                  data-dpk-navigate="screen=order-history"
+                  aria-label="戻る"
+                  >‹</a
+                >
                 <span class="sm-appbar-title">注文詳細（出荷済み）</span>
                 <span></span>
               </header>
@@ -4073,12 +4214,18 @@
                     data-dpk-navigate="screen=contact"
                     >この注文について問い合わせる</a
                   >
-                  <div class="dpk-btn sm-cta" data-variant="ghost">返品について</div>
+                  <a
+                    class="dpk-btn sm-cta"
+                    data-variant="ghost"
+                    href="#screen=returns"
+                    data-dpk-navigate="screen=returns"
+                    >返品について</a
+                  >
                 </section>
               </div>
               <nav class="sm-tabbar">
-                <span class="sm-tab" data-icon="home">ホーム</span>
-                <span class="sm-tab" data-icon="search">さがす</span>
+                <a class="sm-tab" data-icon="home" href="#screen=home" data-dpk-navigate="screen=home">ホーム</a>
+                <a class="sm-tab" data-icon="search" href="#screen=search" data-dpk-navigate="screen=search">さがす</a>
                 <a class="sm-tab" data-icon="bag" href="#screen=cart" data-dpk-navigate="screen=cart">カート</a>
                 <a
                   class="sm-tab"
@@ -4088,7 +4235,9 @@
                   aria-current="page"
                   >注文履歴</a
                 >
-                <span class="sm-tab" data-icon="user">マイページ</span>
+                <a class="sm-tab" data-icon="user" href="#screen=mypage" data-dpk-navigate="screen=mypage"
+                  >マイページ</a
+                >
               </nav>
             </div>
           </div>
@@ -4096,20 +4245,20 @@
           <div slot="preview" data-preview-id="contact-mobile">
             <div class="sm" data-dpk-theme>
               <header class="sm-site">
-                <div class="sm-brand">
+                <a class="sm-brand" href="#screen=home" data-dpk-navigate="screen=home">
                   <span class="sm-brand-mark" aria-hidden="true">S</span>
                   <span class="sm-brand-name">Sora Market</span>
-                </div>
-                <span class="dpk-chip">
+                </a>
+                <a class="dpk-chip" href="#screen=cart" data-dpk-navigate="screen=cart">
                   <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true">
                     <path d="M3.4 5.2h9.2l.6 7.6a.9.9 0 0 1-.9 1H3.7a.9.9 0 0 1-.9-1z" />
                     <path d="M5.9 5.2V4a2.1 2.1 0 0 1 4.2 0v1.2" />
                   </svg>
                   カート<b>2</b>
-                </span>
+                </a>
               </header>
               <div class="sm-crumbbar">
-                <span>ホーム</span>
+                <a href="#screen=home" data-dpk-navigate="screen=home">ホーム</a>
                 <span aria-hidden="true">›</span>
                 <b>お問い合わせ</b>
               </div>
@@ -4155,7 +4304,13 @@
           <div slot="preview" data-preview-id="contact-app">
             <div class="sm sm--app" data-dpk-theme>
               <header class="sm-appbar">
-                <span class="sm-appbar-back">‹</span>
+                <a
+                  class="sm-appbar-back"
+                  href="#screen=shipped-detail"
+                  data-dpk-navigate="screen=shipped-detail"
+                  aria-label="戻る"
+                  >‹</a
+                >
                 <span class="sm-appbar-title">お問い合わせ</span>
                 <span></span>
               </header>
@@ -4196,8 +4351,8 @@
                 <button class="dpk-btn" data-variant="primary" type="button">送信する</button>
               </div>
               <nav class="sm-tabbar">
-                <span class="sm-tab" data-icon="home">ホーム</span>
-                <span class="sm-tab" data-icon="search">さがす</span>
+                <a class="sm-tab" data-icon="home" href="#screen=home" data-dpk-navigate="screen=home">ホーム</a>
+                <a class="sm-tab" data-icon="search" href="#screen=search" data-dpk-navigate="screen=search">さがす</a>
                 <a class="sm-tab" data-icon="bag" href="#screen=cart" data-dpk-navigate="screen=cart">カート</a>
                 <a
                   class="sm-tab"
@@ -4206,7 +4361,14 @@
                   data-dpk-navigate="screen=order-history"
                   >注文履歴</a
                 >
-                <span class="sm-tab" data-icon="user" aria-current="page">マイページ</span>
+                <a
+                  class="sm-tab"
+                  data-icon="user"
+                  href="#screen=mypage"
+                  data-dpk-navigate="screen=mypage"
+                  aria-current="page"
+                  >マイページ</a
+                >
               </nav>
             </div>
           </div>

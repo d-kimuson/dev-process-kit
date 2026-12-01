@@ -47,18 +47,18 @@
         height: 100%;
       }
 
-      /* Everything below is author content inside slot="main". */
+      /*
+        Author content inside slot="main" is already set at reading sizes and in
+        --dpk-ink, so this block keeps only the sample's own layout: a readable
+        measure and the space between the prose and the diff.
+      */
       .doc {
         width: 100%;
         max-width: 1080px;
-        margin: 0 auto 64px;
-        color: var(--dpk-ink);
-        font-size: 13.5px;
-        line-height: 1.75;
+        margin-inline: auto;
       }
-      .doc > p {
-        margin: 6px 0 20px;
-        color: var(--dpk-ink-soft);
+      .doc > p:first-child {
+        margin-bottom: 1.5em;
       }
     </style>
   </head>
