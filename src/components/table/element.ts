@@ -1,16 +1,19 @@
 import { LitElement, html, nothing, type PropertyValues } from 'lit';
 import { repeat } from 'lit/directives/repeat.js';
 
+import type { ContextMenuGroup, ContextMenuRequest } from '../../core/context-menu/types';
 import type { ElementActionResult } from '../../core/element-actions';
 import type { CommentTargetOption, DraftAction } from '../../core/types';
 
-import { iconArrowDown, iconArrowUp, iconComment, iconGrip, iconTrash } from '../../core/icons';
+import { contextMenuMessages } from '../../core/context-menu/messages';
+import { iconArrowDown, iconArrowUp, iconGrip, iconTrash } from '../../core/icons';
 import { LocaleController } from '../../core/locale-controller';
 import { SelectController } from '../../core/select/controller';
 import { createEntityId } from '../../core/target';
 import { controls, tokens } from '../../core/theme';
 import { observeJsonChild } from '../../lib/dom/base-data';
 import { onInputChange } from '../../lib/dom/events';
+import { reviewCommentMenuGroup } from '../comment-composer/controller';
 import { tableMessages, type TableMessages } from './messages';
 import {
   ADD_ROW,
@@ -127,6 +130,17 @@ export class DpkTable extends LitElement {
     ];
   }
 
+  /** "Review comment" on a row. */
+  getContextMenuItems(request: ContextMenuRequest): readonly ContextMenuGroup[] | null {
+    const comment = reviewCommentMenuGroup(
+      request.target,
+      this.commentTargets,
+      contextMenuMessages(this.#i18n.locale),
+      (ref) => this.#requestComment(ref),
+    );
+    return comment === null ? null : [comment];
+  }
+
   get elementActions(): readonly DraftAction[] {
     return this.#elementActions;
   }
@@ -204,7 +218,7 @@ export class DpkTable extends LitElement {
                   <tr>
                     ${reorderable ? html`<th class="handle-col"></th>` : nothing}
                     ${this.#data.columns.map((column) => this.#renderHeadCell(m, column))}
-                    <th class="actions-col"></th>
+                    ${this.#deletable ? html`<th class="actions-col"></th>` : nothing}
                   </tr>
                 </thead>
                 ${groups.map((group) => this.#renderGroup(m, group, reorderable))}
@@ -256,7 +270,7 @@ export class DpkTable extends LitElement {
   }
 
   #renderGroup(m: TableMessages, group: TableGroup, reorderable: boolean): unknown {
-    const span = this.#data.columns.length + 1 + (reorderable ? 1 : 0);
+    const span = this.#data.columns.length + (this.#deletable ? 1 : 0) + (reorderable ? 1 : 0);
     return html`<tbody
       @dragover=${(event: DragEvent) => this.#onDragOver(event, reorderable)}
       @drop=${(event: DragEvent) => this.#onDrop(event, reorderable)}
@@ -280,6 +294,7 @@ export class DpkTable extends LitElement {
     const selected = this.#selection === row.id;
     return html`<tr
       data-row=${row.id}
+      data-dpk-target=${this.id ? rowTarget(this.id, row.id) : nothing}
       data-grill-questions=${this.#questionsOf(row)}
       class=${cls(selected && 'is-selected', this.#dragging === row.id && 'is-dragging')}
       ?data-drop-before=${this.#dropBefore === row.id}
@@ -303,26 +318,10 @@ export class DpkTable extends LitElement {
           : nothing
       }
       ${this.#data.columns.map((column) => this.#renderCell(row, column))}
-      <td class="row-actions">
-        ${
-          this.id
-            ? html`<button
-                type="button"
-                class="comment"
-                aria-label=${m.commentAriaLabel(this.#rowLabel(row))}
-                title=${m.commentAriaLabel(this.#rowLabel(row))}
-                @click=${(event: Event) => {
-                  event.stopPropagation();
-                  this.#requestComment(row.id);
-                }}
-              >
-                ${iconComment()}
-              </button>`
-            : nothing
-        }
-        ${
-          !this.readonly && this.id
-            ? html`<button
+      ${
+        this.#deletable
+          ? html`<td class="row-actions">
+              <button
                 type="button"
                 class="delete"
                 aria-label=${m.deleteRowAriaLabel(this.#rowLabel(row))}
@@ -333,11 +332,15 @@ export class DpkTable extends LitElement {
                 }}
               >
                 ${iconTrash()}
-              </button>`
-            : nothing
-        }
-      </td>
+              </button>
+            </td>`
+          : nothing
+      }
     </tr>`;
+  }
+
+  get #deletable(): boolean {
+    return !this.readonly && this.id !== '';
   }
 
   #renderCell(row: TableRow, column: TableColumn): unknown {
@@ -447,10 +450,10 @@ export class DpkTable extends LitElement {
     }
   }
 
-  #requestComment(rowId: string): void {
+  #requestComment(target: string): void {
     this.dispatchEvent(
       new CustomEvent('dpk-comment-request', {
-        detail: { target: rowTarget(this.id, rowId) },
+        detail: { target },
         bubbles: true,
         composed: true,
       }),

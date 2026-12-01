@@ -78,7 +78,7 @@ Click a row, or focus it and press `Enter` / `Space`, to select it; the element 
 
 ## Comments
 
-Every row is a comment target (`element:<table-id>/row/<id>`), listed under `commentTargets` grouped by the table's heading and id. Its comment button dispatches `dpk-comment-request` with `{ target: <row-target> }`.
+Every row is a comment target (`element:<table-id>/row/<id>`), listed under `commentTargets` grouped by the table's heading and id. Right-clicking a row offers **Review comment**, which dispatches `dpk-comment-request` with `{ target: <row-target> }`.
 
 ## Adding, editing, deleting and reordering rows
 
@@ -104,4 +104,4 @@ To apply them to the JSON child, in draft order:
 
 ## Read-only
 
-The `readonly` attribute (boolean) hides **+ Row**, each row's delete button, cell editing and the drag handle. The comment button stays: commenting does not depend on `readonly`, only on the table having an `id`.
+The `readonly` attribute (boolean) hides **+ Row**, each row's delete button, cell editing and the drag handle. The right-click comment stays: commenting does not depend on `readonly`, only on the table having an `id`.

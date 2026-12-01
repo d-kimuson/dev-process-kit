@@ -6,6 +6,8 @@
 // real browsers, so this suite runs under jsdom instead.
 import { afterEach, describe, expect, it } from 'vitest';
 
+import { resolveContextMenuTarget } from '../../core/context-menu/provider';
+import { parseTargetRef } from '../../core/target';
 import { DpkTable } from './element';
 import { defineTable } from './index';
 import { tableMessages } from './messages';
@@ -165,7 +167,7 @@ describe('<dpk-table>', () => {
     expect(selected).toEqual(['s2', 's1']);
   });
 
-  it('offers every row as a comment target, and asks for a comment on one', async () => {
+  it('offers every row as a comment target, and asks for a comment on one from the right-click menu', async () => {
     const element = await mount();
     expect(element.commentTargets.map((target) => [target.value, target.label])).toEqual([
       ['element:tbl/table/rows', m.heading],
@@ -178,7 +180,14 @@ describe('<dpk-table>', () => {
       const detail: { target: string } = event.detail;
       requests.push(detail.target);
     });
-    element.renderRoot.querySelector<HTMLButtonElement>('[data-row="s2"] .comment')?.click();
+    const cell = row(element, 's2').querySelector('td');
+    if (cell === null) throw new Error('no cell');
+    const target = resolveContextMenuTarget([cell, row(element, 's2')]);
+    const groups = element.getContextMenuItems({ clientX: 0, clientY: 0, target }) ?? [];
+    expect(element.renderRoot.querySelector('.comment')).toBeNull();
+    const entry = groups[0]?.entries[0];
+    if (entry?.kind !== 'item') throw new Error('no comment entry');
+    entry.run();
     expect(requests).toEqual(['element:tbl/row/s2']);
   });
 
@@ -300,14 +309,17 @@ describe('<dpk-table>', () => {
     expect(element.elementActionResults).toEqual([{ id: 'a1', title: m.setCellTitle, stale: 'target-missing' }]);
   });
 
-  it('hides add, delete, edit and drag controls while readonly, but keeps the comment button', async () => {
+  it('hides add, delete, edit and drag controls while readonly, but keeps the comment menu', async () => {
     const element = await mount();
     element.readonly = true;
     await settle(element);
     expect(element.renderRoot.querySelector('.add-row')).toBeNull();
     expect(element.renderRoot.querySelector('[data-row="s1"] .delete')).toBeNull();
     expect(element.renderRoot.querySelector('[data-row="s1"] .handle')).toBeNull();
-    expect(element.renderRoot.querySelector('[data-row="s1"] .comment')).not.toBeNull();
+    expect(element.renderRoot.querySelector('.actions-col')).toBeNull();
+    expect(
+      element.getContextMenuItems({ clientX: 0, clientY: 0, target: parseTargetRef('element:tbl/row/s1') }),
+    ).not.toBeNull();
     const cell = row(element, 's2').querySelector('td');
     cell?.dispatchEvent(new MouseEvent('dblclick', { bubbles: true }));
     await settle(element);

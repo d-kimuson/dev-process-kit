@@ -4,6 +4,7 @@ import { css } from 'lit';
 export const tableStyles = css`
   :host {
     display: block;
+    margin-block: 20px;
     color: var(--dpk-ink);
     font-family: var(--dpk-body);
   }
@@ -79,7 +80,8 @@ export const tableStyles = css`
   table {
     width: 100%;
     border-collapse: collapse;
-    font-size: 13px;
+    font-size: var(--dpk-text-md);
+    line-height: 1.6;
   }
 
   thead th {
@@ -126,7 +128,7 @@ export const tableStyles = css`
     background: var(--dpk-paper-inset);
     color: var(--dpk-ink-soft);
     font-weight: 600;
-    font-size: 12px;
+    font-size: 13px;
   }
 
   tbody tr[data-row] {
@@ -178,7 +180,7 @@ export const tableStyles = css`
     background: var(--dpk-paper-raised);
     color: var(--dpk-ink);
     font: inherit;
-    font-size: 13px;
+    font-size: inherit;
     padding: 4px 6px;
   }
 
@@ -192,7 +194,7 @@ export const tableStyles = css`
     border-radius: var(--dpk-radius-xs);
     background: var(--dpk-paper-inset);
     color: var(--dpk-ink-soft);
-    font-size: 11px;
+    font-size: 13px;
     padding: 2px 6px;
   }
 
@@ -200,7 +202,7 @@ export const tableStyles = css`
     display: inline-flex;
     align-items: center;
     border-radius: var(--dpk-radius-xs);
-    font-size: 12px;
+    font-size: 13px;
     font-weight: 600;
     padding: 2px 8px;
   }
@@ -245,7 +247,6 @@ export const tableStyles = css`
     white-space: nowrap;
   }
 
-  .comment,
   .delete {
     display: inline-grid;
     place-items: center;
@@ -260,28 +261,20 @@ export const tableStyles = css`
     cursor: pointer;
   }
 
-  tr:hover .comment,
   tr:hover .delete,
-  tr:focus-within .comment,
   tr:focus-within .delete {
     opacity: 1;
-  }
-
-  .comment:hover {
-    color: var(--dpk-blue);
   }
 
   .delete:hover {
     color: var(--dpk-danger);
   }
 
-  .comment:focus-visible,
   .delete:focus-visible {
     outline: none;
     box-shadow: var(--dpk-focus);
   }
 
-  .comment svg,
   .delete svg {
     width: 14px;
     height: 14px;
