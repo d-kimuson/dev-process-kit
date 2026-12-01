@@ -106,6 +106,7 @@ import { HeaderHeightController } from './shell/header-height-controller';
 import { LocaleChoiceController } from './shell/locale-choice-controller';
 import { readNavigationFromHash, writeNavigationToUrl } from './shell/navigation';
 import { PreviewRouter } from './shell/preview-router';
+import { defineReadingStyles } from './shell/reading-styles';
 import { findTarget, highlightTarget, revealTarget } from './shell/reveal';
 import { ReviewPopoverController } from './shell/review-popover-controller';
 import {
@@ -638,6 +639,7 @@ export abstract class ViewElement<S> extends LitElement {
   override connectedCallback(): void {
     // The shell is drawn with the layouts; whichever entry loaded the template, they are there.
     defineLayoutElements();
+    defineReadingStyles();
     this.#boardId = pageNameOf(this);
     this.toggleAttribute('data-dpk-page-content', this.#boardId !== null);
     if (this.#boardId === null && !this.#undoRedoKeyboardReady) {

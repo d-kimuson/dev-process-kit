@@ -58,6 +58,8 @@ Put anything in `slot="main"`. Load `components.js` alongside `views/plain.js` w
 
 Give `<dpk-app>` the page's height (`docs/index.md`, Page height): the main area scrolls inside the shell.
 
+Text in `slot="main"` is set at reading sizes: body 16px, `h1` 30px, `h2` 24px, `h3` 20px, `h4` 18px. A rule the page writes for these elements wins over them.
+
 ## Comment targets
 
 | Target                   | How the reader reaches it                                                       |

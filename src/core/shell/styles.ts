@@ -638,6 +638,16 @@ export const chromeStyles = [
     }
 
     /*
+     * The page's own text in the main column is read, not operated, so it is
+     * set at the reading size. Slotted nodes inherit from the slot, so the
+     * shell around it and the kit's elements (each sizing its own host) keep
+     * the UI size.
+     */
+    .dpk-main-body > slot[name='main'] {
+      font-size: var(--dpk-text-md);
+    }
+
+    /*
      * A template whose main column is one canvas (\`mainLayout\` \`fill\`): the
      * canvas fills it edge to edge and pans inside, so nothing pads or scrolls.
      */
