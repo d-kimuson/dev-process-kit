@@ -45,7 +45,7 @@ A sketch of a few boxes and lines with no meaning model of its own is not a boar
 
 Embedded, a board pairs with any view — `dpk-view-plain` for a page whose subject is something else entirely (`docs/views/plain.md`), or the view whose own subject the diagram illustrates. On its own it is the page (above). Add questions over it with the app's grill (`docs/index.md`, Questions (grill)) when you want to review it with questions instead of, or alongside, comments.
 
-Two boards use no canvas: `dpk-board-kanban` (`docs/boards/kanban.md`) sits in the page's normal flow at its natural height, and `dpk-board-formal-model-diagram` (`docs/boards/formal-model-diagram.md`) reads as a document switched between panes. Both follow this page's contract except whatever here is specific to the canvas (pan/zoom, `resetView()`, canvas sizing, the legend); their own pages say what differs. `dpk-formal-spec` is a component, not a board (`docs/components/formal-spec.md`), and shares only the comment integration below.
+`dpk-board-kanban` (`docs/boards/kanban.md`) uses no canvas: it sits in the page's normal flow at its natural height, and follows this page's contract except whatever here is specific to the canvas (pan/zoom, `resetView()`, canvas sizing, the legend). `dpk-board-formal-model-diagram` (`docs/boards/formal-model-diagram.md`) switches between panes, and only its Model pane is a canvas; its page says what differs. `dpk-formal-spec` is a component, not a board (`docs/components/formal-spec.md`), and shares only the comment integration below.
 
 ## Load it
 

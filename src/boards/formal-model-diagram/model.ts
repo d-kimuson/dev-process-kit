@@ -3,25 +3,24 @@ import * as v from 'valibot';
 import { entityIdSchema } from '../../core/schema';
 
 /**
- * Domain model of a formal model (Quint-like): the state a program keeps, the
- * actions that change it and the invariants that must hold. It is the reader's
- * view of the formal source, not the source itself: the Code pane carries that,
- * and the Model and State-diagram panes can only show what the JSON declares.
+ * The formal model a `<dpk-board-formal-model-diagram>` reads: Bounded
+ * Contexts, the models (Quint state variables) each one owns, the invariants
+ * over them, the actions that read and write them, and optionally the state
+ * machines and the Quint source.
  *
- * The shape is validated strictly. Ids are checked for uniqueness, and every
- * reference (`variable.group`, `field.ref`, `access.target`, `invariant.refs`,
- * `machine.variable`, `transition.from`/`to`) must resolve, so the diagram can
- * never point at something the page does not show.
+ * The keys are the ones a hand-built model page already writes (`bcs`,
+ * `models`, `invariants`, `actions` with `guards` / `writes` and their `at`
+ * anchors), so such a page converts by renaming its constants, not by
+ * restructuring them.
  */
 
 /* ------------------------------------------------------------------- schema */
 
 const text = v.pipe(v.string(), v.minLength(1));
 
-/** `name` (a variable) or `name.field`. */
-const fieldPathSchema = v.pipe(
+const anchorSchema = v.pipe(
   v.string(),
-  v.regex(/^[A-Za-z0-9_-]+(?:\.[A-Za-z0-9_-]+)?$/, 'a reference is a variable id or a variable field'),
+  v.regex(/^[A-Za-z0-9_-]+(?:\.[A-Za-z0-9_-]+)?$/, 'an anchor is a model id or a model field'),
 );
 
 const tagsSchema = v.optional(v.array(text), []);
@@ -30,49 +29,52 @@ const fieldSchema = v.strictObject({
   name: entityIdSchema,
   type: text,
   key: v.optional(v.boolean(), false),
-  ref: v.optional(fieldPathSchema),
+  ref: v.optional(anchorSchema),
   variants: v.optional(v.array(text)),
-  description: v.optional(v.string()),
+  desc: v.optional(v.string()),
 });
 
-const variableSchema = v.strictObject({
+const modelSchema = v.strictObject({
   id: entityIdSchema,
-  group: v.optional(entityIdSchema),
+  bc: entityIdSchema,
   label: v.optional(text),
   signature: text,
-  fields: v.optional(v.array(fieldSchema), []),
   tags: tagsSchema,
+  fields: v.optional(v.array(fieldSchema), []),
+  variants: v.optional(v.array(v.strictObject({ name: text, fields: v.optional(v.array(fieldSchema), []) }))),
 });
 
-const accessSchema = v.strictObject({
+const stepSchema = v.strictObject({
   key: entityIdSchema,
-  target: fieldPathSchema,
+  field: entityIdSchema,
+  at: v.optional(anchorSchema),
   label: text,
-  expr: v.optional(v.string()),
+  expr: v.optional(v.string(), ''),
 });
 
 const actionSchema = v.strictObject({
   id: entityIdSchema,
-  kind: v.optional(v.picklist(['init', 'step']), 'step'),
-  params: v.optional(v.string()),
-  summary: v.optional(v.string()),
-  guards: v.optional(v.array(accessSchema), []),
-  effects: v.optional(v.array(accessSchema), []),
+  name: v.optional(text),
+  params: v.optional(v.string(), ''),
+  kind: v.optional(text, 'command'),
+  summary: v.optional(v.string(), ''),
   tags: tagsSchema,
+  guards: v.optional(v.array(stepSchema), []),
+  writes: v.optional(v.array(stepSchema), []),
 });
 
 const invariantSchema = v.strictObject({
   id: entityIdSchema,
-  title: text,
   scope: v.optional(v.picklist(['local', 'cross']), 'local'),
-  refs: v.pipe(v.array(fieldPathSchema), v.minLength(1)),
-  status: v.optional(v.picklist(['verified', 'bounded', 'planned']), 'planned'),
+  model: v.optional(entityIdSchema),
+  title: text,
+  expr: v.optional(v.string(), ''),
+  status: v.optional(text, 'planned'),
   bound: v.optional(v.string()),
-  expr: v.optional(v.string()),
   tags: tagsSchema,
+  refs: v.optional(v.array(anchorSchema), []),
 });
 
-/** A state machine's nodes and edges, the shape `dpk-board-state-diagram` reads. */
 const stateSchema = v.strictObject({
   id: entityIdSchema,
   name: text,
@@ -97,18 +99,25 @@ const transitionSchema = v.strictObject({
 const machineSchema = v.strictObject({
   id: entityIdSchema,
   name: text,
-  variable: entityIdSchema,
+  model: entityIdSchema,
   derive: v.optional(v.string()),
   states: v.pipe(v.array(stateSchema), v.minLength(1)),
   transitions: v.optional(v.array(transitionSchema), []),
 });
 
 export const formalModelSchema = v.strictObject({
-  module: v.strictObject({ name: text, source: v.optional(v.string()) }),
-  groups: v.optional(v.array(v.strictObject({ id: entityIdSchema, label: text })), []),
-  variables: v.pipe(v.array(variableSchema), v.minLength(1)),
-  actions: v.optional(v.array(actionSchema), []),
+  module: text,
+  source: v.optional(v.string()),
+  bcs: v.pipe(v.array(v.strictObject({ id: entityIdSchema, label: v.optional(v.string(), '') })), v.minLength(1)),
+  tags: v.optional(v.array(text), []),
+  types: v.optional(v.array(v.strictObject({ name: text, variants: v.array(text) })), []),
+  constants: v.optional(
+    v.array(v.strictObject({ name: text, type: v.optional(v.string()), value: v.union([v.string(), v.number()]) })),
+    [],
+  ),
+  models: v.pipe(v.array(modelSchema), v.minLength(1)),
   invariants: v.optional(v.array(invariantSchema), []),
+  actions: v.optional(v.array(actionSchema), []),
   machines: v.optional(v.array(machineSchema), []),
   code: v.optional(v.strictObject({ text, filename: v.optional(v.string()), language: v.optional(text, 'quint') })),
 });
@@ -121,46 +130,55 @@ export type Field = {
   readonly key: boolean;
   readonly ref: string | null;
   readonly variants: readonly string[];
-  readonly description: string | null;
+  readonly desc: string | null;
+  /** The model variant this field belongs to, or `null` for a field every variant shares. */
+  readonly variant: string | null;
 };
 
-export type Variable = {
+export type Model = {
   readonly id: string;
-  readonly group: string | null;
+  readonly bc: string;
   readonly label: string;
   readonly signature: string;
-  readonly fields: readonly Field[];
   readonly tags: readonly string[];
+  /** Shared fields first, then each variant's own, in declaration order. */
+  readonly fields: readonly Field[];
+  /** The variant names of a sum-typed model, or `null` for a record. */
+  readonly variants: readonly string[] | null;
 };
 
-/** What an action reads (a guard) or writes (an effect) of one variable field. */
-export type Access = {
+export type Step = {
   readonly key: string;
-  readonly target: string;
+  readonly field: string;
+  readonly at: string | null;
   readonly label: string;
-  readonly expr: string | null;
+  readonly expr: string;
 };
 
 export type Action = {
   readonly id: string;
-  readonly kind: 'init' | 'step';
+  readonly name: string;
   readonly params: string;
-  readonly summary: string | null;
-  readonly guards: readonly Access[];
-  readonly effects: readonly Access[];
+  readonly kind: string;
+  readonly summary: string;
   readonly tags: readonly string[];
+  readonly guards: readonly Step[];
+  readonly writes: readonly Step[];
 };
 
 export type Invariant = {
   readonly id: string;
-  readonly title: string;
   readonly scope: 'local' | 'cross';
-  readonly refs: readonly string[];
-  readonly status: 'verified' | 'bounded' | 'planned';
+  readonly model: string | null;
+  readonly title: string;
+  readonly expr: string;
+  readonly status: string;
   readonly bound: string | null;
-  readonly expr: string | null;
   readonly tags: readonly string[];
+  readonly refs: readonly string[];
 };
+
+export type TypeDef = { readonly name: string; readonly variants: readonly string[] };
 
 export type MachineState = {
   readonly id: string;
@@ -186,33 +204,38 @@ export type MachineTransition = {
 export type Machine = {
   readonly id: string;
   readonly name: string;
-  readonly variable: string;
+  readonly model: string;
   readonly derive: string | null;
   readonly states: readonly MachineState[];
   readonly transitions: readonly MachineTransition[];
 };
 
-export type Group = { readonly id: string; readonly label: string };
+export type Bc = { readonly id: string; readonly label: string };
 
 export type FormalModelData = {
-  readonly module: { readonly name: string; readonly source: string | null };
-  readonly groups: readonly Group[];
-  readonly variables: readonly Variable[];
-  readonly actions: readonly Action[];
+  readonly module: string;
+  readonly source: string | null;
+  readonly bcs: readonly Bc[];
+  readonly tags: readonly string[];
+  readonly types: readonly TypeDef[];
+  readonly models: readonly Model[];
   readonly invariants: readonly Invariant[];
+  readonly actions: readonly Action[];
   readonly machines: readonly Machine[];
   readonly code: { readonly text: string; readonly filename: string | null; readonly language: string } | null;
 };
 
-/** The only selection the board itself owns: an action, to light up the variables it reads and writes. */
 export type FormalModelSelection = { readonly kind: 'action'; readonly id: string };
 
 export const EMPTY_FORMAL_MODEL: FormalModelData = {
-  module: { name: '', source: null },
-  groups: [],
-  variables: [],
-  actions: [],
+  module: '',
+  source: null,
+  bcs: [],
+  tags: [],
+  types: [],
+  models: [],
   invariants: [],
+  actions: [],
   machines: [],
   code: null,
 };
@@ -227,136 +250,138 @@ const unique = (ids: readonly string[], what: string): void => {
   }
 };
 
-/** Resolves `var` or `var.field` against the declared variables. */
-const checkPath = (path: string, variables: ReadonlyMap<string, Variable>, context: string): void => {
-  const [variableId, fieldName, extra] = path.split('.');
-  if (variableId === undefined) throw new Error(`empty reference (in ${context})`);
-  const variable = variables.get(variableId);
-  if (variable === undefined) throw new Error(`unknown variable (in ${context}): ${variableId}`);
+const checkAnchor = (anchor: string, models: ReadonlyMap<string, Model>, context: string): void => {
+  const [modelId = '', fieldName] = anchor.split('.');
+  const model = models.get(modelId);
+  if (model === undefined) throw new Error(`unknown model (in ${context}): ${modelId}`);
   if (fieldName === undefined) return;
-  if (extra !== undefined) throw new Error(`a reference has at most two parts (in ${context}): ${path}`);
-  if (!variable.fields.some((field) => field.name === fieldName))
-    throw new Error(`unknown field (in ${context}): ${path}`);
+  if (!model.fields.some((field) => field.name === fieldName))
+    throw new Error(`unknown field (in ${context}): ${anchor}`);
 };
 
-const variableOf = (path: string): string => path.split('.')[0] ?? path;
+type RawField = v.InferOutput<typeof fieldSchema>;
+
+const toField = (field: RawField, variant: string | null): Field => ({
+  name: field.name,
+  type: field.type,
+  key: field.key,
+  ref: field.ref ?? null,
+  variants: field.variants ?? [],
+  desc: field.desc ?? null,
+  variant,
+});
+
+const toStep = (step: v.InferOutput<typeof stepSchema>): Step => ({
+  key: step.key,
+  field: step.field,
+  at: step.at ?? null,
+  label: step.label,
+  expr: step.expr,
+});
 
 export const parseFormalModel = (input: unknown): FormalModelData => {
   const parsed = v.parse(formalModelSchema, input);
-  const rawGroups = parsed.groups;
-  const rawVariables = parsed.variables;
-  const rawActions = parsed.actions;
-  const rawInvariants = parsed.invariants;
-  const rawMachines = parsed.machines;
-
   unique(
-    rawGroups.map((group) => group.id),
-    'group',
+    parsed.bcs.map((bc) => bc.id),
+    'bc',
   );
   unique(
-    rawVariables.map((variable) => variable.id),
-    'variable',
+    parsed.models.map((model) => model.id),
+    'model',
   );
   unique(
-    rawActions.map((action) => action.id),
+    parsed.actions.map((action) => action.id),
     'action',
   );
   unique(
-    rawInvariants.map((invariant) => invariant.id),
+    parsed.invariants.map((invariant) => invariant.id),
     'invariant',
   );
   unique(
-    rawMachines.map((machine) => machine.id),
+    parsed.machines.map((machine) => machine.id),
     'machine',
   );
+  const bcIds = new Set(parsed.bcs.map((bc) => bc.id));
 
-  const groupIds = new Set(rawGroups.map((group) => group.id));
-
-  const variables = rawVariables.map((variable): Variable => {
+  const models = parsed.models.map((model): Model => {
+    if (!bcIds.has(model.bc)) throw new Error(`unknown bc (in model ${model.id}): ${model.bc}`);
+    const fields = [
+      ...model.fields.map((field) => toField(field, null)),
+      ...(model.variants ?? []).flatMap((variant) => variant.fields.map((field) => toField(field, variant.name))),
+    ];
     unique(
-      variable.fields.map((field) => field.name),
-      `field (in variable ${variable.id})`,
+      fields.map((field) => field.name),
+      `field (in model ${model.id})`,
     );
-    if (variable.group !== undefined && !groupIds.has(variable.group))
-      throw new Error(`unknown group (in variable ${variable.id}): ${variable.group}`);
-    const fields = variable.fields.map((field): Field => ({
-      name: field.name,
-      type: field.type,
-      key: field.key,
-      ref: field.ref ?? null,
-      variants: field.variants ?? [],
-      description: field.description ?? null,
-    }));
     return {
-      id: variable.id,
-      group: variable.group ?? null,
-      label: variable.label ?? variable.id,
-      signature: variable.signature,
+      id: model.id,
+      bc: model.bc,
+      label: model.label ?? model.id,
+      signature: model.signature,
+      tags: model.tags,
       fields,
-      tags: variable.tags,
+      variants: model.variants === undefined ? null : model.variants.map((variant) => variant.name),
     };
   });
-  const byId = new Map(variables.map((variable) => [variable.id, variable]));
+  const byId = new Map(models.map((model) => [model.id, model]));
 
-  for (const variable of variables) {
-    for (const field of variable.fields) {
-      if (field.ref !== null) checkPath(field.ref, byId, `variable ${variable.id}, field ${field.name}`);
+  for (const model of models) {
+    for (const field of model.fields) {
+      if (field.ref !== null) checkAnchor(field.ref, byId, `model ${model.id}, field ${field.name}`);
     }
   }
 
-  const actions = rawActions.map((action): Action => {
+  const actions = parsed.actions.map((action): Action => {
     unique(
-      [...action.guards, ...action.effects].map((access) => access.key),
-      `access key (in action ${action.id})`,
+      [...action.guards, ...action.writes].map((step) => step.key),
+      `step key (in action ${action.id})`,
     );
-    const toAccess = (access: NonNullable<typeof rawActions>[number]['guards'][number]): Access => {
-      checkPath(access.target, byId, `action ${action.id}, ${access.key}`);
-      return { key: access.key, target: access.target, label: access.label, expr: access.expr ?? null };
-    };
+    for (const step of [...action.guards, ...action.writes]) {
+      checkAnchor(step.field, byId, `action ${action.id}, ${step.key}`);
+      if (step.at !== undefined) checkAnchor(step.at, byId, `action ${action.id}, ${step.key}`);
+    }
     return {
       id: action.id,
+      name: action.name ?? action.id,
+      params: action.params,
       kind: action.kind,
-      params: action.params ?? '',
-      summary: action.summary ?? null,
-      guards: action.guards.map(toAccess),
-      effects: action.effects.map(toAccess),
+      summary: action.summary,
       tags: action.tags,
+      guards: action.guards.map(toStep),
+      writes: action.writes.map(toStep),
     };
   });
 
-  const invariants = rawInvariants.map((invariant): Invariant => {
-    for (const ref of invariant.refs) checkPath(ref, byId, `invariant ${invariant.id}`);
+  const invariants = parsed.invariants.map((invariant): Invariant => {
+    for (const ref of invariant.refs) checkAnchor(ref, byId, `invariant ${invariant.id}`);
     if (invariant.scope === 'local') {
-      const variables = new Set(invariant.refs.map(variableOf));
-      if (variables.size > 1)
-        throw new Error(
-          `a local invariant refers to one variable; use "cross" for ${invariant.id}: ${[...variables].join(', ')}`,
-        );
+      if (invariant.model === undefined) throw new Error(`a local invariant names its model: ${invariant.id}`);
+      checkAnchor(invariant.model, byId, `invariant ${invariant.id}`);
     }
     return {
       id: invariant.id,
-      title: invariant.title,
       scope: invariant.scope,
-      refs: invariant.refs,
+      model: invariant.model ?? null,
+      title: invariant.title,
+      expr: invariant.expr,
       status: invariant.status,
       bound: invariant.bound ?? null,
-      expr: invariant.expr ?? null,
       tags: invariant.tags,
+      refs: invariant.refs,
     };
   });
 
-  const machines = rawMachines.map((machine): Machine => {
-    if (!byId.has(machine.variable))
-      throw new Error(`unknown variable (in machine ${machine.id}): ${machine.variable}`);
+  const machines = parsed.machines.map((machine): Machine => {
+    if (!byId.has(machine.model)) throw new Error(`unknown model (in machine ${machine.id}): ${machine.model}`);
     unique(
       machine.states.map((state) => state.id),
       `state (in machine ${machine.id})`,
     );
-    const stateIds = new Set(machine.states.map((state) => state.id));
     unique(
       machine.transitions.map((transition) => transition.id),
       `transition (in machine ${machine.id})`,
     );
+    const stateIds = new Set(machine.states.map((state) => state.id));
     for (const transition of machine.transitions) {
       if (!stateIds.has(transition.from))
         throw new Error(`unknown transition source (in machine ${machine.id}): ${transition.from}`);
@@ -366,7 +391,7 @@ export const parseFormalModel = (input: unknown): FormalModelData => {
     return {
       id: machine.id,
       name: machine.name,
-      variable: machine.variable,
+      model: machine.model,
       derive: machine.derive ?? null,
       states: machine.states.map((state): MachineState => ({
         id: state.id,
@@ -391,11 +416,14 @@ export const parseFormalModel = (input: unknown): FormalModelData => {
   });
 
   return {
-    module: { name: parsed.module.name, source: parsed.module.source ?? null },
-    groups: rawGroups.map((group) => ({ id: group.id, label: group.label })),
-    variables,
-    actions,
+    module: parsed.module,
+    source: parsed.source ?? null,
+    bcs: parsed.bcs.map((bc) => ({ id: bc.id, label: bc.label })),
+    tags: parsed.tags,
+    types: parsed.types.map((type) => ({ name: type.name, variants: type.variants })),
+    models,
     invariants,
+    actions,
     machines,
     code:
       parsed.code === undefined

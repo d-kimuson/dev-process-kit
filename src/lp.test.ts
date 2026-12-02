@@ -295,19 +295,17 @@ describe('lp pages', () => {
     const html = lpPage('formal-model-diagram.html');
     expect(entriesOf(html)).toContain('boards.js');
     const model = parseFormalModel(jsonChild(html, 'dpk-board-formal-model-diagram'));
-    expect(model.variables.length).toBeGreaterThan(1);
+    // Several Bounded Contexts, each owning more than one model.
+    expect(model.bcs.length).toBeGreaterThan(1);
+    for (const bc of model.bcs) expect(model.models.filter((entry) => entry.bc === bc.id).length).toBeGreaterThan(1);
     expect(model.actions.some((action) => action.kind === 'init')).toBe(true);
     expect(model.invariants.some((invariant) => invariant.scope === 'cross')).toBe(true);
-    expect(model.machines.length).toBeGreaterThan(0);
+    expect(model.machines.length).toBeGreaterThan(1);
     expect(model.code).not.toBeNull();
     // The code names the module the data declares.
-    expect(model.code?.filename).toContain(model.module.name);
-    // Every state the machine names is one of its own states.
-    const states = new Set(model.machines[0]?.states.map((state) => state.id));
-    for (const transition of model.machines[0]?.transitions ?? []) {
-      expect(states.has(transition.from)).toBe(true);
-      expect(states.has(transition.to)).toBe(true);
-    }
+    expect(model.code?.text).toContain(`module ${model.module}`);
+    // Every action reads or writes something, so picking it marks the cards.
+    for (const action of model.actions) expect(action.guards.length + action.writes.length).toBeGreaterThan(0);
   });
 
   it.each(['usm.html', 'whiteboard.html'])('%s announces changes about things the page has', (name) => {

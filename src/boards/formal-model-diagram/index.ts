@@ -3,33 +3,33 @@ export { formalModelMessages } from './messages';
 export type { FormalModelMessages } from './messages';
 export { EMPTY_FORMAL_MODEL, formalModelSchema, parseFormalModel } from './model';
 export type {
-  Access,
   Action,
+  Bc,
   Field,
   FormalModelData,
   FormalModelSelection,
-  Group,
   Invariant,
   Machine,
   MachineState,
   MachineTransition,
-  Variable,
+  Model,
+  Step,
+  TypeDef,
 } from './model';
 export {
-  accessOf,
   crossInvariants,
   currentPane,
+  deriveAction,
+  layoutWorld,
   localInvariants,
   machineMeta,
   nextPane,
   panesOf,
-  statelessVariables,
-  tagListsOf,
+  statelessModels,
+  tagOptions,
   targetsOf,
-  touchedVariables,
-  variableGroups,
-  visibleModel,
 } from './present';
+export type { DerivedAction, FormalModelTarget, Pane, WorldLayout } from './present';
 
 import { DpkBoardFormalModelDiagram } from './element';
 

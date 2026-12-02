@@ -65,50 +65,66 @@ if (!customElements.get('dpk-board-state-diagram'))
 const m = formalModelMessages('en');
 
 const raw = {
-  module: { name: 'lending', source: 'models/lending.qnt' },
-  groups: [{ id: 'catalog', label: '蔵書' }],
-  variables: [
+  module: 'lending',
+  source: 'models/lending.qnt',
+  bcs: [
+    { id: 'collection', label: '蔵書' },
+    { id: 'circulation', label: '貸出' },
+  ],
+  types: [{ name: 'BookStatus', variants: ['Available', 'OnLoan'] }],
+  models: [
     {
       id: 'books',
-      group: 'catalog',
-      label: '蔵書',
+      bc: 'collection',
+      label: '本',
       signature: 'BookId -> Book',
-      tags: ['catalog'],
+      tags: ['蔵書'],
       fields: [
         { name: 'id', type: 'BookId', key: true },
-        { name: 'status', type: 'LoanStatus', variants: ['available', 'on_loan'], description: '貸出の状態' },
+        { name: 'status', type: 'BookStatus', desc: '貸出の状態' },
       ],
     },
     {
       id: 'loans',
-      label: '貸出',
+      bc: 'circulation',
+      label: '貸出記録',
       signature: 'LoanId -> Loan',
+      tags: ['貸出'],
       fields: [{ name: 'bookId', type: 'BookId', ref: 'books.id' }],
     },
   ],
   actions: [
     {
       id: 'lend',
-      kind: 'step',
       params: 'bookId: BookId',
       summary: '本を貸し出す',
-      guards: [{ key: 'available', target: 'books.status', label: '貸出可能', expr: 'status == available' }],
-      effects: [{ key: 'set', target: 'books.status', label: '貸出中にする', expr: "status' = on_loan" }],
+      tags: ['貸出'],
+      guards: [
+        { key: 'available', field: 'books', at: 'books.status', label: '貸出可能', expr: 'status == Available' },
+      ],
+      writes: [{ key: 'add', field: 'loans', label: '貸出を作る', expr: 'loans.put(id, loan)' }],
+    },
+    {
+      id: 'shelve',
+      params: 'bookId: BookId',
+      summary: '本を棚に戻す',
+      tags: ['蔵書'],
+      writes: [{ key: 'status', field: 'books', at: 'books.status', label: '貸出可能にする' }],
     },
   ],
   invariants: [
     {
       id: 'one-status',
-      title: '本の状態は 1 つ',
       scope: 'local',
+      model: 'books',
+      title: '本の状態は 1 つ',
       refs: ['books.status'],
-      status: 'verified',
       expr: 'x == x',
     },
     {
       id: 'loan-exists',
-      title: '貸出の本は蔵書',
       scope: 'cross',
+      title: '貸出の本は蔵書',
       refs: ['loans.bookId', 'books.id'],
       status: 'bounded',
       bound: '12 steps',
@@ -116,15 +132,15 @@ const raw = {
   ],
   machines: [
     {
-      id: 'loan',
-      name: '貸出の状態',
-      variable: 'books',
-      derive: 'statusOf(book)',
+      id: 'bookStatus',
+      name: '本の状態',
+      model: 'books',
+      derive: 'books.get(id).status',
       states: [
         { id: 'available', name: '貸出可能', kind: 'initial' },
-        { id: 'on_loan', name: '貸出中' },
+        { id: 'onLoan', name: '貸出中' },
       ],
-      transitions: [{ id: 'lend-t', from: 'available', to: 'on_loan', title: '貸す' }],
+      transitions: [{ id: 'lend-t', from: 'available', to: 'onLoan', title: '貸す' }],
     },
   ],
   code: { text: 'module lending {}', filename: 'lending.qnt', language: 'quint' },
@@ -149,7 +165,7 @@ const mount = async (data: unknown = raw, lang?: string): Promise<DpkBoardFormal
   return element;
 };
 
-/** The board as a page's content (its parent is a `<dpk-page name="…">`), where `board` is set. */
+/** The board as a page's content (its parent is a `<dpk-page name='…'>`), where `board` is set. */
 const mountAsPageContent = async (data: unknown = raw): Promise<DpkBoardFormalModelDiagram> => {
   const page = document.createElement('dpk-page');
   page.setAttribute('name', 'formal-model-diagram');
@@ -186,52 +202,121 @@ const reviewComment = (element: DpkBoardFormalModelDiagram, ref: string): void =
   if (entry?.kind === 'item') entry.run();
 };
 
+const button = (element: DpkBoardFormalModelDiagram, label: string): HTMLElement => {
+  const found = [...element.renderRoot.querySelectorAll<HTMLElement>('button')].find(
+    (candidate) => candidate.textContent?.trim() === label,
+  );
+  if (!found) throw new Error(`no button ${label}`);
+  return found;
+};
+
+const opacity = (element: DpkBoardFormalModelDiagram, model: string): string =>
+  query(element, `.qc-card[data-model="${model}"]`).style.opacity;
+
 describe('dpk-board-formal-model-diagram', () => {
   it('opens on the model, with the state diagram and the code waiting in the DOM', async () => {
     const element = await mount();
     expect(paneHidden(element, 'model')).toBe(false);
     expect(paneHidden(element, 'states')).toBe(true);
     expect(paneHidden(element, 'code')).toBe(true);
-    // Every pane is drawn, so their comment anchors survive a switch.
-    expect(element.renderRoot.querySelector('#fm-pane-states')).not.toBeNull();
-    expect(element.renderRoot.querySelector('#fm-pane-code')).not.toBeNull();
+    expect(query(element, 'dpk-dialog-panel').hasAttribute('canvas')).toBe(true);
   });
 
-  it('groups the state variables under their group and cards the fields', async () => {
+  it('frames each BC and cards its models with their fields', async () => {
     const element = await mount();
-    expect(text(element, '[data-variable="books"] .fm-card-name')).toBe('books');
-    expect(text(element, '[data-variable="books"] .fm-card-label')).toBe('蔵書');
-    expect(text(element, '.fm-group-label')).toBe('蔵書');
-    expect(element.renderRoot.querySelector('[data-variable="books"] [data-tag="key"]')).not.toBeNull();
-    expect(element.renderRoot.querySelector('[data-variable="loans"] .fm-card')).toBeNull();
+    expect(element.renderRoot.querySelectorAll('.qc-bc')).toHaveLength(2);
+    expect(text(element, '.qc-card[data-model="books"] .qc-model-name')).toBe('Book');
+    expect(text(element, '.qc-card[data-model="books"] .qc-model-jp')).toBe('本');
+    expect(element.renderRoot.querySelector('.qc-card[data-model="books"] .qc-tag--key')).not.toBeNull();
+    expect(element.renderRoot.querySelectorAll('.qc-card[data-model="books"] .qc-field')).toHaveLength(2);
+    expect(text(element, '.qc-cross-band')).toContain('貸出の本は蔵書');
   });
 
-  it('hides the Quint expressions until the reader asks for them', async () => {
+  it('shows no count summary on the panel or in the toolbar', async () => {
     const element = await mount();
-    expect(element.renderRoot.querySelector('.fm-model')?.classList.contains('fm-hide-expr')).toBe(true);
-    const toggle = [...element.renderRoot.querySelectorAll<HTMLElement>('.dpk-btn')].find((button) =>
-      button.textContent?.includes(m.showExpr),
+    expect(query(element, 'dpk-dialog-panel').hasAttribute('label')).toBe(false);
+    expect(element.renderRoot.querySelector('.diagram-stats')).toBeNull();
+  });
+
+  it('lists the actions in the drawer with their R / W chips', async () => {
+    const element = await mount();
+    expect(text(element, '.qc-drawer-count')).toBe('2');
+    expect(text(element, '[data-action="lend"] .qc-action-name')).toContain('lend(');
+    const chips = [...element.renderRoot.querySelectorAll('[data-action="lend"] .qc-mchip')].map((chip) =>
+      chip.textContent?.replace(/\s+/g, ' ').trim(),
     );
-    toggle?.click();
-    await settle(element);
-    expect(element.renderRoot.querySelector('.fm-model')?.classList.contains('fm-hide-expr')).toBe(false);
+    expect(chips).toEqual(['R Book', 'W Loan']);
   });
 
-  it('lists each action with its guards and effects, in words, with the expression hidden or shown', async () => {
+  it('locks an action on click: marks what it touches and dims the rest', async () => {
     const element = await mount();
-    expect(text(element, '.fm-action-name')).toBe('lend(bookId: BookId)');
-    expect(text(element, '.fm-action-summary')).toBe('本を貸し出す');
-    expect(text(element, '.fm-access-list')).toContain('貸出可能');
-    // The badge carries the letter, with its word in the tooltip; the expressions stay in the DOM (so they keep their place and target) but are hidden by the pane's own class.
-    expect(query(element, '.fm-access-row .fm-access-badge').textContent).toBe('R');
-    expect(query(element, '.fm-access-row .fm-access-badge').getAttribute('title')).toBe(m.read);
-    // The legend names the same letters, and is always there so selecting never shifts the actions.
-    expect(query(element, '.fm-legend').textContent).toContain(m.read);
-    expect(element.renderRoot.querySelector('.fm-model')?.classList.contains('fm-hide-expr')).toBe(true);
-    expect(text(element, '.fm-access-row .fm-expr')).toBe('status == available');
+    query(element, '[data-action="shelve"]').click();
+    await settle(element);
+    expect(element.selection).toEqual({ kind: 'action', id: 'shelve' });
+    expect(opacity(element, 'books')).toBe('1');
+    expect(Number(opacity(element, 'loans'))).toBeLessThan(1);
+    expect(button(element, m.clearSelection).hidden).toBe(false);
+    button(element, m.clearSelection).click();
+    await settle(element);
+    expect(element.selection).toBeNull();
+    expect(opacity(element, 'loans')).toBe('1');
   });
 
-  it('switches panes from the segmented control and keeps the chosen one', async () => {
+  it('opens the action detail with its reads and writes', async () => {
+    const element = await mount();
+    query(element, '[data-action-detail="lend"]').click();
+    await settle(element);
+    expect(text(element, '.qc-tooltip-summary')).toBe('本を貸し出す');
+    expect(text(element, '.qc-tooltip')).toContain('貸出可能');
+    expect(text(element, '.qc-tooltip')).toContain('貸出を作る');
+  });
+
+  it('shows the Quint expressions only when the reader asks', async () => {
+    const element = await mount();
+    expect(query(element, '.qc-root').getAttribute('data-show-expr')).toBe('false');
+    button(element, m.showExpr).click();
+    await settle(element);
+    expect(query(element, '.qc-root').getAttribute('data-show-expr')).toBe('true');
+  });
+
+  it('hides and shows the BC frames', async () => {
+    const element = await mount();
+    button(element, m.bcFrames).click();
+    await settle(element);
+    expect(query(element, '.qc-bc-layer').hidden).toBe(true);
+  });
+
+  it('hides the drawer from the toolbar toggle', async () => {
+    const element = await mount();
+    const toggle = query(element, '.fm-toolbar-actions .qc-toggle');
+    expect(toggle.getAttribute('aria-expanded')).toBe('true');
+    toggle.click();
+    await settle(element);
+    expect(query(element, '.fm-toolbar-actions .qc-toggle').getAttribute('aria-expanded')).toBe('false');
+    expect(query(element, 'dpk-dialog-panel').classList.contains('has-drawer')).toBe(false);
+  });
+
+  it('filters by a label chip and hides the actions without it', async () => {
+    const element = await mount();
+    element.tagFilter = { active: ['貸出'], match: 'all' };
+    await settle(element);
+    expect(query(element, '.qc-action-row[data-row="shelve"]').hidden).toBe(true);
+    expect(query(element, '.qc-action-row[data-row="lend"]').hidden).toBe(false);
+    expect(Number(opacity(element, 'books'))).toBeLessThan(1);
+  });
+
+  it('puts the pane switch last in the one control row', async () => {
+    const element = await mount();
+    const toolbar = query(element, '.fm-toolbar');
+    expect(toolbar.lastElementChild?.classList.contains('fm-panes')).toBe(true);
+    query(element, '#fm-tab-code').click();
+    await settle(element);
+    expect(query(element, '.fm-toolbar').lastElementChild?.classList.contains('fm-panes')).toBe(true);
+    expect(element.renderRoot.querySelector('.fm-toolbar-actions')).toBeNull();
+    expect(query(element, 'dpk-dialog-panel').hasAttribute('canvas')).toBe(false);
+  });
+
+  it('switches panes from the segmented control', async () => {
     const element = await mount();
     query(element, '#fm-tab-states').click();
     await settle(element);
@@ -255,7 +340,7 @@ describe('dpk-board-formal-model-diagram', () => {
     expect(query(element, '#fm-tab-model').getAttribute('aria-selected')).toBe('true');
   });
 
-  it('keeps the pane switch even without chrome, where it is the only way to the panes', async () => {
+  it('keeps the pane switch without chrome, and drops the filter and search', async () => {
     const element = document.createElement('dpk-board-formal-model-diagram');
     if (!(element instanceof DpkBoardFormalModelDiagram)) throw new Error('did not upgrade');
     element.id = 'model';
@@ -264,12 +349,8 @@ describe('dpk-board-formal-model-diagram', () => {
     document.body.append(element);
     await settle(element);
     expect(element.renderRoot.querySelector('.fm-panes')).not.toBeNull();
-    // The tag filter and stats are chrome: gone in a figure.
     expect(element.renderRoot.querySelector('dpk-tag-filter')).toBeNull();
-    expect(element.renderRoot.querySelector('.diagram-stats')).toBeNull();
-    query(element, '#fm-tab-states').click();
-    await settle(element);
-    expect(paneHidden(element, 'states')).toBe(false);
+    expect(element.renderRoot.querySelector('.qc-search')).toBeNull();
   });
 
   it('draws the state machine with the nested state-diagram board', async () => {
@@ -280,19 +361,18 @@ describe('dpk-board-formal-model-diagram', () => {
     expect(nested).not.toBeNull();
     expect(nested!.dataError).toBeNull();
     expect(nested!.states).toBe(2);
-    expect(nested!.id).toBe('model__loan');
+    expect(nested!.id).toBe('model__bookStatus');
     expect(nested!.getAttribute('chrome')).toBe('none');
-    expect(nested!.getAttribute('heading')).toBe('貸出の状態');
-    expect(text(element, '.fm-machine-name')).toBe('貸出の状態');
+    expect(nested!.getAttribute('heading')).toBe('本の状態');
     expect(text(element, '.fm-machine-meta')).toContain('貸出可能');
+    expect(text(element, '.fm-stateless')).toContain('貸出記録');
   });
 
-  it('renders the source in the Code pane with quint highlighting', async () => {
+  it('renders the source in the Code pane', async () => {
     const element = await mount();
     query(element, '#fm-tab-code').click();
     await settle(element);
-    const code = element.renderRoot.querySelector('dpk-code') as HTMLElement | null;
-    expect(code).not.toBeNull();
+    const code = element.renderRoot.querySelector('dpk-code');
     expect(code?.getAttribute('language')).toBe('quint');
     expect(code?.getAttribute('filename')).toBe('lending.qnt');
   });
@@ -306,32 +386,38 @@ describe('dpk-board-formal-model-diagram', () => {
   it('registers every part as a comment target, and a nested state only when it is the page content', async () => {
     const element = await mount();
     const values = element.commentTargets.map((target) => target.value);
-    expect(values).toContain('element:model/var/books');
+    expect(values).toContain('element:model/bc/collection');
+    expect(values).toContain('element:model/model/books');
     expect(values).toContain('element:model/field/books/status');
     expect(values).toContain('element:model/guard/lend/available');
     expect(values).toContain('element:model/invariant/one-status');
-    expect(values).toContain('element:model/machine/loan');
+    expect(values).toContain('element:model/machine/bookStatus');
     expect(values).toContain('element:model/code');
-    // Embedded in a view, the view's own shadow-root scan finds the nested board; the outer board leaves those refs to it.
-    expect(values.some((value) => value.startsWith('element:model__loan/'))).toBe(false);
+    expect(values.some((value) => value.startsWith('element:model__bookStatus/'))).toBe(false);
     expect(new Set(values).size).toBe(values.length);
 
-    // As a page's content the page reads only this board's snapshot, so the nested states are folded in.
     const hosted = await mountAsPageContent();
     const hostedValues = hosted.commentTargets.map((target) => target.value);
-    expect(hostedValues).toContain('element:page-model__loan/node/available');
-    expect(hostedValues).toContain('element:page-model/var/books');
+    expect(hostedValues).toContain('element:page-model__bookStatus/node/available');
     expect(new Set(hostedValues).size).toBe(hostedValues.length);
   });
 
-  it('maps every target to an anchor in the board, hidden panes included', async () => {
+  it('maps every target to an anchor, the steps once their action detail is open', async () => {
     const element = await mount();
-    const anchors = [...element.renderRoot.querySelectorAll('[data-dpk-target]')].map(
-      (node) => node.getAttribute('data-dpk-target') ?? '',
-    );
-    const values = element.commentTargets.map((target) => target.value);
-    // Each target has at least one anchor (a variable's rides in both the model and the states list).
-    for (const value of values) expect(anchors, `${value} has no anchor`).toContain(value);
+    const anchors = (): string[] =>
+      [...element.renderRoot.querySelectorAll('[data-dpk-target]')].map(
+        (node) => node.getAttribute('data-dpk-target') ?? '',
+      );
+    for (const id of ['lend', 'shelve']) {
+      query(element, `[data-action-detail="${id}"]`).click();
+      await settle(element);
+      const present = anchors();
+      for (const target of element.commentTargets) {
+        const step = /\/(guard|write)\/([^/]+)\//.exec(target.value);
+        if (step !== null && step[2] !== id) continue;
+        expect(present, `${target.value} has no anchor`).toContain(target.value);
+      }
+    }
   });
 
   it('opens a composer for a field, anchored at that row', async () => {
@@ -345,11 +431,11 @@ describe('dpk-board-formal-model-diagram', () => {
     const element = await mount();
     const submitted = vi.fn((event: Event) => event.preventDefault());
     element.addEventListener('dpk-comment-submit', submitted);
-    reviewComment(element, 'element:model/var/books');
+    reviewComment(element, 'element:model/model/books');
     await settle(element);
     const textarea = element.renderRoot.querySelector<HTMLTextAreaElement>('.comment-pop textarea');
     if (!textarea) throw new Error('no composer');
-    textarea.value = 'この変数の寿命は?';
+    textarea.value = 'この集約の寿命は?';
     textarea.dispatchEvent(new Event('input'));
     await settle(element);
     query(element, '.comment-pop .dpk-btn--accent').click();
@@ -357,15 +443,14 @@ describe('dpk-board-formal-model-diagram', () => {
     expect(submitted).toHaveBeenCalledOnce();
     const event = submitted.mock.calls[0]?.[0];
     expect(event instanceof CustomEvent ? event.detail : null).toEqual({
-      target: 'element:model/var/books',
-      body: 'この変数の寿命は?',
+      target: 'element:model/model/books',
+      body: 'この集約の寿命は?',
     });
   });
 
   it('takes a nested state comment into its own draft when it is the page content', async () => {
     const element = await mountAsPageContent();
-    const ref = 'element:page-model__loan/node/available';
-    // The nested board's own composer emits this; nothing else in the tree accepts it.
+    const ref = 'element:page-model__bookStatus/node/available';
     const accepted = !element.dispatchEvent(
       new CustomEvent('dpk-comment-submit', {
         detail: { target: ref, body: '戻れる?' },
@@ -376,30 +461,16 @@ describe('dpk-board-formal-model-diagram', () => {
     );
     expect(accepted).toBe(true);
     expect(element.api.comments).toHaveLength(1);
-    expect(element.api.comments[0]?.target.id).toContain('page-model__loan/node/available');
-    expect(element.api.comments[0]?.payload).toEqual({ body: '戻れる?' });
+    expect(element.api.comments[0]?.target.id).toContain('page-model__bookStatus/node/available');
   });
 
   it('shows a notice and no targets for invalid data', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => undefined);
-    const element = await mount({ ...raw, variables: [{ id: 'v', group: 'ghost', signature: 'X' }] });
-    expect(element.dataError).toContain('unknown group');
+    const element = await mount({ ...raw, models: [{ id: 'v', bc: 'ghost', signature: 'X' }] });
+    expect(element.dataError).toContain('unknown bc');
     expect(text(element, '.fm-notice')).toContain(m.dataError);
     expect(element.commentTargets).toEqual([]);
     expect(console.error).toHaveBeenCalledOnce();
-  });
-
-  it('dims the variables an unselected action does not touch', async () => {
-    const element = await mount();
-    const card = () => element.renderRoot.querySelector<HTMLElement>('[data-variable="books"]');
-    expect(card()?.getAttribute('data-dim')).toBeNull();
-    query(element, '.fm-action-name').click();
-    await settle(element);
-    expect(element.selection).toEqual({ kind: 'action', id: 'lend' });
-    expect(card()?.getAttribute('data-dim')).toBeNull();
-    query(element, '.fm-action-name').click();
-    await settle(element);
-    expect(element.selection).toBeNull();
   });
 
   it('opens on the pane the author named', async () => {
@@ -415,7 +486,6 @@ describe('dpk-board-formal-model-diagram', () => {
 
   it('renders its own text in the page language', async () => {
     const ja = await mount(raw, 'ja');
-    expect(paneHidden(ja, 'model')).toBe(false);
     expect(text(ja, '#fm-tab-states')).toBe(formalModelMessages('ja').paneStates);
   });
 });

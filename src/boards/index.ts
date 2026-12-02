@@ -44,17 +44,18 @@ export type { ExampleMappingState, MappingCard, MappingCardKind } from './exampl
 export { DpkBoardFormalModelDiagram, defineFormalModelDiagram } from './formal-model-diagram/index';
 export { EMPTY_FORMAL_MODEL, formalModelSchema, parseFormalModel } from './formal-model-diagram/index';
 export type {
-  Access,
   Action,
+  Bc,
   Field,
   FormalModelData,
   FormalModelSelection,
-  Group,
   Invariant,
   Machine,
   MachineState,
   MachineTransition,
-  Variable,
+  Model,
+  Step,
+  TypeDef,
 } from './formal-model-diagram/index';
 export { DpkBoardKanban, defineKanban } from './kanban/index';
 export type { KanbanCard, KanbanColor, KanbanColumn, KanbanData } from './kanban/index';
