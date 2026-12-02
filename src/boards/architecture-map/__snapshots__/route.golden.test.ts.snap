@@ -1,0 +1,171 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`architecture map route golden > pins eight links that have to share lanes and go around cards 1`] = `
+{
+  "browser-database": [
+    {
+      "x": 292,
+      "y": 144,
+    },
+    {
+      "x": 336,
+      "y": 144,
+    },
+    {
+      "x": 336,
+      "y": 336,
+    },
+    {
+      "x": 372,
+      "y": 336,
+    },
+  ],
+  "browser-orders": [
+    {
+      "x": 292,
+      "y": 120,
+    },
+    {
+      "x": 372,
+      "y": 120,
+    },
+  ],
+  "database-mail": [
+    {
+      "x": 592,
+      "y": 348,
+    },
+    {
+      "x": 692,
+      "y": 348,
+    },
+  ],
+  "gateway-database": [
+    {
+      "x": 292,
+      "y": 360,
+    },
+    {
+      "x": 372,
+      "y": 360,
+    },
+  ],
+  "gateway-orders": [
+    {
+      "x": 292,
+      "y": 336,
+    },
+    {
+      "x": 312,
+      "y": 336,
+    },
+    {
+      "x": 312,
+      "y": 216,
+    },
+    {
+      "x": 360,
+      "y": 216,
+    },
+    {
+      "x": 360,
+      "y": 144,
+    },
+    {
+      "x": 372,
+      "y": 144,
+    },
+  ],
+  "mail-gateway": [
+    {
+      "x": 804,
+      "y": 404,
+    },
+    {
+      "x": 804,
+      "y": 456,
+    },
+    {
+      "x": 180,
+      "y": 456,
+    },
+    {
+      "x": 180,
+      "y": 404,
+    },
+  ],
+  "orders-payment": [
+    {
+      "x": 592,
+      "y": 132,
+    },
+    {
+      "x": 692,
+      "y": 132,
+    },
+  ],
+  "payment-mail": [
+    {
+      "x": 804,
+      "y": 184,
+    },
+    {
+      "x": 804,
+      "y": 292,
+    },
+  ],
+}
+`;
+
+exports[`architecture map route golden > pins four links between cards of three boundaries 1`] = `
+{
+  "browser-orders": [
+    {
+      "x": 292,
+      "y": 132,
+    },
+    {
+      "x": 372,
+      "y": 132,
+    },
+  ],
+  "orders-database": [
+    {
+      "x": 480,
+      "y": 184,
+    },
+    {
+      "x": 480,
+      "y": 292,
+    },
+  ],
+  "orders-mail": [
+    {
+      "x": 592,
+      "y": 144,
+    },
+    {
+      "x": 648,
+      "y": 144,
+    },
+    {
+      "x": 648,
+      "y": 348,
+    },
+    {
+      "x": 692,
+      "y": 348,
+    },
+  ],
+  "orders-payment": [
+    {
+      "x": 592,
+      "y": 120,
+    },
+    {
+      "x": 692,
+      "y": 120,
+    },
+  ],
+}
+`;
