@@ -25,6 +25,10 @@ const tinyData: TinyData = {
 };
 
 class TinyDiagram extends BoardCanvasElement<TinyData> {
+  protected override boardName(): string {
+    return 'tiny-diagram';
+  }
+
   protected override parseData(input: unknown): TinyData {
     const value = input as Partial<TinyData>;
     if (!Array.isArray(value.nodes) || !Array.isArray(value.edges)) throw new Error('nodes/edges must be arrays');

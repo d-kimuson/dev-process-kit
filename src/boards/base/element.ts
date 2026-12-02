@@ -101,6 +101,8 @@ export const isActionPayload = (value: unknown): value is Readonly<Record<string
   typeof value === 'object' && value !== null;
 
 export abstract class BoardChromeBase<D, S extends SelectionRef = GraphSelection> extends LitElement {
+  static readonly dpkRole = 'board';
+
   static override styles: CSSResultGroup = chromeStyles;
   static override properties = {
     data: { attribute: false },
@@ -292,11 +294,8 @@ export abstract class BoardChromeBase<D, S extends SelectionRef = GraphSelection
     return pageNameOf(this);
   }
 
-  /** The page's `BoardLayout.template`; override for a stable name. */
-  protected boardName(): string {
-    const tag = this.tagName.toLowerCase();
-    return tag.startsWith('dpk-board-') ? tag.slice('dpk-board-'.length) : tag;
-  }
+  /** The page's `BoardLayout.template`: each board names itself where it is defined. */
+  protected abstract boardName(): string;
 
   protected boardLabel(): string {
     return this.heading ?? this.defaultHeading();

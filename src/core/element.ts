@@ -41,6 +41,7 @@ import { findNodeTarget, locateNode } from './element-comment/locator';
 import { ELEMENT_COMMENT_STATE_EVENT, type ElementCommentSurface } from './element-comment/surface';
 import { NODE_TARGET_TYPE, nodeTargetId, nodeTargetLabel, pickedElement } from './element-comment/target';
 import { withNodeTargets } from './element-comment/targets';
+import { hasRole } from './element-role';
 import { buildAgentBrief } from './export';
 import {
   answerCounts,
@@ -202,6 +203,8 @@ const hostsSettingsSections = (
 type BadgeRegion = 'main' | 'sidebar';
 
 export abstract class ViewElement<S> extends LitElement {
+  static readonly dpkRole = 'view';
+
   static override styles: CSSResultGroup = [
     chromeStyles,
     contextMenuStyles,
@@ -457,7 +460,7 @@ export abstract class ViewElement<S> extends LitElement {
       this.ownsPanel
         ? Array.from(this.children).filter(
             (child) =>
-              (child.localName === 'dpk-panel-section' && child.getAttribute('slot') === 'panel') ||
+              (hasRole(child, 'panel-section') && child.getAttribute('slot') === 'panel') ||
               child.getAttribute('slot') === SUPPLEMENT_SLOT ||
               child.getAttribute('slot') === 'aside',
           )

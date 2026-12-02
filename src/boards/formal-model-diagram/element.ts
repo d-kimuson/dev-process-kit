@@ -131,6 +131,10 @@ const drawerIcon = svg`<svg viewBox="0 0 16 16" fill="none" stroke="currentColor
  * comment anchors and the nested boards survive a switch.
  */
 export class DpkBoardFormalModelDiagram extends BoardChromeBase<FormalModelData, FormalModelSelection> {
+  protected boardName(): string {
+    return 'formal-model-diagram';
+  }
+
   static override styles: CSSResultGroup = formalModelStyles;
 
   static override properties = {

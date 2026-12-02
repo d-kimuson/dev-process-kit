@@ -12,6 +12,11 @@ type Note = { readonly name: string; readonly label: string; readonly badge?: st
 
 class SectionBoard extends BoardChromeBase<unknown> {
   notes: readonly Note[] = [];
+
+  protected override boardName(): string {
+    return 'section-board';
+  }
+
   body = 'first';
 
   protected override parseData(input: unknown): unknown {

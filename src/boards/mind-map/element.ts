@@ -32,6 +32,10 @@ const BRANCH_COLORS = 5;
 const READABLE_SCALE = 0.6;
 
 export class DpkBoardMindMap extends BoardCanvasElement<MindMapData> {
+  protected boardName(): string {
+    return 'mind-map';
+  }
+
   static override styles: CSSResultGroup = [diagramStyles, mindMapStyles];
 
   #collapsed = new Set<string>();

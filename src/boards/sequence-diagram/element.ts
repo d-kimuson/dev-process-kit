@@ -43,6 +43,10 @@ export type SequenceSelection =
  * diagram's own edges — so there is no zoom and nothing to pan off its spot.
  */
 export class DpkBoardSequenceDiagram extends BoardCanvasChromeElement<SequenceDiagramData, SequenceSelection> {
+  protected boardName(): string {
+    return 'sequence-diagram';
+  }
+
   static override styles: CSSResultGroup = [diagramStyles, sequenceStyles];
 
   #layout: SequenceLayout | null = null;

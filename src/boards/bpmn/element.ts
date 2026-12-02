@@ -36,6 +36,10 @@ const EMPTY_BANDS: BpmnBands = { pools: [], contentLeft: 0 };
 const POOL_HUES = 5;
 
 export class DpkBoardBpmn extends BoardCanvasElement<BpmnData> {
+  protected boardName(): string {
+    return 'bpmn';
+  }
+
   static override styles: CSSResultGroup = [diagramStyles, bpmnStyles];
 
   #bands: BpmnBands = EMPTY_BANDS;

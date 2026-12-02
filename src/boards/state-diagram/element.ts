@@ -53,6 +53,10 @@ const NODE_SPACING = 56;
 const LAYER_SPACING = { min: 112, max: 240, besideLabel: 72 } as const;
 
 export class DpkBoardStateDiagram extends BoardCanvasElement<StateDiagramData> {
+  protected boardName(): string {
+    return 'state-diagram';
+  }
+
   static override styles: CSSResultGroup = [diagramStyles, stateDiagramStyles];
 
   /**

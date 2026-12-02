@@ -7,6 +7,8 @@ import { PAGE_STATE_EVENT, PageElement, type PageContentState } from './element'
 if (!customElements.get('dpk-page')) customElements.define('dpk-page', PageElement);
 
 class FakeBoard extends HTMLElement {
+  static readonly dpkRole = 'board';
+
   readonly ready = Promise.resolve();
   readonly resetView = vi.fn();
 }
