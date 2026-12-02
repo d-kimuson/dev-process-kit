@@ -4,6 +4,7 @@ import type { ElementActionResult } from '../../core/element-actions';
 import type { DraftAction } from '../../core/types';
 import type { MindMapMessages } from './messages';
 
+import { replayElementActions, type ElementActionStep } from '../../core/replay';
 import { elementRefSegments, type DiagramEdgeInput, type DiagramNodeInput } from '../base/model';
 
 export type MindMapSide = 'left' | 'right';
@@ -212,39 +213,47 @@ const pinSides = (root: TopicInput): TopicInput => {
   return { ...root, children: root.children.map((child, index) => ({ ...child, side: sides[index] ?? 'right' })) };
 };
 
+/**
+ * One action applied to the authored tree; `null` leaves a type outside the
+ * vocabulary unsupported. The authored balance is pinned before every step, so
+ * a reviewer's topic never flips an existing branch.
+ */
+export const applyMindMapElementAction = (
+  m: MindMapMessages,
+  data: MindMapData,
+  action: DraftAction,
+): ElementActionStep<MindMapData> | null => {
+  if (action.type !== ADD_TOPIC) return null;
+  const title = m.addTopicTitle;
+  const parent = topicOfTarget(action.target.id);
+  const parentLabel = parent === null ? undefined : data.nodes.find((node) => node.id === parent)?.label;
+  const payload = v.safeParse(addTopicPayloadSchema, action.payload);
+  const root = data.root === null ? null : pinSides(data.root);
+  if (root === null || parent === null || parentLabel === undefined) return { stale: 'target-missing', title };
+  if (!payload.success || data.nodes.some((node) => node.id === payload.output.id)) {
+    return { stale: 'constraint-violated', title };
+  }
+  const { id, label } = payload.output;
+  const added = new Set(data.nodes.filter((node) => node.added).map((node) => node.id));
+  added.add(id);
+  return {
+    data: { ...data, ...flattenMindMap(appendChild(root, parent, { id, label }), added) },
+    title,
+    summary: m.addSummary(parentLabel, label),
+    tone: 'create',
+  };
+};
+
 export const reduceMindMapActions = (
   m: MindMapMessages,
   data: MindMapData,
   actions: readonly DraftAction[],
 ): { readonly data: MindMapData; readonly results: readonly ElementActionResult[] } => {
-  const title = m.addTopicTitle;
-  const labels = new Map(data.nodes.map((node) => [node.id, node.label]));
-  const added = new Set<string>();
-  const results: ElementActionResult[] = [];
-  let root = data.root === null ? null : pinSides(data.root);
-  for (const action of actions) {
-    if (action.type !== ADD_TOPIC) {
-      results.push({ id: action.id, title: action.type, stale: 'unsupported-action-type' });
-      continue;
-    }
-    const parent = topicOfTarget(action.target.id);
-    const parentLabel = parent === null ? undefined : labels.get(parent);
-    const payload = v.safeParse(addTopicPayloadSchema, action.payload);
-    if (root === null || parent === null || parentLabel === undefined) {
-      results.push({ id: action.id, title, stale: 'target-missing' });
-      continue;
-    }
-    if (!payload.success || labels.has(payload.output.id)) {
-      results.push({ id: action.id, title, stale: 'constraint-violated' });
-      continue;
-    }
-    const { id, label } = payload.output;
-    root = appendChild(root, parent, { id, label });
-    labels.set(id, label);
-    added.add(id);
-    results.push({ id: action.id, title, summary: m.addSummary(parentLabel, label), tone: 'create' });
-  }
-  return { data: root === null || added.size === 0 ? data : flattenMindMap(root, added), results };
+  const replayed = replayElementActions(data, actions, (state, action) => applyMindMapElementAction(m, state, action));
+  return {
+    data: replayed.data.nodes.some((node) => node.added) ? replayed.data : data,
+    results: replayed.results,
+  };
 };
 
 /** Ancestor ids, nearest first. */

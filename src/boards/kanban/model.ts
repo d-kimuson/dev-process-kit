@@ -6,6 +6,7 @@ import type { KanbanMessages } from './messages';
 
 import { blockerOptions, dependentOptions, findBlockerCycle, waitsOn } from '../../core/dependencies';
 import { defaultMemberTone, MEMBER_TONES, memberRows, type Member, type MemberRow } from '../../core/members';
+import { replayElementActions, type ElementActionStep } from '../../core/replay';
 import { httpUrlSchema } from '../../lib/link';
 import { matchesQuery } from '../../lib/search';
 import { elementRefSegments } from '../base/model';
@@ -357,20 +358,20 @@ const insertCard = (data: KanbanData, card: KanbanCard, position: KanbanPosition
   }),
 });
 
-type Step = { readonly data: KanbanData; readonly result: ElementActionResult };
+type Step = ElementActionStep<KanbanData>;
 
 const addCard = (m: KanbanMessages, data: KanbanData, action: DraftAction): Step => {
   const title = m.addCardTitle;
   const columnId = idOfTarget(action.target.id, 'column');
   const column = data.columns.find((item) => item.id === columnId);
-  if (column === undefined) return { data, result: { id: action.id, title, stale: 'target-missing' } };
+  if (column === undefined) return { stale: 'target-missing', title };
   const payload = v.safeParse(addCardPayloadSchema, action.payload);
   if (!payload.success || findCard(data, payload.output.id) !== undefined) {
-    return { data, result: { id: action.id, title, stale: 'constraint-violated' } };
+    return { stale: 'constraint-violated', title };
   }
   const number = payload.output.number ?? nextCardNumber(data);
   if (allCards(data).some((card) => card.number === number)) {
-    return { data, result: { id: action.id, title, stale: 'constraint-violated' } };
+    return { stale: 'constraint-violated', title };
   }
   const card: KanbanCard = {
     id: payload.output.id,
@@ -387,7 +388,9 @@ const addCard = (m: KanbanMessages, data: KanbanData, action: DraftAction): Step
   };
   return {
     data: insertCard(data, card, { column: column.id, before: null }),
-    result: { id: action.id, title, summary: m.addSummary(column.label, card.title), tone: 'create' },
+    title,
+    summary: m.addSummary(column.label, card.title),
+    tone: 'create',
   };
 };
 
@@ -395,21 +398,23 @@ const moveCard = (m: KanbanMessages, data: KanbanData, action: DraftAction): Ste
   const title = m.moveCardTitle;
   const cardId = idOfTarget(action.target.id, 'card');
   const card = cardId === null ? undefined : findCard(data, cardId);
-  if (card === undefined) return { data, result: { id: action.id, title, stale: 'target-missing' } };
+  if (card === undefined) return { stale: 'target-missing', title };
   const payload = v.safeParse(moveCardPayloadSchema, action.payload);
   const from = data.columns.find((column) => column.id === card.column);
   const to = payload.success ? data.columns.find((column) => column.id === payload.output.column) : undefined;
   const before = payload.success ? payload.output.before : null;
   const beforeFound = before === null || (before !== card.id && to?.cards.some((item) => item.id === before) === true);
   if (!payload.success || from === undefined || to === undefined || !beforeFound) {
-    return { data, result: { id: action.id, title, stale: 'constraint-violated' } };
+    return { stale: 'constraint-violated', title };
   }
   const moved: KanbanCard = { ...card, change: card.change ?? 'moved' };
   const summary =
     from.id === to.id ? m.moveSummarySame(card.title, to.label) : m.moveSummaryAcross(card.title, from.label, to.label);
   return {
     data: insertCard(withoutCard(data, card.id), moved, { column: to.id, before }),
-    result: { id: action.id, title, summary, tone: 'move' },
+    title,
+    summary,
+    tone: 'move',
   };
 };
 
@@ -427,12 +432,14 @@ const withCard = (data: KanbanData, next: KanbanCard): KanbanData => ({
 const editCard = (m: KanbanMessages, data: KanbanData, action: DraftAction, title: string, edit: CardEdit): Step => {
   const cardId = idOfTarget(action.target.id, 'card');
   const card = cardId === null ? undefined : findCard(data, cardId);
-  if (card === undefined) return { data, result: { id: action.id, title, stale: 'target-missing' } };
+  if (card === undefined) return { stale: 'target-missing', title };
   const next = edit(card);
-  if (next === null) return { data, result: { id: action.id, title, stale: 'constraint-violated' } };
+  if (next === null) return { stale: 'constraint-violated', title };
   return {
     data: withCard(data, next),
-    result: { id: action.id, title, summary: m.editSummary(cardKey(card), card.title), tone: 'update' },
+    title,
+    summary: m.editSummary(cardKey(card), card.title),
+    tone: 'update',
   };
 };
 
@@ -461,27 +468,24 @@ const removeCardLinkPayload = v.object({ url: v.pipe(v.string(), v.minLength(1))
 
 const setCardTitle = (m: KanbanMessages, data: KanbanData, action: DraftAction): Step => {
   const payload = v.safeParse(setCardTitlePayload, action.payload);
-  if (!payload.success)
-    return { data, result: { id: action.id, title: m.setTitleTitle, stale: 'constraint-violated' } };
+  if (!payload.success) return { stale: 'constraint-violated', title: m.setTitleTitle };
   return editCard(m, data, action, m.setTitleTitle, (card) => ({ ...card, title: payload.output.title }));
 };
 
 const setCardDescription = (m: KanbanMessages, data: KanbanData, action: DraftAction): Step => {
   const payload = v.safeParse(setCardDescriptionPayload, action.payload);
-  if (!payload.success)
-    return { data, result: { id: action.id, title: m.setDescriptionTitle, stale: 'constraint-violated' } };
+  if (!payload.success) return { stale: 'constraint-violated', title: m.setDescriptionTitle };
   const description = payload.output.description.trim() === '' ? null : payload.output.description;
   return editCard(m, data, action, m.setDescriptionTitle, (card) => ({ ...card, description }));
 };
 
 const setCardAssignee = (m: KanbanMessages, data: KanbanData, action: DraftAction): Step => {
   const payload = v.safeParse(setCardAssigneePayload, action.payload);
-  if (!payload.success)
-    return { data, result: { id: action.id, title: m.setAssigneeTitle, stale: 'constraint-violated' } };
+  if (!payload.success) return { stale: 'constraint-violated', title: m.setAssigneeTitle };
   if ('memberId' in payload.output) {
     const memberId = payload.output.memberId;
     if (memberId !== null && findMember(data, memberId) === undefined) {
-      return { data, result: { id: action.id, title: m.setAssigneeTitle, stale: 'constraint-violated' } };
+      return { stale: 'constraint-violated', title: m.setAssigneeTitle };
     }
     return editCard(m, data, action, m.setAssigneeTitle, (card) => ({
       ...card,
@@ -497,7 +501,7 @@ const addCardBlocker = (m: KanbanMessages, data: KanbanData, action: DraftAction
   const payload = v.safeParse(cardBlockerPayload, action.payload);
   const cardId = idOfTarget(action.target.id, 'card');
   const card = cardId === null ? undefined : findCard(data, cardId);
-  if (card === undefined) return { data, result: { id: action.id, title: m.addBlockerTitle, stale: 'target-missing' } };
+  if (card === undefined) return { stale: 'target-missing', title: m.addBlockerTitle };
   const blockerId = payload.success ? payload.output.blockerId : null;
   const blocker = blockerId === null ? undefined : findCard(data, blockerId);
   // Waiting on itself, or on a card that already waits on it, would never let either start.
@@ -508,16 +512,13 @@ const addCardBlocker = (m: KanbanMessages, data: KanbanData, action: DraftAction
     card.blockedBy.includes(blocker.id) ||
     waitsOn(allCards(data), blocker.id, card.id)
   ) {
-    return { data, result: { id: action.id, title: m.addBlockerTitle, stale: 'constraint-violated' } };
+    return { stale: 'constraint-violated', title: m.addBlockerTitle };
   }
   return {
     data: withCard(data, { ...card, blockedBy: [...card.blockedBy, blocker.id] }),
-    result: {
-      id: action.id,
-      title: m.addBlockerTitle,
-      summary: m.blockerAdded(cardKey(card), cardKey(blocker)),
-      tone: 'update',
-    },
+    title: m.addBlockerTitle,
+    summary: m.blockerAdded(cardKey(card), cardKey(blocker)),
+    tone: 'update',
   };
 };
 
@@ -525,20 +526,16 @@ const removeCardBlocker = (m: KanbanMessages, data: KanbanData, action: DraftAct
   const payload = v.safeParse(cardBlockerPayload, action.payload);
   const cardId = idOfTarget(action.target.id, 'card');
   const card = cardId === null ? undefined : findCard(data, cardId);
-  if (card === undefined)
-    return { data, result: { id: action.id, title: m.removeBlockerTitle, stale: 'target-missing' } };
+  if (card === undefined) return { stale: 'target-missing', title: m.removeBlockerTitle };
   const blockerId = payload.success ? payload.output.blockerId : null;
   if (blockerId === null || !card.blockedBy.includes(blockerId)) {
-    return { data, result: { id: action.id, title: m.removeBlockerTitle, stale: 'constraint-violated' } };
+    return { stale: 'constraint-violated', title: m.removeBlockerTitle };
   }
   return {
     data: withCard(data, { ...card, blockedBy: card.blockedBy.filter((id) => id !== blockerId) }),
-    result: {
-      id: action.id,
-      title: m.removeBlockerTitle,
-      summary: m.blockerRemoved(cardKey(card), blockerId),
-      tone: 'update',
-    },
+    title: m.removeBlockerTitle,
+    summary: m.blockerRemoved(cardKey(card), blockerId),
+    tone: 'update',
   };
 };
 
@@ -554,10 +551,10 @@ const withMember = (data: KanbanData, next: KanbanMember): KanbanData => ({
 const editMember = (data: KanbanData, action: DraftAction, title: string, edit: MemberEdit): Step => {
   const id = idOfTarget(action.target.id, 'member');
   const member = id === null ? undefined : findMember(data, id);
-  if (member === undefined) return { data, result: { id: action.id, title, stale: 'target-missing' } };
+  if (member === undefined) return { stale: 'target-missing', title };
   const next = edit(member);
-  if (next === null) return { data, result: { id: action.id, title, stale: 'constraint-violated' } };
-  return { data: withMember(data, next), result: { id: action.id, title, summary: next.name, tone: 'update' } };
+  if (next === null) return { stale: 'constraint-violated', title };
+  return { data: withMember(data, next), title, summary: next.name, tone: 'update' };
 };
 
 const addMember = (m: KanbanMessages, data: KanbanData, action: DraftAction): Step => {
@@ -568,35 +565,34 @@ const addMember = (m: KanbanMessages, data: KanbanData, action: DraftAction): St
     data.columns.some((column) => column.id === (payload.success ? payload.output.id : '')) ||
     allCards(data).some((card) => card.id === (payload.success ? payload.output.id : ''));
   if (!payload.success || !isCollectionTarget(action.target.id, 'members') || taken) {
-    return { data, result: { id: action.id, title: m.addMemberTitle, stale: 'constraint-violated' } };
+    return { stale: 'constraint-violated', title: m.addMemberTitle };
   }
   const member: KanbanMember = { id: payload.output.id, name: payload.output.name, tone: payload.output.tone };
   return {
     data: { members: [...data.members, member], columns: data.columns },
-    result: { id: action.id, title: m.addMemberTitle, summary: member.name, tone: 'create' },
+    title: m.addMemberTitle,
+    summary: member.name,
+    tone: 'create',
   };
 };
 
 const setMemberName = (m: KanbanMessages, data: KanbanData, action: DraftAction): Step => {
   const payload = v.safeParse(setMemberNamePayload, action.payload);
-  if (!payload.success)
-    return { data, result: { id: action.id, title: m.renameMemberTitle, stale: 'constraint-violated' } };
+  if (!payload.success) return { stale: 'constraint-violated', title: m.renameMemberTitle };
   return editMember(data, action, m.renameMemberTitle, (member) => ({ ...member, name: payload.output.name }));
 };
 
 const setMemberTone = (m: KanbanMessages, data: KanbanData, action: DraftAction): Step => {
   // `m` names the action in the report when the payload cannot apply.
   const payload = v.safeParse(setMemberTonePayload, action.payload);
-  if (!payload.success)
-    return { data, result: { id: action.id, title: m.recolorMemberTitle, stale: 'constraint-violated' } };
+  if (!payload.success) return { stale: 'constraint-violated', title: m.recolorMemberTitle };
   return editMember(data, action, m.recolorMemberTitle, (member) => ({ ...member, tone: payload.output.tone }));
 };
 
 const deleteMember = (m: KanbanMessages, data: KanbanData, action: DraftAction): Step => {
   const id = idOfTarget(action.target.id, 'member');
   const member = id === null ? undefined : findMember(data, id);
-  if (member === undefined)
-    return { data, result: { id: action.id, title: m.deleteMemberTitle, stale: 'target-missing' } };
+  if (member === undefined) return { stale: 'target-missing', title: m.deleteMemberTitle };
   return {
     data: {
       members: data.members.filter((candidate) => candidate.id !== member.id),
@@ -605,7 +601,9 @@ const deleteMember = (m: KanbanMessages, data: KanbanData, action: DraftAction):
         cards: column.cards.map((card) => (card.assigneeId === member.id ? { ...card, assigneeId: null } : card)),
       })),
     },
-    result: { id: action.id, title: m.deleteMemberTitle, summary: member.name, tone: 'delete' },
+    title: m.deleteMemberTitle,
+    summary: member.name,
+    tone: 'delete',
   };
 };
 
@@ -613,26 +611,27 @@ const reorderMember = (m: KanbanMessages, data: KanbanData, action: DraftAction)
   const payload = v.safeParse(reorderMemberPayload, action.payload);
   const id = idOfTarget(action.target.id, 'member');
   if (!payload.success || id === null || findMember(data, id) === undefined) {
-    return { data, result: { id: action.id, title: m.reorderMemberTitle, stale: 'constraint-violated' } };
+    return { stale: 'constraint-violated', title: m.reorderMemberTitle };
   }
   const after = payload.output.after;
   if (after !== null && after !== id && findMember(data, after) === undefined) {
-    return { data, result: { id: action.id, title: m.reorderMemberTitle, stale: 'constraint-violated' } };
+    return { stale: 'constraint-violated', title: m.reorderMemberTitle };
   }
   const moving = data.members.find((member) => member.id === id);
-  if (moving === undefined)
-    return { data, result: { id: action.id, title: m.reorderMemberTitle, stale: 'target-missing' } };
+  if (moving === undefined) return { stale: 'target-missing', title: m.reorderMemberTitle };
   const rest = data.members.filter((member) => member.id !== id);
   const index = after === null ? 0 : rest.findIndex((member) => member.id === after) + 1;
   return {
     data: { members: [...rest.slice(0, index), moving, ...rest.slice(index)], columns: data.columns },
-    result: { id: action.id, title: m.reorderMemberTitle, summary: moving.name, tone: 'move' },
+    title: m.reorderMemberTitle,
+    summary: moving.name,
+    tone: 'move',
   };
 };
 
 const addCardTag = (m: KanbanMessages, data: KanbanData, action: DraftAction): Step => {
   const payload = v.safeParse(cardTagPayload, action.payload);
-  if (!payload.success) return { data, result: { id: action.id, title: m.addTagTitle, stale: 'constraint-violated' } };
+  if (!payload.success) return { stale: 'constraint-violated', title: m.addTagTitle };
   const tag = payload.output.tag;
   return editCard(m, data, action, m.addTagTitle, (card) =>
     card.tags.includes(tag) ? null : { ...card, tags: [...card.tags, tag] },
@@ -641,8 +640,7 @@ const addCardTag = (m: KanbanMessages, data: KanbanData, action: DraftAction): S
 
 const removeCardTag = (m: KanbanMessages, data: KanbanData, action: DraftAction): Step => {
   const payload = v.safeParse(cardTagPayload, action.payload);
-  if (!payload.success)
-    return { data, result: { id: action.id, title: m.removeTagTitle, stale: 'constraint-violated' } };
+  if (!payload.success) return { stale: 'constraint-violated', title: m.removeTagTitle };
   const tag = payload.output.tag;
   return editCard(m, data, action, m.removeTagTitle, (card) =>
     !card.tags.includes(tag) ? null : { ...card, tags: card.tags.filter((item) => item !== tag) },
@@ -651,7 +649,7 @@ const removeCardTag = (m: KanbanMessages, data: KanbanData, action: DraftAction)
 
 const addCardLink = (m: KanbanMessages, data: KanbanData, action: DraftAction): Step => {
   const payload = v.safeParse(addCardLinkPayload, action.payload);
-  if (!payload.success) return { data, result: { id: action.id, title: m.addLinkTitle, stale: 'constraint-violated' } };
+  if (!payload.success) return { stale: 'constraint-violated', title: m.addLinkTitle };
   const link: KanbanLink = { url: payload.output.url, label: payload.output.label ?? null };
   return editCard(m, data, action, m.addLinkTitle, (card) =>
     card.links.some((item) => item.url === link.url) ? null : { ...card, links: [...card.links, link] },
@@ -660,8 +658,7 @@ const addCardLink = (m: KanbanMessages, data: KanbanData, action: DraftAction): 
 
 const removeCardLink = (m: KanbanMessages, data: KanbanData, action: DraftAction): Step => {
   const payload = v.safeParse(removeCardLinkPayload, action.payload);
-  if (!payload.success)
-    return { data, result: { id: action.id, title: m.removeLinkTitle, stale: 'constraint-violated' } };
+  if (!payload.success) return { stale: 'constraint-violated', title: m.removeLinkTitle };
   const url = payload.output.url;
   return editCard(m, data, action, m.removeLinkTitle, (card) =>
     !card.links.some((item) => item.url === url)
@@ -670,10 +667,6 @@ const removeCardLink = (m: KanbanMessages, data: KanbanData, action: DraftAction
   );
 };
 
-/**
- * Replays the draft's element actions over the authored board, in order.
- * Each action is reported on: applied, or why it is stale. Pure.
- */
 const STEPS: Readonly<Record<string, (m: KanbanMessages, data: KanbanData, action: DraftAction) => Step>> = {
   [ADD_CARD]: addCard,
   [MOVE_CARD]: moveCard,
@@ -693,24 +686,16 @@ const STEPS: Readonly<Record<string, (m: KanbanMessages, data: KanbanData, actio
   [REORDER_MEMBER]: reorderMember,
 };
 
+/** One action applied to the board; `null` leaves a type outside the vocabulary unsupported. */
+export const applyKanbanElementAction = (
+  m: KanbanMessages,
+  data: KanbanData,
+  action: DraftAction,
+): ElementActionStep<KanbanData> | null => STEPS[action.type]?.(m, data, action) ?? null;
+
 export const reduceKanbanActions = (
   m: KanbanMessages,
   data: KanbanData,
   actions: readonly DraftAction[],
-): { readonly data: KanbanData; readonly results: readonly ElementActionResult[] } => {
-  let board = data;
-  const results: ElementActionResult[] = [];
-  for (const action of actions) {
-    const step = STEPS[action.type];
-    const next: Step =
-      step === undefined
-        ? {
-            data: board,
-            result: { id: action.id, title: action.type, stale: 'unsupported-action-type' },
-          }
-        : step(m, board, action);
-    board = next.data;
-    results.push(next.result);
-  }
-  return { data: board, results };
-};
+): { readonly data: KanbanData; readonly results: readonly ElementActionResult[] } =>
+  replayElementActions(data, actions, (board, action) => applyKanbanElementAction(m, board, action));

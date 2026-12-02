@@ -2,8 +2,8 @@ import { html, svg, nothing, type CSSResultGroup, type TemplateResult } from 'li
 import { repeat } from 'lit/directives/repeat.js';
 
 import type { DpkDialogPanel } from '../../components/dialog-panel/element';
-import type { ElementActionResult } from '../../core/element-actions';
 import type { PanelDetail } from '../../core/panel/host';
+import type { ElementActionStep } from '../../core/replay';
 import type { CommentTargetOption, DraftAction } from '../../core/types';
 import type { ViewportBox } from '../base/viewport';
 
@@ -54,7 +54,7 @@ import {
   fieldRelations,
   outgoingFan,
   parseErData,
-  reduceErActions,
+  applyErElementAction,
   type ErData,
   type ErFieldDiff,
   type ErRelation,
@@ -350,11 +350,8 @@ export class DpkBoardErDiagram extends BoardCanvasElement<ErData> {
     return parseErData(input);
   }
 
-  protected override reduceElementActions(
-    data: ErData,
-    actions: readonly DraftAction[],
-  ): { readonly data: ErData; readonly results: readonly ElementActionResult[] } {
-    return reduceErActions(erDiagramMessages(this.locale), data, actions);
+  protected override reduceElementAction(data: ErData, action: DraftAction): ElementActionStep<ErData> | null {
+    return applyErElementAction(erDiagramMessages(this.locale), data, action);
   }
 
   protected override emptyData(): ErData {

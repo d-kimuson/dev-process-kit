@@ -2,7 +2,7 @@ import { html, type CSSResultGroup, type TemplateResult } from 'lit';
 
 import type { DpkInlineEdit } from '../../components/inline-edit';
 import type { ContextMenuGroup, ContextMenuRequest } from '../../core/context-menu/types';
-import type { ElementActionResult } from '../../core/element-actions';
+import type { ElementActionStep } from '../../core/replay';
 import type { ActionTarget, CommentTargetOption, DraftAction } from '../../core/types';
 
 import { contextMenuMessages } from '../../core/context-menu/messages';
@@ -22,7 +22,7 @@ import {
   type MappingCard,
   type MappingCardKind,
 } from './model';
-import { reduceExampleMappingActions } from './reduce';
+import { applyExampleMappingElementAction } from './reduce';
 import { renderBoard, type MappingDragType } from './render/board';
 import { exampleMappingStyles } from './styles';
 import { IDLE_MODE, reduceCardIntent, type ExampleMappingUiMode, type MappingCardIntent } from './ui-mode';
@@ -65,11 +65,11 @@ export class DpkBoardExampleMapping extends BoardChromeBase<ExampleMappingState,
     return emptyExampleMappingBase();
   }
 
-  protected override reduceElementActions(
+  protected override reduceElementAction(
     data: ExampleMappingState,
-    actions: readonly DraftAction[],
-  ): { readonly data: ExampleMappingState; readonly results: readonly ElementActionResult[] } {
-    return reduceExampleMappingActions(exampleMappingMessages(this.locale), data, actions);
+    action: DraftAction,
+  ): ElementActionStep<ExampleMappingState> | null {
+    return applyExampleMappingElementAction(exampleMappingMessages(this.locale), data, action);
   }
 
   protected override defaultHeading(): string {
