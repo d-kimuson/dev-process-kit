@@ -1,3 +1,5 @@
+import { clamp } from 'es-toolkit/math';
+
 import type { FormalModelMessages } from './messages';
 import type { Action, FormalModelData, Invariant, Machine, Model, Step, TypeDef } from './model';
 
@@ -128,11 +130,11 @@ export const DRAWER = { min: 280, max: 640, initial: 400, ratio: 0.6, step: 16, 
 
 export const drawerLimit = (panelWidth: number): number => {
   const available = panelWidth > 0 ? panelWidth * DRAWER.ratio : DRAWER.max;
-  return Math.round(Math.max(DRAWER.min, Math.min(DRAWER.max, available)));
+  return Math.round(clamp(available, DRAWER.min, DRAWER.max));
 };
 
 export const clampDrawer = (px: number, panelWidth: number): number =>
-  Math.round(Math.min(Math.max(Number.isFinite(px) ? px : DRAWER.initial, DRAWER.min), drawerLimit(panelWidth)));
+  Math.round(clamp(Number.isFinite(px) ? px : DRAWER.initial, DRAWER.min, drawerLimit(panelWidth)));
 
 /** The width a drawer key moves to, or `null` for a key it ignores. */
 export const drawerKeyWidth = (key: string, shift: boolean, width: number, panelWidth: number): number | null => {

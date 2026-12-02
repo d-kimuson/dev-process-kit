@@ -1,3 +1,4 @@
+import { clamp } from 'es-toolkit/math';
 import { html, nothing, svg, type CSSResultGroup, type TemplateResult } from 'lit';
 import { repeat } from 'lit/directives/repeat.js';
 
@@ -745,7 +746,7 @@ export class DpkBoardFormalModelDiagram extends BoardChromeBase<FormalModelData,
       const left = tooltip.offsetLeft;
       const width = tooltip.offsetWidth;
       const wanted = buttonRect.left + buttonRect.width / 2 - canvasRect.left;
-      const x = Math.round(Math.min(Math.max(wanted, left + 14), left + width - 14));
+      const x = Math.round(clamp(wanted, left + 14, left + width - 14));
       const edge = side === 'up' ? top : top + height;
       caret.hidden = false;
       caret.dataset['side'] = side;

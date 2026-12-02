@@ -1,3 +1,5 @@
+import { clamp } from 'es-toolkit/math';
+
 /**
  * Where the shell's hover card lands when the button it names sits near an edge.
  *
@@ -46,7 +48,7 @@ export const hoverCardShift = (box: HoverCardBox, area: HoverCardBox, margin = H
   const fit = (start: number, size: number, from: number, to: number): number => {
     const min = from + margin;
     const max = Math.max(min, to - margin - size);
-    return Math.min(max, Math.max(min, start));
+    return clamp(start, min, max);
   };
   const left = fit(box.left, box.width, area.left, area.left + area.width);
   const top = fit(box.top, box.height, area.top, area.top + area.height);
