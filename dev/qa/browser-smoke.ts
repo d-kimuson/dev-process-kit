@@ -7,8 +7,9 @@
  *   node dev/qa/browser-smoke.ts https://lp.dev-process-kit.localhost
  *
  * Drives the repo's `agent-browser` devDependency (headless, shared agent profile
- * per the browser-ops skill) and fails when a sample reports a page error or
- * renders the template error banner.
+ * per the browser-ops skill) and fails when a sample reports a page error,
+ * renders the template error banner, or a navigation link it presses does not
+ * take effect.
  */
 import { execFileSync } from 'node:child_process';
 import * as v from 'valibot';
@@ -38,8 +39,12 @@ type Shape = 'page' | 'app' | 'plain' | 'standalone';
  * Every landing sample but the catalog is an `'app'`: the chrome moved up from
  * the page to the document that owns it, so the app is where the banner and the
  * review rail are — and it also has to have rendered the board inside its page.
+ *
+ * The last entry of a sample is the page row the navigation check presses first,
+ * for a sample whose navigation links only exist on a page other than the one it
+ * opens with.
  */
-const SAMPLES: readonly (readonly [sample: string, template: string, shape: Shape, list?: true])[] = [
+const SAMPLES: readonly (readonly [sample: string, template: string, shape: Shape, list?: boolean, open?: string])[] = [
   // The catalog: a `<dpk-plain>`, so it brings the menu and the review but no
   // page switcher.
   ['index', 'plain', 'plain'],
@@ -64,9 +69,10 @@ const SAMPLES: readonly (readonly [sample: string, template: string, shape: Shap
   ['delegation-poker', 'delegation-poker', 'app'],
   ['whiteboard', 'whiteboard', 'app'],
   // The three page navs (`?nav=` picks one) over one document of three pages;
-  // only `?nav=sidebar-wide` draws the column of rows and its edge.
-  ['page-nav', 'plain', 'app'],
-  ['page-nav?nav=sidebar-wide', 'plain', 'app', true],
+  // only `?nav=sidebar-wide` draws the column of rows and its edge. Both open
+  // the story map's page, whose tabs are navigation links.
+  ['page-nav', 'plain', 'app', false, 'button.dpk-page-tab[data-page="scope"]'],
+  ['page-nav?nav=sidebar-wide', 'plain', 'app', true, 'button.dpk-page-tab[data-page="scope"]'],
 ];
 const SESSION = process.env['AGENT_BROWSER_SESSION'] ?? 'browser-ops';
 const PROFILE = process.env['AGENT_BROWSER_PROFILE'] ?? `${process.env['HOME']}/.config/agent-browser/profiles/shared`;
@@ -192,8 +198,103 @@ const brokenDiagrams = (): readonly string[] | null => {
   }
 };
 
+/**
+ * Queries every shadow root, so a probe reads what a sample draws inside its
+ * shell and inside its contents.
+ */
+const DEEP_ALL = `const deepAll = (selector, root = document) => {
+  const found = [...root.querySelectorAll(selector)];
+  for (const host of root.querySelectorAll('*')) {
+    if (host.shadowRoot) found.push(...deepAll(selector, host.shadowRoot));
+  }
+  return found;
+};`;
+
+/** What an `eval` answers with, decoded and validated; `null` when the page did not answer in that shape. */
+const evalJson = <T>(script: string, schema: v.GenericSchema<T>): T | null => {
+  try {
+    const decoded: unknown = JSON.parse(ab('eval', script).trim());
+    const parsed = v.safeParse(schema, typeof decoded === 'string' ? JSON.parse(decoded) : decoded);
+    return parsed.success ? parsed.output : null;
+  } catch {
+    return null;
+  }
+};
+
+/** The click answers which link it pressed (`href`), or that there was none to press. */
+const navigationClickSchema = v.union([
+  v.object({ skipped: v.literal(true) }),
+  v.object({ skipped: v.literal(false), href: v.string() }),
+]);
+
+const navigationStateSchema = v.object({ selected: v.boolean() });
+
+/** A page row pressed before the link, and the eval answering that the press was sent. */
+const pageOpenSchema = v.object({ opened: v.boolean() });
+
+type NavigationCheck = { readonly state: 'pass' | 'skip' | 'fail'; readonly detail: string };
+
+/**
+ * Presses the first navigation link that is not the current one, and checks that
+ * it became the current one.
+ *
+ * Rendering-only smoke passed a sample whose links did nothing under
+ * `hash="off"`, so pressing one is what keeps that from coming back. A sample
+ * with no such link is skipped rather than failed. `open` is the page row to
+ * press first, for a sample whose links live on another page.
+ */
+const checkNavigation = (open: string | undefined): NavigationCheck => {
+  try {
+    if (open !== undefined) {
+      const opened = evalJson(
+        `(() => { ${DEEP_ALL}
+          deepAll(${JSON.stringify(open)})[0]?.click();
+          return JSON.stringify({ opened: true });
+        })()`,
+        pageOpenSchema,
+      );
+      if (opened === null) return { state: 'fail', detail: `could not press ${open}` };
+      sleep(300);
+    }
+    const clicked = evalJson(
+      `(() => { ${DEEP_ALL}
+        const link = deepAll('a[role="tab"]').find((candidate) =>
+          candidate.getAttribute('aria-selected') === 'false' &&
+          (candidate.getAttribute('href') ?? '').includes('='));
+        if (link === undefined) return JSON.stringify({ skipped: true });
+        const href = link.getAttribute('href') ?? '';
+        link.click();
+        return JSON.stringify({ skipped: false, href });
+      })()`,
+      navigationClickSchema,
+    );
+    if (clicked === null) return { state: 'fail', detail: 'the navigation link could not be read' };
+    if (clicked.skipped) return { state: 'skip', detail: 'no unselected navigation link' };
+    const { href } = clicked;
+    for (let attempt = 0; attempt < 10; attempt += 1) {
+      const landed = evalJson(
+        `(() => { ${DEEP_ALL}
+          const target = ${JSON.stringify(href)};
+          return JSON.stringify({
+            selected: deepAll('a[role="tab"]').some(
+              (candidate) =>
+                candidate.getAttribute('href') === target && candidate.getAttribute('aria-selected') === 'true',
+            ),
+          });
+        })()`,
+        navigationStateSchema,
+      );
+      if (landed?.selected === true) return { state: 'pass', detail: `followed ${href}` };
+      sleep(150);
+    }
+    return { state: 'fail', detail: `${href} did not become the current one` };
+  } catch (error) {
+    return { state: 'fail', detail: String(error) };
+  }
+};
+
 let failed = 0;
-for (const [sample, template, shape, list] of SAMPLES) {
+for (const [sample, template, shape, list, open] of SAMPLES) {
   let errors = '';
   try {
     // A sample may carry its query, so one page can be checked in more than one state.
@@ -207,6 +308,10 @@ for (const [sample, template, shape, list] of SAMPLES) {
   const ok = state !== null && errors === '' && healthy(state, shape) && (list !== true || state.list);
   if (!ok) failed += 1;
   console.log(`${ok ? 'PASS' : 'FAIL'} ${sample}: errors=${JSON.stringify(errors)} state=${JSON.stringify(state)}`);
+  const navigation = checkNavigation(open);
+  const navigated = navigation.state !== 'fail';
+  if (!navigated) failed += 1;
+  console.log(`${navigated ? 'PASS' : 'FAIL'} ${sample} navigation (${navigation.state}): ${navigation.detail}`);
   if (sample === 'index') {
     const broken = brokenDiagrams();
     const drawn = broken !== null && broken.length === 0;

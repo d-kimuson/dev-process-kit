@@ -1016,3 +1016,51 @@ describe('send to Claude', () => {
     expect(el.notesOpen).toBe(false);
   });
 });
+
+describe('navigation links', () => {
+  beforeEach(() => {
+    window.location.hash = '';
+    document.body.innerHTML = '';
+  });
+
+  /** The prototype's step links carry `hashFor`, which is how a content draws navigation. */
+  const stepLink = (el: DpkViewPrototype, step: string): HTMLAnchorElement => {
+    const link = el.shadowRoot?.querySelector<HTMLAnchorElement>(`.step-link[href*="step=${step}"]`);
+    if (link === null || link === undefined) throw new Error(`no step link to ${step}`);
+    return link;
+  };
+
+  const click = (link: Element, init: MouseEventInit = {}): MouseEvent => {
+    const event = new MouseEvent('click', { bubbles: true, composed: true, cancelable: true, ...init });
+    link.dispatchEvent(event);
+    return event;
+  };
+
+  it('follows one in memory under hash="off"', async () => {
+    const el = mount('#foo=bar', 'hash="off"');
+    await settle(el);
+    expect(el.api.navigation['step']).toBe('landing');
+
+    stepLink(el, 'google-auth').click();
+    await settle(el);
+
+    expect(el.api.navigation['step']).toBe('google-auth');
+    expect(el.shadowRoot?.querySelector('.step-link[href*="step=google-auth"]')).not.toBeNull();
+    expect(window.location.hash).toBe('#foo=bar');
+  });
+
+  it('leaves a page anchor and a modified click to the browser', async () => {
+    const el = mount('#foo=bar', 'hash="off"');
+    await settle(el);
+    const anchor = document.createElement('a');
+    anchor.href = '#heading';
+    el.append(anchor);
+
+    expect(click(anchor).defaultPrevented).toBe(false);
+    const modified = click(stepLink(el, 'google-auth'), { metaKey: true });
+    expect(modified.defaultPrevented).toBe(false);
+    await settle(el);
+
+    expect(el.api.navigation['step']).toBe('landing');
+  });
+});

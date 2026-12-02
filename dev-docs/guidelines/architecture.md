@@ -32,6 +32,8 @@ The draft is the plain log of what the reader did, in order: nothing is dropped 
 
 Navigation describes what the reader is viewing. It is not a draft action and must not become part of the authored change history.
 
+A content describes navigation with a `hashFor` link (`<a href=${intents.stepHref(id)}>`) or with `navigate()` (`data-dpk-navigate`, `api.navigate()`); `location.hash` is read and written only by the core. A `hashFor` href is a whole navigation, not a patch, and the root follows it on click in both hash modes: under `hash="off"` there is no `hashchange` to hear, so the root moves to that navigation itself instead of writing the URL. A content therefore needs no branch of its own for the hash mode, and a click it did not mean as navigation — a modified click, a `target` or `download` link, a `#heading` anchor — stays the browser's.
+
 ## Public boundary
 
 The public contract consists only of Custom Elements and their attributes, properties, events, and slots. Lit and the internal TypeScript modules are implementation details. New behavior should fit this browser-native boundary instead of exposing framework internals.
