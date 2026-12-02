@@ -42,6 +42,8 @@ export type {
 export { DpkCommentPopover, defineCommentPopover } from './comment-popover/index';
 export { DpkCommentThread, defineCommentThread } from './comment-thread/index';
 export type { CommentThreadItem } from './comment-thread/index';
+export { DpkTooltip, defineTooltip } from './tooltip/index';
+export type { TooltipContent, TooltipPlacement } from './tooltip/index';
 export { DpkTabs, defineTabs } from './tabs/index';
 export { DpkChecklist, defineChecklist, parseChecklistData } from './checklist/index';
 export type { ChecklistData, ChecklistItem } from './checklist/index';
@@ -125,10 +127,12 @@ import { defineSelectionBar } from './selection-bar/index';
 import { defineTable } from './table/index';
 import { defineTabs } from './tabs/index';
 import { defineTagFilter } from './tag-filter/index';
+import { defineTooltip } from './tooltip/index';
 import { defineVideo } from './video/index';
 
 /** Registers the built-in components (idempotent). */
 export const registerComponentElements = (): void => {
+  defineTooltip();
   defineCommentPanel();
   defineElementCommentOverlay();
   defineInlineEdit();
