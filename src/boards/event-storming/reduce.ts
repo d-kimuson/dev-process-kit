@@ -1,26 +1,12 @@
-import type { ElementActionResult } from '../../core/element-actions';
-import type { ActionTarget, DraftAction } from '../../core/types';
+import type { DraftAction } from '../../core/types';
 import type { EventStormingMessages } from './messages';
 import type { EventStormingState } from './model';
 
+import { elementActionTarget, type ElementActionResult } from '../../core/element-actions';
 import { elementActionTone, replayElementActions, type ElementActionStep } from '../../core/replay';
-import { elementRefSegments } from '../base/model';
 import { eventStormingActions } from './actions';
 import { applyEventStormingAction } from './apply';
 import { describeEventStormingAction } from './present';
-
-/**
- * `<provider-id>/<kind>/<id>` → `{type: kind, id}`, the native target every
- * domain function (`applyEventStormingAction`, `describeEventStormingAction`)
- * already expects — the same shape the template-era actions carried before
- * they became element actions (ADR 20261023_diagram-as-board).
- */
-const nativeTargetOf = (targetId: string): ActionTarget | null => {
-  const segments = elementRefSegments(targetId);
-  if (segments === null || segments.length !== 3) return null;
-  const [, kind, id] = segments;
-  return kind === undefined || id === undefined || kind === '' || id === '' ? null : { type: kind, id };
-};
 
 /**
  * One action applied to the authored board, reusing the domain's own
@@ -34,7 +20,7 @@ export const applyEventStormingElementAction = (
 ): ElementActionStep<EventStormingState> | null => {
   const title = describeEventStormingAction(m, action, state).title;
   if (!(action.type in eventStormingActions)) return null;
-  const target = nativeTargetOf(action.target.id);
+  const target = elementActionTarget(action.target.id);
   if (target === null) return { stale: 'target-missing', title };
   const native: DraftAction = { ...action, target };
   const next = applyEventStormingAction(state, native);
