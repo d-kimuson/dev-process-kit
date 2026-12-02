@@ -12,6 +12,7 @@
  */
 
 import { MIN_HUG_OVERLAP, OUTLINE_HUG_CLEARANCE, routeHugsOutline } from './metrics';
+import { simplifyRoute } from './simplify';
 
 export type RoutePoint = { readonly x: number; readonly y: number };
 export type RouteBox = { readonly x: number; readonly y: number; readonly width: number; readonly height: number };
@@ -30,25 +31,6 @@ export const horizontalBlocked = (y: number, xLeft: number, xRight: number, obst
   obstacles.some(
     (box) => y > box.y && y < box.y + box.height && Math.max(box.x, xLeft) < Math.min(box.x + box.width, xRight) - 1e-6,
   );
-
-const simplify = (points: readonly RoutePoint[]): readonly RoutePoint[] => {
-  const out: RoutePoint[] = [];
-  for (const point of points) {
-    const a = out.at(-2);
-    const b = out.at(-1);
-    if (a !== undefined && b !== undefined && a.x === b.x && b.x === point.x) {
-      out[out.length - 1] = point;
-      continue;
-    }
-    if (a !== undefined && b !== undefined && a.y === b.y && b.y === point.y) {
-      out[out.length - 1] = point;
-      continue;
-    }
-    if (b !== undefined && b.x === point.x && b.y === point.y) continue;
-    out.push(point);
-  }
-  return out;
-};
 
 const segmentsOf = (points: readonly RoutePoint[]): readonly RouteSegment[] =>
   points.slice(1).map((point, i) => [points[i]!, point] as const);
@@ -328,7 +310,7 @@ const horizontalVerticalHorizontal = (
     const leg2Clear = !verticalBlocked(midX, Math.min(start.y, end.y), Math.max(start.y, end.y), blocked);
     const leg3Clear = !horizontalBlocked(end.y, Math.min(midX, end.x), Math.max(midX, end.x), blocked);
     if (!leg1Clear || !leg2Clear || !leg3Clear) continue;
-    const points = simplify([start, { x: midX, y: start.y }, { x: midX, y: end.y }, end]);
+    const points = simplifyRoute([start, { x: midX, y: start.y }, { x: midX, y: end.y }, end]);
     out.push({ points, length: manhattanLength(points) });
   }
   return out;
@@ -354,7 +336,7 @@ const verticalHorizontalVertical = (
     const leg2Clear = !horizontalBlocked(midY, Math.min(start.x, end.x), Math.max(start.x, end.x), blocked);
     const leg3Clear = !verticalBlocked(end.x, Math.min(midY, end.y), Math.max(midY, end.y), blocked);
     if (!leg1Clear || !leg2Clear || !leg3Clear) continue;
-    const points = simplify([start, { x: start.x, y: midY }, { x: end.x, y: midY }, end]);
+    const points = simplifyRoute([start, { x: start.x, y: midY }, { x: end.x, y: midY }, end]);
     out.push({ points, length: manhattanLength(points) });
   }
   return out;
@@ -494,7 +476,7 @@ const rareFallbackRoute = (
     at = prev[at]!;
   }
   points.reverse();
-  return simplify(points);
+  return simplifyRoute(points);
 };
 
 /**
@@ -566,8 +548,8 @@ export const routeAroundObstacles = (
   // Tried in this order because it measurably reduces edge-edge crossings on the bench's fixture corpus: ER cards read
   // wider than tall, so two lines leaving nearby ports separate sooner when each drops into its own lane first. It is
   // still only a tie-break: `pickBest` ranks crossings first and keeps insertion order only when every cost is equal.
-  if (freeVia(verticalFirst)) addCandidate(simplify([start, verticalFirst, end]));
-  if (freeVia(horizontalFirst)) addCandidate(simplify([start, horizontalFirst, end]));
+  if (freeVia(verticalFirst)) addCandidate(simplifyRoute([start, verticalFirst, end]));
+  if (freeVia(horizontalFirst)) addCandidate(simplifyRoute([start, horizontalFirst, end]));
 
   const bestShape = pickBest(candidates, avoid, outlines);
   if (bestShape !== null && !bestShape.contact && !bestShape.hugs) return bestShape.points;
@@ -577,5 +559,5 @@ export const routeAroundObstacles = (
   const lane = laneDetour(start, end, inflated, solid, avoid, outlines);
   if (lane !== null && (bestShape === null || betterCandidate(lane, bestShape))) return lane.points;
   if (bestShape !== null) return bestShape.points;
-  return rareFallbackRoute(start, end, solid, margin) ?? simplify([start, horizontalFirst, end]);
+  return rareFallbackRoute(start, end, solid, margin) ?? simplifyRoute([start, horizontalFirst, end]);
 };
