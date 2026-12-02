@@ -727,7 +727,7 @@ const placeLabels = (
 };
 
 export const stateLabelPoint = (layout: LayoutResult | null, id: string): LayoutPoint | null =>
-  layout?.labels?.find((label) => label.id === id)?.center ?? null;
+  layout?.labels?.get(id) ?? null;
 
 const loopRoute = (from: LayoutPoint, to: LayoutPoint, side: Side): LayoutPoint[] => [
   from,
@@ -858,6 +858,6 @@ export const withStateRoutes = (placement: LayoutResult, edges: readonly StateRo
     width,
     height,
     routes: edges.map((edge) => ({ id: edge.id, points: routes.get(edge.id) ?? [] })),
-    labels: [...labels].map(([id, center]) => ({ id, center })),
+    labels,
   };
 };

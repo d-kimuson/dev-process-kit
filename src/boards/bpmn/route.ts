@@ -36,10 +36,10 @@ const LABEL_MARGIN = 4;
 const END_ZONE = 24;
 
 export const bpmnFlowLabelPoint = (layout: LayoutResult | null, id: string): LayoutPoint | null =>
-  layout?.labels?.find((label) => label.id === id)?.center ?? null;
+  layout?.labels?.get(id) ?? null;
 
 export const bpmnNodeLabelBox = (layout: LayoutResult | null, id: string): Box | null =>
-  layout?.nodeLabels?.find((label) => label.id === id)?.box ?? null;
+  layout?.nodeLabels?.get(id) ?? null;
 
 const clamp = (value: number, low: number, high: number): number => Math.min(high, Math.max(low, value));
 const centreOfNode = (node: PlacedNode): LayoutPoint => centreOf(boxOf(node));
@@ -849,6 +849,7 @@ const clearBorderHugs = (
 
 export const withBpmnRoutes = (placement: LayoutResult, data: BpmnData, bands: BpmnBands): LayoutResult => {
   const nodeById = new Map(data.nodes.map((node) => [node.id, node]));
+  const flowById = new Map(data.edges.map((flow) => [flow.id, flow] as const));
   const placed = new Map(placement.nodes.map((node) => [node.id, node]));
   const poolById = new Map(bands.pools.map((pool) => [pool.id, pool]));
 
@@ -946,7 +947,7 @@ export const withBpmnRoutes = (placement: LayoutResult, data: BpmnData, bands: B
     sideOf: ({ node, edge, end }) => {
       const special = specialSides.get(`${node.id}|${edge.id}|${end}`);
       if (special !== undefined) return special;
-      const flow = data.edges.find((candidate) => candidate.id === edge.id);
+      const flow = flowById.get(edge.id);
       const from = placed.get(edge.from);
       const to = placed.get(edge.to);
       const fromNode = nodeById.get(edge.from);
@@ -1068,7 +1069,7 @@ export const withBpmnRoutes = (placement: LayoutResult, data: BpmnData, bands: B
     }
   }
   for (const [id, center] of labels) {
-    const flow = data.edges.find((edge) => edge.id === id);
+    const flow = flowById.get(id);
     if (flow === undefined) continue;
     const size = flowLabelSize(flow.label ?? flow.condition ?? '');
     width = Math.max(width, center.x + size.width / 2 + 16);
@@ -1084,7 +1085,7 @@ export const withBpmnRoutes = (placement: LayoutResult, data: BpmnData, bands: B
     width,
     height,
     routes: data.edges.map((flow) => ({ id: flow.id, points: context.routes.get(flow.id) ?? [] })),
-    labels: [...labels].map(([id, center]) => ({ id, center })),
-    nodeLabels: [...nodeLabels].map(([id, box]) => ({ id, box })),
+    labels,
+    nodeLabels,
   };
 };

@@ -56,21 +56,15 @@ export type LayoutRoute = {
   readonly points: readonly LayoutPoint[];
 };
 
-/** Where a layout put an edge's caption. */
-export type LayoutLabel = { readonly id: string; readonly center: LayoutPoint };
-
-/** The caption box a layout put beside a node. */
-export type LayoutNodeLabel = { readonly id: string; readonly box: Box };
-
 export type LayoutResult = {
   readonly width: number;
   readonly height: number;
   readonly nodes: readonly PlacedNode[];
   readonly routes: readonly LayoutRoute[];
-  /** One entry per edge whose caption the router placed. */
-  readonly labels?: readonly LayoutLabel[];
-  /** One entry per node whose caption the router placed. */
-  readonly nodeLabels?: readonly LayoutNodeLabel[];
+  /** Where the router put each edge's caption, keyed by the edge. */
+  readonly labels?: ReadonlyMap<string, LayoutPoint>;
+  /** The caption box the router put beside each node, keyed by the node. */
+  readonly nodeLabels?: ReadonlyMap<string, Box>;
 };
 
 export type LayoutOptions = {
