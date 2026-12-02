@@ -37,7 +37,11 @@ const shorten = (value: string): string | undefined => {
   return characters.length > TEXT_LIMIT ? `${characters.slice(0, TEXT_LIMIT).join('')}…` : collapsed;
 };
 
-const textOf = (element: Element): string | undefined => {
+/**
+ * What the element says: its label, placeholder, alt or text, whitespace
+ * collapsed and shortened — the words a person reads it as.
+ */
+export const elementWords = (element: Element): string | undefined => {
   const labelled = element.getAttribute('aria-label') ?? element.getAttribute('title');
   if (labelled) return shorten(labelled);
   const tag = element.tagName.toLowerCase();
@@ -86,7 +90,7 @@ export const locateElement = (element: Element, container: LocatorRoot): Element
     if (segment.startsWith('#') || matchesOnly(container, segments.join(' > '), element)) break;
     node = parentWithin(node, container);
   }
-  const text = textOf(element);
+  const text = elementWords(element);
   return {
     selector: segments.length === 0 ? ':scope' : segments.join(' > '),
     tag: element.tagName.toLowerCase(),

@@ -216,6 +216,17 @@ const renderItemActions = (m: PanelMessages, item: PanelItem, send: PanelSend): 
 `;
 
 /**
+ * What the comment is about, under its target line: the words the reader
+ * picked, and, for a comment picked on an element, that element's tag — which
+ * is all an image or an icon has to say.
+ */
+const renderQuote = (item: PanelItem): TemplateResult | typeof nothing => {
+  if (item.quote === null && item.elementTag === null) return nothing;
+  const kind = item.elementTag === null ? nothing : html`<span class="item-quote-kind">${item.elementTag}</span>`;
+  return html`<blockquote class="item-quote">${kind}${item.quote ?? ''}</blockquote>`;
+};
+
+/**
  * A comment is read for what it says: its words lead, under one quiet line
  * naming where it was left. A change has no words of the reader's own, so it
  * leads with what changed and shows its target beneath.
@@ -231,7 +242,7 @@ const renderItem = (m: PanelMessages, item: PanelItem, send: PanelSend): Templat
         : item.text.body
           ? html`<div class="item-summary">${item.text.body}</div>`
           : nothing;
-  const quote = item.quote === null ? nothing : html`<blockquote class="item-quote">${item.quote}</blockquote>`;
+  const quote = renderQuote(item);
   return html`
     <li class="item" data-tone=${item.tone} data-stale=${String(item.stale !== null)} data-id=${item.id}>
       ${

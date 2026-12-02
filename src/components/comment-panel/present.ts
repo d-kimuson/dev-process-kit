@@ -4,7 +4,7 @@ import type { PanelState } from './model';
 
 import { COMMENT_ACTION } from '../../core/action';
 import { handoffFailureLabel } from '../../core/claude-handoff';
-import { commentBody, commentQuote } from '../../core/comment';
+import { commentBody, commentElementTag, commentQuote } from '../../core/comment';
 import { PAGE_TARGET_TYPE, type Derivation, type StaleReason } from '../../core/derive';
 import { isAnswerAction } from '../../core/grill';
 import { targetRef } from '../../core/target';
@@ -51,6 +51,8 @@ export type PanelItem = {
   readonly text: { readonly kind: 'comment' | 'summary'; readonly body: string };
   /** The words of the page a comment is about, under its target line; none for other entries. */
   readonly quote: string | null;
+  /** The tag of the element an element comment was picked on, which the words alone cannot say. */
+  readonly elementTag: string | null;
   /** The line the agent receives; none for a comment, whose body is the line's substance and is shown already. */
   readonly code: string | null;
   readonly stale: StaleReason | null;
@@ -123,6 +125,7 @@ export const presentPanel = <S>(inputs: PanelInputs<S>, ui: PanelState): PanelVi
         body: comment ? commentBody(action) : (description.summary ?? ''),
       },
       quote: comment ? commentQuote(action) : null,
+      elementTag: comment ? commentElementTag(action) : null,
       code: comment ? null : definition.serialize(action),
       stale: stale.get(action.id) ?? null,
       edit:

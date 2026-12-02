@@ -104,6 +104,32 @@ describe('element comment overlay', () => {
     expect(label?.textContent).toBe('page › Save');
   });
 
+  it('shows the words the picked element reads as above the text box, and its tag when it has none', async () => {
+    page('<main><p>Pay now</p><img alt="Logo" src="x.png"><svg><path></path></svg></main>');
+    const element = await mount();
+    const quoteOf = () => element.renderRoot.querySelector('.comment-pop .comment-quote')?.textContent;
+
+    const paragraph = document.querySelector('p')!;
+    hover(paragraph);
+    clickAt();
+    await settle(element);
+    expect(quoteOf()).toBe('Pay now');
+
+    const image = document.querySelector('img')!;
+    hover(image);
+    clickAt();
+    await settle(element);
+    expect(quoteOf()).toBe('Logo');
+
+    // An icon of its own says nothing, so the composer shows no quote rather than its markup.
+    const icon = document.querySelector('path')!;
+    hover(icon);
+    clickAt();
+    await settle(element);
+    expect(quoteOf()).toBeUndefined();
+    expect(element.renderRoot.querySelector('.comment-pop .comment-target')?.textContent).not.toBe('');
+  });
+
   it('takes a click as a pick: the page control does not run, and the composer opens on the element', async () => {
     page('<main><button>Save</button></main>');
     const save = document.querySelector<HTMLButtonElement>('button')!;

@@ -39,7 +39,7 @@ import { dialogStyles } from './dialog/styles';
 import { componentElementActionSchema, type ComponentSnapshot } from './element-actions';
 import { locateNode } from './element-comment/locator';
 import { ELEMENT_COMMENT_STATE_EVENT, type ElementCommentSurface } from './element-comment/surface';
-import { NODE_TARGET_TYPE, nodeTargetId, nodeTargetLabel } from './element-comment/target';
+import { NODE_TARGET_TYPE, nodeTargetId, nodeTargetLabel, pickedElement } from './element-comment/target';
 import { withNodeTargets } from './element-comment/targets';
 import { buildAgentBrief } from './export';
 import {
@@ -1893,7 +1893,9 @@ export abstract class ViewElement<S> extends LitElement {
 
   /**
    * A comment posted from the element comment mode: a review comment on what
-   * was picked. A target inside a page is stored with that page
+   * was picked, carrying what identifies that element — the words it reads as
+   * and its tag — so the review card and the brief say what the reader meant.
+   * A target inside a page is stored with that page
    * (`element:card/x@kanban`), the same way the review panel's own targets are,
    * so the app routes it to the page it belongs to.
    */
@@ -1904,7 +1906,13 @@ export abstract class ViewElement<S> extends LitElement {
       page === null || page.name === null || page.host === null
         ? resolved
         : resolvePageTarget(resolved, page.name, page.host.pageNames());
-    return this.dispatch({ type: COMMENT_ACTION, target: targetRef(scoped), payload: { body } }).ok;
+    const picked = pickedElement(element);
+    const payload = {
+      body,
+      ...(picked.quote === undefined ? {} : { quote: picked.quote }),
+      element: { tag: picked.tag },
+    };
+    return this.dispatch({ type: COMMENT_ACTION, target: targetRef(scoped), payload }).ok;
   }
 
   /**

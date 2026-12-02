@@ -104,7 +104,7 @@ describe('element comment mode in the rail', () => {
     expect(checkToggleOf(element).getAttribute('aria-pressed')).toBe('false');
   });
 
-  it('posts a review comment on the element the reader picked, with its locator in the brief', async () => {
+  it('posts a review comment on the element the reader picked, carrying its words and tag into the brief', async () => {
     const element = mountPlain();
     await settle(element);
     const overlay = overlayOf(element) as unknown as {
@@ -117,9 +117,34 @@ describe('element comment mode in the rail', () => {
     expect(overlay.onComment('node:section > p "Body"', 'Say what happens on cancel', picked)).toBe(true);
     await settle(element);
     expect(element.api.comments.map((action) => [action.target, action.payload])).toEqual([
-      [{ type: 'node', id: 'section > p "Body"' }, { body: 'Say what happens on cancel' }],
+      [
+        { type: 'node', id: 'section > p "Body"' },
+        { body: 'Say what happens on cancel', quote: 'Body', element: { tag: 'p' } },
+      ],
     ]);
-    expect(element.api.exportBrief()).toContain('**page › "Body"** — `node:section > p "Body"`');
+    const brief = element.api.exportBrief();
+    expect(brief).toContain('**page › "Body"** — `node:section > p "Body"`');
+    expect(brief).toContain('   - element: p');
+    expect(brief).toContain('   - quote: “Body”');
+  });
+
+  it('carries an element that says nothing by its tag alone', async () => {
+    const element = mountPlain();
+    await settle(element);
+    const overlay = overlayOf(element) as unknown as {
+      onComment: (target: string, body: string, element: Element) => boolean;
+    };
+    const main = element.querySelector('[slot="main"]');
+    if (main === null) throw new Error('no content to pick');
+    const icon = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    main.append(icon);
+    expect(overlay.onComment('node:section > svg', 'This icon reads as delete', icon)).toBe(true);
+    await settle(element);
+    expect(element.api.comments[0]?.payload).toEqual({
+      body: 'This icon reads as delete',
+      element: { tag: 'svg' },
+    });
+    expect(element.api.exportBrief()).toContain('   - element: svg');
   });
 
   it('drives a prototype page’s own UI comment mode from the same toggle', async () => {

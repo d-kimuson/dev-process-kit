@@ -183,6 +183,31 @@ describe('comment panel adapter', () => {
       expect(root(panel).querySelector('.item-edit')).toBeNull();
     });
   });
+  it('shows what an element comment was picked on, under its target line', async () => {
+    const panel = await mount();
+    const controller = new DraftController({
+      definition: tinyDefinition,
+      base: tinyBase([{ id: 'a', name: 'Alpha' }]),
+      storage: null,
+    });
+    controller.dispatch({
+      type: 'comment',
+      target: 'item:a',
+      payload: { body: 'make this smaller', quote: 'Pay now', element: { tag: 'button' } },
+    });
+    controller.dispatch({
+      type: 'comment',
+      target: 'item:a',
+      payload: { body: 'this icon reads wrong', element: { tag: 'svg' } },
+    });
+    panel.state = controller.derivation.state;
+    panel.derivation = controller.derivation;
+    await panel.updateComplete;
+    const quotes = [...(panel.shadowRoot?.querySelectorAll('.item-quote') ?? [])];
+    expect(quotes.map((quote) => quote.textContent)).toEqual(['buttonPay now', 'svg']);
+    expect(quotes[0]?.querySelector('.item-quote-kind')?.textContent).toBe('button');
+  });
+
   it('shows one part of the draft at a time when a section is set', async () => {
     const panel = await mount();
     const controller = new DraftController({

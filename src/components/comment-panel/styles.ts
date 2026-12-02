@@ -386,6 +386,14 @@ export const panelStyles = [
       overflow-wrap: anywhere;
     }
 
+    /* The kind of element a comment was picked on: quieter than its words, which it stands beside. */
+    .item-quote-kind {
+      margin-right: 6px;
+      font-family: var(--dpk-mono);
+      font-size: 10px;
+      color: var(--dpk-ink-faint);
+    }
+
     .item-editor {
       display: grid;
       gap: 8px;

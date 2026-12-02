@@ -12,6 +12,7 @@ import {
   type ElementCommentLabel,
   type ElementCommentSubmission,
 } from '../../core/element-comment/surface';
+import { pickedElement } from '../../core/element-comment/target';
 import { coreMessages } from '../../core/messages';
 import { splitPage } from '../../core/page/page-target';
 import { parseTargetRef, targetRef } from '../../core/target';
@@ -172,7 +173,13 @@ export class DpkInternalElementCommentOverlay extends LitElement {
     this.#anchor = element;
     this.#mode = reduceCommentMode(this.#mode, { kind: 'pick', target }, 'comment');
     this.#anchor = element;
-    this.#popovers.open(targetRef(target), element, this.#labelOf(target, element));
+    const picked = pickedElement(element);
+    this.#popovers.open(
+      targetRef(target),
+      element,
+      this.#labelOf(target, element),
+      picked.quote === undefined ? {} : { quote: picked.quote },
+    );
     this.requestUpdate();
   }
 

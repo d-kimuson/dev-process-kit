@@ -86,6 +86,32 @@ describe('buildAgentBrief', () => {
     expect(brief).toContain('"quote": "Pay now"');
   });
 
+  it('gives the agent the element an element comment was picked on, and its words', () => {
+    const controller = new DraftController({
+      definition: withNodeTargets(tinyDefinition, coreMessages('en')),
+      base: tinyBase([{ id: 'a', name: 'Alpha' }]),
+      storage: null,
+    });
+    controller.dispatch({
+      type: 'comment',
+      target: { type: 'node', id: 'main > img "Logo"' },
+      payload: { body: 'this logo is the old one', quote: 'Logo', element: { tag: 'img' } },
+    });
+    controller.dispatch({
+      type: 'comment',
+      target: { type: 'node', id: 'main > svg' },
+      payload: { body: 'this icon reads as delete', element: { tag: 'svg' } },
+    });
+    const brief = briefOf(controller);
+    expect(brief).toContain('   - element: img');
+    expect(brief).toContain('   - quote: “Logo”');
+    // An element that says nothing still reaches the agent by its tag alone.
+    expect(brief).toContain('   - element: svg');
+    expect(brief.split('   - element: svg')[1] ?? '').not.toMatch(/^\s*- quote:/);
+    // The canonical draft carries both, so the agent can apply the comment by machine.
+    expect(brief).toContain('"element": {');
+  });
+
   it('keeps the whole draft in the canonical JSON', () => {
     const brief = briefOf(staleRound());
     const canonical = brief.split('## Canonical draft (JSON)')[1] ?? '';

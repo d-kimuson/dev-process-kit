@@ -8,7 +8,9 @@ import { COMMENT_ACTION } from './action';
  * Free comments are draft actions like any other: same envelope,
  * same pipeline, same CommentPanel. `payload.body` is core-owned; `quote` is
  * the words of the page the comment is about, for a comment left on a
- * selection. It is optional so every draft written before it still loads.
+ * selection, and `element` is what the reader picked in element comment mode:
+ * the element's tag, which says what those words alone cannot. Both are
+ * optional so every draft written before them still loads.
  */
 export const commentActionSchema = v.object({
   id: v.pipe(v.string(), v.minLength(1)),
@@ -17,6 +19,7 @@ export const commentActionSchema = v.object({
   payload: v.object({
     body: v.pipe(v.string(), v.minLength(1)),
     quote: v.exactOptional(v.pipe(v.string(), v.minLength(1))),
+    element: v.exactOptional(v.object({ tag: v.pipe(v.string(), v.minLength(1)) })),
   }),
   note: v.exactOptional(v.string()),
   createdAt: v.pipe(v.string(), v.minLength(1)),
@@ -46,4 +49,14 @@ export const commentQuote = (action: { payload: unknown }): string | null => {
   if (!parsed.success) return null;
   const quote = parsed.output.quote?.trim() ?? '';
   return quote === '' ? null : quote;
+};
+
+const commentElementSchema = v.object({ element: v.exactOptional(v.object({ tag: v.string() })) });
+
+/** The tag of the element an element comment was left on (`img`, `button`), or `null`. */
+export const commentElementTag = (action: { payload: unknown }): string | null => {
+  const parsed = v.safeParse(commentElementSchema, action.payload);
+  if (!parsed.success) return null;
+  const tag = parsed.output.element?.tag.trim() ?? '';
+  return tag === '' ? null : tag;
 };
