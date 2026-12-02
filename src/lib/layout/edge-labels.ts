@@ -1,3 +1,4 @@
+import type { Box } from './box';
 import type { LayoutPoint } from './layered';
 
 /**
@@ -6,12 +7,7 @@ import type { LayoutPoint } from './layered';
  */
 
 /** An axis-aligned box in route coordinates; a state, a frame, or an end zone. */
-export type LabelBox = {
-  readonly x: number;
-  readonly y: number;
-  readonly width: number;
-  readonly height: number;
-};
+export type LabelBox = Box;
 
 export type EdgeLabelRequest = {
   readonly id: string;

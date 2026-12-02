@@ -9,10 +9,7 @@ export type SimplifyOptions = {
  * One orthogonal polyline: repeated points and the middle of three collinear
  * ones are dropped, so every remaining point is a bend or an end.
  */
-export const simplifyRoute = (
-  points: readonly LayoutPoint[],
-  options: SimplifyOptions = {},
-): readonly LayoutPoint[] => {
+export const simplifyRoute = (points: readonly LayoutPoint[], options: SimplifyOptions = {}): LayoutPoint[] => {
   const { precision } = options;
   const factor = precision === undefined ? 1 : 10 ** precision;
   const round = (value: number): number => (precision === undefined ? value : Math.round(value * factor) / factor);
