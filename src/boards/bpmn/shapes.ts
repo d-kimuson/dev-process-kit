@@ -2,6 +2,8 @@
  * Geometry and text measurement shared by the BPMN model, layout and router. The text estimator only estimates: the
  * chip that is drawn is measured by the browser, and the router keeps a margin for the difference.
  */
+import { clamp } from 'es-toolkit/math';
+
 import type { BpmnNode } from './model';
 
 export type BpmnNodeLabel = {
@@ -185,8 +187,6 @@ export type OutlineBox = {
   readonly width: number;
   readonly height: number;
 };
-
-const clamp = (value: number, low: number, high: number): number => Math.min(high, Math.max(low, value));
 
 const ROUND_INSET = 10;
 const DOCUMENT_FOLD = 10;

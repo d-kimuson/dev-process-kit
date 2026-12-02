@@ -1,3 +1,5 @@
+import { clamp } from 'es-toolkit/math';
+
 export type SelectOption = {
   readonly value: string;
   readonly label: string;
@@ -6,7 +8,7 @@ export type SelectOption = {
 /** Clamps an index into `[0, count - 1]`, or `-1` when there is nothing to point at. */
 export const clampActiveIndex = (index: number, count: number): number => {
   if (count === 0) return -1;
-  return Math.min(Math.max(index, 0), count - 1);
+  return clamp(index, 0, count - 1);
 };
 
 /** Arrow keys move the active option and wrap; opening fresh starts at either end. */
