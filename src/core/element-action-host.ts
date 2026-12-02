@@ -4,6 +4,7 @@ import type { ElementActionResult } from './element-actions';
 import type { DraftAction } from './types';
 
 import { replayElementActions, type ElementActionHandler, type ElementActionReplay } from './replay';
+import { ChangedSignature } from './signature';
 
 export type ElementActionSource<S> = {
   /** The data the actions replay onto; `null` while the element has none it can read. */
@@ -34,7 +35,7 @@ export class ElementActionHost<S = unknown> implements ReactiveController {
   readonly #options: ElementActionHostOptions<S>;
   #actions: readonly DraftAction[] = [];
   #results: readonly ElementActionResult[] = [];
-  #announced = '';
+  readonly #announced = new ChangedSignature();
 
   constructor(host: ElementActionHostElement, options: ElementActionHostOptions<S>) {
     this.#host = host;
@@ -44,7 +45,7 @@ export class ElementActionHost<S = unknown> implements ReactiveController {
 
   hostConnected(): void {
     // The owner may have started over while this element was out of the tree.
-    this.#announced = '';
+    this.#announced.reset();
   }
 
   get actions(): readonly DraftAction[] {
@@ -72,14 +73,12 @@ export class ElementActionHost<S = unknown> implements ReactiveController {
 
   /** Tells the owner that its comment targets changed; a call that changes nothing dispatches nothing. */
   announce(): void {
-    const signature = JSON.stringify(this.#options.targets());
-    if (signature === this.#announced) return;
-    this.#announced = signature;
+    if (!this.#announced.accept(this.#options.targets())) return;
     this.#host.dispatchEvent(new CustomEvent('dpk-comment-targets-change', { bubbles: true, composed: true }));
   }
 
   /** Forgets what was last announced, so the next `announce` dispatches even when nothing changed. */
   reset(): void {
-    this.#announced = '';
+    this.#announced.reset();
   }
 }
