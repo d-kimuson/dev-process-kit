@@ -975,13 +975,16 @@ export class AppElement extends ViewElement<AppState> {
       })),
       // Only a page that can render has a base to read. One that cannot (no
       // content, or a tag nothing defines) keeps its place in the layout so
-      // the reader sees the page and why it is empty, and gets its base when
-      // its content arrives.
+      // the reader sees the page and why it is empty, and gets its state when
+      // its content arrives. It is left out of `pages` rather than given a
+      // stand-in: a page's state is only ever read by the definition that
+      // parses it, and a blank object would be read by the shape of whatever
+      // content the page turns out to hold (`specOf` resolves a page by its
+      // content, not by the base).
       pages: Object.fromEntries(
-        pages.map((page): [string, unknown] => [
-          this.#nameOf(page),
-          page.contentState?.status === 'ready' ? page.api.base : {},
-        ]),
+        pages.flatMap((page): [string, unknown][] =>
+          page.contentState?.status === 'ready' ? [[this.#nameOf(page), page.api.base]] : [],
+        ),
       ),
     };
   }

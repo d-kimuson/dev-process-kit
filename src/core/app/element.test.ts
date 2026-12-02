@@ -9,6 +9,7 @@ import type { DraftAction } from '../types';
 import { DpkInlineEdit } from '../../components/inline-edit';
 import { queryAllDeep } from '../../lib/dom/deep';
 import { DpkViewPlain } from '../../views/plain';
+import { DpkViewUsm } from '../../views/usm';
 import { contextMenuStyles } from '../context-menu/styles';
 import { shownCommentPanelOf } from '../layouts/review/element.testing';
 import { shownSettingsOf } from '../layouts/settings/element.testing';
@@ -647,9 +648,11 @@ describe('<dpk-page>', () => {
     expect(late.shadowRoot?.querySelector('.dpk-page-notice')?.textContent).toContain(
       coreMessages('en').pageUnavailableHint(tag),
     );
-    // The page takes its place, but its content has no base until its entry loads.
+    // The page takes its place, but its content has no base until its entry loads:
+    // its state is left out rather than stood in for, so no definition reads a
+    // blank object as one of its own.
     expect(page.api.state.layout.map((entry) => entry.id)).toEqual(['late', 'ok']);
-    expect(page.api.state.pages['late']).toEqual({});
+    expect(page.api.state.pages['late']).toBeUndefined();
     customElements.define(tag, class extends DpkViewPlain {});
     await new Promise((resolve) => setTimeout(resolve, 0));
     await page.updateComplete;
@@ -657,6 +660,27 @@ describe('<dpk-page>', () => {
     expect(late.shadowRoot?.querySelector('.dpk-page-notice')).toBeNull();
     // The app read the base of a page that could not be read when it started.
     expect(page.api.state.pages['late']).toEqual({ title: 'Late', sections: [] });
+  });
+
+  it('keeps the page shown and its navigation when a page’s content arrives after the app starts', async () => {
+    const tag = 'dpk-view-late-usm';
+    const page = await mountMarkup(`<script type="application/json">{"title":"Doc"}</script>
+      <dpk-page name="scope" label="Scope"><dpk-view-late-usm><script type="application/json">{"title":"Map","activities":[{"id":"cancel","name":"Cancel","steps":[]}]}</script></dpk-view-late-usm></dpk-page>`);
+    // Nothing has read the page yet, so it has no state at all: a story map's
+    // navigation must not be handed a blank one while its content is on its way.
+    expect(page.api.state.pages['scope']).toBeUndefined();
+    expect(() => page.api.navigation).not.toThrow();
+    expect(page.api.navigation).toMatchObject({ page: 'scope' });
+    // The definition lands before the page has read its base: navigation is
+    // resolved by that definition from here on, and the page shown stays the same.
+    customElements.define(tag, class extends DpkViewUsm {});
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(() => page.api.navigation).not.toThrow();
+    expect(page.api.navigation).toMatchObject({ page: 'scope' });
+    expect(() => page.api.snapshot()).not.toThrow();
+    await page.updateComplete;
+    expect(page.api.state.pages['scope']).toMatchObject({ activities: [{ id: 'cancel' }] });
+    expect(() => page.api.snapshot()).not.toThrow();
   });
 
   it('opens the settings with the language and theme when a page has no settings of its own', async () => {

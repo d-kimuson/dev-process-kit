@@ -121,10 +121,14 @@ export const appDefinition = (source: AppSource): ViewDefinition<AppState> => {
     ...state,
     pages: { ...state.pages, [id]: next },
   });
-  const activePage = (state: AppState, navigation: Navigation): PageSpec | undefined => {
-    const pages = specsOf(state);
-    return pages.find((page) => page.id === navigation[PAGE_KEY]) ?? pages[0];
-  };
+  /**
+   * The page the document shows: the one the navigation names, else the first
+   * of the layout. Read from the layout rather than from the pages that can be
+   * resolved, so a page whose content has not settled yet stays the page shown
+   * instead of handing the reader to whichever page happens to be readable.
+   */
+  const shownPageId = (state: AppState, navigation: Navigation): string | undefined =>
+    state.layout.some((entry) => entry.id === navigation[PAGE_KEY]) ? navigation[PAGE_KEY] : state.layout[0]?.id;
   const fallbackDescription = (action: DraftAction, targetLabel: string): ActionDescription => ({
     title: action.type === 'comment' ? m.comment : action.type,
     targetLabel,
@@ -256,8 +260,8 @@ export const appDefinition = (source: AppSource): ViewDefinition<AppState> => {
       return `${page.definition.serialize(stripped(action, split.target))} @${split.page}`;
     },
     resolveNavigation: (state, navigation) => {
-      const active = activePage(state, navigation);
-      const result: Record<string, string> = active === undefined ? {} : { [PAGE_KEY]: active.id };
+      const shown = shownPageId(state, navigation);
+      const result: Record<string, string> = shown === undefined ? {} : { [PAGE_KEY]: shown };
       for (const page of specsOf(state)) {
         const own = page.definition.resolveNavigation(state.pages[page.id], pageNavigation(navigation, page.id));
         Object.assign(result, pageKeysOf(page.id, own));
@@ -281,7 +285,8 @@ export const appDefinition = (source: AppSource): ViewDefinition<AppState> => {
       ),
     ],
     currentTarget: (state, navigation) => {
-      const page = activePage(state, navigation);
+      const shown = shownPageId(state, navigation);
+      const page = shown === undefined ? undefined : specOf(state, shown);
       if (page === undefined) return null;
       const current = page.definition.currentTarget?.(state.pages[page.id], pageNavigation(navigation, page.id));
       if (current === null || current === undefined)
