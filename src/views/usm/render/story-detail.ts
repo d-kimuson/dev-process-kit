@@ -6,14 +6,14 @@ import type { UsmMessages } from '../messages';
 import type { UserStory } from '../model';
 import type { UsmDependencyChoiceView, UsmDependencyRowView, UsmStoryDetailView } from '../present';
 
-import { linkIcon } from '../../../components/atoms/link';
+import { linkIcon } from '../../../components/atoms/render/link';
 import {
   renderDependencyPicker,
   type DependencyChoiceView,
   type DependencyPicker,
-} from '../../../components/dependencies/picker';
-import { renderAssigneeField } from '../../../components/members/field';
-import { iconCheck, iconClose, iconCopy, iconTrash, lucide } from '../../../core/icons';
+} from '../../../components/dependencies/render/picker';
+import { renderAssigneeField } from '../../../components/members/render/field';
+import { iconCheck, iconClose, iconCopy, iconTrash, lucide } from '../../../core/render/icons';
 import { onCommit } from '../../../lib/dom/events';
 import { storyIdTitle } from '../story-copy';
 import { storyKey } from '../story-key';

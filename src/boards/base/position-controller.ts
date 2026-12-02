@@ -5,6 +5,11 @@ import type { JsonStore } from '../../lib/dom/json-store';
 import type { LayoutPoint } from '../../lib/layout/layered';
 
 import {
+  currentPositionStorageKey,
+  defaultPositionStore,
+  memoryPositionStore,
+} from '../../core/dom/layout-position-storage';
+import {
   EMPTY_POSITION_STATE,
   LAYOUT_CHANGE_EVENT,
   hasOverridesFor,
@@ -16,12 +21,7 @@ import {
   type PositionOverride,
   type PositionState,
 } from '../../core/layout-position';
-import {
-  currentPositionStorageKey,
-  defaultPositionStore,
-  memoryPositionStore,
-} from '../../core/layout-position-storage';
-import { PAGE_NAME_ATTRIBUTE, PAGE_TAG } from '../../core/page/host';
+import { PAGE_NAME_ATTRIBUTE, PAGE_TAG } from '../../core/page/dom/host';
 
 /** `''` outside any `<dpk-page>` (an embedded board). */
 export const nearestPageName = (element: Element): string =>

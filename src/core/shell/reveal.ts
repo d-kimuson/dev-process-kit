@@ -1,5 +1,7 @@
 import { composedAncestors, queryAllDeep } from '../../lib/dom/deep';
 import { revealInlineWithin, revealWithin } from '../../lib/dom/scroll';
+import { REVEAL_TARGET_EVENT } from '../events';
+export { REVEAL_TARGET_EVENT } from '../events';
 
 /**
  * Marks the element that stands for a `type:id` target. Space-separated when it
@@ -11,15 +13,6 @@ export const HIGHLIGHT_MS = 2800;
 
 /** Room around a revealed element for its glow, and past a sticky header or two. */
 const REVEAL_MARGIN = 48;
-
-/**
- * The event a component that keeps a target out of sight (`hidden`, a tab that
- * only renders its own panel) listens for: it shows the part that holds the
- * target, so the reveal can go on. Bubbling and composed — the target may sit
- * inside a nested component's shadow root — and cancelable: `preventDefault()`
- * says the part is on its way, and the reveal waits for it.
- */
-export const REVEAL_TARGET_EVENT = 'dpk-reveal-target';
 
 /** What {@link REVEAL_TARGET_EVENT} carries: the `type:id` target being revealed. */
 export type RevealTargetDetail = { readonly ref: string };

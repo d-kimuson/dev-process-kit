@@ -6,8 +6,8 @@ import type { DelegationPokerState } from './model';
 
 import { ViewElement } from '../../core/element';
 import { SelectControllerRegistry } from '../../core/select/controller';
-import { skipConfirmPreference, type SkipConfirmPreference } from './confirm-preference';
 import { delegationPokerDefinitionFor } from './definition';
+import { skipConfirmPreference, type SkipConfirmPreference } from './dom/confirm-preference';
 import { delegationPokerIntents, type PendingPlay, type PokerIntents } from './intents';
 import { delegationPokerMessages } from './messages';
 import { parsePlayMode } from './mode';

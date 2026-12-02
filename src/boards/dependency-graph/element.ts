@@ -2,7 +2,7 @@ import { nothing, type CSSResultGroup, type TemplateResult } from 'lit';
 
 import type { CommentTargetOption } from '../../core/types';
 import type { LayoutOptions, LayoutResult } from '../../lib/layout/layered';
-import type { CanvasDetail } from '../base/detail-fields';
+import type { CanvasDetail } from '../base/components/detail-fields';
 
 import { BoardCanvasElement } from '../base/element';
 import {

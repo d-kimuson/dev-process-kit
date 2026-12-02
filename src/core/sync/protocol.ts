@@ -4,8 +4,8 @@ import * as v from 'valibot';
 import type { DraftAction } from '../types';
 
 import { draftActionEnvelopeSchema } from '../schema';
+export { SYNC_REQUEST_EVENT } from '../events';
 
-export const SYNC_REQUEST_EVENT = 'dpk-sync-request';
 export const SYNC_PROTOCOL = 1;
 
 /** Opaque to dpk: never compared, only handed back. */

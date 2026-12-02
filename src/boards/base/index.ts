@@ -30,16 +30,10 @@ export type {
   TagState,
 } from './model';
 export { changeSummary } from './present';
-export { constrainView, createScrollCanvas, createViewport, expandedBounds, MAX_SCALE, MIN_SCALE } from './viewport';
-export type {
-  ScrollCanvasOptions,
-  ViewState,
-  ViewportAlign,
-  ViewportBounds,
-  ViewportBox,
-  ViewportController,
-  ViewportOptions,
-} from './viewport';
+export { createScrollCanvas, createViewport } from '../../core/dom/viewport';
+export type { ScrollCanvasOptions, ViewportController, ViewportOptions } from '../../core/dom/viewport';
+export { constrainView, expandedBounds, MAX_SCALE, MIN_SCALE } from '../../lib/layout/viewport';
+export type { ViewState, ViewportAlign, ViewportBounds, ViewportBox } from '../../lib/layout/viewport';
 export { pathData } from './view';
 export {
   EDGE_PATHS,

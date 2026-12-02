@@ -6,7 +6,7 @@ import type { WbGesture, WbResizeEdge } from '../gesture';
 import type { WhiteboardMessages } from '../messages';
 
 import { grillMark } from '../../../core/grill';
-import { iconMinus, iconPlus } from '../../../core/icons';
+import { iconMinus, iconPlus } from '../../../core/render/icons';
 import { NEW_ITEM_KINDS, type NewItemKind } from '../commands';
 import { toScreen, type Viewport } from '../interactions';
 import { centerOf, connectorPath, outlinePoint, paintOrder, type Rect } from '../layout';

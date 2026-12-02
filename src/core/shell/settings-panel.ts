@@ -21,7 +21,7 @@ import type { CoreMessages } from '../messages';
 import type { TextSubmitKey } from '../text-submit';
 import type { ActionInput, ViewSettings } from '../types';
 
-import { iconSettings } from '../icons';
+import { iconSettings } from '../render/icons';
 
 /**
  * Present only when the template has switches, and then the one the settings

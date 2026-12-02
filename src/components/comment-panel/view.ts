@@ -5,7 +5,7 @@ import type { PanelMessages } from './messages';
 import type { PanelIntent } from './model';
 import type { PanelItem, PanelViewModel } from './present';
 
-import { iconClose, iconComment, iconLink, iconMove, iconPencil, iconPlus, iconTrash } from '../../core/icons';
+import { iconClose, iconComment, iconLink, iconMove, iconPencil, iconPlus, iconTrash } from '../../core/render/icons';
 import { handleTextSubmitKey } from '../../core/text-submit-controller';
 
 export type PanelSend = (intent: PanelIntent) => void;

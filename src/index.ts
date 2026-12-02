@@ -1,8 +1,8 @@
 import { defineAppElement } from './app/index';
 import { registerBoardElements } from './boards/index';
 import { registerComponentElements } from './components/index';
+import { startEntry } from './core/dom/version-loader';
 import { FRAMEWORK_VERSION } from './core/index';
-import { startEntry } from './core/version-loader';
 import { VERSION_PARAM } from './core/version-switch';
 /**
  * dev-process-kit.
@@ -12,6 +12,7 @@ import { VERSION_PARAM } from './core/version-switch';
  */
 import { announce } from './lib/announce';
 import { definePageElement } from './page/index';
+import { definePlainRootElement } from './plain/index';
 import { registerViewElements } from './views/index';
 
 export { FRAMEWORK_VERSION } from './core/version';
@@ -136,6 +137,7 @@ export const registerAllElements = (): void => {
   registerComponentElements();
   registerBoardElements();
   registerViewElements();
+  definePlainRootElement();
   defineAppElement();
   definePageElement();
   announce(FRAMEWORK_VERSION, VIEWS, VERSION_PARAM, import.meta.url);
@@ -149,6 +151,7 @@ startEntry({
     registerComponentElements();
     registerBoardElements();
     registerViewElements();
+    definePlainRootElement();
     defineAppElement();
     definePageElement();
   },

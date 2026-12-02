@@ -6,7 +6,9 @@ import type { ElementActionResult } from '../../core/element-actions';
 import type { ElementActionReplay } from '../../core/replay';
 import type { CommentTargetOption, DraftAction } from '../../core/types';
 
-import { ElementActionHost } from '../../core/element-action-host';
+import { ElementActionHost } from '../../core/element-action-host-controller';
+import { COMMENT_SUBMIT_EVENT, ELEMENT_ACTION_EVENT, VIDEO_TIMEUPDATE_EVENT } from '../../core/events';
+import { LocaleController } from '../../core/locale-controller';
 import {
   iconClose,
   iconComment,
@@ -21,9 +23,8 @@ import {
   iconVolume,
   iconVolumeLow,
   iconVolumeOff,
-} from '../../core/icons';
-import { LocaleController } from '../../core/locale-controller';
-import { controls, iconButtonCss, popoverSurface, tokens } from '../../core/theme';
+} from '../../core/render/icons';
+import { controls, iconButtonCss, popoverSurface, tokens } from '../../core/theme-styles';
 import { composerMessages } from '../comment-composer/messages';
 import { presentComposer } from '../comment-composer/present';
 import { inlineComposerCss, renderInlineComposer, type ComposerIntent } from '../comment-composer/view';
@@ -530,7 +531,7 @@ export class DpkVideo extends LitElement {
     }
     for (const child of this.querySelectorAll(BACKGROUND_SELECTOR)) this.#clock.drive(child, time * 1000, true);
     this.dispatchEvent(
-      new CustomEvent('dpk-video-timeupdate', {
+      new CustomEvent(VIDEO_TIMEUPDATE_EVENT, {
         detail: {
           time,
           scene: scene?.id ?? null,
@@ -561,7 +562,7 @@ export class DpkVideo extends LitElement {
     if (!body || !this.id || scene === undefined) return;
     const at = Math.round((this._time - scene.start) * 1000) / 1000;
     const accepted = !this.dispatchEvent(
-      new CustomEvent('dpk-element-action', {
+      new CustomEvent(ELEMENT_ACTION_EVENT, {
         detail: { type: ADD_NOTE, target: sceneTarget(this.id, scene.id), payload: { id: noteId(), at, body } },
         bubbles: true,
         composed: true,
@@ -579,7 +580,7 @@ export class DpkVideo extends LitElement {
     this.#submitted = new Set(this.#submitted).add(target);
     this.#targetsDirty = true;
     const accepted = !this.dispatchEvent(
-      new CustomEvent('dpk-comment-submit', {
+      new CustomEvent(COMMENT_SUBMIT_EVENT, {
         detail: { target, body },
         bubbles: true,
         composed: true,

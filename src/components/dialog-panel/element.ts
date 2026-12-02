@@ -1,11 +1,12 @@
 import { LitElement, css, html, nothing, type CSSResultGroup, type PropertyValues, type TemplateResult } from 'lit';
 
-import type { ViewportAlign, ViewportBox, ViewportPoint, ViewState } from '../../boards/base/viewport';
 import type { ContextMenuActions } from '../../core/context-menu/types';
+import type { ViewportAlign, ViewportBox, ViewportPoint, ViewState } from '../../lib/layout/viewport';
 
-import { iconGripHorizontal, iconMaximize, iconMinimize, iconMinus, iconPlus } from '../../core/icons';
+import { CANVAS_CHANGE_EVENT, CANVAS_DISMISS_EVENT, MAXIMIZE_CHANGE_EVENT } from '../../core/events';
 import { LocaleController } from '../../core/locale-controller';
-import { controls, tokens } from '../../core/theme';
+import { iconGripHorizontal, iconMaximize, iconMinimize, iconMinus, iconPlus } from '../../core/render/icons';
+import { controls, tokens } from '../../core/theme-styles';
 import { PanelCanvasController, type CanvasInitial } from './canvas-controller';
 import { PanelHeightController } from './height-controller';
 import { panelMessages, type PanelMessages } from './messages';
@@ -434,11 +435,11 @@ export class DpkDialogPanel extends LitElement {
         ? { width: this.contentWidth, height: this.contentHeight }
         : null,
     onDismiss: () =>
-      !this.dispatchEvent(new CustomEvent('dpk-canvas-dismiss', { bubbles: true, composed: true, cancelable: true })),
+      !this.dispatchEvent(new CustomEvent(CANVAS_DISMISS_EVENT, { bubbles: true, composed: true, cancelable: true })),
     onView: (view) => {
       const value = this.renderRoot.querySelector('.zoom-value');
       if (value) value.textContent = zoomLabel(view);
-      this.dispatchEvent(new CustomEvent('dpk-canvas-change', { detail: { view }, bubbles: true, composed: true }));
+      this.dispatchEvent(new CustomEvent(CANVAS_CHANGE_EVENT, { detail: { view }, bubbles: true, composed: true }));
     },
     staticSize: () => this.chrome === 'none' && this.canvas,
     scroll: () => this.scrolling,
@@ -671,7 +672,7 @@ export class DpkDialogPanel extends LitElement {
     if (maximized === this.maximized) return;
     this.maximized = maximized;
     this.dispatchEvent(
-      new CustomEvent('dpk-maximize-change', { detail: { maximized }, bubbles: true, composed: true }),
+      new CustomEvent(MAXIMIZE_CHANGE_EVENT, { detail: { maximized }, bubbles: true, composed: true }),
     );
   }
 

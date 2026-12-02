@@ -2,9 +2,10 @@ import { LitElement, css, html, nothing, type CSSResultGroup, type PropertyValue
 
 import type { SelectionBarAction, SelectionBarActionDetail, SelectionBarOption } from './types';
 
-import { iconCheck, iconChevronDown, iconClose, iconMinus } from '../../core/icons';
+import { SELECTION_ACTION_EVENT, SELECTION_CLEAR_EVENT } from '../../core/events';
 import { LocaleController } from '../../core/locale-controller';
-import { controls, tokens } from '../../core/theme';
+import { iconCheck, iconChevronDown, iconClose, iconMinus } from '../../core/render/icons';
+import { controls, tokens } from '../../core/theme-styles';
 import { claimSelectionBar, releaseSelectionBar, type SelectionBarClaim } from './coordinator';
 import { selectionBarMessages } from './messages';
 
@@ -384,7 +385,7 @@ export class DpkSelectionBar extends LitElement {
   #emit(press: Omit<SelectionBarActionDetail, 'rect'>, control: EventTarget | null): void {
     const rect = control instanceof Element ? control.getBoundingClientRect() : new DOMRect();
     this.dispatchEvent(
-      new CustomEvent<SelectionBarActionDetail>('dpk-selection-action', {
+      new CustomEvent<SelectionBarActionDetail>(SELECTION_ACTION_EVENT, {
         detail: { ...press, rect },
         bubbles: true,
         composed: true,
@@ -400,7 +401,7 @@ export class DpkSelectionBar extends LitElement {
 
   readonly #clear = (): void => {
     this.menu = null;
-    this.dispatchEvent(new CustomEvent('dpk-selection-clear', { bubbles: true, composed: true }));
+    this.dispatchEvent(new CustomEvent(SELECTION_CLEAR_EVENT, { bubbles: true, composed: true }));
   };
 
   #setOpen(open: boolean): void {

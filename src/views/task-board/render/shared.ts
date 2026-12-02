@@ -2,7 +2,7 @@ import { html, nothing, type TemplateResult } from 'lit';
 
 import type { TaskBoardIntents } from '../intents';
 
-import { iconComment } from '../../../core/icons';
+import { iconComment } from '../../../core/render/icons';
 
 export const commentButton = (
   target: string,

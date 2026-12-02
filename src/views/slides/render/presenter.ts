@@ -4,7 +4,7 @@ import type { SlidesIntents } from '../intents';
 import type { SlidesMessages } from '../messages';
 import type { SlidesPageView } from '../present';
 
-import { iconClose } from '../../../core/icons';
+import { iconClose } from '../../../core/render/icons';
 import { renderFullscreenButton, renderParkedBodies, renderSlide, renderSlideMove } from './slide';
 
 /**

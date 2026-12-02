@@ -4,7 +4,7 @@ import type { SlideStep } from '../interactions';
 import type { SlidesMessages } from '../messages';
 import type { Slide } from '../model';
 
-import { iconChevronLeft, iconChevronRight, iconMaximize } from '../../../core/icons';
+import { iconChevronLeft, iconChevronRight, iconMaximize } from '../../../core/render/icons';
 import { targetRef } from '../../../core/target';
 
 export const renderSlide = (slide: Slide, index: number): TemplateResult => html`

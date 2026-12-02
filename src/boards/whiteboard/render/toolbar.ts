@@ -2,7 +2,7 @@ import { html, nothing, type TemplateResult } from 'lit';
 
 import type { WhiteboardMessages } from '../messages';
 
-import { iconChevronDown, iconTrash } from '../../../core/icons';
+import { iconChevronDown, iconTrash } from '../../../core/render/icons';
 import { onCommit } from '../../../lib/dom/events';
 import { ARRANGE_DIRECTIONS, type ArrangeDirection } from '../arrange';
 import { toScreen, type Viewport } from '../interactions';

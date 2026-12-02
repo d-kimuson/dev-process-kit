@@ -1,6 +1,6 @@
 import { LitElement, css, html, type CSSResultGroup } from 'lit';
 
-import { tokens } from '../../core/theme';
+import { tokens } from '../../core/theme-styles';
 import { watchShortenedLabels } from '../../core/tooltip/watch';
 import { defineTooltip } from '../tooltip/index';
 

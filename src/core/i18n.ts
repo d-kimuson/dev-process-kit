@@ -1,4 +1,4 @@
-import { closestLang } from '../lib/dom/lang';
+export { LOCALE_CHANGE_EVENT } from './events';
 
 export const LOCALES = ['en', 'ja'] as const;
 
@@ -16,10 +16,6 @@ export const matchLocale = (tag: string | null | undefined): Locale => {
 };
 
 /** The locale an element renders in: its closest `lang`, crossing shadow roots. */
-export const localeOf = (element: Element): Locale => matchLocale(closestLang(element));
-
-/** Fired on `document` when a template's reader switches its language, so every element renders its text again from its closest `lang`. */
-export const LOCALE_CHANGE_EVENT = 'dpk-locale-change';
 
 export const parseLocale = (value: unknown): Locale | null =>
   typeof value === 'string' && isLocale(value) ? value : null;

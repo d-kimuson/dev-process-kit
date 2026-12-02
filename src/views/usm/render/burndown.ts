@@ -9,7 +9,7 @@ import type { UsmBurndownIntents } from '../intents';
 import type { UsmMessages } from '../messages';
 import type { UsmBurndownView, UsmSnapshotView } from '../present';
 
-import { iconTrash, lucide } from '../../../core/icons';
+import { iconTrash, lucide } from '../../../core/render/icons';
 import { targetRef } from '../../../core/target';
 import { onCommit, onInputChange } from '../../../lib/dom/events';
 import { USM_MEASURES, type Estimate, type Milestone, type StatusTone, type UsmMeasure } from '../model';

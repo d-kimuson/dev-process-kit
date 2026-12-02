@@ -1,6 +1,6 @@
 import { css, html, LitElement, type CSSResultGroup, type PropertyValues, type TemplateResult } from 'lit';
 
-import { PANEL_ACTIVE_ATTRIBUTE } from '../../core/panel/owner';
+import { PANEL_ACTIVE_ATTRIBUTE } from '../../core/panel/owner-controller';
 
 export class DpkPanelSection extends LitElement {
   static readonly dpkRole = 'panel-section';

@@ -11,7 +11,7 @@ import type {
   ErTableView,
 } from '../present';
 
-import { iconPencil, iconPlus } from '../../../core/icons';
+import { iconPencil, iconPlus } from '../../../core/render/icons';
 import { columnIconGlyph } from './icons';
 
 export type ErCanvasHandlers = {

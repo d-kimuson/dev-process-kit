@@ -1,6 +1,6 @@
 import { css } from 'lit';
 
-import { controls, popoverSurface, tokens } from '../../core/theme';
+import { controls, popoverSurface, tokens } from '../../core/theme-styles';
 
 export const diffStyles = [
   tokens,

@@ -3,7 +3,6 @@ import * as v from 'valibot';
 
 import type { ActionDescriptor, DraftAction, ValidationIssue } from './types';
 
-import { createActionId } from './action-id';
 import { draftActionEnvelopeSchema, targetSchema } from './schema';
 import { sameTarget, targetRef, toTarget } from './target';
 
@@ -32,13 +31,14 @@ export const actionInputSchema = v.object({
   createdAt: v.exactOptional(v.pipe(v.string(), v.minLength(1))),
 });
 
-export const buildAction = (input: unknown, descriptor: ActionDescriptor): BuildOutcome => {
+/** `createId` names the action when the input brings no `id`. */
+export const buildAction = (input: unknown, descriptor: ActionDescriptor, createId: () => string): BuildOutcome => {
   const validated = safeParse(actionInputSchema, input);
   if (!validated.success) return { ok: false, issue: firstIssue(validated.issues) };
   const fields = validated.output;
   const target = toTarget(fields.target, descriptor.targetType);
   const candidate = {
-    id: fields.id ?? createActionId(),
+    id: fields.id ?? createId(),
     type: fields.type,
     target,
     payload: fields.payload ?? {},

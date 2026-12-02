@@ -1,6 +1,6 @@
 import type { Box } from '../../lib/layout/box';
 import type { LayoutPoint } from '../../lib/layout/layered';
-import type { ErDetailView } from './detail';
+import type { ErDetailView } from './components/detail';
 import type { RelationLabelPlan } from './labels';
 import type { ErDiagramMessages } from './messages';
 

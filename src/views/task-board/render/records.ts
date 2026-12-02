@@ -5,7 +5,7 @@ import type { TaskBoardIntents } from '../intents';
 import type { TaskBoardMessages } from '../messages';
 import type { OutputViewModel } from '../present';
 
-import { iconCheck, iconCopy } from '../../../core/icons';
+import { iconCheck, iconCopy } from '../../../core/render/icons';
 import { sectionHead } from './shared';
 
 export const renderOutputs = (

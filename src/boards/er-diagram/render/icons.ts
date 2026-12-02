@@ -2,7 +2,7 @@ import type { TemplateResult } from 'lit';
 
 import type { ColumnIcon } from '../present';
 
-import { iconDiamond, iconKey, iconLink } from '../../../core/icons';
+import { iconDiamond, iconKey, iconLink } from '../../../core/render/icons';
 
 const ICONS: Record<ColumnIcon, () => TemplateResult> = {
   primary: iconKey,

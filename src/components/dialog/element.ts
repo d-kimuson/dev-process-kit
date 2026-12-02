@@ -4,7 +4,7 @@ import { DialogController } from '../../core/dialog/controller';
 import { renderDialogShell, type DialogSize } from '../../core/dialog/render';
 import { dialogStyles } from '../../core/dialog/styles';
 import { LocaleController } from '../../core/locale-controller';
-import { controls, tokens } from '../../core/theme';
+import { controls, tokens } from '../../core/theme-styles';
 import { dialogMessages, type DialogMessages } from './messages';
 
 export type { DialogCloseReason, DialogCloseDetail } from '../../core/dialog/controller';

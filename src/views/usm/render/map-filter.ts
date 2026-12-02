@@ -5,7 +5,7 @@ import type { MapFilterKey } from '../map-filter';
 import type { UsmMessages } from '../messages';
 import type { UsmFilterFieldView, UsmFilterMark, UsmFilterView } from '../present';
 
-import { iconCheck } from '../../../core/icons';
+import { iconCheck } from '../../../core/render/icons';
 import { statusIcon, statusToneStyle } from './tone';
 
 export type FilterMenu = {

@@ -1,5 +1,5 @@
 import type { LayoutPoint, LayoutResult } from '../../lib/layout/layered';
-import type { CanvasDetail } from '../base/detail-fields';
+import type { CanvasDetail } from '../base/components/detail-fields';
 import type { StateDiagramMessages } from './messages';
 import type { StateDiagramData, StateNode, StateTransition } from './model';
 

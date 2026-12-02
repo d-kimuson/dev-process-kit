@@ -2,7 +2,7 @@
 import { html, type TemplateResult } from 'lit';
 import { afterEach, describe, expect, it } from 'vitest';
 
-import type { PanelSectionSpec } from '../../core/panel/host';
+import type { PanelSectionSpec } from '../../core/panel/dom/host';
 import type { DpkViewPlain } from '../../views/plain/element';
 
 import '../../index';

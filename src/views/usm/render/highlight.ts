@@ -5,7 +5,7 @@ import type { UsmChromeIntents } from '../intents';
 import type { UsmMessages } from '../messages';
 import type { UsmHighlightView } from '../present';
 
-import { lucide } from '../../../core/icons';
+import { lucide } from '../../../core/render/icons';
 
 const iconCriticalPath = lucide(Route);
 

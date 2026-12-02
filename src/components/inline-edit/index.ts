@@ -2,9 +2,10 @@ import { LitElement, css, html, nothing, type TemplateResult } from 'lit';
 import { live } from 'lit/directives/live.js';
 import { unsafeHTML } from 'lit/directives/unsafe-html.js';
 
+import { COMMIT_EVENT } from '../../core/events';
 import { LocaleController } from '../../core/locale-controller';
 import { handleTextSubmitKey } from '../../core/text-submit-controller';
-import { prose, tokens } from '../../core/theme';
+import { prose, tokens } from '../../core/theme-styles';
 import { elementOf } from '../../lib/dom/element';
 import { renderMarkdown } from '../../lib/markdown';
 import { inlineEditMessages } from './messages';
@@ -480,7 +481,7 @@ export class DpkInlineEdit extends LitElement {
     const next = raw.trim();
     if (next === this.value) return;
     this.dispatchEvent(
-      new CustomEvent('dpk-commit', {
+      new CustomEvent(COMMIT_EVENT, {
         detail: { value: next },
         bubbles: true,
         composed: true,

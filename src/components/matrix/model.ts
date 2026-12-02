@@ -1,3 +1,9 @@
+export {
+  MATRIX_REORDER_ROW_EVENT,
+  MATRIX_REORDER_COLUMN_EVENT,
+  MATRIX_REORDER_SUB_COLUMN_EVENT,
+} from '../../core/events';
+
 export type MatrixRow = {
   readonly id: string;
   readonly draggable?: boolean;
@@ -73,7 +79,3 @@ export type MatrixReorderSubColumnDetail = {
   readonly subColumnId: string;
   readonly after: string | null;
 };
-
-export const MATRIX_REORDER_ROW_EVENT = 'dpk-matrix-reorder-row';
-export const MATRIX_REORDER_COLUMN_EVENT = 'dpk-matrix-reorder-column';
-export const MATRIX_REORDER_SUB_COLUMN_EVENT = 'dpk-matrix-reorder-sub-column';

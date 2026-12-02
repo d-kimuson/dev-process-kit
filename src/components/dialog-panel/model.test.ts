@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { MIN_SCALE } from '../../boards/base/viewport';
+import { MIN_SCALE } from '../../lib/layout/viewport';
 import {
   PANEL_MIN_HEIGHT,
   draggedPanelHeight,

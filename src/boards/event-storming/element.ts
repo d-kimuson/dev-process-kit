@@ -1,6 +1,6 @@
 import { html, nothing, type CSSResultGroup, type TemplateResult } from 'lit';
 
-import type { PanelDetail } from '../../core/panel/host';
+import type { PanelDetail } from '../../core/panel/dom/host';
 import type { ElementActionStep } from '../../core/replay';
 import type { ActionInput, CommentTargetOption, DraftAction } from '../../core/types';
 
@@ -38,7 +38,7 @@ import {
   type EventStormingState,
   type NoteType,
 } from './model';
-import { PinHeightsController } from './pin-heights';
+import { PinHeightsController } from './pin-heights-controller';
 import { applyEventStormingElementAction } from './reduce';
 import { renderEsBoard } from './render/board';
 import { eventStormingStyles } from './styles';

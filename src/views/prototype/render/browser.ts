@@ -1,12 +1,12 @@
 import { html, nothing, type TemplateResult } from 'lit';
 
-import type * as Chrome from '../../../components/browser/chrome';
+import type * as Chrome from '../../../components/browser/render/chrome';
 import type { BrowserPage } from '../browser-sim';
 import type { BrowserView } from '../browser-view';
 import type { PrototypeMessages } from '../messages';
 import type { PrototypePreview } from '../model';
 
-import { renderBrowserBody, renderBrowserBottom, renderBrowserTop } from '../../../components/browser/chrome';
+import { renderBrowserBody, renderBrowserBottom, renderBrowserTop } from '../../../components/browser/render/chrome';
 import { renderDemoControls, type DemoControls } from './demo-controls';
 import { frameStyle, type FrameWindow } from './frame-size';
 

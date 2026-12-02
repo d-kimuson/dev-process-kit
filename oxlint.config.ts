@@ -53,6 +53,7 @@ export default defineConfig({
     /* Project conventions (dev/lints/conventions.js) */
     'conventions/core-content-boundaries': 'error',
     'conventions/lib-boundaries': 'error',
+    'conventions/tier-boundaries': 'error',
     'conventions/content-isolation': 'error',
     'conventions/pure-layer-boundaries': 'error',
     'conventions/entrypoint-imports': 'error',
@@ -62,6 +63,7 @@ export default defineConfig({
     'conventions/no-side-stripe': 'error',
     'conventions/discard-on-cancel': 'error',
     'conventions/template-dispatch': 'error',
+    'conventions/event-name-constants': 'error',
   },
   overrides: [
     {
@@ -118,6 +120,7 @@ export default defineConfig({
         'typescript/no-unsafe-type-assertion': 'off',
         'conventions/core-content-boundaries': 'off',
         'conventions/lib-boundaries': 'off',
+        'conventions/tier-boundaries': 'off',
         'conventions/entrypoint-imports': 'off',
       },
     },

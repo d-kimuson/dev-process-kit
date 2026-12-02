@@ -5,7 +5,7 @@ import type { TaskBoardIntents } from '../intents';
 import type { TaskBoardMessages } from '../messages';
 import type { QuestionViewModel, QuestionsViewModel } from '../present';
 
-import { iconCheck } from '../../../core/icons';
+import { iconCheck } from '../../../core/render/icons';
 import { commentButton, sectionHead } from './shared';
 
 export const renderQuestions = (

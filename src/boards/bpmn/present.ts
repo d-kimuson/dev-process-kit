@@ -1,5 +1,5 @@
 import type { LayoutPoint, LayoutResult } from '../../lib/layout/layered';
-import type { CanvasDetail } from '../base/detail-fields';
+import type { CanvasDetail } from '../base/components/detail-fields';
 import type { BpmnBands } from './layout';
 import type { BpmnMessages } from './messages';
 import type { BpmnData, BpmnFlow, BpmnNode } from './model';

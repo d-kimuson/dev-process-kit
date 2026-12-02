@@ -4,9 +4,10 @@ import type { ContextMenuGroup, ContextMenuRequest } from '../../core/context-me
 import type { CommentTargetOption } from '../../core/types';
 
 import { contextMenuMessages } from '../../core/context-menu/messages';
-import { ElementActionHost } from '../../core/element-action-host';
+import { ElementActionHost } from '../../core/element-action-host-controller';
+import { COMMENT_SUBMIT_EVENT } from '../../core/events';
 import { LocaleController } from '../../core/locale-controller';
-import { controls, popoverSurface, tokens } from '../../core/theme';
+import { controls, popoverSurface, tokens } from '../../core/theme-styles';
 import { CommentPopoverController, reviewCommentMenuGroup } from '../comment-composer/controller';
 import { commentableMessages, type CommentableMessages } from './messages';
 import { itemKey, itemLabel, itemTargetValue, parseItemRef, uniqueItems, type CommentableItem } from './model';
@@ -106,7 +107,7 @@ export class DpkCommentable extends LitElement {
   /** There is no board here: an enclosing template saves the comment, cancelling the event once it has. */
   #submitComment(target: string, body: string, quote?: string): boolean {
     return !this.dispatchEvent(
-      new CustomEvent('dpk-comment-submit', {
+      new CustomEvent(COMMENT_SUBMIT_EVENT, {
         detail: quote === undefined ? { target, body } : { target, body, quote },
         bubbles: true,
         composed: true,

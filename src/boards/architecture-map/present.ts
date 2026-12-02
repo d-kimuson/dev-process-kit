@@ -1,5 +1,5 @@
 import type { LayoutPoint } from '../../lib/layout/layered';
-import type { CanvasDetail } from '../base/detail-fields';
+import type { CanvasDetail } from '../base/components/detail-fields';
 import type { ArchitectureMapMessages } from './messages';
 import type { ArchitectureData, ArchitectureService, BoundaryBox } from './model';
 

@@ -1,3 +1,5 @@
+export { TEXT_SUBMIT_CHANGE_EVENT } from './events';
+
 /** Which key saves a multi-line text field: one choice for the whole page, and any other Enter starts a new line. */
 export type TextSubmitKey = 'enter' | 'mod-enter' | 'shift-enter';
 
@@ -7,9 +9,6 @@ export const TEXT_SUBMIT_KEYS: readonly TextSubmitKey[] = ['enter', 'mod-enter',
 
 export const parseTextSubmitKey = (value: unknown): TextSubmitKey | null =>
   value === 'enter' || value === 'mod-enter' || value === 'shift-enter' ? value : null;
-
-/** Fired on `document` when the page's choice changes, so a field showing the key renders again. */
-export const TEXT_SUBMIT_CHANGE_EVENT = 'dpk-text-submit-change';
 
 export type TextKeyPress = Pick<KeyboardEvent, 'key' | 'shiftKey' | 'metaKey' | 'ctrlKey' | 'altKey'>;
 

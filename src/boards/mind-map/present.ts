@@ -1,5 +1,5 @@
 import type { PlacedNode } from '../../lib/layout/layered';
-import type { CanvasDetail } from '../base/detail-fields';
+import type { CanvasDetail } from '../base/components/detail-fields';
 import type { MindMapMessages } from './messages';
 
 import { classNames, type ElementState } from '../base/model';

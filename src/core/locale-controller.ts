@@ -1,6 +1,9 @@
 import type { ReactiveController, ReactiveControllerHost } from 'lit';
 
-import { DEFAULT_LOCALE, LOCALE_CHANGE_EVENT, localeOf, type Locale } from './i18n';
+import { closestLang } from '../lib/dom/lang';
+import { DEFAULT_LOCALE, LOCALE_CHANGE_EVENT, matchLocale, type Locale } from './i18n';
+
+export const localeOf = (element: Element): Locale => matchLocale(closestLang(element));
 
 export class LocaleController implements ReactiveController {
   readonly #host: ReactiveControllerHost & Element;

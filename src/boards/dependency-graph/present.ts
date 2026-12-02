@@ -1,5 +1,5 @@
 import type { LayoutPoint, LayoutResult } from '../../lib/layout/layered';
-import type { CanvasDetail } from '../base/detail-fields';
+import type { CanvasDetail } from '../base/components/detail-fields';
 import type { DependencyGraphMessages } from './messages';
 import type { DependencyData, DependencyDirection, DependencyLink, DependencyModule } from './model';
 

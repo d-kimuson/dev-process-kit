@@ -4,7 +4,7 @@ import { repeat } from 'lit/directives/repeat.js';
 import type { NoticeCard, NoticeGroup, NoticeViewModel, ToastHold } from '../changes';
 import type { CoreMessages } from '../messages';
 
-import { iconBell, iconClose } from '../icons';
+import { iconBell, iconClose } from '../render/icons';
 
 export type NoticeIntents = {
   readonly toggleList: () => void;

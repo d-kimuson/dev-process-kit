@@ -32,17 +32,25 @@ import { defaultJsonStore } from '../../lib/dom/json-store';
 import { contextMenuStyles } from '../context-menu/styles';
 import { dialogStyles } from '../dialog/styles';
 import { ViewElement } from '../element';
+import { COMMENT_TARGETS_CHANGE_EVENT, NAVIGATE_EVENT } from '../events';
 import { GRILL_ATTRIBUTE, GRILL_TARGET_TYPE, type Grill } from '../grill';
-import { lucide } from '../icons';
 import { SidebarResizeController } from '../layouts/sidebar/resize-controller';
+import {
+  DRAFT_PAGE_ATTRIBUTE,
+  PAGE_HOST,
+  PAGE_NAME_ATTRIBUTE,
+  appPageNameOf,
+  pageOfMark,
+  type PageHost,
+} from '../page/dom/host';
 import { PAGE_STATE_EVENT, isPageContentState, type PageContentState } from '../page/element';
-import { pageOfMark, pageGrill, refCandidates } from '../page/grill';
-import { DRAFT_PAGE_ATTRIBUTE, PAGE_HOST, PAGE_NAME_ATTRIBUTE, appPageNameOf, type PageHost } from '../page/host';
+import { pageGrill, refCandidates } from '../page/grill';
 import { PAGE_KEY, pageNavigation } from '../page/navigation';
 import { APP_WIDE_TARGET, isAppWide, splitPage } from '../page/page-target';
-import { ownPanelHost, type PanelHost } from '../panel/host';
-import { PANEL_CHANGE_EVENT } from '../panel/owner';
+import { ownPanelHost, type PanelHost } from '../panel/dom/host';
+import { PANEL_CHANGE_EVENT } from '../panel/owner-controller';
 import { PopoverController } from '../popover-controller';
+import { lucide } from '../render/icons';
 import { parseViewAction } from '../schema';
 import { floatingMenuStyles } from '../shell/floating-menu-view';
 import { chromeStyles } from '../shell/styles';
@@ -59,8 +67,8 @@ import {
 } from './definition';
 import { appMessages, type AppMessages } from './messages';
 import { PAGE_LIST_ID, PAGE_LIST_WIDTH, parseExpanded, parsePageNav, type PageNav } from './page-nav';
-import { renderRail, type RailIntents, type RailTab } from './rail';
-import { renderSwitcherMenu, SWITCHER_ID, switcherRowAfterArrow, type SwitcherRow } from './switcher';
+import { renderRail, type RailIntents, type RailTab } from './render/rail';
+import { renderSwitcherMenu, SWITCHER_ID, switcherRowAfterArrow, type SwitcherRow } from './render/switcher';
 import { boardEntryUrl, siblingEntryUrl } from './template-loader';
 
 export type PageContent = {
@@ -782,8 +790,8 @@ export class AppElement extends ViewElement<AppState> {
     super.connectedCallback();
     const key = this.persistKey;
     this.#expandedPreference = key === null ? null : this.#expandedStore.read(`${key}:page-nav-expanded`);
-    this.addEventListener('dpk-comment-targets-change', this.#onPageTargetsChange);
-    this.addEventListener('dpk-navigate', this.#onPageNavigate);
+    this.addEventListener(COMMENT_TARGETS_CHANGE_EVENT, this.#onPageTargetsChange);
+    this.addEventListener(NAVIGATE_EVENT, this.#onPageNavigate);
     this.addEventListener(PAGE_STATE_EVENT, this.#onPageState);
     this.#lastPageNavigation = this.navigation;
     void this.api.ready.then(() => {
@@ -795,8 +803,8 @@ export class AppElement extends ViewElement<AppState> {
 
   override disconnectedCallback(): void {
     super.disconnectedCallback();
-    this.removeEventListener('dpk-comment-targets-change', this.#onPageTargetsChange);
-    this.removeEventListener('dpk-navigate', this.#onPageNavigate);
+    this.removeEventListener(COMMENT_TARGETS_CHANGE_EVENT, this.#onPageTargetsChange);
+    this.removeEventListener(NAVIGATE_EVENT, this.#onPageNavigate);
     this.removeEventListener(PAGE_STATE_EVENT, this.#onPageState);
     this.#cancelSwitcherClose();
   }
@@ -842,7 +850,7 @@ export class AppElement extends ViewElement<AppState> {
       const after = pageNavigation(navigation, id);
       if (sameNavigation(before, after)) continue;
       (page.content ?? page).dispatchEvent(
-        new CustomEvent('dpk-navigate', {
+        new CustomEvent(NAVIGATE_EVENT, {
           detail: { navigation: after },
           bubbles: true,
           composed: true,

@@ -4,7 +4,6 @@
  */
 import type { Grill, GrillQuestion, GrillRound } from '../grill';
 
-import { pageNameOf } from './host';
 import { PAGE_SEPARATOR, qualifyRef } from './page-target';
 
 export type PageGrill = {
@@ -55,14 +54,3 @@ export const pageGrill = (own: Grill, pages: readonly PageGrill[]): Grill => {
  */
 export const refCandidates = (token: string, page: string | null): readonly string[] =>
   page === null || token.includes(PAGE_SEPARATOR) ? [token] : [qualifyRef(token, page), token];
-
-export const pageOfMark = (mark: Element): string | null => {
-  let node: Element | null = mark;
-  while (node !== null) {
-    const page = pageNameOf(node);
-    if (page !== null) return page;
-    const root = node.getRootNode();
-    node = node.parentElement ?? (root instanceof ShadowRoot ? root.host : null);
-  }
-  return null;
-};

@@ -5,7 +5,7 @@ import { defineElementCommentOverlay } from '../components/element-comment/index
 import { defineInlineEdit } from '../components/inline-edit';
 import { defineMatrix } from '../components/matrix/index';
 import { defineTable } from '../components/table/index';
-import { startEntry } from '../core/version-loader';
+import { startEntry } from '../core/dom/version-loader';
 import { definePageElement } from '../page/index';
 import { defineUsmElement } from '../views/usm';
 

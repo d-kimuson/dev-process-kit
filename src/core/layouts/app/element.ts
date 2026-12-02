@@ -1,6 +1,6 @@
 import { LitElement, css, html, type CSSResultGroup, type TemplateResult } from 'lit';
 
-import { tokens } from '../../theme';
+import { tokens } from '../../theme-styles';
 
 /**
  * The body takes the remaining height and scrolls inside, never the page. The

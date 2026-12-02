@@ -2,10 +2,14 @@
  * oxlint JS plugin — dev-process-kit project conventions.
  *
  * Rules:
- *   - core-content-boundaries: `src/core/**` must not import a view, a board or a component
- *   - lib-boundaries:           `src/lib/**` must not import core / components / views / boards
+ *   - core-content-boundaries: `src/core/**` must not import a view, a board, a component, the app or the page
+ *   - lib-boundaries:           `src/lib/**` must not import core / components / views / boards / app / page
+ *   - tier-boundaries:          components, boards and views import only the tiers below them
+ *                              (lib <- core <- components <- boards <- views <- app / page)
  *   - content-isolation:       a view or board must not import another of its kind
- *   - pure-layer-boundaries:    pure modules must not reach DOM / Lit / other views or boards
+ *   - pure-layer-boundaries:    a component, board or view file is pure (no DOM / Lit / other views or boards)
+ *                              unless its place names a DOM role: element, view, styles, index, render/,
+ *                              components/, controller, dom/, testing
  *   - entrypoint-imports:       internal modules must not import the public entrypoint
  *                              (`src/index.ts`, `src/entries/*`)
  *   - colocated-tests:          test files must sit next to their source, not in `__tests__/`
@@ -18,6 +22,7 @@
  *   - no-side-stripe:           styles in `src/**` draw no colored stripe along one edge of a box
  *   - template-dispatch:        a view template (`src/views/<name>/render/**`, `view.ts`) must not
  *                              call `dispatch`: the templates draw the view model and emit intents
+ *   - event-name-constants:     a `dpk-*` event name is written only in `src/core/events.ts`
  *
  * The architecture this encodes is the one `dev-docs/guidelines/architecture.md`
  * describes: `lib` holds dependency-free helpers, `core` owns the pipeline and
@@ -53,6 +58,8 @@ const classify = (path) => {
   if (/\/src\/core(\/|$)/.test(target)) return { kind: 'core' };
   if (/\/src\/components(\/|$)/.test(target)) return { kind: 'components' };
   if (/\/src\/lib(\/|$)/.test(target)) return { kind: 'lib' };
+  if (/\/src\/app(\/|$)/.test(target)) return { kind: 'app' };
+  if (/\/src\/page(\/|$)/.test(target)) return { kind: 'page' };
   const view = target.match(/\/src\/views\/([^/]+)(?:\/|$)/);
   if (view) return { kind: 'view', name: view[1] };
   const board = target.match(/\/src\/boards\/([^/]+)(?:\/|$)/);
@@ -136,11 +143,11 @@ const coreContentBoundaries = {
     if (classify(filename).kind !== 'core') return {};
     const check = (edge) => {
       const target = classify(edge.resolved);
-      if (target.kind !== 'view' && target.kind !== 'board' && target.kind !== 'components') return;
+      if (!['view', 'board', 'components', 'app', 'page'].includes(target.kind)) return;
       context.report({
         node: edge.node,
         message:
-          'Core must not import a view, a board or a component: the core is content-agnostic, and the three tiers depend on the core, never the reverse.',
+          'Core must not import a view, a board or a component, nor the app or the page: the core is content-agnostic, and the tiers above it depend on the core, never the reverse.',
       });
     };
     return { ...onImports(context, check), ...onDynamicImport(context, check) };
@@ -157,12 +164,43 @@ const libBoundaries = {
     if (classify(filename).kind !== 'lib') return {};
     const check = (edge) => {
       const target = classify(edge.resolved);
-      if (target.kind === 'core' || target.kind === 'components' || target.kind === 'view' || target.kind === 'board') {
+      if (['core', 'components', 'view', 'board', 'app', 'page'].includes(target.kind)) {
         context.report({
           node: edge.node,
           message: `lib must stay dependency-free: it must not import '${target.kind}'. Move the shared behaviour into lib instead.`,
         });
       }
+    };
+    return { ...onImports(context, check), ...onDynamicImport(context, check) };
+  },
+};
+
+/**
+ * The tiers above core, in the order of the layer diagram: each lists the
+ * tiers above it, which it must not import. Core and lib have their own rules
+ * above; the barrels and entries are composition roots and import every tier.
+ */
+const TIER_FORBIDDEN_IMPORTS = {
+  components: ['board', 'view', 'app', 'page'],
+  board: ['view', 'app', 'page'],
+  view: ['app', 'page'],
+};
+
+const TIER_LABEL = { components: 'a component', board: 'a board', view: 'a view', app: 'the app', page: 'the page' };
+
+const tierBoundaries = {
+  create(context) {
+    const filename = context.filename ?? context.getFilename();
+    const self = classify(filename);
+    const forbidden = TIER_FORBIDDEN_IMPORTS[self.kind];
+    if (!forbidden) return {};
+    const check = (edge) => {
+      const target = classify(edge.resolved);
+      if (!forbidden.includes(target.kind)) return;
+      context.report({
+        node: edge.node,
+        message: `${TIER_LABEL[self.kind]} must not import ${TIER_LABEL[target.kind]}: lib <- core <- components <- boards <- views <- app / page. Move the shared code into a lower layer.`,
+      });
     };
     return { ...onImports(context, check), ...onDynamicImport(context, check) };
   },
@@ -187,9 +225,34 @@ const contentIsolation = {
   },
 };
 
-/** Modules that must stay pure: no DOM, no Lit, no content knowledge. */
-const PURE_FILE =
-  /\/src\/(?:core\/derive\.ts|views\/[^/]+\/(?:model|apply|present|layout|drop|commands|ui-mode|gesture|interactions)\.ts|boards\/[^/]+\/(?:model|apply|present|layout|drop|commands|ui-mode|gesture|interactions)\.ts|components\/[^/]+\/(?:model|present)\.ts)$/;
+/**
+ * A file of core, a component, a board or a view is pure unless its place says
+ * it adapts the DOM: no DOM, no Lit, no content knowledge. A new file is pure
+ * by default, so its role has to be named for it to reach the DOM.
+ */
+const CONTENT_FILE = /\/src\/(?:core\/|(?:components|boards|views)\/[^/]+\/)/;
+/** The places that may reach the DOM, by role. Shared with the import check, so a path may lack `.ts`. */
+const DOM_ADAPTER_FILE = new RegExp(
+  [
+    // the custom element, its view and its styles, and the barrel that defines it
+    String.raw`/(?:element|view|styles|index)(?:\.ts)?$`,
+    String.raw`-styles(?:\.ts)?$`,
+    // Lit templates
+    String.raw`/render(?:/|\.ts$|$)`,
+    // the internal elements a board or a view renders
+    String.raw`/src/(?:boards|views)/[^/]+/components/`,
+    // Lit reactive controllers
+    String.raw`(?:/|-)controller(?:\.ts)?$`,
+    // code that calls a DOM API, as `lib/dom/` does
+    String.raw`/dom/`,
+    // test fixtures that build DOM
+    String.raw`(?:/|\.)testing(?:/|\.ts$|$)`,
+    // the page chrome core draws around every content: its badges, panels and menus
+    String.raw`/src/core/shell/`,
+  ].join('|'),
+);
+const isPureFile = (filename) =>
+  CONTENT_FILE.test(filename) && !/\.(?:test|d)\.ts$/.test(filename) && !DOM_ADAPTER_FILE.test(filename);
 
 const FORBIDDEN_PURE_IMPORTS = [
   { pattern: /^lit(?:$|\/)/, message: 'pure modules must not import Lit' },
@@ -287,7 +350,7 @@ const collectDeclaredNames = (programNode) => {
 const pureLayerBoundaries = {
   create(context) {
     const filename = normalize(context.filename ?? context.getFilename());
-    if (!PURE_FILE.test(filename)) return {};
+    if (!isPureFile(filename)) return {};
     const self = classify(filename);
     let declared = new Set();
 
@@ -298,7 +361,7 @@ const pureLayerBoundaries = {
         return;
       }
       const typeOnly = edge.node.importKind === 'type' || edge.node.exportKind === 'type';
-      if (!typeOnly && /\/(?:lib\/dom\/|render\/|(?:view|styles|element|index)(?:\.ts)?$)/.test(edge.resolved)) {
+      if (!typeOnly && DOM_ADAPTER_FILE.test(edge.resolved)) {
         context.report({ node: edge.node, message: 'pure modules must not import a DOM adapter or view' });
         return;
       }
@@ -332,8 +395,9 @@ const pureLayerBoundaries = {
           if (!viaGlobalObject) return;
           if (object.type === 'Identifier' && PURE_FORBIDDEN_GLOBALS.includes(object.name)) return;
         }
-        // `{ document: x }` and `{ document }` keys are not global reads.
+        // `{ document: x }` and `{ document }` keys, and a type's `history:` field, are not global reads.
         if (parent?.type === 'Property' && parent.key === node && !parent.computed) return;
+        if (parent?.type === 'TSPropertySignature' && parent.key === node && !parent.computed) return;
         context.report({
           node,
           message: `pure modules must not read the '${node.name}' global; keep DOM access in the element layer`,
@@ -679,6 +743,66 @@ const templateDispatch = {
   },
 };
 
+/**
+ * The kit's event names live in one module, `src/core/events.ts`, which also
+ * types each event's `detail` (`src/@types/events.d.ts`). A `dpk-*` literal
+ * where an event name goes elsewhere is a name that module does not know.
+ * Tests keep their literals: they pin the documented names.
+ */
+const EVENT_NAMES_MODULE = /\/src\/core\/events\.ts$/;
+const RE_DPK_NAME = /^dpk-[a-z0-9-]+$/;
+const LISTENER_METHODS = new Set(['addEventListener', 'removeEventListener']);
+const EVENT_CONSTRUCTORS = new Set(['CustomEvent', 'Event']);
+
+const isTypeRead = (node) => node?.type === 'MemberExpression' && !node.computed && node.property?.name === 'type';
+
+/** Whether a string node sits where an event name goes. */
+const isEventNamePosition = (node) => {
+  const parent = node.parent;
+  if (!parent) return false;
+  if (parent.type === 'CallExpression' && parent.arguments[0] === node) {
+    const callee = parent.callee;
+    return callee?.type === 'MemberExpression' && !callee.computed && LISTENER_METHODS.has(callee.property?.name);
+  }
+  if (parent.type === 'NewExpression' && parent.arguments[0] === node) {
+    return parent.callee?.type === 'Identifier' && EVENT_CONSTRUCTORS.has(parent.callee.name);
+  }
+  if (parent.type === 'BinaryExpression' && ['===', '!==', '==', '!='].includes(parent.operator)) {
+    return isTypeRead(parent.left === node ? parent.right : parent.left);
+  }
+  if (parent.type === 'VariableDeclarator' && parent.init === node) {
+    return parent.id?.type === 'Identifier' && /EVENT/i.test(parent.id.name);
+  }
+  if (parent.type === 'Property' && parent.value === node && !parent.computed) {
+    const key = parent.key?.type === 'Identifier' ? parent.key.name : parent.key?.value;
+    return typeof key === 'string' && /event/i.test(key);
+  }
+  return false;
+};
+
+const eventNameConstants = {
+  create(context) {
+    const filename = normalize(context.filename ?? context.getFilename());
+    if (!/\/src\//.test(filename) || /\.test\.[cm]?[jt]sx?$/.test(filename)) return {};
+    if (EVENT_NAMES_MODULE.test(filename)) return {};
+    const check = (node, value) => {
+      if (typeof value !== 'string' || !RE_DPK_NAME.test(value) || !isEventNamePosition(node)) return;
+      context.report({
+        node,
+        message: `Name the event '${value}' with its constant from src/core/events.ts, where every dpk- event name and its detail type live.`,
+      });
+    };
+    return {
+      Literal(node) {
+        check(node, node.value);
+      },
+      TemplateLiteral(node) {
+        if (node.expressions.length === 0) check(node, node.quasis[0]?.value?.cooked);
+      },
+    };
+  },
+};
+
 const plugin = {
   meta: {
     name: 'conventions',
@@ -686,6 +810,7 @@ const plugin = {
   rules: {
     'core-content-boundaries': coreContentBoundaries,
     'lib-boundaries': libBoundaries,
+    'tier-boundaries': tierBoundaries,
     'content-isolation': contentIsolation,
     'pure-layer-boundaries': pureLayerBoundaries,
     'entrypoint-imports': entrypointImports,
@@ -695,6 +820,7 @@ const plugin = {
     'no-side-stripe': noSideStripe,
     'discard-on-cancel': discardOnCancel,
     'template-dispatch': templateDispatch,
+    'event-name-constants': eventNameConstants,
   },
 };
 
@@ -703,6 +829,7 @@ export default plugin;
 export {
   coreContentBoundaries,
   libBoundaries,
+  tierBoundaries,
   contentIsolation,
   pureLayerBoundaries,
   entrypointImports,
@@ -712,6 +839,7 @@ export {
   noSideStripe,
   discardOnCancel,
   templateDispatch,
+  eventNameConstants,
   hasSideStripe,
   classify,
   resolveImportPath,

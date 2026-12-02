@@ -2,10 +2,9 @@
 import type { LitElement, ReactiveController, ReactiveControllerHost } from 'lit';
 
 import { deepActiveElement, firstFocusable } from '../../lib/dom/focus';
+import { DIALOG_CLOSE_EVENT } from '../events';
 import { closeModal, isDialogOpen, openModal } from './native-dialog';
-
-/** Fired on the `<dialog>` itself, bubbling and composed, whenever it closes. */
-export const DIALOG_CLOSE_EVENT = 'dpk-dialog-close';
+export { DIALOG_CLOSE_EVENT } from '../events';
 
 /** How the dialog came to close: the engine's Escape, a press on the backdrop, or an explicit close. */
 export type DialogCloseReason = 'escape' | 'backdrop' | 'close';

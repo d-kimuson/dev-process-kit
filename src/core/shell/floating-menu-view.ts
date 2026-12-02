@@ -15,7 +15,7 @@ import { css, html, nothing, type TemplateResult } from 'lit';
 
 import type { CoreMessages } from '../messages';
 
-import { iconGrip, iconGripHorizontal } from '../icons';
+import { iconGrip, iconGripHorizontal } from '../render/icons';
 import {
   spotOrientation,
   type MenuGhost,

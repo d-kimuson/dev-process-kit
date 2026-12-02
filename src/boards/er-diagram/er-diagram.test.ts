@@ -6,11 +6,11 @@ import type { ContextMenuRequest } from '../../core/context-menu/types';
 
 import { DpkDialogPanel } from '../../components/dialog-panel/element';
 import { EMPTY_CHECK_STATE, withEnabled } from '../../core/check-mode';
-import { PANEL_HOST, type DetailReport, type PanelDetail, type PanelHost } from '../../core/panel/host';
+import { PANEL_HOST, type DetailReport, type PanelDetail, type PanelHost } from '../../core/panel/dom/host';
 import { collectCheckBindings } from '../../core/shell/check-mode-badges';
 import { parseTargetRef } from '../../core/target';
 import { diagramMessages } from '../base/messages';
-import { DpkInternalErDiagramDetail } from './detail';
+import { DpkInternalErDiagramDetail } from './components/detail';
 import { DpkBoardErDiagram } from './element';
 import { defineErDiagram } from './index';
 import { erDiagramMessages } from './messages';

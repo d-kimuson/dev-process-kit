@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { DpkViewPlain } from '../views/plain/element';
 
 import { coreMessages } from './messages';
-import { PANEL_HOST, type PanelHost } from './panel/host';
+import { PANEL_HOST, type PanelHost } from './panel/dom/host';
 import { panelMessages } from './panel/messages';
 import '../index';
 

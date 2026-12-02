@@ -6,12 +6,14 @@ import {
   coreContentBoundaries,
   discardOnCancel,
   elementNaming,
+  eventNameConstants,
   entrypointImports,
   libBoundaries,
   localizedText,
   noSideStripe,
   pureLayerBoundaries,
   contentIsolation,
+  tierBoundaries,
   templateDispatch,
 } from './conventions.js';
 
@@ -24,6 +26,8 @@ const CORE = '/project/src/core';
 const LIB = '/project/src/lib';
 const USM = '/project/src/views/usm';
 const PROTOTYPE = '/project/src/views/prototype';
+const COMPONENT = '/project/src/components/tag-filter';
+const BOARD = '/project/src/boards/kanban';
 
 ruleTester.run('core-content-boundaries', coreContentBoundaries, {
   valid: [
@@ -55,6 +59,18 @@ ruleTester.run('core-content-boundaries', coreContentBoundaries, {
       code: "import { DpkCommentPanel } from '../components/comment-panel';",
       filename: `${CORE}/element.ts`,
       errors: [{ message: /Core must not import a view, a board or a component/ }],
+    },
+    {
+      name: 'core must not import the app',
+      code: "import { DpkApp } from '../app/index';",
+      filename: `${CORE}/element.ts`,
+      errors: [{ message: /Core must not import a view, a board or a component, nor the app or the page/ }],
+    },
+    {
+      name: 'core must not import the page',
+      code: "import { DpkPage } from '../page';",
+      filename: `${CORE}/element.ts`,
+      errors: [{ message: /Core must not import/ }],
     },
     {
       name: 'core must not dynamically import a view',
@@ -97,10 +113,102 @@ ruleTester.run('lib-boundaries', libBoundaries, {
       errors: [{ message: /lib must stay dependency-free/ }],
     },
     {
+      name: 'lib must not import the page',
+      code: "import { DpkPage } from '../../page/index';",
+      filename: `${LIB}/dom/events.ts`,
+      errors: [{ message: /lib must stay dependency-free: it must not import 'page'/ }],
+    },
+    {
       name: 'lib must not import a template',
       code: "import { usmDefinition } from '../../views/usm/definition';",
       filename: `${LIB}/dom/events.ts`,
       errors: [{ message: /lib must stay dependency-free/ }],
+    },
+  ],
+});
+
+ruleTester.run('tier-boundaries', tierBoundaries, {
+  valid: [
+    {
+      name: 'a component may import core and lib',
+      code: "import { toggleTag } from '../../core/board-model';\nimport { MIN_SCALE } from '../../lib/layout/viewport';",
+      filename: `${COMPONENT}/element.ts`,
+    },
+    {
+      name: 'a board may import a component',
+      code: "import { defineTagFilter } from '../../components/tag-filter/index';",
+      filename: `${BOARD}/element.ts`,
+    },
+    {
+      name: 'a view may import a board',
+      code: "import { defineKanban } from '../../boards/kanban/index';",
+      filename: `${USM}/element.ts`,
+    },
+    {
+      name: 'the page may import a component',
+      code: "import { definePanelSection } from '../components/panel-section/index';",
+      filename: '/project/src/page/index.ts',
+    },
+    {
+      name: 'the views barrel is a composition root',
+      code: "import { definePageElement } from '../page/index';",
+      filename: '/project/src/views/index.ts',
+    },
+  ],
+  invalid: [
+    {
+      name: 'a component must not import a board',
+      code: "import { toggleTag } from '../../boards/base/model';",
+      filename: `${COMPONENT}/element.ts`,
+      errors: [{ message: /a component must not import a board/ }],
+    },
+    {
+      name: 'a component must not import a view',
+      code: "import type { UsmState } from '../../views/usm/model';",
+      filename: `${COMPONENT}/element.ts`,
+      errors: [{ message: /a component must not import a view/ }],
+    },
+    {
+      name: 'a component must not import the app',
+      code: "import { DpkApp } from '../../app/index';",
+      filename: `${COMPONENT}/element.ts`,
+      errors: [{ message: /a component must not import the app/ }],
+    },
+    {
+      name: 'a component must not import the page',
+      code: "import { definePageElement } from '../../page';",
+      filename: `${COMPONENT}/element.ts`,
+      errors: [{ message: /a component must not import the page/ }],
+    },
+    {
+      name: 'a board must not import a view',
+      code: "import type { DpkViewPlain } from '../../views/plain/element';",
+      filename: `${BOARD}/element.ts`,
+      errors: [{ message: /a board must not import a view/ }],
+    },
+    {
+      name: 'a board must not import the app',
+      code: "import { DpkApp } from '../../app/index';",
+      filename: `${BOARD}/element.ts`,
+      errors: [{ message: /a board must not import the app/ }],
+    },
+    {
+      name: 'a board must not dynamically import the page',
+      code: "export const load = () => import('../../page/index');",
+      filename: `${BOARD}/element.ts`,
+      errors: [{ message: /a board must not import the page/ }],
+    },
+    {
+      name: 'a view must not import the app',
+      code: "import { DpkApp } from '../../app/index';",
+      filename: `${USM}/element.ts`,
+      errors: [{ message: /a view must not import the app/ }],
+    },
+    {
+      name: 'a view must not import the page',
+      code: "import { definePageElement } from '../../page/index';",
+      filename: `${USM}/element.ts`,
+      errors: [{ message: /a view must not import the page/ }],
     },
   ],
 });
@@ -145,8 +253,83 @@ ruleTester.run('pure-layer-boundaries', pureLayerBoundaries, {
       code: "import { z } from 'zod';\nexport const schema = z.object({});",
       filename: `${PROTOTYPE}/model.ts`,
     },
+    {
+      name: 'a custom element may read the DOM',
+      code: 'export const title = () => document.title;',
+      filename: `${PROTOTYPE}/element.ts`,
+    },
+    {
+      name: 'a Lit template under render/ may import Lit',
+      code: "import { html } from 'lit';\nexport const row = () => html`<li></li>`;",
+      filename: `${PROTOTYPE}/render/nav.ts`,
+    },
+    {
+      name: 'an internal element of a board may import Lit',
+      code: "import { LitElement } from 'lit';\nexport class CardDetail extends LitElement {}",
+      filename: '/project/src/boards/kanban/components/card-detail.ts',
+    },
+    {
+      name: 'a Lit controller may observe the DOM',
+      code: 'export const watch = () => new ResizeObserver(() => {});',
+      filename: '/project/src/boards/event-storming/pin-heights-controller.ts',
+    },
+    {
+      name: 'a file under dom/ may call a DOM API',
+      code: "import { copyText } from '../../../lib/dom/clipboard';\nexport const copy = () => copyText(document.title);",
+      filename: `${USM}/dom/story-menu.ts`,
+    },
+    {
+      name: 'a field of a type may share a global name',
+      code: 'export type Tab = { readonly history: readonly string[] };',
+      filename: '/project/src/components/browser/sim.ts',
+    },
+    {
+      name: 'the core page chrome adapts the DOM',
+      code: 'export const title = () => document.title;',
+      filename: '/project/src/core/shell/badge-portal.ts',
+    },
+    {
+      name: 'a core dom/ module adapts the DOM',
+      code: 'export const key = () => location.pathname;',
+      filename: '/project/src/core/dom/draft-storage.ts',
+    },
+    {
+      name: 'a core controller may import Lit',
+      code: "import type { ReactiveController } from 'lit';",
+      filename: '/project/src/core/panel/owner-controller.ts',
+    },
   ],
   invalid: [
+    {
+      name: 'a core module is pure by default',
+      code: 'export const title = () => document.title;',
+      filename: '/project/src/core/derive.ts',
+      errors: [{ message: /must not read the 'document' global/ }],
+    },
+    {
+      name: 'a core module in an element directory is pure by default',
+      code: "import { closestLang } from '../../lib/dom/lang';",
+      filename: '/project/src/core/page/grill.ts',
+      errors: [{ message: /must not import a DOM adapter or view/ }],
+    },
+    {
+      name: 'a pure core module must not import the core page chrome',
+      code: "import { TARGET_ATTRIBUTE } from './shell/reveal';",
+      filename: '/project/src/core/compact.ts',
+      errors: [{ message: /must not import a DOM adapter or view/ }],
+    },
+    {
+      name: 'a file whose name the rule does not know is pure',
+      code: 'export const height = () => document.body.clientHeight;',
+      filename: '/project/src/boards/architecture-map/route.ts',
+      errors: [{ message: /must not read the 'document' global/ }],
+    },
+    {
+      name: 'a pure file must not import a DOM adapter outside lib',
+      code: "import { FrameBridge } from './dom/frame-bridge';",
+      filename: `${PROTOTYPE}/shapes.ts`,
+      errors: [{ message: /must not import a DOM adapter or view/ }],
+    },
     {
       name: 'component models cannot read DOM globals',
       code: 'export const initial = () => document.title;',
@@ -639,6 +822,82 @@ ruleTester.run('template-dispatch', templateDispatch, {
       code: 'const remove = () => context.dispatch(input);',
       filename: `${USM}/render/story-detail.ts`,
       errors: [{ message: /must not dispatch/ }],
+    },
+  ],
+});
+
+const EVENT_ERROR = { message: /with its constant from src\/core\/events\.ts/ };
+
+ruleTester.run('event-name-constants', eventNameConstants, {
+  valid: [
+    {
+      name: 'a listener named by its constant',
+      code: "import { TAB_CHANGE_EVENT } from '../../core/events';\nel.addEventListener(TAB_CHANGE_EVENT, onChange);",
+      filename: `${COMPONENT}/element.ts`,
+    },
+    {
+      name: 'the constants module writes the names',
+      code: "export const TAB_CHANGE_EVENT = 'dpk-tab-change';",
+      filename: '/project/src/core/events.ts',
+    },
+    {
+      name: 'a test pins the documented name',
+      code: "el.addEventListener('dpk-tab-change', onChange);",
+      filename: `${COMPONENT}/element.test.ts`,
+    },
+    {
+      name: 'a dpk- class name is not an event name',
+      code: "el.classList.add('dpk-change');",
+      filename: `${COMPONENT}/element.ts`,
+    },
+    {
+      name: "a native event name is not the kit's",
+      code: "el.addEventListener('change', onChange);",
+      filename: `${COMPONENT}/element.ts`,
+    },
+  ],
+  invalid: [
+    {
+      name: 'a listener with a literal name',
+      code: "el.addEventListener('dpk-tab-change', onChange);",
+      filename: `${COMPONENT}/element.ts`,
+      errors: [EVENT_ERROR],
+    },
+    {
+      name: 'removing a listener with a literal name',
+      code: "el.removeEventListener('dpk-tab-change', onChange);",
+      filename: `${BOARD}/element.ts`,
+      errors: [EVENT_ERROR],
+    },
+    {
+      name: 'a CustomEvent with a literal name',
+      code: "el.dispatchEvent(new CustomEvent('dpk-tab-change', { detail: { name } }));",
+      filename: '/project/src/core/element.ts',
+      errors: [EVENT_ERROR],
+    },
+    {
+      name: 'an Event with a template literal name',
+      code: 'document.dispatchEvent(new Event(`dpk-locale-change`));',
+      filename: '/project/src/core/i18n.ts',
+      errors: [EVENT_ERROR],
+    },
+    {
+      name: 'comparing an event type with a literal',
+      code: "if (event.type === 'dpk-tab-change') run();",
+      filename: `${USM}/element.ts`,
+      errors: [EVENT_ERROR],
+    },
+    {
+      name: 'an event constant defined outside the module',
+      code: "export const TAB_CHANGE_EVENT = 'dpk-tab-change';",
+      filename: `${COMPONENT}/model.ts`,
+      errors: [EVENT_ERROR],
+    },
+    {
+      name: 'an event name in an options object',
+      code: "run({ event: 'dpk-tab-change' });",
+      filename: `${COMPONENT}/model.ts`,
+      errors: [EVENT_ERROR],
     },
   ],
 });

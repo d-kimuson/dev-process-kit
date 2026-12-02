@@ -1,6 +1,6 @@
 import { css } from 'lit';
 
-import { controls, tokens } from '../../core/theme';
+import { controls, tokens } from '../../core/theme-styles';
 
 export const panelStyles = [
   tokens,

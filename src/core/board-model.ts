@@ -30,6 +30,16 @@ export const tagStateMatches = (tags: readonly string[], state: TagState): boole
     : state.active.some((tag) => tags.includes(tag));
 };
 
+export const toggleTag = (state: TagState, tag: string): TagState =>
+  state.active.includes(tag)
+    ? { ...state, active: state.active.filter((item) => item !== tag) }
+    : { ...state, active: [...state.active, tag] };
+
+/** The match mode, keeping the pick: every tag stays in play either way. */
+export const setTagMatch = (state: TagState, match: TagMatch): TagState => ({ ...state, match });
+
+export const clearTags = (state: TagState): TagState => ({ ...state, active: [] });
+
 /** The decoded segments of an element reference (`table/orders/field/id`), or `null` when it is malformed. */
 export const elementRefSegments = (id: string): readonly string[] | null => {
   try {

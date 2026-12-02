@@ -15,9 +15,9 @@ export {
 export type { KanbanCard, KanbanCardChange, KanbanColor, KanbanColumn, KanbanData, KanbanPosition } from './model';
 
 import { defineSelectionBar } from '../../components/selection-bar/index';
-import { defineKanbanCardDetail } from './card-detail';
+import { defineKanbanCardDetail } from './components/card-detail';
+import { defineKanbanSettingsSection } from './components/settings-section';
 import { DpkBoardKanban } from './element';
-import { defineKanbanSettingsSection } from './settings-section';
 
 export const defineKanban = (): void => {
   defineKanbanCardDetail();

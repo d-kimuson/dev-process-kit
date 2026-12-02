@@ -37,12 +37,24 @@ import { contextMenuMessages } from './context-menu/messages';
 import { contextMenuStyles } from './context-menu/styles';
 import { DraftController } from './controller';
 import { dialogStyles } from './dialog/styles';
+import { defaultStorage, defaultStorageKey } from './dom/draft-storage';
 import { componentElementActionSchema, type ComponentSnapshot } from './element-actions';
-import { findNodeTarget, locateNode } from './element-comment/locator';
+import { findNodeTarget, locateNode } from './element-comment/dom/locator';
+import { pickedElement } from './element-comment/dom/picked-element';
 import { ELEMENT_COMMENT_STATE_EVENT, type ElementCommentSurface } from './element-comment/surface';
-import { NODE_TARGET_TYPE, nodeTargetId, nodeTargetLabel, pickedElement } from './element-comment/target';
+import { NODE_TARGET_TYPE, nodeTargetId, nodeTargetLabel } from './element-comment/target';
 import { withNodeTargets } from './element-comment/targets';
 import { hasRole } from './element-role';
+import {
+  BOARD_RENDERED_EVENT,
+  CHANGE_EVENT,
+  COMMENT_REQUEST_EVENT,
+  COMMENT_SUBMIT_EVENT,
+  COMMENT_TARGETS_CHANGE_EVENT,
+  ELEMENT_ACTION_EVENT,
+  ERROR_EVENT,
+  NAVIGATE_EVENT,
+} from './events';
 import { buildAgentBrief } from './export';
 import {
   answerCounts,
@@ -57,16 +69,6 @@ import {
   type Grill,
 } from './grill';
 import { presentDock, type DockViewModel } from './handoff-dock';
-import {
-  iconChecklist,
-  iconComment,
-  iconHistory,
-  iconMoon,
-  iconQuestion,
-  iconSun,
-  brandMark,
-  iconPointer,
-} from './icons';
 import { defineLayoutElements, type DpkInternalLayoutSidebar } from './layouts/index';
 import {
   DEFAULT_SIDEBAR_LAYOUT,
@@ -76,10 +78,10 @@ import {
 } from './layouts/sidebar/model';
 import { coreMessages, type CoreMessages } from './messages';
 import { EMPTY_NAVIGATION, formatHash, parseHash, patchNavigation } from './navigation';
-import { inDraftPage, pageAround, pageDeliveryOf, pageHostOf, pageNameOf, type PageHost } from './page/host';
+import { inDraftPage, pageAround, pageDeliveryOf, pageHostOf, pageNameOf, type PageHost } from './page/dom/host';
 import { pageNavigation, pagePatchFor } from './page/navigation';
 import { pageLocalRef, pageLocalTarget, resolvePageTarget } from './page/page-target';
-import { PANEL_HOST, panelHostOf, type PanelDetail, type PanelHost } from './panel/host';
+import { PANEL_HOST, panelHostOf, type PanelDetail, type PanelHost } from './panel/dom/host';
 import {
   isReviewSection,
   parsePanelMode,
@@ -87,9 +89,19 @@ import {
   type ReviewSectionName,
   type ReviewTab,
 } from './panel/model';
-import { PanelOwner } from './panel/owner';
-import { defaultStorage, defaultStorageKey, MemoryDraftStorage, type DraftStorage } from './persistence';
+import { PanelOwner } from './panel/owner-controller';
+import { MemoryDraftStorage, type DraftStorage } from './persistence';
 import { PopoverController } from './popover-controller';
+import {
+  iconChecklist,
+  iconComment,
+  iconHistory,
+  iconMoon,
+  iconQuestion,
+  iconSun,
+  brandMark,
+  iconPointer,
+} from './render/icons';
 import { SelectController } from './select/controller';
 import { createViewApi, renderContextOf, snapshotOf, type ViewFacadeSource } from './shell/api';
 import { BASE_DATA_EXCLUDE, BaseDataController, type BaseRead } from './shell/base-data';
@@ -702,12 +714,12 @@ export abstract class ViewElement<S, Surface = ViewRenderContext<S>> extends Lit
     this.#start();
     if (this.#boardId === null && this.hashMode !== 'off') window.addEventListener('hashchange', this.#onHashChange);
     this.addEventListener('click', this.#onClick);
-    this.addEventListener('dpk-comment-targets-change', this.#refreshCommentTargets);
-    this.addEventListener('dpk-comment-request', this.#onCommentRequest);
-    this.addEventListener('dpk-comment-submit', this.#onCommentSubmit);
+    this.addEventListener(COMMENT_TARGETS_CHANGE_EVENT, this.#refreshCommentTargets);
+    this.addEventListener(COMMENT_REQUEST_EVENT, this.#onCommentRequest);
+    this.addEventListener(COMMENT_SUBMIT_EVENT, this.#onCommentSubmit);
     this.addEventListener(ELEMENT_COMMENT_STATE_EVENT, this.#onElementCommentState);
-    this.addEventListener('dpk-element-action', this.#onElementAction);
-    if (this.#boardId === null) this.addEventListener('dpk-board-rendered', this.#onBoardRendered);
+    this.addEventListener(ELEMENT_ACTION_EVENT, this.#onElementAction);
+    if (this.#boardId === null) this.addEventListener(BOARD_RENDERED_EVENT, this.#onBoardRendered);
     this.#targetObserver ??= new MutationObserver(this.#refreshCommentTargets);
     this.#refreshCommentTargets();
   }
@@ -729,11 +741,11 @@ export abstract class ViewElement<S, Surface = ViewRenderContext<S>> extends Lit
     this.removeEventListener('click', this.#onClick);
     this.#baseData.disconnect();
     this.#targetObserver?.disconnect();
-    this.removeEventListener('dpk-comment-targets-change', this.#refreshCommentTargets);
-    this.removeEventListener('dpk-comment-request', this.#onCommentRequest);
-    this.removeEventListener('dpk-comment-submit', this.#onCommentSubmit);
-    this.removeEventListener('dpk-element-action', this.#onElementAction);
-    this.removeEventListener('dpk-board-rendered', this.#onBoardRendered);
+    this.removeEventListener(COMMENT_TARGETS_CHANGE_EVENT, this.#refreshCommentTargets);
+    this.removeEventListener(COMMENT_REQUEST_EVENT, this.#onCommentRequest);
+    this.removeEventListener(COMMENT_SUBMIT_EVENT, this.#onCommentSubmit);
+    this.removeEventListener(ELEMENT_ACTION_EVENT, this.#onElementAction);
+    this.removeEventListener(BOARD_RENDERED_EVENT, this.#onBoardRendered);
   }
 
   /** A parser may upgrade the element before appending its child nodes: wait one microtask, then fall back to `emptyBase()` so a genuinely empty element still renders. */
@@ -788,7 +800,7 @@ export abstract class ViewElement<S, Surface = ViewRenderContext<S>> extends Lit
     this.#settleQuestions();
     this.#publishMenuClearance();
     // A board draws its marks in its own render, after the page's: the page re-reads them then.
-    if (this.#boardId !== null) this.dispatchEvent(new Event('dpk-board-rendered', { bubbles: true, composed: true }));
+    if (this.#boardId !== null) this.dispatchEvent(new Event(BOARD_RENDERED_EVENT, { bubbles: true, composed: true }));
   }
 
   #onBoardRendered = (event: Event): void => {
@@ -878,7 +890,7 @@ export abstract class ViewElement<S, Surface = ViewRenderContext<S>> extends Lit
     if (!outcome.ok) {
       this.requestUpdate();
       this.dispatchEvent(
-        new CustomEvent('dpk-error', {
+        new CustomEvent(ERROR_EVENT, {
           detail: { issues: outcome.issues },
           bubbles: true,
           composed: true,
@@ -897,7 +909,7 @@ export abstract class ViewElement<S, Surface = ViewRenderContext<S>> extends Lit
     if (!outcome.ok) {
       this.requestUpdate();
       this.dispatchEvent(
-        new CustomEvent('dpk-error', { detail: { issues: outcome.issues }, bubbles: true, composed: true }),
+        new CustomEvent(ERROR_EVENT, { detail: { issues: outcome.issues }, bubbles: true, composed: true }),
       );
       this.#notify();
     }
@@ -911,7 +923,7 @@ export abstract class ViewElement<S, Surface = ViewRenderContext<S>> extends Lit
     if (!outcome.ok) {
       this.requestUpdate();
       this.dispatchEvent(
-        new CustomEvent('dpk-error', { detail: { issues: outcome.issues }, bubbles: true, composed: true }),
+        new CustomEvent(ERROR_EVENT, { detail: { issues: outcome.issues }, bubbles: true, composed: true }),
       );
       this.#notify();
     }
@@ -969,7 +981,7 @@ export abstract class ViewElement<S, Surface = ViewRenderContext<S>> extends Lit
     if (before === after) return;
     this.#notify();
     this.dispatchEvent(
-      new CustomEvent('dpk-navigate', {
+      new CustomEvent(NAVIGATE_EVENT, {
         detail: { navigation: this.#navigation },
         bubbles: true,
         composed: true,
@@ -2236,7 +2248,7 @@ export abstract class ViewElement<S, Surface = ViewRenderContext<S>> extends Lit
     // A board's changes are the page's, announced by the page.
     if (this.#boardId !== null) return;
     this.dispatchEvent(
-      new CustomEvent('dpk-change', {
+      new CustomEvent(CHANGE_EVENT, {
         detail: this.#snapshot(),
         bubbles: true,
         composed: true,
@@ -2258,7 +2270,7 @@ export abstract class ViewElement<S, Surface = ViewRenderContext<S>> extends Lit
     this.requestUpdate();
     this.#notify();
     this.dispatchEvent(
-      new CustomEvent('dpk-navigate', {
+      new CustomEvent(NAVIGATE_EVENT, {
         detail: { navigation: this.#navigation },
         bubbles: true,
         composed: true,
@@ -2294,7 +2306,7 @@ export abstract class ViewElement<S, Surface = ViewRenderContext<S>> extends Lit
     const signature = JSON.stringify([snapshot.targets, snapshot.providers]);
     if (signature === this.#componentSignature) return;
     this.#componentSignature = signature;
-    this.dispatchEvent(new CustomEvent('dpk-comment-targets-change', { bubbles: true, composed: true }));
+    this.dispatchEvent(new CustomEvent(COMMENT_TARGETS_CHANGE_EVENT, { bubbles: true, composed: true }));
   }
 
   #onCommentRequest = (event: Event): void => {

@@ -6,9 +6,9 @@ import type { BrowserCommand } from './render/browser';
 import type { SheetFrame } from './render/sheet';
 import type { UiCommentView } from './render/ui-comment';
 
-import { cardAtom } from '../../components/atoms/card';
-import { controlAtom } from '../../components/atoms/controls';
-import { mockAtom } from '../../components/atoms/mock';
+import { cardAtom } from '../../components/atoms/render/card';
+import { controlAtom } from '../../components/atoms/render/controls';
+import { mockAtom } from '../../components/atoms/render/mock';
 import { typedAddress } from '../../components/browser/address';
 import { browserStyles } from '../../components/browser/styles';
 import { composerMessages } from '../../components/comment-composer/messages';
@@ -16,11 +16,12 @@ import { COMMENT_ACTION } from '../../core/action';
 import { commentBody } from '../../core/comment';
 import { ViewElement } from '../../core/element';
 import { ELEMENT_COMMENT_STATE_EVENT, type ElementCommentSurface } from '../../core/element-comment/surface';
+import { ACTION_EVENT, RELOAD_EVENT } from '../../core/events';
 import { parseHash } from '../../core/navigation';
 import { PopoverController } from '../../core/popover-controller';
 import { SelectController } from '../../core/select/controller';
 import { createEntityId } from '../../core/target';
-import { popoverSurface, prose } from '../../core/theme';
+import { popoverSurface, prose } from '../../core/theme-styles';
 import { clipOutRects } from '../../lib/dom/clip';
 import { containDialog, releaseModalDialog } from '../../lib/dom/contained-dialog';
 import { DismissController } from '../../lib/dom/dismiss';
@@ -56,7 +57,7 @@ import {
 } from './browser-view';
 import { prototypeDefinitionFor } from './definition';
 import { chooseDevice, deviceZoom, type DeviceChoice } from './devices';
-import { FrameBridge } from './frame-bridge';
+import { FrameBridge } from './dom/frame-bridge';
 import { prototypeNavIntents, prototypeStageIntents, type PrototypeIntents } from './intents';
 import { prototypeMessages } from './messages';
 import {
@@ -531,7 +532,7 @@ export class DpkViewPrototype extends ViewElement<PrototypeState, PrototypeSurfa
       group.previewIds.includes(wrapper.getAttribute('data-preview-id') ?? ''),
     );
     const missed = wrappers.flatMap((wrapper) => {
-      const event = new CustomEvent('dpk-action', {
+      const event = new CustomEvent(ACTION_EVENT, {
         bubbles: true,
         detail: { id: action.id, screen: group.screen.id },
       });
@@ -1405,7 +1406,7 @@ export class DpkViewPrototype extends ViewElement<PrototypeState, PrototypeSurfa
         for (const form of wrapper.querySelectorAll('form')) form.reset();
         for (const dialog of wrapper.querySelectorAll('dialog')) dialog.close();
         wrapper.scrollTop = 0;
-        wrapper.dispatchEvent(new CustomEvent('dpk-reload', { bubbles: true }));
+        wrapper.dispatchEvent(new CustomEvent(RELOAD_EVENT, { bubbles: true }));
       }
       this.renderRoot.querySelector('.browser .viewport')?.scrollTo?.({ top: 0 });
       this.requestUpdate();

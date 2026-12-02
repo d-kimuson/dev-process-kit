@@ -8,9 +8,9 @@ import {
   type TemplateResult,
 } from 'lit';
 
-import { iconCheck, iconCopy } from '../../core/icons';
 import { LocaleController } from '../../core/locale-controller';
-import { tokens } from '../../core/theme';
+import { iconCheck, iconCopy } from '../../core/render/icons';
+import { tokens } from '../../core/theme-styles';
 import { observeJsonChild, readJsonChild } from '../../lib/dom/base-data';
 import { copyText } from '../../lib/dom/clipboard';
 import { trimBlock } from '../code/element';

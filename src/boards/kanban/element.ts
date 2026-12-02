@@ -2,14 +2,14 @@ import { nothing, type CSSResultGroup, type TemplateResult } from 'lit';
 
 import type { SelectionBarActionDetail } from '../../components/selection-bar/index';
 import type { ContextMenuGroup, ContextMenuRequest } from '../../core/context-menu/types';
-import type { PanelDetail } from '../../core/panel/host';
+import type { PanelDetail } from '../../core/panel/dom/host';
 import type { ElementActionStep } from '../../core/replay';
 import type { BoundSettingsSection } from '../../core/shell/contracts';
 import type { ActionTarget, CommentTargetOption, DraftAction } from '../../core/types';
-import type { CardDetailActions } from './card-detail';
+import type { CardDetailActions } from './components/card-detail';
 
-import { cardAtom } from '../../components/atoms/card';
-import { linkStyles } from '../../components/atoms/link';
+import { cardAtom } from '../../components/atoms/render/card';
+import { linkStyles } from '../../components/atoms/render/link';
 import { defaultMemberTone } from '../../core/members';
 import { createEntityId, targetRef } from '../../core/target';
 import { copyText } from '../../lib/dom/clipboard';

@@ -3,7 +3,7 @@ import { html, nothing, type TemplateResult } from 'lit';
 import type { PrototypeMessages } from '../messages';
 import type { UiNoteBadge } from '../present';
 
-import { iconClose, iconNote, iconPencil, iconTrash } from '../../../core/icons';
+import { iconClose, iconNote, iconPencil, iconTrash } from '../../../core/render/icons';
 import { handleTextSubmitKey } from '../../../core/text-submit-controller';
 
 export type UiNoteEdit = { readonly noteId: string; readonly body: string };

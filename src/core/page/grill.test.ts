@@ -2,7 +2,8 @@
 import { describe, expect, it } from 'vitest';
 
 import { parseGrill } from '../grill';
-import { pageOfMark, pageGrill, refCandidates } from './grill';
+import { pageOfMark } from './dom/host';
+import { pageGrill, refCandidates } from './grill';
 
 const own = parseGrill({ questions: [{ id: 'scope', title: 'Which release?' }] });
 const before = parseGrill({

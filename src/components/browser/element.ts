@@ -1,17 +1,18 @@
 import { LitElement, css, html, type CSSResultGroup, type PropertyValues } from 'lit';
 
+import { BROWSER_NAVIGATE_EVENT, RELOAD_EVENT } from '../../core/events';
 import { LocaleController } from '../../core/locale-controller';
-import { tokens } from '../../core/theme';
+import { tokens } from '../../core/theme-styles';
 import { typedAddress } from './address';
+import { browserMessages, type BrowserMessages } from './messages';
+import { pageAt, presentSite, siteShortcuts, type BrowserAddress, type BrowserSitePage } from './model';
 import {
   renderBrowserBody,
   renderBrowserBottom,
   renderBrowserTop,
   type BrowserChrome,
   type BrowserCommand,
-} from './chrome';
-import { browserMessages, type BrowserMessages } from './messages';
-import { pageAt, presentSite, siteShortcuts, type BrowserAddress, type BrowserSitePage } from './model';
+} from './render/chrome';
 import {
   activeEntry,
   reduceBrowser,
@@ -212,7 +213,7 @@ export class DpkBrowser extends LitElement {
     const first = this.#shownUrl === null;
     this.#shownUrl = url;
     if (!first)
-      this.dispatchEvent(new CustomEvent('dpk-browser-navigate', { detail: { url }, bubbles: true, composed: true }));
+      this.dispatchEvent(new CustomEvent(BROWSER_NAVIGATE_EVENT, { detail: { url }, bubbles: true, composed: true }));
   }
 
   #send(intent: BrowserIntent<BrowserAddress>): void {
@@ -282,7 +283,7 @@ export class DpkBrowser extends LitElement {
         for (const form of page.querySelectorAll('form')) form.reset();
         for (const dialog of page.querySelectorAll('dialog')) dialog.close();
         page.scrollTop = 0;
-        page.dispatchEvent(new CustomEvent('dpk-reload', { bubbles: true }));
+        page.dispatchEvent(new CustomEvent(RELOAD_EVENT, { bubbles: true }));
       }
       this.renderRoot.querySelector('.browser-page')?.scrollTo?.({ top: 0 });
       this.requestUpdate();

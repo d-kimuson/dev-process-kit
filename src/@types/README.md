@@ -7,4 +7,4 @@
 （`typescript/consistent-type-definitions` が `src/**` で `type` を強制し、
 `src/@types/**/*.d.ts` だけを例外にしている）。
 
-現時点でこのディレクトリに宣言は無い。必要になったときに `.d.ts` をここへ置く。
+`events.d.ts` は `src/core/events.ts` のイベント名ごとに、DOM のイベントマップへ `detail` の型を足す。

@@ -6,7 +6,7 @@ import type { SlidesMessages } from '../messages';
 import type { Slide } from '../model';
 import type { SlidesPageView } from '../present';
 
-import { iconClose } from '../../../core/icons';
+import { iconClose } from '../../../core/render/icons';
 import { handleTextSubmitKey } from '../../../core/text-submit-controller';
 import { renderNotes } from './notes';
 import { renderParkedBodies, renderSlide, renderSlideMove } from './slide';

@@ -16,7 +16,7 @@ import type { ChangeLog } from '../changes';
 
 import { queryAllDeep } from '../../lib/dom/deep';
 import { statusOf, type CheckState, type CheckStatus } from '../check-mode';
-import { iconCheck, iconQuestion } from '../icons';
+import { iconCheck, iconQuestion } from '../render/icons';
 import { BadgePortalController, type PortalBadgeBinding } from './badge-portal';
 import { TARGET_ATTRIBUTE } from './reveal';
 

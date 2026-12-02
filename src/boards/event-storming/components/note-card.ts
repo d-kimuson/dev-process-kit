@@ -4,9 +4,9 @@ import type { DpkInlineEdit } from '../../../components/inline-edit';
 import type { StickyNote } from '../model';
 import type { NoteCardMode, NoteIntent } from '../ui-mode';
 
-import { iconComment, iconPencil, iconTrash } from '../../../core/icons';
 import { LocaleController } from '../../../core/locale-controller';
-import { controls, popoverSurface } from '../../../core/theme';
+import { iconComment, iconPencil, iconTrash } from '../../../core/render/icons';
+import { controls, popoverSurface } from '../../../core/theme-styles';
 import { onCommit } from '../../../lib/dom/events';
 import { eventStormingMessages } from '../messages';
 

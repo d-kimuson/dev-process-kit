@@ -2,7 +2,8 @@ import { describe, expect, it, vi } from 'vitest';
 
 import type { DraftAction } from './types';
 
-import { MemoryDraftStorage, WebStorageDraftStorage, defaultStorageKey, type StorageLike } from './persistence';
+import { defaultStorageKey } from './dom/draft-storage';
+import { MemoryDraftStorage, WebStorageDraftStorage, type StorageLike } from './persistence';
 
 const action = (id: string): DraftAction => ({
   id,

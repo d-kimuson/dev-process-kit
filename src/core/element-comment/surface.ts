@@ -1,20 +1,11 @@
 import type { ActionTarget } from '../types';
+export { ELEMENT_COMMENT_STATE_EVENT, ELEMENT_COMMENT_EXIT_EVENT } from '../events';
 
 /** What the rail's element comment toggle drives; `null` for a root that draws no chrome. */
 export type ElementCommentSurface = {
   readonly elementCommentOn: boolean;
   setElementCommentOn(on: boolean): void;
 };
-
-/**
- * Fired by a surface that ends the mode itself (Escape, or its own toggle), so
- * the rail's toggle follows: a prototype page inside an app keeps its own UI
- * comment mode, and both toggles drive that one mode.
- */
-export const ELEMENT_COMMENT_STATE_EVENT = 'dpk-element-comment-state';
-
-/** Asks the overlay to close: the reader pressed Escape while it was picking. */
-export const ELEMENT_COMMENT_EXIT_EVENT = 'dpk-element-comment-exit';
 
 /**
  * A comment posted from the element comment mode: the target ref, the reader's

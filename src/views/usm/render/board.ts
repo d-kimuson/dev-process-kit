@@ -21,7 +21,7 @@ import {
   type MatrixRow,
 } from '../../../components/matrix';
 import { grillMark } from '../../../core/grill';
-import { iconPlus } from '../../../core/icons';
+import { iconPlus } from '../../../core/render/icons';
 import { targetRef } from '../../../core/target';
 import { onCommit } from '../../../lib/dom/events';
 import {

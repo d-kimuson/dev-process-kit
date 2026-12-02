@@ -21,7 +21,7 @@ import {
 } from 'lucide';
 
 import { AppElement, type PageContent } from '../core/app/element';
-import { lucide } from '../core/icons';
+import { lucide } from '../core/render/icons';
 
 export type { PageContent } from '../core/app/element';
 

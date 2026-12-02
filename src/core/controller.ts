@@ -1,6 +1,7 @@
 import { isEqual } from 'es-toolkit/predicate';
 import { array, parse, safeParse, unknown } from 'valibot';
 
+import type { DraftStorage } from './persistence';
 import type { Reach } from './sync/log';
 import type { Author, SyncHost } from './sync/protocol';
 import type {
@@ -14,12 +15,13 @@ import type {
 } from './types';
 
 import { actionInputSchema, appendAction, buildAction, COMMENT_ACTION, firstIssue, type BuildOutcome } from './action';
-import { createActionId } from './action-id';
 import { EMPTY_ADDRESSED, isAddressed, type AddressedSet } from './addressed';
 import { COMMENT_DESCRIPTOR, commentBody, commentQuote } from './comment';
 import { componentSnapshotSchema, withComponentSnapshot } from './comment-targets';
 import { compactDraft } from './compact';
 import { derive, liveActions, type Derivation } from './derive';
+import { createActionId } from './dom/action-id';
+import { defaultStorage, defaultStorageKey } from './dom/draft-storage';
 import {
   ELEMENT_DESCRIPTOR,
   elementResultsById,
@@ -30,7 +32,6 @@ import {
 } from './element-actions';
 import { ANSWER_ACTION, ANSWER_DESCRIPTOR, applyAnswer, EMPTY_GRILL, isAnswerAction, replaceAnswer } from './grill';
 import { withGrill, type GrillLayer } from './grill-targets';
-import { defaultStorage, defaultStorageKey, type DraftStorage } from './persistence';
 import { draftActionEnvelopeSchema, ownAction } from './schema';
 import { SyncChannel, type ChannelChange, type SyncState } from './sync/channel';
 import { toTarget } from './target';
@@ -313,7 +314,7 @@ export class DraftController<S> {
         ok: false,
         issue: { path: 'type', message: `unknown action type "${parsed.output.type}"` },
       };
-    const built = buildAction(parsed.output, descriptor);
+    const built = buildAction(parsed.output, descriptor, createActionId);
     if (!built.ok) return built;
     const target = this.definition.canonicalTarget?.(state, built.action.target) ?? built.action.target;
     return { ok: true, action: { ...built.action, target } };

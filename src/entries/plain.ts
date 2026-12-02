@@ -2,7 +2,7 @@ import { defineAppElement } from '../app/index';
 import { defineCommentPanel } from '../components/comment-panel/index';
 import { defineElementCommentOverlay } from '../components/element-comment/index';
 import { defineInlineEdit } from '../components/inline-edit';
-import { startEntry } from '../core/version-loader';
+import { startEntry } from '../core/dom/version-loader';
 import { definePageElement } from '../page/index';
 import { definePlainRootElement } from '../plain/index';
 import { definePlainElement } from '../views/plain';

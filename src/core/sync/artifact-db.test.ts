@@ -9,6 +9,7 @@ import {
   type ArtifactDbNameResolver,
   type ArtifactDbSnapshot,
 } from './artifact-db';
+import { serveDraftSync } from './dom/serve';
 import {
   SYNC_PROTOCOL,
   SYNC_REQUEST_EVENT,
@@ -17,7 +18,6 @@ import {
   type SyncHost,
   type SyncSession,
 } from './protocol';
-import { serveDraftSync } from './serve';
 import { MemoryStorageLike } from './testing';
 
 type Body = Record<string, unknown>;

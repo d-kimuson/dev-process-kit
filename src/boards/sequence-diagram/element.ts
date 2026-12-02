@@ -1,8 +1,8 @@
 import { nothing, type CSSResultGroup, type TemplateResult } from 'lit';
 
 import type { CommentTargetOption } from '../../core/types';
-import type { CanvasDetail } from '../base/detail-fields';
-import type { ViewState } from '../base/viewport';
+import type { ViewState } from '../../lib/layout/viewport';
+import type { CanvasDetail } from '../base/components/detail-fields';
 
 import { endFrame } from '../../lib/layout/path-steps';
 import { BoardCanvasChromeElement, CHROMELESS_FIGURE_PADDING } from '../base/element';

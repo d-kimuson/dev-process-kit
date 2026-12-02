@@ -19,8 +19,8 @@ import { DialogController } from '../../dialog/controller';
 import { renderDialogShell } from '../../dialog/render';
 import { dialogStyles } from '../../dialog/styles';
 import { LOCALES, type Locale } from '../../i18n';
-import { iconCheck } from '../../icons';
 import { coreMessages, LANGUAGE_NAMES, type CoreMessages } from '../../messages';
+import { iconCheck } from '../../render/icons';
 import { SelectController } from '../../select/controller';
 import {
   SETTINGS_APPEARANCE_SECTION,
@@ -29,7 +29,7 @@ import {
   type SettingsSwitches,
 } from '../../shell/settings-panel';
 import { settingsOptionStyles } from '../../shell/styles';
-import { controls, tokens } from '../../theme';
+import { controls, tokens } from '../../theme-styles';
 
 const uniqueSections = (sections: readonly BoundSettingsSection[]): readonly BoundSettingsSection[] => {
   const seen = new Set<string>();

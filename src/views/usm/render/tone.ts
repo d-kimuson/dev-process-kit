@@ -15,7 +15,7 @@ import {
 import type { StatusIcon, StatusTone } from '../model';
 import type { StatusSegment } from '../status-view';
 
-import { lucide } from '../../../core/icons';
+import { lucide } from '../../../core/render/icons';
 
 /** A status's palette token as an inline custom property; `gray`, and `undefined`, is the neutral ink. */
 export const statusToneStyle = (tone: StatusTone | null | undefined): string =>

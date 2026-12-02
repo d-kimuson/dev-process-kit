@@ -8,9 +8,10 @@ import type { CommentTargetOption, DraftAction } from '../../core/types';
 
 import { commentBody } from '../../core/comment';
 import { contextMenuMessages } from '../../core/context-menu/messages';
-import { ElementActionHost } from '../../core/element-action-host';
-import { iconChevronRight, iconComment, iconPencil, iconPlus } from '../../core/icons';
+import { ElementActionHost } from '../../core/element-action-host-controller';
+import { COMMENT_SUBMIT_EVENT, ELEMENT_ACTION_EVENT } from '../../core/events';
 import { LocaleController } from '../../core/locale-controller';
+import { iconChevronRight, iconComment, iconPencil, iconPlus } from '../../core/render/icons';
 import { targetRef } from '../../core/target';
 import { handleTextSubmitKey } from '../../core/text-submit-controller';
 import { CommentPopoverController, reviewCommentMenuGroup } from '../comment-composer/controller';
@@ -272,7 +273,7 @@ export class DpkDiff extends LitElement {
   /** There is no board here: an enclosing view saves the comment, cancelling the event once it has. */
   #submitComment(target: string, body: string, quote?: string): boolean {
     return !this.dispatchEvent(
-      new CustomEvent('dpk-comment-submit', {
+      new CustomEvent(COMMENT_SUBMIT_EVENT, {
         detail: quote === undefined ? { target, body } : { target, body, quote },
         bubbles: true,
         composed: true,
@@ -367,7 +368,7 @@ export class DpkDiff extends LitElement {
 
   #suggest(open: Composing, text: string): boolean {
     return !this.dispatchEvent(
-      new CustomEvent('dpk-element-action', {
+      new CustomEvent(ELEMENT_ACTION_EVENT, {
         detail: { type: SUGGEST_CHANGE, target: open.ref, payload: { text } },
         bubbles: true,
         composed: true,

@@ -6,7 +6,7 @@ import type { UsmBoardIntents, UsmChromeIntents } from '../intents';
 import type { UsmMessages } from '../messages';
 import type { UsmPageTabView, UsmMapView } from '../present';
 
-import { lucide } from '../../../core/icons';
+import { lucide } from '../../../core/render/icons';
 import { renderViewTabs } from './board';
 
 export const renderBoardHead = (bar: TemplateResult, toolbar: TemplateResult | typeof nothing): TemplateResult =>

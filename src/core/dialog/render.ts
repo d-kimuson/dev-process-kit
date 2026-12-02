@@ -3,7 +3,7 @@ import { html, nothing, type TemplateResult } from 'lit';
 
 import type { DialogController } from './controller';
 
-import { iconClose } from '../icons';
+import { iconClose } from '../render/icons';
 
 /** How wide the panel reads: a confirmation-ish `sm`, the default `md`, a form `lg`. */
 export type DialogSize = 'sm' | 'md' | 'lg';

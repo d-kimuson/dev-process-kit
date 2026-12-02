@@ -1,7 +1,7 @@
 import { css } from 'lit';
 
-import { tokens } from '../../core/theme';
-import { cardAtom } from '../atoms/card';
+import { tokens } from '../../core/theme-styles';
+import { cardAtom } from '../atoms/render/card';
 
 export const alternativesStyles = [
   tokens,
