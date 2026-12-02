@@ -33,6 +33,22 @@ export const overlaps = (a: Box, b: Box, margin = 0): boolean =>
 export const segmentsOf = (points: readonly LayoutPoint[]): readonly Segment[] =>
   points.slice(1).map((point, index) => [points[index]!, point] as const);
 
+/** One run of a route, tagged with the route it belongs to: the axis it travels, the line it lies on, and its span. */
+export type RouteRun = {
+  readonly edge: string;
+  readonly horizontal: boolean;
+  readonly at: number;
+  readonly lo: number;
+  readonly hi: number;
+};
+
+export const runsOf = (edge: string, points: readonly LayoutPoint[]): RouteRun[] =>
+  segmentsOf(points).map(([a, b]) =>
+    a.y === b.y
+      ? { edge, horizontal: true, at: a.y, lo: Math.min(a.x, b.x), hi: Math.max(a.x, b.x) }
+      : { edge, horizontal: false, at: a.x, lo: Math.min(a.y, b.y), hi: Math.max(a.y, b.y) },
+  );
+
 /** Whether a segment reaches into the box's interior, widened by `margin`. */
 export const segmentTouchesBox = ([a, b]: Segment, box: Box, margin = 0): boolean =>
   Math.max(a.x, b.x) > box.x - margin &&

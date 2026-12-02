@@ -18,10 +18,8 @@ import { simplifyRoute } from '../../lib/layout/simplify';
 
 export type LinkRouteEdge = { readonly id: string; readonly from: string; readonly to: string };
 
-export type RouteRect = Box;
-
 /** A boundary frame as drawn, and the box its title takes. */
-export type LinkRouteFrame = { readonly box: RouteRect; readonly title: RouteRect | null };
+export type LinkRouteFrame = { readonly box: Box; readonly title: Box | null };
 
 export type RoutedLinks = ReadonlyMap<string, readonly LayoutPoint[]>;
 
@@ -131,7 +129,7 @@ type Grid = {
   readonly owner: Int16Array;
 };
 
-const createGrid = (cards: readonly RouteRect[], frames: readonly LinkRouteFrame[]): Grid => {
+const createGrid = (cards: readonly Box[], frames: readonly LinkRouteFrame[]): Grid => {
   const boxes = [...cards, ...frames.map((frame) => frame.box)];
   const reach = LANE * 4;
   // The canvas starts at 0: lanes stay on it unless a card itself sits further out.
@@ -167,7 +165,7 @@ const createGrid = (cards: readonly RouteRect[], frames: readonly LinkRouteFrame
     corner: new Uint8Array(size),
     owner: new Int16Array(size).fill(-1),
   };
-  const mark = (box: RouteRect, visit: (index: number) => void): void => {
+  const mark = (box: Box, visit: (index: number) => void): void => {
     const fromColumn = Math.max(0, Math.floor((box.x - originX) / LANE) + 1);
     const toColumn = Math.min(columns - 1, Math.ceil((box.x + box.width - originX) / LANE) - 1);
     const fromRow = Math.max(0, Math.floor((box.y - originY) / LANE) + 1);
@@ -234,8 +232,8 @@ const slotsOf = (
   grid: Grid,
   node: PlacedNode,
   side: PortSide,
-  cards: readonly RouteRect[],
-  titles: readonly RouteRect[],
+  cards: readonly Box[],
+  titles: readonly Box[],
 ): readonly Slot[] => {
   const vertical = side === 'left' || side === 'right';
   const start = (vertical ? node.y : node.x) + PORT_INSET;
@@ -253,7 +251,7 @@ const slotsOf = (
     const stubEnd = vertical ? indexAt(grid, reach, at) : indexAt(grid, at, reach);
     if (stubEnd === null || grid.blocked[stubEnd] === 1) continue;
     const tip = pointOf(grid, stubEnd);
-    const stub: RouteRect = {
+    const stub: Box = {
       x: Math.min(port.x, tip.x) - 1,
       y: Math.min(port.y, tip.y) - 1,
       width: Math.abs(port.x - tip.x) + 2,
@@ -266,8 +264,7 @@ const slotsOf = (
   return slots;
 };
 
-const sameBox = (a: RouteRect, b: RouteRect): boolean =>
-  a.x === b.x && a.y === b.y && a.width === b.width && a.height === b.height;
+const sameBox = (a: Box, b: Box): boolean => a.x === b.x && a.y === b.y && a.width === b.width && a.height === b.height;
 
 const centreAlong = (node: PlacedNode, side: PortSide): number =>
   side === 'left' || side === 'right' ? node.y + node.height / 2 : node.x + node.width / 2;
@@ -279,12 +276,7 @@ const centreAcross = (node: PlacedNode, side: PortSide): number =>
  * The ends of one side are ordered by where their other card is, so two links
  * leaving one side do not cross on the way out.
  */
-const assignPorts = (
-  grid: Grid,
-  pairs: readonly LinkEnds[],
-  cards: readonly RouteRect[],
-  titles: readonly RouteRect[],
-): void => {
+const assignPorts = (grid: Grid, pairs: readonly LinkEnds[], cards: readonly Box[], titles: readonly Box[]): void => {
   const sides = new Map<string, LinkEnd[]>();
   for (const end of pairs.flatMap((pair) => [pair.from, pair.to])) {
     const key = `${end.node.id}\u0000${end.side}`;

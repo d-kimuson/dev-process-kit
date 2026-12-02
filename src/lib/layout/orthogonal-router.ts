@@ -17,19 +17,18 @@ import { MIN_HUG_OVERLAP, OUTLINE_HUG_CLEARANCE, routeHugsOutline } from './metr
 import { simplifyRoute } from './simplify';
 
 export type RoutePoint = { readonly x: number; readonly y: number };
-export type RouteBox = Box;
 /** One already-drawn segment from an edge routed earlier in the same batch, to steer a new route away from. */
 export type RouteSegment = readonly [RoutePoint, RoutePoint];
 
 /**
  * A vertical run at `x` between `yTop` and `yBottom` passes through an obstacle's open interior.
  */
-export const verticalBlocked = (x: number, yTop: number, yBottom: number, obstacles: readonly RouteBox[]): boolean =>
+export const verticalBlocked = (x: number, yTop: number, yBottom: number, obstacles: readonly Box[]): boolean =>
   obstacles.some(
     (box) => x > box.x && x < box.x + box.width && Math.max(box.y, yTop) < Math.min(box.y + box.height, yBottom) - 1e-6,
   );
 
-export const horizontalBlocked = (y: number, xLeft: number, xRight: number, obstacles: readonly RouteBox[]): boolean =>
+export const horizontalBlocked = (y: number, xLeft: number, xRight: number, obstacles: readonly Box[]): boolean =>
   obstacles.some(
     (box) => y > box.y && y < box.y + box.height && Math.max(box.x, xLeft) < Math.min(box.x + box.width, xRight) - 1e-6,
   );
@@ -148,7 +147,7 @@ const costsAgainst = (
 const laneCandidates = (
   rangeLow: number,
   rangeHigh: number,
-  obstacles: readonly RouteBox[],
+  obstacles: readonly Box[],
   perpendicular: 'x' | 'y',
 ): readonly number[] => {
   const set = new Set<number>();
@@ -176,7 +175,7 @@ const laneCandidates = (
 const outlineLaneCandidates = (
   rangeLow: number,
   rangeHigh: number,
-  outlines: readonly RouteBox[],
+  outlines: readonly Box[],
   perpendicular: 'x' | 'y',
   clearance: number,
 ): readonly number[] => {
@@ -204,8 +203,8 @@ const OUTLINE_LANE_CLEARANCE = 14;
 const laneCandidatesWithOutlines = (
   rangeLow: number,
   rangeHigh: number,
-  obstacles: readonly RouteBox[],
-  outlines: readonly RouteBox[],
+  obstacles: readonly Box[],
+  outlines: readonly Box[],
   perpendicular: 'x' | 'y',
 ): readonly number[] => [
   ...new Set([
@@ -226,7 +225,7 @@ type RankedCandidate = ShapeCandidate & {
 
 const CONTACT_EPSILON = 1.5;
 
-const bordersOf = (box: RouteBox): readonly RouteSegment[] => [
+const bordersOf = (box: Box): readonly RouteSegment[] => [
   [
     { x: box.x, y: box.y },
     { x: box.x + box.width, y: box.y },
@@ -248,7 +247,7 @@ const bordersOf = (box: RouteBox): readonly RouteSegment[] => [
 /** Hug and zero-gap contact against every outline, in one pass over the borders. */
 const outlineCosts = (
   points: readonly RoutePoint[],
-  outlines: readonly RouteBox[],
+  outlines: readonly Box[],
 ): { readonly hugs: boolean; readonly contact: boolean } => {
   let hugs = false;
   let contact = false;
@@ -269,7 +268,7 @@ const rankCandidate = (
   candidate: ShapeCandidate,
   avoid: readonly RouteSegment[],
   avoidBounds: readonly SegmentBounds[],
-  outlines: readonly RouteBox[],
+  outlines: readonly Box[],
 ): RankedCandidate => {
   const costs = costsAgainst(candidate.points, avoid, avoidBounds);
   const { hugs, contact } = outlineCosts(candidate.points, outlines);
@@ -295,9 +294,9 @@ const manhattanLength = (points: readonly RoutePoint[]): number =>
 const horizontalVerticalHorizontal = (
   start: RoutePoint,
   end: RoutePoint,
-  laneBoxes: readonly RouteBox[],
-  blocked: readonly RouteBox[],
-  outlines: readonly RouteBox[],
+  laneBoxes: readonly Box[],
+  blocked: readonly Box[],
+  outlines: readonly Box[],
 ): readonly ShapeCandidate[] => {
   const midXs = laneCandidatesWithOutlines(
     Math.min(start.y, end.y),
@@ -321,9 +320,9 @@ const horizontalVerticalHorizontal = (
 const verticalHorizontalVertical = (
   start: RoutePoint,
   end: RoutePoint,
-  laneBoxes: readonly RouteBox[],
-  blocked: readonly RouteBox[],
-  outlines: readonly RouteBox[],
+  laneBoxes: readonly Box[],
+  blocked: readonly Box[],
+  outlines: readonly Box[],
 ): readonly ShapeCandidate[] => {
   const midYs = laneCandidatesWithOutlines(
     Math.min(start.x, end.x),
@@ -347,7 +346,7 @@ const verticalHorizontalVertical = (
 const pickBest = (
   candidates: readonly ShapeCandidate[],
   avoid: readonly RouteSegment[],
-  outlines: readonly RouteBox[],
+  outlines: readonly Box[],
 ): RankedCandidate | null => {
   // The same `avoid` list is scanned by every candidate; build its bounds once.
   const avoidBounds = avoid.map(boundsOf);
@@ -366,10 +365,10 @@ const pickBest = (
 const laneDetour = (
   start: RoutePoint,
   end: RoutePoint,
-  laneBoxes: readonly RouteBox[],
-  blocked: readonly RouteBox[],
+  laneBoxes: readonly Box[],
+  blocked: readonly Box[],
   avoid: readonly RouteSegment[],
-  outlines: readonly RouteBox[],
+  outlines: readonly Box[],
 ): RankedCandidate | null =>
   pickBest(
     [
@@ -393,7 +392,7 @@ const clamp = (value: number, low: number, high: number): number => Math.min(hig
 const rareFallbackRoute = (
   start: RoutePoint,
   end: RoutePoint,
-  obstacles: readonly RouteBox[],
+  obstacles: readonly Box[],
   margin: number,
 ): readonly RoutePoint[] | null => {
   const seedBuffer = Math.max(margin * 4, 160);
@@ -496,11 +495,11 @@ const rareFallbackRoute = (
 export const routeAroundObstacles = (
   start: RoutePoint,
   end: RoutePoint,
-  obstacles: readonly RouteBox[],
+  obstacles: readonly Box[],
   margin: number,
   avoid: readonly RouteSegment[] = [],
-  outlines: readonly RouteBox[] = [],
-  blocked: readonly RouteBox[] = [],
+  outlines: readonly Box[] = [],
+  blocked: readonly Box[] = [],
 ): readonly RoutePoint[] => {
   if (start.x === end.x && start.y === end.y) return [start, end];
   const inflated = obstacles.map((box) => ({

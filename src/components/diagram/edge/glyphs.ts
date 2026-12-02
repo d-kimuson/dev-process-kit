@@ -3,7 +3,7 @@
  * crow's foot), drawn inline as shapes rather than as an SVG `<marker>` so it keeps a fixed size whatever the stroke
  * width and takes the line's colour from one custom property.
  */
-import type { LabelBox } from '../../../lib/layout/edge-labels';
+import type { Box } from '../../../lib/layout/box';
 import type { LayoutPoint } from '../../../lib/layout/layered';
 import type { EndFrame } from '../../../lib/layout/path-steps';
 
@@ -140,7 +140,7 @@ export const slash = marker({
 
 export const END_MARKERS = { arrow, openArrow, hollowArrow, circle, diamond, slash } as const;
 
-export const markerZone = (marker: EndMarker, frame: EndFrame): LabelBox => {
+export const markerZone = (marker: EndMarker, frame: EndFrame): Box => {
   const normal = { x: -frame.inward.y, y: frame.inward.x };
   const tips: LayoutPoint[] = [
     { x: frame.tip.x, y: frame.tip.y },

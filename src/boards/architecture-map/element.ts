@@ -1,6 +1,7 @@
 import { html, svg, nothing, type CSSResultGroup, type TemplateResult } from 'lit';
 
 import type { CommentTargetOption } from '../../core/types';
+import type { Box } from '../../lib/layout/box';
 import type { LayoutPoint, LayoutResult } from '../../lib/layout/layered';
 import type { CanvasDetail } from '../base/detail-fields';
 
@@ -21,7 +22,7 @@ import {
   type ArchitectureService,
   type BoundaryBox,
 } from './model';
-import { LANE, withFacingRoutes, type RouteRect, type RoutedLinks } from './route';
+import { LANE, withFacingRoutes, type RoutedLinks } from './route';
 import { architectureStyles } from './styles';
 
 /** Room around the cards: a boundary frame, its title, and two lanes for links going round it. */
@@ -156,7 +157,7 @@ export class DpkBoardArchitectureMap extends BoardCanvasElement<ArchitectureData
     return withFacingRoutes(placement, visible.edges, { frames, ...(labels.size === 0 ? {} : { rate }) });
   }
 
-  #cardBoxes(): readonly RouteRect[] {
+  #cardBoxes(): readonly Box[] {
     return this.visible.nodes.flatMap((node) => {
       const placed = this.placedNode(node.id);
       return placed ? [{ x: placed.x, y: placed.y, width: placed.width, height: placed.height }] : [];

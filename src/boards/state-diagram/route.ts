@@ -10,8 +10,8 @@
 import type { LayoutPoint, LayoutResult, PlacedNode } from '../../lib/layout/layered';
 
 import { END_MARKERS, markerZone } from '../../components/diagram/edge/glyphs';
-import { centreOf, segmentTouchesBox, type Box } from '../../lib/layout/box';
-import { placeEdgeLabels, type LabelBox } from '../../lib/layout/edge-labels';
+import { centreOf, runsOf, segmentTouchesBox, type Box, type RouteRun } from '../../lib/layout/box';
+import { placeEdgeLabels } from '../../lib/layout/edge-labels';
 import { gridSearch } from '../../lib/layout/grid-search';
 import { routeAroundObstacles } from '../../lib/layout/orthogonal-router';
 import { endFrame } from '../../lib/layout/path-steps';
@@ -26,13 +26,6 @@ export type StateRouteEdge = {
 };
 
 type Side = 'right' | 'bottom' | 'left' | 'top';
-type Segment = {
-  readonly edge: string;
-  readonly horizontal: boolean;
-  readonly at: number;
-  readonly lo: number;
-  readonly hi: number;
-};
 
 /** Clearance a route keeps from a state it does not join. */
 const CLEAR = 10;
@@ -86,17 +79,6 @@ const portPoint = (box: Box, side: Side, at: number): LayoutPoint => {
 const stepOut = (point: LayoutPoint, side: Side, distance: number): LayoutPoint => {
   const direction = directionOf(side);
   return { x: point.x + DX[direction]! * distance, y: point.y + DY[direction]! * distance };
-};
-
-const segmentsOf = (edge: string, points: readonly LayoutPoint[]): Segment[] => {
-  const out: Segment[] = [];
-  for (let index = 0; index + 1 < points.length; index++) {
-    const a = points[index]!;
-    const b = points[index + 1]!;
-    if (a.y === b.y) out.push({ edge, horizontal: true, at: a.y, lo: Math.min(a.x, b.x), hi: Math.max(a.x, b.x) });
-    else out.push({ edge, horizontal: false, at: a.x, lo: Math.min(a.y, b.y), hi: Math.max(a.y, b.y) });
-  }
-  return out;
 };
 
 type Line = { readonly at: number; readonly priority: number; readonly weight: number };
@@ -202,7 +184,7 @@ const search = (
   grid: Grid,
   starts: readonly Terminal[],
   goals: readonly Terminal[],
-  avoid: readonly Segment[],
+  avoid: readonly RouteRun[],
   self: string,
   /** Off while only the sides are being chosen: every candidate shares the side's midpoint then. */
   separateLanes: boolean,
@@ -403,7 +385,7 @@ const chooseSides = (links: readonly Link[], boxes: readonly Box[], loads: Loads
     1,
   );
   const grid = buildGrid(boxes, stubs.x, stubs.y);
-  const avoid: Segment[] = [];
+  const avoid: RouteRun[] = [];
   const chosen = new Map<string, SideChoice>();
   for (const { link, starts, goals } of candidates) {
     const found = search(
@@ -433,7 +415,7 @@ const chooseSides = (links: readonly Link[], boxes: readonly Box[], loads: Loads
     chosen.set(link.id, { from, to, points, cost: found?.cost ?? Infinity });
     loadOf(loads, link.from)[from]++;
     loadOf(loads, link.to)[to]++;
-    avoid.push(...segmentsOf(link.id, points));
+    avoid.push(...runsOf(link.id, points));
   }
   return chosen;
 };
@@ -712,7 +694,7 @@ export const stateLabelSize = (title: string): { readonly width: number; readonl
 
 const LABEL_RATIOS = [0.5, 0.4, 0.6, 0.3, 0.7, 0.2, 0.8, 0.1, 0.9, 0, 1] as const;
 
-const arrowZonesOf = (routes: ReadonlyMap<string, readonly LayoutPoint[]>): LabelBox[] =>
+const arrowZonesOf = (routes: ReadonlyMap<string, readonly LayoutPoint[]>): Box[] =>
   [...routes.values()].flatMap((points) => {
     if (points.length < 2) return [];
     return [markerZone(END_MARKERS.arrow, endFrame(points, 'end'))];
@@ -779,7 +761,7 @@ export const withStateRoutes = (placement: LayoutResult, edges: readonly StateRo
   const ports = assignPorts(links, loops, sides, boxes, loads);
 
   const routes = new Map<string, readonly LayoutPoint[]>();
-  let avoid: Segment[] = [];
+  let avoid: RouteRun[] = [];
   for (const loop of loops) {
     const from = ports.points.get(`${loop.id}:from`);
     const to = ports.points.get(`${loop.id}:to`);
@@ -787,7 +769,7 @@ export const withStateRoutes = (placement: LayoutResult, edges: readonly StateRo
     if (!from || !to || !side) continue;
     const points = loopRoute(from, to, side);
     routes.set(loop.id, points);
-    avoid.push(...segmentsOf(loop.id, points));
+    avoid.push(...runsOf(loop.id, points));
   }
 
   const pending: Pending[] = [];
@@ -798,13 +780,13 @@ export const withStateRoutes = (placement: LayoutResult, edges: readonly StateRo
     if (!choice || !from || !to) continue;
     if (ports.straight.has(link.id)) {
       routes.set(link.id, [from, to]);
-      avoid.push(...segmentsOf(link.id, [from, to]));
+      avoid.push(...runsOf(link.id, [from, to]));
       continue;
     }
     const start = stepOut(from, choice.from, STUB);
     const goal = stepOut(to, choice.to, STUB);
     pending.push({ link, choice, from, to, start, goal });
-    avoid.push(...segmentsOf(link.id, [from, start]), ...segmentsOf(link.id, [goal, to]));
+    avoid.push(...runsOf(link.id, [from, start]), ...runsOf(link.id, [goal, to]));
   }
   const portLines = axisLines(
     pending.flatMap((entry) => [entry.from, entry.to]),
@@ -835,7 +817,7 @@ export const withStateRoutes = (placement: LayoutResult, edges: readonly StateRo
           )
         : simplifyRoute([from, ...found.points, to]);
     routes.set(link.id, points);
-    avoid.push(...segmentsOf(link.id, points));
+    avoid.push(...runsOf(link.id, points));
   }
   // The first pass routes each transition blind to the ones after it; the second one lets it step around them.
   for (const { link, choice, from, to, start, goal } of pending) {
@@ -850,7 +832,7 @@ export const withStateRoutes = (placement: LayoutResult, edges: readonly StateRo
     if (found === null) continue;
     const points = simplifyRoute([from, ...found.points, to]);
     routes.set(link.id, points);
-    avoid = [...avoid.filter((segment) => segment.edge !== link.id), ...segmentsOf(link.id, points)];
+    avoid = [...avoid.filter((segment) => segment.edge !== link.id), ...runsOf(link.id, points)];
   }
 
   const labels = placeLabels(usable, routes, boxes);
