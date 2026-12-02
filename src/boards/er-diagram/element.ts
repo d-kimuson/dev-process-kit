@@ -1,5 +1,4 @@
-import { html, svg, nothing, type CSSResultGroup, type TemplateResult } from 'lit';
-import { repeat } from 'lit/directives/repeat.js';
+import { nothing, type CSSResultGroup, type TemplateResult } from 'lit';
 
 import type { DpkDialogPanel } from '../../components/dialog-panel/element';
 import type { PanelDetail } from '../../core/panel/host';
@@ -9,7 +8,6 @@ import type { ViewportBox } from '../base/viewport';
 
 import { controlAtom } from '../../components/atoms/controls';
 import { EDGE_PATHS } from '../../components/diagram/edge';
-import { iconDiamond, iconKey, iconLink, iconPencil, iconPlus } from '../../core/icons';
 import {
   fixedLayout,
   layeredLayout,
@@ -22,7 +20,6 @@ import { stepsData } from '../../lib/layout/path-steps';
 import { BoardCanvasElement } from '../base/element';
 import {
   EMPTY_REACH,
-  classNames,
   reach,
   tagStateMatches,
   type DiagramSelection,
@@ -31,37 +28,24 @@ import {
   type TagState,
 } from '../base/model';
 import { diagramStyles } from '../base/styles';
-import {
-  blankColumn,
-  columnControl,
-  columnOf,
-  type ColumnPatch,
-  type ErDetailActions,
-  type ErDetailView,
-} from './detail';
+import { blankColumn, columnControl, columnOf, type ColumnPatch, type ErDetailActions } from './detail';
 import { relationLabelPlans, type RelationLabelPlan } from './labels';
-import { erDiagramMessages, type ErDiagramMessages } from './messages';
+import { erDiagramMessages } from './messages';
 import {
   ADD_FIELD,
   BC_TAG_PREFIX,
   DELETE_FIELD,
   EDIT_CARDINALITY,
   EDIT_FIELD,
-  cardinalityText,
-  constraintText,
   emptyErData,
   erLayoutSpec,
-  fieldRelations,
   outgoingFan,
   parseErData,
   applyErElementAction,
   type ErData,
-  type ErFieldDiff,
-  type ErRelation,
   type ErTableDiff,
 } from './model';
-import { CIRCLE_RADIUS, END_GLYPH_REACH, endGlyph, type ErEnd } from './notation';
-import { erStyles } from './styles';
+import { END_GLYPH_REACH } from './notation';
 import {
   aggregateGroups,
   BC_GAP_COLUMN,
@@ -69,28 +53,31 @@ import {
   BC_LABEL_SPACE,
   BC_PADDING,
   boundedContextGroups,
-  cardinalityValue,
-  columnIcon,
   concealedRelations,
+  editorKey,
   editorVerdict,
-  fieldChanges,
-  fieldDetail,
   GROUP_LABEL_SPACE,
   GROUP_PADDING,
   highlightOf,
-  relationRoute,
-  relationRoutes,
-  relationSteps,
+  presentCanvas,
+  presentControls,
+  presentRelationDetail,
+  presentTableDetail,
   resumeEditor,
-  typeSuggestions,
   type CardinalityEditor,
   type ColumnEditor,
-  type ParkedEditor,
-  type ColumnIcon,
+  type ErCanvasView,
+  type ErDetailSpec,
   type ErFocus,
   type ErHighlight,
+  type ParkedEditor,
   type RelationScope,
-} from './view';
+} from './present';
+import { renderCanvas } from './render/canvas';
+import { renderControls, renderLegend, renderSearch } from './render/controls';
+import { renderDetail } from './render/detail';
+import { erStyles } from './styles';
+import { relationRoute, relationRoutes, relationSteps } from './view';
 
 // A frame extends GROUP_PADDING below its bottommost table and GROUP_PADDING +
 // GROUP_LABEL_SPACE above its topmost one, so both sides must fit before the next
@@ -124,18 +111,6 @@ export const LANE_MARGIN = LAYOUT.nodeSpacing / 2;
 const CURVE_REACH = LAYOUT.layerSpacing / 2;
 // Kept per route signature: hovers back and forth reuse theirs.
 const PATHS_CACHE_LIMIT = 16;
-
-const SYMBOLS = { same: '', added: '+', removed: '−', changed: '~' } as const;
-
-const ICONS: Record<ColumnIcon, () => TemplateResult> = {
-  primary: iconKey,
-  foreign: iconLink,
-  'not-null': iconDiamond,
-  nullable: iconDiamond,
-};
-
-const extraKeys = (field: ErFieldDiff, icon: ColumnIcon): readonly string[] =>
-  field.keys.filter((key) => !(icon === 'primary' && key === 'PK') && !(icon === 'foreign' && key === 'FK'));
 
 type TableSize = {
   readonly height: number;
@@ -478,33 +453,17 @@ export class DpkBoardErDiagram extends BoardCanvasElement<ErData> {
   }
 
   protected override renderToolbarActions(): TemplateResult {
-    const m = erDiagramMessages(this.locale);
-    return html`
-      <label class="er-search">
-        <span class="dpk-label">${m.search}</span>
-        <input
-          class="dpk-input"
-          type="search"
-          placeholder="table / field"
-          .value=${this.#query}
-          @input=${(event: Event) => {
-            const input = event.currentTarget;
-            if (!(input instanceof HTMLInputElement)) return;
-            this.#query = input.value.trim().toLowerCase();
-            this.requestUpdate();
-          }}
-        />
-      </label>
-    `;
+    return renderSearch(erDiagramMessages(this.locale), {
+      query: this.#query,
+      onQuery: (value) => {
+        this.#query = value.trim().toLowerCase();
+        this.requestUpdate();
+      },
+    });
   }
 
   protected override renderLegend(): TemplateResult {
-    const m = erDiagramMessages(this.locale);
-    return html`<div class="diagram-legend">
-      <span><i class="er-swatch-added"></i>${m.legendAdded}</span>
-      <span><i class="er-swatch-removed"></i>${m.legendRemoved}</span>
-      <span><i class="er-swatch-changed"></i>${m.legendChanged}</span>
-    </div>`;
+    return renderLegend(erDiagramMessages(this.locale));
   }
 
   /**
@@ -512,61 +471,24 @@ export class DpkBoardErDiagram extends BoardCanvasElement<ErData> {
    * touches placement or routing, so no table ever moves on a click here.
    */
   protected override renderControls(): TemplateResult {
-    const m = erDiagramMessages(this.locale);
-    const options: readonly { readonly value: RelationScope; readonly label: string }[] = [
-      { value: 'all', label: m.relationScopeAll },
-      { value: 'bounded-context', label: m.relationScopeBoundedContext },
-      { value: 'aggregate', label: m.relationScopeAggregate },
-    ];
-    const groupingOptions: readonly {
-      readonly pressed: boolean;
-      readonly label: string;
-      readonly onClick: () => void;
-    }[] = [
+    return renderControls(
+      presentControls(erDiagramMessages(this.locale), {
+        relationScope: this.#relationScope,
+        groupByBoundedContext: this.#groupByBoundedContext,
+        groupByAggregate: this.#groupByAggregate,
+      }),
       {
-        pressed: this.#groupByBoundedContext,
-        label: m.boundedContextLabel,
-        onClick: () => {
-          this.#groupByBoundedContext = !this.#groupByBoundedContext;
+        onScope: (scope) => {
+          this.#relationScope = scope;
+          this.requestUpdate();
+        },
+        onGrouping: (grouping) => {
+          if (grouping === 'bounded-context') this.#groupByBoundedContext = !this.#groupByBoundedContext;
+          else this.#groupByAggregate = !this.#groupByAggregate;
           this.requestUpdate();
         },
       },
-      {
-        pressed: this.#groupByAggregate,
-        label: m.aggregateLabel,
-        onClick: () => {
-          this.#groupByAggregate = !this.#groupByAggregate;
-          this.requestUpdate();
-        },
-      },
-    ];
-    return html`<div class="er-controls-row">
-      <div class="dpk-segmented er-relation-scope" role="group" aria-label=${m.relationScopeLabel}>
-        ${options.map(
-          (option) => html`<button
-            type="button"
-            aria-pressed=${this.#relationScope === option.value ? 'true' : 'false'}
-            @click=${() => {
-              this.#relationScope = option.value;
-              this.requestUpdate();
-            }}
-          >
-            ${option.label}
-          </button>`,
-        )}
-      </div>
-      <div class="dpk-segmented er-grouping-filter" role="group" aria-label=${m.groupingLabel}>
-        ${groupingOptions.map(
-          (option) => html`<button
-            type="button"
-            aria-pressed=${option.pressed ? 'true' : 'false'}
-            @click=${option.onClick}
-          >
-            ${option.label}
-          </button>`,
-        )}
-      </div>
-    </div>`;
+    );
   }
 
   /**
@@ -692,398 +614,97 @@ export class DpkBoardErDiagram extends BoardCanvasElement<ErData> {
   }
 
   protected override renderCanvas(): TemplateResult {
-    const m = erDiagramMessages(this.locale);
+    return renderCanvas(this.#canvasView(), {
+      edges: (content) => this.renderEdges(content),
+      hover: (focus) => this.#hover(focus),
+      openTable: (id) => this.openSelection({ kind: 'node', id }),
+      openRelation: (id) => this.openSelection({ kind: 'edge', id }),
+      openField: (table, field) => {
+        const row = this.items()
+          .nodes.find((node) => node.id === table)
+          ?.fields.find((item) => item.id === field);
+        if (row !== undefined) this.#open(columnOf(table, row));
+      },
+      addField: (table) => this.#open(blankColumn(table)),
+      nodeDragStart: (event, id) => this.onNodeDragStart(event, id),
+      groupDragStart: (event, aggregate, tables) => this.onGroupDragStart(event, aggregate, tables),
+      consumeDragClick: () => this.consumeDragClick(),
+    });
+  }
+
+  #canvasView(): ErCanvasView {
     const visible = this.visible;
     const lit = this.#highlight(visible);
-    // Tables outside the chosen BC (and every relation touching one) dim instead
-    // of disappearing, so the schema's shape around it still reads.
-    const bcFilter = this.#bcFilter();
-    const bcDimmed = new Set(
-      bcFilter === null
-        ? []
-        : visible.nodes.filter((table) => !tagStateMatches(table.tags, bcFilter)).map((table) => table.id),
-    );
-    const concealed = this.#concealed(visible);
-    // Keyed, so a relation moved on top keeps its own element and the pointer
-    // stays on the line it entered.
-    const ordered = [...visible.edges].sort((a, b) => Number(lit.edges.has(a.id)) - Number(lit.edges.has(b.id)));
     const routed = this.#routes(visible);
-    // Placed once for the whole batch, so two labels can avoid each other; the
-    // offline appraisal uses the same function.
+    return presentCanvas({
+      data: visible,
+      m: erDiagramMessages(this.locale),
+      highlight: lit,
+      bcFilter: this.#bcFilter(),
+      concealed: this.#concealed(visible),
+      groupByBoundedContext: this.#groupByBoundedContext,
+      groupByAggregate: this.#groupByAggregate,
+      placed: (id) => this.placedNode(id),
+      routes: routed,
+      paths: this.#paths(visible, lit),
+      labels: this.#labelPlans(visible, routed),
+      isDraggingTable: (id) => this.isDraggingNode(id),
+      isDraggingGroup: (key) => this.isDraggingGroup(key),
+      nodeState: (id) => this.nodeState(id),
+      edgeState: (id) => this.edgeState(id),
+      query: this.#query,
+      editor: this.#editor,
+      recordable: this.#recordable,
+      width: this.layout?.width ?? 0,
+      height: this.layout?.height ?? 0,
+      commentRef: (kind, id) => this.commentRef(kind, id),
+      questionsOf: (item) => {
+        const questions = this.questionsOf(item);
+        return questions === nothing ? null : questions;
+      },
+    });
+  }
+
+  /**
+   * Placed once for the whole batch, so two labels can avoid each other; the
+   * offline appraisal uses the same function.
+   */
+  #labelPlans(
+    visible: ErData,
+    routed: ReadonlyMap<string, readonly LayoutPoint[]>,
+  ): ReadonlyMap<string, RelationLabelPlan> {
+    const signature = `${this.#routesCache?.signature ?? ''}|${this.layout?.width ?? 0}x${this.layout?.height ?? 0}`;
+    const dragging = this.draggedNodeIds().size > 0;
+    const cached = !dragging && this.#labelsCache?.signature === signature ? this.#labelsCache.result : null;
+    if (cached !== null) return cached;
     const placedTables = visible.nodes.flatMap((node) => {
       const placed = this.placedNode(node.id);
       return placed === undefined ? [] : [{ id: node.id, box: placed }];
     });
-    const labelGroupable = visible.nodes.map((node) => ({
+    const groupable = visible.nodes.map((node) => ({
       id: node.id,
       aggregate: node.aggregate,
       boundedContext: node.boundedContext,
       box: this.placedNode(node.id) ?? null,
     }));
-    const labelFrames = [
-      ...aggregateGroups(labelGroupable).map((group) => ({ box: group.box })),
-      ...boundedContextGroups(labelGroupable).map((group) => ({ box: group.box })),
+    const frames = [
+      ...aggregateGroups(groupable).map((group) => ({ box: group.box })),
+      ...boundedContextGroups(groupable).map((group) => ({ box: group.box })),
     ];
-    const labelSignature = `${this.#routesCache?.signature ?? ''}|${this.layout?.width ?? 0}x${this.layout?.height ?? 0}`;
-    const draggingLabel = this.draggedNodeIds().size > 0;
-    let labelPlans =
-      !draggingLabel && this.#labelsCache?.signature === labelSignature ? this.#labelsCache.result : null;
-    if (labelPlans === null) {
-      labelPlans = relationLabelPlans(visible.edges, routed, {
-        nodes: placedTables,
-        frames: labelFrames,
-        edges: [...routed.values()],
-        width: this.layout?.width ?? 0,
-        height: this.layout?.height ?? 0,
-      });
-      if (!draggingLabel) this.#labelsCache = { signature: labelSignature, result: labelPlans };
-    }
-    const paths = this.#paths(visible, lit);
-    // Built here, not inside repeat(), which would defer them past renderSelection().
-    const edges = ordered.map((relation) => {
-      const state = this.edgeState(relation.id);
-      const points = routed.get(relation.id) ?? [];
-      const d = paths.get(relation.id) ?? '';
-      const select = () => this.openSelection({ kind: 'edge', id: relation.id });
-      const meaning = [cardinalityText(relation.cardinality), relation.label].filter(Boolean).join(' · ');
-      const before =
-        relation.before === null
-          ? null
-          : [cardinalityText(relation.before.cardinality), relation.before.label].filter(Boolean).join(' · ');
-      return svg`
-        <g
-          class=${this.elementClass(
-            { ...state, dimmed: false },
-            'd-edge',
-            'er-edge',
-            `is-${relation.status}`,
-            lit.edges.has(relation.id) && 'is-lit',
-            lit.edges.size > 0 && !lit.edges.has(relation.id) && 'is-faded',
-            (bcDimmed.has(relation.from) || bcDimmed.has(relation.to)) && 'is-bc-dimmed',
-            concealed.has(relation.id) && !lit.edges.has(relation.id) && 'is-concealed',
-          )}
-          data-relation=${relation.id}
-          data-dpk-target=${this.commentRef('edge', relation.id)}
-          data-dpk-check="off"
-          @pointerenter=${() => this.#hover({ kind: 'relation', id: relation.id })}
-          @pointerleave=${() => this.#hover(null)}
-        >
-          <title>${[
-            `${relation.from}.${relation.sourceField} → ${relation.to}.${relation.targetField}`,
-            meaning,
-            before === null ? null : `(${m.was(before)})`,
-          ]
-            .filter(Boolean)
-            .join(' · ')}</title>
-          <path class="d-edge-path" d=${d}></path>
-          <path class="d-edge-flow" d=${d}></path>
-          <path
-            class="d-edge-hit"
-            d=${d}
-            role="button"
-            tabindex="0"
-            aria-label=${m.edgeLabel(relation.from, relation.to, meaning)}
-            @click=${select}
-            @keydown=${(event: KeyboardEvent) => {
-              if (event.key !== 'Enter' && event.key !== ' ') return;
-              event.preventDefault();
-              select();
-            }}
-          ></path>
-          ${points.length > 0 ? this.#renderEnds(points, relation, labelPlans.get(relation.id)) : nothing}
-        </g>
-      `;
+    const plans = relationLabelPlans(visible.edges, routed, {
+      nodes: placedTables,
+      frames,
+      edges: [...routed.values()],
+      width: this.layout?.width ?? 0,
+      height: this.layout?.height ?? 0,
     });
-    // Toggling a frame never reruns layout: the tables stay at the boxes
-    // `computePlacement` gave them, and only which of these two arrays is
-    // non-empty changes.
-    const bcGroups = this.#groupByBoundedContext
-      ? boundedContextGroups(
-          visible.nodes.map((table) => ({
-            id: table.id,
-            boundedContext: table.boundedContext,
-            box: this.placedNode(table.id) ?? null,
-          })),
-        )
-      : [];
-    const groups = this.#groupByAggregate
-      ? aggregateGroups(
-          visible.nodes.map((table) => ({
-            id: table.id,
-            aggregate: table.aggregate,
-            box: this.placedNode(table.id) ?? null,
-          })),
-        )
-      : [];
-    return html`${bcGroups.map(
-      (group) =>
-        html`<div
-          class=${classNames(
-            'er-bc',
-            bcFilter !== null &&
-              !tagStateMatches([`${BC_TAG_PREFIX}${group.boundedContext}`], bcFilter) &&
-              'is-bc-dimmed',
-          )}
-          style="left:${group.box.x}px; top:${group.box.y}px; width:${group.box.width}px; height:${group.box.height}px"
-        >
-          <span class="er-bc-label">${group.boundedContext}</span>
-        </div>`,
-    )}${groups.map(
-      (group) =>
-        html`<div
-          class=${classNames('er-aggregate', this.isDraggingGroup(group.aggregate) && 'is-dragging')}
-          style="left:${group.box.x}px; top:${group.box.y}px; width:${group.box.width}px; height:${group.box.height}px"
-          @pointerdown=${(event: PointerEvent) => {
-            // A table paints over its own frame, so a press on it never reaches this
-            // handler; guard anyway, whatever paints where.
-            if (event.composedPath().some((node) => node instanceof Element && node.matches('.d-node'))) return;
-            this.onGroupDragStart(event, group.aggregate, group.tables);
-          }}
-        >
-          <span class="er-aggregate-label">${group.aggregate}</span>
-        </div>`,
-    )}${this.renderEdges(
-      repeat(
-        edges,
-        (_, index) => ordered[index]?.id,
-        (edge) => edge,
-      ),
-    )}${visible.nodes.map((table) => this.#renderTable(table, lit, m, bcDimmed.has(table.id)))}`;
-  }
-
-  /**
-   * Crow's foot symbols with their multiplicity beside each end: the referenced
-   * table's (`parent`) where the line leaves it, the FK table's (`child`) where it
-   * arrives. `plan` is the batch placement from `labels.ts`, shared with the
-   * offline appraisal. A changed value keeps its previous one, struck through.
-   */
-  #renderEnds(
-    points: readonly LayoutPoint[],
-    relation: ErRelation,
-    plan: RelationLabelPlan | undefined,
-  ): TemplateResult {
-    const previous = relation.before;
-    const value = (now: string | null, was: string | null | undefined) =>
-      svg`${
-        was !== undefined && was !== null && was !== now ? svg`<tspan class="er-was">${was}</tspan> ` : nothing
-      }${now ?? nothing}`;
-    const end = (side: ErEnd) => {
-      const multiplicity = side === 'start' ? relation.cardinality.parent : relation.cardinality.child;
-      const was = previous && (side === 'start' ? previous.cardinality.parent : previous.cardinality.child);
-      const glyph = endGlyph(points, side, multiplicity);
-      const placed = plan?.[side];
-      return {
-        glyph,
-        content: svg`
-          <g class="er-end" data-end=${side} data-multiplicity=${multiplicity}>
-            ${glyph.segments.map(([a, b]) => svg`<line x1=${a.x} y1=${a.y} x2=${b.x} y2=${b.y}></line>`)}
-            ${glyph.circle === null ? nothing : svg`<circle cx=${glyph.circle.x} cy=${glyph.circle.y} r=${CIRCLE_RADIUS}></circle>`}
-          </g>
-          <text
-            class="er-cardinality is-${relation.status}"
-            data-end=${side}
-            text-anchor=${placed?.anchor ?? glyph.label.anchor}
-            dominant-baseline="central"
-            x=${placed?.x ?? glyph.label.x}
-            y=${placed?.y ?? glyph.label.y}
-          >${value(multiplicity, was)}</text>
-        `,
-      };
-    };
-    const start = end('start');
-    const finish = end('end');
-    const label = relation.label ?? previous?.label ?? null;
-    const relationLabel = plan?.relation;
-    return svg`
-      ${start.content}${finish.content}
-      ${
-        label === null
-          ? nothing
-          : svg`<text
-              class="er-relation-label is-${relation.status}"
-              text-anchor=${relationLabel?.anchor ?? finish.glyph.label.anchor}
-              x=${relationLabel?.x ?? finish.glyph.label.x}
-              dominant-baseline="central"
-              y=${relationLabel?.y ?? finish.glyph.label.y}
-            >${value(relation.label, previous?.label)}</text>`
-      }
-    `;
-  }
-
-  #renderTable(
-    table: ErTableDiff,
-    lit: ErHighlight,
-    m: ErDiagramMessages,
-    bcDimmed: boolean,
-  ): TemplateResult | typeof nothing {
-    const placed = this.placedNode(table.id);
-    if (!placed) return nothing;
-    const state = this.nodeState(table.id);
-    const fields = table.fields;
-    return html`
-      <div
-        class=${this.elementClass(
-          { ...state, dimmed: false },
-          'd-node',
-          'er-table',
-          `is-${table.status}`,
-          lit.tables.has(table.id) && 'is-lit',
-          table.fields.some((field) => field.status !== 'same') && 'has-diff',
-          this.isDraggingNode(table.id) && 'is-dragging',
-          bcDimmed && 'is-bc-dimmed',
-        )}
-        data-er-table=${table.id}
-        data-grill-questions=${this.questionsOf(table)}
-        data-dpk-target=${this.commentRef('node', table.id)}
-        style="left:${placed.x}px; top:${placed.y}px; width:${table.width}px"
-        @pointerdown=${(event: PointerEvent) => this.onNodeDragStart(event, table.id)}
-        @pointerenter=${() => this.#hover({ kind: 'table', id: table.id })}
-        @pointerleave=${() => this.#hover(null)}
-      >
-        <div class="er-head">
-          <button
-            type="button"
-            class="er-head-select"
-            data-table=${table.id}
-            aria-pressed=${state.selected ? 'true' : 'false'}
-            title=${`${table.id} / ${table.name}`}
-            @pointerdown=${(event: PointerEvent) => this.onNodeDragStart(event, table.id)}
-            @click=${() => {
-              if (!this.consumeDragClick()) this.openSelection({ kind: 'node', id: table.id });
-            }}
-          >
-            <span class="er-title">
-              <span class="er-title-top">
-                <span class="er-name">${table.id}</span>
-                ${
-                  table.pattern === null
-                    ? nothing
-                    : html`<span
-                        class="er-pattern-badge"
-                        data-pattern=${table.pattern}
-                        title=${m.patternLabel(table.pattern)}
-                        >${m.patternLabel(table.pattern)}</span
-                      >`
-                }
-              </span>
-              <span class="er-label">${table.name}</span>
-            </span>
-            ${
-              table.status === 'same'
-                ? nothing
-                : html`<span class="er-status"
-                    ><span aria-hidden="true">${SYMBOLS[table.status]}</span>${m.statusLabel(table.status)}</span
-                  >`
-            }
-          </button>
-        </div>
-        ${
-          fields.length === 0
-            ? nothing
-            : html`<div class="er-fields">${fields.map((field) => this.#renderField(table, field, lit, m))}</div>`
-        }
-        ${this.#renderConstraints(table, m)} ${this.#renderAdd(table, m)}
-      </div>
-    `;
-  }
-
-  /** Reviewed through the table's own comment target. */
-  #renderConstraints(table: ErTableDiff, m: ErDiagramMessages): TemplateResult | typeof nothing {
-    if (table.constraints.length === 0) return nothing;
-    return html`<ul class="er-constraints" aria-label=${m.tableConstraintsLabel}>
-      ${table.constraints.map((constraint) => html`<li class="er-constraint">${constraintText(constraint)}</li>`)}
-    </ul>`;
-  }
-
-  #renderIcon(icon: ColumnIcon, m: ErDiagramMessages): TemplateResult {
-    return html`<span class="er-icon" data-icon=${icon} role="img" aria-label=${m.columnRole(icon)}
-      >${ICONS[icon]()}</span
-    >`;
-  }
-
-  #renderField(table: ErTableDiff, field: ErFieldDiff, lit: ErHighlight, m: ErDiagramMessages): TemplateResult {
-    const editor = this.#editor;
-    const editing = editor?.kind === 'edit' && editor.table === table.id && editor.field === field.id;
-    // Save stays disabled for a column that carries a ref (see editorVerdict), but
-    // Delete is always offered.
-    const editable = this.#recordable && field.status !== 'removed';
-    const matches = this.#query !== '' && field.id.toLowerCase().includes(this.#query);
-    const icon = columnIcon(field);
-    const changes = fieldChanges(field, m);
-    const typeChange = changes.find((change) => change.attribute === 'type');
-    const others = changes.filter((change) => change.attribute !== 'type');
-    return html`
-      <div
-        class=${classNames(
-          'er-field',
-          `is-${field.status}`,
-          matches && 'is-match',
-          lit.columns.has(`${table.id}.${field.id}`) && 'is-lit',
-          editing && 'is-editing',
-        )}
-        data-field=${field.id}
-        data-grill-questions=${this.questionsOf(field)}
-        title=${[m.statusLabel(field.status), field.id, fieldDetail(field, m, true)].join(' / ')}
-        @pointerenter=${() => this.#hover({ kind: 'column', table: table.id, field: field.id })}
-        @pointerleave=${() => this.#hover({ kind: 'table', id: table.id })}
-      >
-        <div class="er-field-line">
-          <span class="er-field-mark" aria-hidden="true">${SYMBOLS[field.status]}</span>
-          ${this.#renderIcon(icon, m)}
-          <span class="er-field-name"
-            >${field.id}${extraKeys(field, icon).map((key) => html`<span class="er-key">${key}</span>`)}</span
-          >
-          <span class="er-field-type">
-            ${
-              typeChange === undefined
-                ? field.type
-                : html`<del>${typeChange.before}</del><ins>${typeChange.after}</ins>`
-            }
-          </span>
-          <span class="er-field-action">
-            ${
-              editable
-                ? html`<button
-                    type="button"
-                    class="dpk-icon-btn er-field-edit"
-                    data-action="edit-field"
-                    data-field=${field.id}
-                    aria-label=${m.editFieldButton(field.id)}
-                    title=${m.editFieldButton(field.id)}
-                    @click=${() => this.#open(columnOf(table.id, field))}
-                  >
-                    ${iconPencil()}
-                  </button>`
-                : nothing
-            }
-          </span>
-        </div>
-        ${field.description === null ? nothing : html`<p class="er-field-description">${field.description}</p>`}
-        ${
-          others.length === 0
-            ? nothing
-            : html`<ul class="er-deltas" aria-label=${m.changesLabel}>
-                ${others.map(
-                  (change) =>
-                    html`<li class="er-delta" data-attribute=${change.attribute}>
-                      <span class="er-delta-name">${m.attributeLabel(change.attribute)}</span>
-                      <del>${change.before}</del><span aria-hidden="true">→</span><ins>${change.after}</ins>
-                    </li>`,
-                )}
-              </ul>`
-        }
-      </div>
-    `;
+    if (!dragging) this.#labelsCache = { signature, result: plans };
+    return plans;
   }
 
   /** A change is recorded against the diagram's id, so without one there is nothing to offer. */
   get #recordable(): boolean {
     return this.id !== '';
-  }
-
-  /** A column that carries relations takes them down with it (see fieldRelations). */
-  #deletable(field: ErFieldDiff): boolean {
-    return this.#recordable && field.status !== 'removed';
   }
 
   #deleteColumn(table: string, field: string): void {
@@ -1098,21 +719,6 @@ export class DpkBoardErDiagram extends BoardCanvasElement<ErData> {
     this.requestUpdate();
   }
 
-  #renderAdd(table: ErTableDiff, m: ErDiagramMessages): TemplateResult | typeof nothing {
-    if (!this.#recordable || table.status === 'removed') return nothing;
-    const adding = this.#editor?.kind === 'add' && this.#editor.table === table.id;
-    return html`<div class="er-add">
-      <button
-        type="button"
-        class=${classNames('er-add-button', adding && 'is-open')}
-        data-action="add-field"
-        @click=${() => this.#open(blankColumn(table.id))}
-      >
-        <span class="er-icon" aria-hidden="true">${iconPlus()}</span><span>${m.addFieldButton}</span>
-      </button>
-    </div>`;
-  }
-
   protected override get providesPanelDetail(): boolean {
     return true;
   }
@@ -1124,80 +730,52 @@ export class DpkBoardErDiagram extends BoardCanvasElement<ErData> {
     if (selection.kind === 'edge') {
       const relation = items.edges.find((edge) => edge.id === selection.id);
       if (relation === undefined) return null;
-      const cardinality = this.#cardinalityEditor?.edge === relation.id ? this.#cardinalityEditor : null;
-      return this.#detail(
-        `edge:${relation.id}`,
-        m.edge,
-        `${relation.from} → ${relation.to}`,
-        {
-          kind: 'relation',
-          relation,
-          cardinality: this.#recordable ? (cardinality ?? this.#freshCardinality(relation)) : null,
-        },
-        () => this.renderRoot.querySelector<SVGElement>(`[data-relation="${CSS.escape(relation.id)}"] .d-edge-hit`),
-        this.commentRef('edge', relation.id),
+      const spec = presentRelationDetail({
+        relation,
+        cardinality: this.#cardinalityEditor,
+        recordable: this.#recordable,
+        m,
+        comment: this.commentRef('edge', relation.id),
+      });
+      return this.#panel(spec, () =>
+        this.renderRoot.querySelector<SVGElement>(`[data-relation="${CSS.escape(relation.id)}"] .d-edge-hit`),
       );
     }
     const table = items.nodes.find((node) => node.id === selection.id);
     if (table === undefined) return null;
-    const focus = (): HTMLElement | null =>
-      this.renderRoot.querySelector<HTMLElement>(`[data-er-table="${CSS.escape(table.id)}"] .er-head-select`);
-    const comment = this.commentRef('node', table.id);
-    const editor = this.#editor;
-    if (editor !== null && editor.table === table.id) {
-      const field = editor.kind === 'edit' ? table.fields.find((item) => item.id === editor.field) : undefined;
-      return this.#detail(
-        editorKey(editor),
-        editor.kind === 'add' ? m.addFieldTitle : m.editFieldTitle,
-        editor.kind === 'add' ? table.id : `${table.id}.${editor.field}`,
-        {
-          kind: 'column',
-          table,
-          editor,
-          types: typeSuggestions(items),
-          deleteRelations:
-            field !== undefined && this.#deletable(field) ? fieldRelations(items, table.id, field.id).length : null,
-        },
-        focus,
-        comment,
-      );
-    }
-    const returnTo = this.#returnTo;
-    this.#returnTo = null;
-    return this.#detail(
-      `table:${table.id}`,
-      m.node,
-      table.id,
-      { kind: 'table', table, recordable: this.#recordable, returnTo },
-      focus,
-      comment,
+    const open = this.#editor !== null && this.#editor.table === table.id ? this.#editor : null;
+    const spec = presentTableDetail({
+      table,
+      items,
+      recordable: this.#recordable,
+      returnTo: open === null ? this.#takeReturnTo() : null,
+      editor: open,
+      m,
+      comment: this.commentRef('node', table.id),
+    });
+    return this.#panel(spec, () =>
+      this.renderRoot.querySelector<HTMLElement>(`[data-er-table="${CSS.escape(table.id)}"] .er-head-select`),
     );
   }
 
-  #detail(
-    key: string,
-    kind: string,
-    title: string,
-    view: ErDetailView,
-    target: () => Element | null,
-    comment: string,
-  ): PanelDetail {
+  #takeReturnTo(): string | null {
+    const returnTo = this.#returnTo;
+    this.#returnTo = null;
+    return returnTo;
+  }
+
+  #panel(spec: ErDetailSpec, target: () => Element | null): PanelDetail {
     const m = erDiagramMessages(this.locale);
     return {
-      key,
-      kind,
-      title,
-      render: () =>
-        html`<dpk-internal-er-diagram-detail
-          .view=${view}
-          .messages=${m}
-          .actions=${this.#detailActions}
-        ></dpk-internal-er-diagram-detail>`,
+      key: spec.key,
+      kind: spec.kind,
+      title: spec.title,
+      render: () => renderDetail(spec.view, m, this.#detailActions),
       focus: () => {
         const element = target();
         if (element instanceof HTMLElement || element instanceof SVGElement) element.focus({ preventScroll: true });
       },
-      comment: () => this.openComment(comment),
+      comment: () => this.openComment(spec.comment),
     };
   }
 
@@ -1209,10 +787,6 @@ export class DpkBoardErDiagram extends BoardCanvasElement<ErData> {
     deleteColumn: (table, field) => this.#deleteColumn(table, field),
     pickCardinality: (value) => this.#pickCardinality(value),
   };
-
-  #freshCardinality(relation: ErRelation): CardinalityEditor {
-    return { edge: relation.id, cardinality: cardinalityValue(relation.cardinality), failed: false };
-  }
 
   /** A picked cardinality commits immediately: no separate Save. */
   #pickCardinality(value: string): void {
@@ -1326,7 +900,3 @@ export class DpkBoardErDiagram extends BoardCanvasElement<ErData> {
     this.#close(true, true);
   }
 }
-
-/** One form per new column of a table, and per existing column. */
-const editorKey = (editor: ColumnEditor): string =>
-  editor.kind === 'add' ? `add:${editor.table}` : `edit:${editor.table}:${editor.field}`;
