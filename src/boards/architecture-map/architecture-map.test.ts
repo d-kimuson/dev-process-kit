@@ -8,10 +8,11 @@ import { currentPositionStorageKey } from '../../core/layout-position-storage';
 import { parseTargetRef } from '../../core/target';
 import { scoreLayout, type LayoutGeometry } from '../../lib/layout/metrics';
 import { stepsData } from '../../lib/layout/path-steps';
-import { archLinkSteps, DpkBoardArchitectureMap } from './element';
+import { DpkBoardArchitectureMap } from './element';
 import { defineArchitectureMap } from './index';
 import { architectureMapMessages } from './messages';
 import { boundaryBoxes, parseArchitectureData, SERVICE_SIZE } from './model';
+import { archLinkSteps } from './present';
 import { withFacingRoutes } from './route';
 
 defineArchitectureMap();
