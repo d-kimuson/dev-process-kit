@@ -4,7 +4,7 @@ import type { PanelState } from './model';
 
 import { COMMENT_ACTION } from '../../core/action';
 import { handoffFailureLabel } from '../../core/claude-handoff';
-import { commentBody } from '../../core/comment';
+import { commentBody, commentQuote } from '../../core/comment';
 import { PAGE_TARGET_TYPE, type Derivation, type StaleReason } from '../../core/derive';
 import { isAnswerAction } from '../../core/grill';
 import { targetRef } from '../../core/target';
@@ -49,6 +49,8 @@ export type PanelItem = {
   readonly author: string | null;
   readonly tone: ActionTone;
   readonly text: { readonly kind: 'comment' | 'summary'; readonly body: string };
+  /** The words of the page a comment is about, under its target line; none for other entries. */
+  readonly quote: string | null;
   /** The line the agent receives; none for a comment, whose body is the line's substance and is shown already. */
   readonly code: string | null;
   readonly stale: StaleReason | null;
@@ -60,6 +62,8 @@ export type PanelItem = {
 
 export type PanelViewModel = {
   readonly body: string;
+  /** The words the comment is about, quoted above the composer's text box; none for a comment on a whole target. */
+  readonly quote: string | null;
   readonly target: { readonly ref: string; readonly label: string };
   readonly attachment:
     | { readonly kind: 'explicit' }
@@ -118,6 +122,7 @@ export const presentPanel = <S>(inputs: PanelInputs<S>, ui: PanelState): PanelVi
         kind: comment ? 'comment' : 'summary',
         body: comment ? commentBody(action) : (description.summary ?? ''),
       },
+      quote: comment ? commentQuote(action) : null,
       code: comment ? null : definition.serialize(action),
       stale: stale.get(action.id) ?? null,
       edit:
@@ -135,6 +140,7 @@ export const presentPanel = <S>(inputs: PanelInputs<S>, ui: PanelState): PanelVi
   });
   return {
     body: ui.body,
+    quote: ui.quote,
     target,
     attachment:
       attachment.kind === 'explicit'

@@ -109,15 +109,15 @@ export class DpkCommentPopover extends LitElement {
     return html`<slot></slot>${this.#popover.render({
         locale: this.#i18n.locale,
         errorMessage: commentPopoverMessages(this.#i18n.locale).sendFailed,
-        submit: (target, body) => this.#submit(target, body),
+        submit: (target, body, quote) => this.#submit(target, body, quote),
       })}`;
   }
 
   /** There is no board here: an enclosing template saves the comment, cancelling the event once it has. */
-  #submit(target: string, body: string): boolean {
+  #submit(target: string, body: string, quote?: string): boolean {
     return !this.dispatchEvent(
       new CustomEvent('dpk-comment-submit', {
-        detail: { target, body },
+        detail: quote === undefined ? { target, body } : { target, body, quote },
         bubbles: true,
         composed: true,
         cancelable: true,

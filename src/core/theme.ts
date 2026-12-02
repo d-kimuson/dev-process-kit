@@ -912,6 +912,21 @@ export const popoverSurface = css`
     overflow-wrap: anywhere;
   }
 
+  /* The words a comment is about: quiet, under the target and above the text box. */
+  .comment-pop .comment-quote {
+    margin: 0;
+    padding: 0 0 0 8px;
+    border-left: 1px solid var(--dpk-rule-strong);
+    color: var(--dpk-ink-soft);
+    font-size: var(--dpk-text-2xs);
+    line-height: 1.5;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+    overflow: hidden;
+    overflow-wrap: anywhere;
+  }
+
   .comment-pop .comment-list {
     list-style: none;
     margin: 0;

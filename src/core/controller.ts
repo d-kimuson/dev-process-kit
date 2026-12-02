@@ -16,7 +16,7 @@ import type {
 import { actionInputSchema, appendAction, buildAction, COMMENT_ACTION, firstIssue, type BuildOutcome } from './action';
 import { createActionId } from './action-id';
 import { EMPTY_ADDRESSED, isAddressed, type AddressedSet } from './addressed';
-import { COMMENT_DESCRIPTOR, commentBody } from './comment';
+import { COMMENT_DESCRIPTOR, commentBody, commentQuote } from './comment';
 import { componentSnapshotSchema, withComponentSnapshot } from './comment-targets';
 import { compactDraft } from './compact';
 import { derive, liveActions, type Derivation } from './derive';
@@ -360,7 +360,12 @@ export class DraftController<S> {
     if (existing?.type !== COMMENT_ACTION)
       return this.#reject([{ path: 'id', message: `no comment "${id}" in the draft` }]);
     if (commentBody(existing) === body) return { ok: true, id };
-    const parsed = safeParse(COMMENT_DESCRIPTOR.schema, { ...existing, payload: { body } });
+    // The words the comment is about stay with it: an edit changes only what the reader said.
+    const quote = commentQuote(existing);
+    const parsed = safeParse(COMMENT_DESCRIPTOR.schema, {
+      ...existing,
+      payload: quote === null ? { body } : { body, quote },
+    });
     if (!parsed.success) return this.#reject([firstIssue(parsed.issues)]);
     const edited = safeParse(draftActionEnvelopeSchema, parsed.output);
     if (!edited.success) return this.#reject([firstIssue(edited.issues)]);

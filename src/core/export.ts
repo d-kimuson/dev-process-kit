@@ -3,7 +3,7 @@ import type { DraftAction, ViewDefinition } from './types';
 
 import { COMMENT_ACTION, serializeDraft } from './action';
 import { addressThrough, EMPTY_ADDRESSED, formatAddressed, parseActionId, type AddressedSet } from './addressed';
-import { commentBody } from './comment';
+import { commentBody, commentQuote } from './comment';
 import { isElementAction } from './element-actions';
 import { answerText, isAnswerAction, isAnswered, questionLabel } from './grill';
 import { formatHash } from './navigation';
@@ -83,6 +83,9 @@ export const buildAgentBrief = <S>(
     for (const [index, action] of comments.entries()) {
       const description = definition.describe(action, state, snapshot.base);
       lines.push(`${index + 1}. **${description.targetLabel}** — \`${targetRef(action.target)}\``);
+      // The words the comment is about, so the agent reads the comment against them.
+      const quote = commentQuote(action);
+      if (quote !== null) lines.push(`   - quote: “${quote.replace(/\s+/g, ' ')}”`);
       lines.push(`   > ${commentBody(action).replace(/\n/g, '\n   > ')}`);
     }
     lines.push('');

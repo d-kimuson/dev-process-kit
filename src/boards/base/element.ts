@@ -693,7 +693,7 @@ export abstract class BoardChromeBase<D, S extends SelectionRef = GraphSelection
     return this.#commentPopover.render({
       locale: this.#i18n.locale,
       errorMessage: this.chromeMessages.sendFailed,
-      submit: (target, body) => this.#submitComment(target, body),
+      submit: (target, body, quote) => this.#submitComment(target, body, quote),
     });
   }
 
@@ -708,7 +708,8 @@ export abstract class BoardChromeBase<D, S extends SelectionRef = GraphSelection
       request.target,
       this.commentTargets,
       contextMenuMessages(this.locale),
-      (ref, label) => this.#openCommentPopover(ref, label),
+      (ref, label, quote) => this.#openCommentPopover(ref, label, quote),
+      request.quote ?? null,
     );
     return group === null ? null : [group];
   }
@@ -718,17 +719,21 @@ export abstract class BoardChromeBase<D, S extends SelectionRef = GraphSelection
    * with or without an `id`: a board that is a page's content has none, so
    * `commentTargets` is empty, yet its composer submits through the page.
    */
-  protected ownReviewCommentGroup(target: ActionTarget | null): ContextMenuGroup | null {
-    return reviewCommentMenuGroup(target, this.commentItems(), contextMenuMessages(this.locale), (ref, label) =>
-      this.#openCommentPopover(ref, label),
+  protected ownReviewCommentGroup(target: ActionTarget | null, quote: string | null = null): ContextMenuGroup | null {
+    return reviewCommentMenuGroup(
+      target,
+      this.commentItems(),
+      contextMenuMessages(this.locale),
+      (ref, label, words) => this.#openCommentPopover(ref, label, words),
+      quote,
     );
   }
 
   /** Anchors the composer on the rendered element that carries `ref`; see {@link openComment}. */
-  #openCommentPopover(ref: string, label: string): void {
+  #openCommentPopover(ref: string, label: string, quote?: string): void {
     const anchor = this.renderRoot.querySelector<Element>(`[data-dpk-target="${CSS.escape(ref)}"]`);
     if (anchor === null) return;
-    this.#commentPopover.open(ref, anchor, label);
+    this.#commentPopover.open(ref, anchor, label, quote === undefined ? {} : { quote });
   }
 
   /**
@@ -903,12 +908,16 @@ export abstract class BoardChromeBase<D, S extends SelectionRef = GraphSelection
    * diagram instead asks its enclosing template to save the comment, which
    * cancels the event once it has. `true` once accepted.
    */
-  #submitComment(target: string, body: string): boolean {
+  #submitComment(target: string, body: string, quote?: string): boolean {
     return this.board !== null
-      ? this.#dispatchBoard({ type: COMMENT_ACTION, target, payload: { body } }).ok
+      ? this.#dispatchBoard({
+          type: COMMENT_ACTION,
+          target,
+          payload: quote === undefined ? { body } : { body, quote },
+        }).ok
       : !this.dispatchEvent(
           new CustomEvent('dpk-comment-submit', {
-            detail: { target, body },
+            detail: quote === undefined ? { target, body } : { target, body, quote },
             bubbles: true,
             composed: true,
             cancelable: true,

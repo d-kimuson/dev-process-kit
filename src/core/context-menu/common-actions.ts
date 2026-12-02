@@ -9,6 +9,7 @@
  */
 import type { ViewDefinition, ActionTarget } from '../types';
 import type { ContextMenuMessages } from './messages';
+import type { ContextMenuSelection } from './selection';
 import type { ContextMenuGroup, ContextMenuItem } from './types';
 
 import { copyText } from '../../lib/dom/clipboard';
@@ -17,7 +18,7 @@ import { targetRef } from '../target';
 /** What `buildCommonContextMenuGroup` needs from the host element — `ViewElement`'s public surface. */
 export type CommonActionsHost = {
   readonly definition: ViewDefinition<unknown>;
-  readonly requestComment: (target: string | ActionTarget) => void;
+  readonly requestComment: (target: string | ActionTarget, options?: { readonly quote?: string }) => void;
 };
 
 export type CommonActionsParams = {
@@ -29,13 +30,37 @@ export type CommonActionsParams = {
   readonly targetElement: Element | null;
   /** The nearest element along the path with a callable `resetView()`, if any. */
   readonly resetViewElement: (Element & { resetView(): void }) | null;
+  /** The words the reader selected under the pointer, and the target that contains them. */
+  readonly selection?: ContextMenuSelection | null;
+  /**
+   * Whether a component or template under the pointer already offers its own
+   * "Review comment" for this target (the kit's `review-comment` group): that
+   * one carries the selection too, so this group does not repeat it.
+   */
+  readonly reviewCommentOffered?: boolean;
   readonly messages: ContextMenuMessages;
 };
 
 /** `null` when there is nothing this group can offer (nothing marked, no reset-able view under the pointer). */
 export const buildCommonContextMenuGroup = (params: CommonActionsParams): ContextMenuGroup | null => {
   const { host, state, target, targetElement, resetViewElement, messages } = params;
+  const selection = params.selection ?? null;
   const entries: ContextMenuItem[] = [];
+
+  // The words the reader marked: a comment on them, on the nearest target that
+  // contains them (the page when there is none). A component or template that
+  // offers its own "Review comment" for that target carries the same quote, so
+  // the menu keeps one entry rather than two with the same label.
+  if (selection !== null && params.reviewCommentOffered !== true) {
+    const ref =
+      selection.target === null ? targetRef({ type: 'page', id: host.definition.name }) : targetRef(selection.target);
+    entries.push({
+      kind: 'item',
+      id: 'review-comment-selection',
+      label: messages.reviewComment,
+      run: () => host.requestComment(ref, { quote: selection.quote }),
+    });
+  }
 
   const text = targetElement?.textContent?.trim() ?? '';
   if (target !== null && text !== '') {
@@ -52,7 +77,10 @@ export const buildCommonContextMenuGroup = (params: CommonActionsParams): Contex
       kind: 'item',
       id: 'feedback',
       label: messages.feedback,
-      run: () => host.requestComment(targetRef(target)),
+      run: () => {
+        if (selection === null) host.requestComment(targetRef(target));
+        else host.requestComment(targetRef(target), { quote: selection.quote });
+      },
     });
   }
 

@@ -36,6 +36,7 @@ export const renderComposer = (
     }}
   >
     ${vm.label ? html`<strong class="comment-target">${vm.label}</strong>` : nothing}
+    ${vm.quote ? html`<blockquote class="comment-quote">${vm.quote}</blockquote>` : nothing}
     ${vm.error ? html`<p class="comment-error" role="alert">${vm.error}</p>` : nothing}
     ${vm.choice ? renderChoice(vm.choice, send) : nothing}
     ${
@@ -129,6 +130,7 @@ export const renderInlineComposer = (
         : nothing
     }
     ${vm.error ? html`<p class="comment-error" role="alert">${vm.error}</p>` : nothing}
+    ${vm.quote ? html`<blockquote class="comment-quote">${vm.quote}</blockquote>` : nothing}
     <div class="inline-composer-box">
       <textarea
         rows="1"
@@ -161,6 +163,20 @@ export const inlineComposerCss = css`
   .inline-composer {
     display: grid;
     gap: 8px;
+  }
+
+  /* The words a comment is about, quoted above the text box. */
+  .comment-quote {
+    margin: 0;
+    padding: 0 0 0 8px;
+    border-left: 1px solid var(--dpk-rule-strong);
+    color: var(--dpk-ink-soft);
+    font-size: var(--dpk-text-2xs);
+    line-height: 1.5;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+    overflow: hidden;
   }
 
   .inline-composer .comment-kinds {

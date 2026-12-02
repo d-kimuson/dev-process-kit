@@ -182,7 +182,7 @@ export class DpkBoardWhiteboard extends BoardChromeBase<WhiteboardState, WbSelec
 
   /** An item, a connector or a frame offers "Review comment" whether or not the board has an `id`. */
   override getContextMenuItems(request: ContextMenuRequest): readonly ContextMenuGroup[] | null {
-    const group = this.ownReviewCommentGroup(request.target);
+    const group = this.ownReviewCommentGroup(request.target, request.quote ?? null);
     return group === null ? null : [group];
   }
 

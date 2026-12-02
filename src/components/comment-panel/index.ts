@@ -25,7 +25,7 @@ import { renderPanel } from './view';
 export type CommentPanelCallbacks = {
   readonly onDelete?: (id: string) => void;
   readonly onClear?: () => void;
-  readonly onComment?: (target: string, body: string) => DispatchOutcome;
+  readonly onComment?: (target: string, body: string, quote?: string) => DispatchOutcome;
   /** Rewrites a posted comment; without it the comments have no edit button. */
   readonly onEditComment?: (id: string, body: string) => DispatchOutcome;
 };
@@ -42,6 +42,7 @@ export class DpkCommentPanel extends LitElement {
     derivation: { attribute: false },
     issues: { attribute: false },
     pendingTarget: { attribute: false },
+    pendingQuote: { attribute: false },
     onDelete: { attribute: false },
     onClear: { attribute: false },
     onComment: { attribute: false },
@@ -67,6 +68,8 @@ export class DpkCommentPanel extends LitElement {
   declare derivation: Derivation<unknown> | null;
   declare issues: readonly ValidationIssue[];
   declare pendingTarget: string | null;
+  /** The words of the page the pending request is about, when the reader commented on a selection. */
+  declare pendingQuote: string | null;
   declare onDelete: CommentPanelCallbacks['onDelete'];
   declare onClear: CommentPanelCallbacks['onClear'];
   declare onComment: CommentPanelCallbacks['onComment'];
@@ -94,12 +97,14 @@ export class DpkCommentPanel extends LitElement {
     this.derivation = null;
     this.issues = [];
     this.pendingTarget = null;
+    this.pendingQuote = null;
     this.section = null;
   }
 
   protected override willUpdate(changed: Map<PropertyKey, unknown>): void {
-    if (changed.has('pendingTarget') && this.pendingTarget) {
+    if ((changed.has('pendingTarget') || changed.has('pendingQuote')) && this.pendingTarget) {
       this.#ui = reducePanel(this.#ui, { kind: 'target-requested', ref: this.pendingTarget });
+      this.#ui = reducePanel(this.#ui, { kind: 'quote', quote: this.pendingQuote });
     }
   }
 
@@ -188,7 +193,11 @@ export class DpkCommentPanel extends LitElement {
         if (!inputs || !this.onComment) return;
         const submission = commentSubmission(this.#ui, presentPanel(inputs, this.#ui).target.ref);
         if (!submission) return;
-        if (!this.onComment(submission.target, submission.body).ok) return;
+        const outcome =
+          submission.quote === undefined
+            ? this.onComment(submission.target, submission.body)
+            : this.onComment(submission.target, submission.body, submission.quote);
+        if (!outcome.ok) return;
         this.#update({ kind: 'submitted' });
         return;
       }

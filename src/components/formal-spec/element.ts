@@ -120,22 +120,23 @@ export class DpkFormalSpec extends LitElement {
       request.target,
       this.commentTargets,
       contextMenuMessages(this.#i18n.locale),
-      (ref, label) => this.#openCommentPopover(ref, label),
+      (ref, label, quote) => this.#openCommentPopover(ref, label, quote),
+      request.quote ?? null,
     );
     return group === null ? null : [group];
   }
 
-  #openCommentPopover(ref: string, label: string): void {
+  #openCommentPopover(ref: string, label: string, quote?: string): void {
     const anchor = this.renderRoot.querySelector<Element>(`[data-dpk-target="${CSS.escape(ref)}"]`);
     if (anchor === null) return;
-    this.#commentPopover.open(ref, anchor, label);
+    this.#commentPopover.open(ref, anchor, label, quote === undefined ? {} : { quote });
   }
 
   /** There is no board here: an enclosing template saves the comment, cancelling the event once it has. */
-  #submitComment(target: string, body: string): boolean {
+  #submitComment(target: string, body: string, quote?: string): boolean {
     return !this.dispatchEvent(
       new CustomEvent('dpk-comment-submit', {
-        detail: { target, body },
+        detail: quote === undefined ? { target, body } : { target, body, quote },
         bubbles: true,
         composed: true,
         cancelable: true,
@@ -296,7 +297,7 @@ export class DpkFormalSpec extends LitElement {
       ${this.#commentPopover.render({
         locale: this.#i18n.locale,
         errorMessage: this.#m.sendFailed,
-        submit: (target, body) => this.#submitComment(target, body),
+        submit: (target, body, quote) => this.#submitComment(target, body, quote),
       })}
     `;
   }

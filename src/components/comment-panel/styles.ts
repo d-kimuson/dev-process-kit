@@ -53,6 +53,21 @@ export const panelStyles = [
         inset 0 1px 2px var(--dpk-shade-1);
     }
 
+    /* The words the comment is about, quiet above the text box; long ones stay a few lines. */
+    .composer .composer-quote {
+      margin: 0;
+      padding: 0 0 0 8px;
+      border-left: 1px solid var(--dpk-rule-strong);
+      color: var(--dpk-ink-soft);
+      font-size: var(--dpk-text-2xs);
+      line-height: 1.5;
+      display: -webkit-box;
+      -webkit-box-orient: vertical;
+      -webkit-line-clamp: 3;
+      overflow: hidden;
+      overflow-wrap: anywhere;
+    }
+
     /* Wraps on a narrow rail rather than pushing the add button out of it. */
     .composer .row {
       display: flex;
@@ -353,6 +368,21 @@ export const panelStyles = [
       line-height: 1.55;
       color: var(--dpk-ink);
       white-space: pre-wrap;
+      overflow-wrap: anywhere;
+    }
+
+    /* What a comment is about: under its target line, quieter than the comment itself, a few lines at most. */
+    .item-quote {
+      margin: 0;
+      padding: 0 0 0 8px;
+      border-left: 1px solid var(--dpk-rule-strong);
+      color: var(--dpk-ink-soft);
+      font-size: var(--dpk-text-2xs);
+      line-height: 1.5;
+      display: -webkit-box;
+      -webkit-box-orient: vertical;
+      -webkit-line-clamp: 3;
+      overflow: hidden;
       overflow-wrap: anywhere;
     }
 

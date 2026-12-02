@@ -39,8 +39,12 @@ import {
   resolveContextMenuTarget,
 } from './provider';
 import { CONTEXT_MENU_ID, renderContextMenu, type ContextMenuIntents } from './render';
+import { selectionAt } from './selection';
 
 const MENU_SIZE = { width: 220, height: 420 } as const;
+
+/** The id the kit's own "Review comment" group carries (`reviewCommentMenuGroup`). */
+const REVIEW_COMMENT_GROUP = 'review-comment';
 
 export type ContextMenuHost = ReactiveControllerHost & HTMLElement & CommonActionsHost;
 
@@ -48,6 +52,12 @@ export type ContextMenuControllerOptions = {
   /** The draft's current state, read fresh on every right-click. */
   readonly state: () => unknown;
   readonly messages: () => ContextMenuMessages;
+  /**
+   * Whether this element draws the page's menu. A page content has one of these
+   * controllers too, but the element that owns the chrome draws the menu: the
+   * content must not consume the event first.
+   */
+  readonly enabled?: () => boolean;
 };
 
 export class ContextMenuController implements ReactiveController {
@@ -187,17 +197,22 @@ export class ContextMenuController implements ReactiveController {
 
   #onContextMenu = (event: MouseEvent): void => {
     if (event.defaultPrevented || event.shiftKey) return;
+    if (this.#options.enabled?.() === false) return;
     const path = event.composedPath();
     const origin = contextMenuOrigin(path);
     if (origin !== null && isTextEditingSurface(origin)) return;
     event.preventDefault();
 
-    const target: ActionTarget | null = resolveContextMenuTarget(path);
+    // A selection under the pointer is what the reader marked: it names the
+    // words and the target, and every comment the menu offers is about it.
+    const selection = selectionAt(event.clientX, event.clientY);
+    const target: ActionTarget | null = selection === null ? resolveContextMenuTarget(path) : selection.target;
     const providerGroups: readonly ContextMenuGroup[] = collectContextMenuGroups(path, {
       clientX: event.clientX,
       clientY: event.clientY,
       target,
       origin,
+      quote: selection?.quote ?? null,
     });
     const common = buildCommonContextMenuGroup({
       host: this.#host,
@@ -205,6 +220,8 @@ export class ContextMenuController implements ReactiveController {
       target,
       targetElement: findMarkedElement(path),
       resetViewElement: findMethodProvider(path, 'resetView'),
+      selection,
+      reviewCommentOffered: providerGroups.some((group) => group.id === REVIEW_COMMENT_GROUP),
       messages: this.#options.messages(),
     });
     const groups = common === null ? providerGroups : [...providerGroups, common];

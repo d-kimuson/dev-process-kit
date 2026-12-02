@@ -156,7 +156,8 @@ export class DpkDiagram extends LitElement {
       request.target,
       this.commentTargets,
       contextMenuMessages(this.#i18n.locale),
-      (ref, label) => this.#openCommentPopover(ref, label),
+      (ref, label, quote) => this.#openCommentPopover(ref, label, quote),
+      request.quote ?? null,
     );
     return group === null ? null : [group];
   }
@@ -178,7 +179,7 @@ export class DpkDiagram extends LitElement {
     const popover = this.#commentPopover.render({
       locale: this.#i18n.locale,
       errorMessage: m.sendFailed,
-      submit: (target, body) => this.#submitComment(target, body),
+      submit: (target, body, quote) => this.#submitComment(target, body, quote),
     });
     if (this.#errors.length > 0) {
       return html`<div class="error" role="alert">
@@ -376,17 +377,17 @@ export class DpkDiagram extends LitElement {
     return null;
   }
 
-  #openCommentPopover(ref: string, label: string): void {
+  #openCommentPopover(ref: string, label: string, quote?: string): void {
     const selector = `[data-dpk-target="${CSS.escape(ref)}"]`;
     const anchor = this.querySelector<Element>(selector) ?? this.renderRoot.querySelector<Element>(selector);
     if (anchor === null) return;
-    this.#commentPopover.open(ref, anchor, label);
+    this.#commentPopover.open(ref, anchor, label, quote === undefined ? {} : { quote });
   }
 
-  #submitComment(target: string, body: string): boolean {
+  #submitComment(target: string, body: string, quote?: string): boolean {
     return !this.dispatchEvent(
       new CustomEvent('dpk-comment-submit', {
-        detail: { target, body },
+        detail: quote === undefined ? { target, body } : { target, body, quote },
         bubbles: true,
         composed: true,
         cancelable: true,

@@ -1,3 +1,6 @@
+import type { Locale } from '../i18n';
+import type { ActionInput, BatchDispatchOutcome, DispatchOutcome, Navigation, NavigationPatch } from '../types';
+
 /**
  * What a page asks of the app it sits in.
  *
@@ -8,9 +11,7 @@
  * have done to its own shell goes through this host, with targets and
  * navigation already in the app's terms.
  */
-import type { Locale } from '../i18n';
-import type { ActionInput, BatchDispatchOutcome, DispatchOutcome, Navigation, NavigationPatch } from '../types';
-
+import { composedParent } from '../../lib/dom/deep';
 import { PAGE_NAME_PATTERN } from './page-target';
 
 export const PAGE_TAG = 'dpk-page';
@@ -44,7 +45,7 @@ export type PageHost = {
   clearActions(): void;
   navigate(patch: NavigationPatch, options?: { replace?: boolean }): void;
   hashFor(patch: NavigationPatch): string;
-  requestComment(target: string): void;
+  requestComment(target: string, options?: { readonly quote?: string }): void;
 };
 
 const readName = (element: Element): string | null => {
@@ -76,6 +77,21 @@ export const pageNameOf = (element: Element): string | null => {
 /** The name of a page element directly inside the app, read from its own `name` attribute. */
 export const appPageNameOf = (element: Element): string | null =>
   element.parentElement?.localName === APP_TAG ? readName(element) : null;
+
+/**
+ * The page an element of a page's content belongs to, wherever in the content's
+ * shadow roots it sits: the nearest page above it, and that page's host.
+ */
+export const pageAround = (
+  element: Element,
+): { readonly name: string | null; readonly host: PageHost | null } | null => {
+  for (let node: Node | null = element; node !== null; node = composedParent(node)) {
+    if (node instanceof Element && node.localName === PAGE_TAG) {
+      return { name: readName(node), host: publishedHost(node) };
+    }
+  }
+  return null;
+};
 
 /** The page's host, once the page is upgraded. */
 export const pageHostOf = (element: Element): PageHost | null => {

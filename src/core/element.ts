@@ -323,6 +323,8 @@ export abstract class ViewElement<S> extends LitElement {
   readonly #contextMenu = new ContextMenuController(this, {
     state: () => this.controller.derivation.state,
     messages: () => contextMenuMessages(this.locale),
+    // A page content leaves the menu to the element that owns the page's chrome.
+    enabled: () => this.#boardId === null,
   });
   /** The category the settings dialog shows; the one `openSettings` asked for until the reader picks another. */
   #settingsSection: string = SETTINGS_DISPLAY_SECTION;
@@ -419,7 +421,8 @@ export abstract class ViewElement<S> extends LitElement {
 
   #controller: DraftController<S> | undefined;
   #navigation: Navigation = EMPTY_NAVIGATION;
-  #pendingCommentTarget: string | null = null;
+  /** The comment the review rail's composer is writing, and the words it is about. */
+  #pendingComment: { readonly target: string; readonly quote: string | null } | null = null;
   readonly #listeners = new Set<(snapshot: ViewSnapshot<S>) => void>();
   /**
    * The base JSON: read on start, re-read when the element gains or is given a
@@ -1052,12 +1055,20 @@ export abstract class ViewElement<S> extends LitElement {
     );
   }
 
-  requestComment(target: string | ActionTarget): void {
+  /**
+   * Opens the review rail's composer on `target`. `quote` is what the reader
+   * selected on the page, so a comment on words keeps them with it.
+   */
+  requestComment(target: string | ActionTarget, options: { readonly quote?: string } = {}): void {
     if (this.#boardId !== null) {
-      this.#boardHost()?.requestComment(targetRef(this.#toPageTarget(target, 'page')));
+      this.#boardHost()?.requestComment(targetRef(this.#toPageTarget(target, 'page')), options);
       return;
     }
-    this.#pendingCommentTarget = typeof target === 'string' ? target : targetRef(target);
+    const quote = options.quote?.trim() ?? '';
+    this.#pendingComment = {
+      target: typeof target === 'string' ? target : targetRef(target),
+      quote: quote === '' ? null : quote,
+    };
     this.notesOpen = true;
     this.reviewSection = 'comments';
     this.requestUpdate();
@@ -1181,16 +1192,21 @@ export abstract class ViewElement<S> extends LitElement {
       .issues=${this.controller.lastIssues}
       .exportBrief=${() => this.api.exportBrief()}
       .sendToClaude=${this.canSendToClaude ? () => this.sendToClaude() : undefined}
-      .pendingTarget=${this.#pendingCommentTarget}
+      .pendingTarget=${this.#pendingComment?.target ?? null}
+      .pendingQuote=${this.#pendingComment?.quote ?? null}
       .section=${section}
       .onDelete=${(id: string) => this.removeAction(id)}
       .onEditComment=${(id: string, body: string) => this.editComment(id, body)}
       .onClear=${() => void this.#clearFromReview()}
       .authorOf=${this.controller.sync === null ? undefined : (id: string) => this.controller.authorOf(id)?.name}
       .canEditComment=${this.controller.sync === null ? undefined : (id: string) => this.controller.isOwnAction(id)}
-      .onComment=${(target: string, body: string) => {
-        const outcome = this.dispatch({ type: COMMENT_ACTION, target, payload: { body } });
-        if (outcome.ok) this.#pendingCommentTarget = null;
+      .onComment=${(target: string, body: string, quote?: string) => {
+        const outcome = this.dispatch({
+          type: COMMENT_ACTION,
+          target,
+          payload: quote === undefined ? { body } : { body, quote },
+        });
+        if (outcome.ok) this.#pendingComment = null;
         return outcome;
       }}
     ></dpk-comment-panel>`;
@@ -2268,10 +2284,14 @@ export abstract class ViewElement<S> extends LitElement {
     const parsed = safeParse(componentCommentSubmissionSchema, event.detail);
     if (!parsed.success) return;
     this.#refreshCommentTargets();
-    const { target, body } = parsed.output;
+    const { target, body, quote } = parsed.output;
     const targets = this.controller.definition.commentTargets(this.derivation.state, this.navigation);
     if (!targets.some((option) => option.value === target)) return;
-    const outcome = this.dispatch({ type: COMMENT_ACTION, target, payload: { body } });
+    const outcome = this.dispatch({
+      type: COMMENT_ACTION,
+      target,
+      payload: quote === undefined ? { body } : { body, quote },
+    });
     // Cancelling acknowledges that this host accepted the local submission.
     if (outcome.ok) event.preventDefault();
   };

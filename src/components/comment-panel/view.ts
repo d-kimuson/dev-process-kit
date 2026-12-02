@@ -92,6 +92,7 @@ const headingOf = (m: PanelMessages, section: PanelViewModel['section']): string
 
 const renderComposer = (m: PanelMessages, vm: PanelViewModel, send: PanelSend): TemplateResult => html`
   <div class="composer">
+    ${vm.quote === null ? nothing : html`<blockquote class="composer-quote">${vm.quote}</blockquote>`}
     <textarea
       class="dpk-textarea"
       aria-label=${m.commentLabel}
@@ -230,6 +231,7 @@ const renderItem = (m: PanelMessages, item: PanelItem, send: PanelSend): Templat
         : item.text.body
           ? html`<div class="item-summary">${item.text.body}</div>`
           : nothing;
+  const quote = item.quote === null ? nothing : html`<blockquote class="item-quote">${item.quote}</blockquote>`;
   return html`
     <li class="item" data-tone=${item.tone} data-stale=${String(item.stale !== null)} data-id=${item.id}>
       ${
@@ -244,7 +246,7 @@ const renderItem = (m: PanelMessages, item: PanelItem, send: PanelSend): Templat
               </div>
               <div class="item-meta"><span class="item-target">${item.targetLabel}</span>${author}</div>`
       }
-      ${body} ${item.code === null ? nothing : html`<code class="item-code">${item.code}</code>`}
+      ${quote} ${body} ${item.code === null ? nothing : html`<code class="item-code">${item.code}</code>`}
     </li>
   `;
 };

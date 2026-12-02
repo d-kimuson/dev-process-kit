@@ -113,7 +113,7 @@ export class DpkBoardExampleMapping extends BoardChromeBase<ExampleMappingState,
    * and Delete.
    */
   override getContextMenuItems(request: ContextMenuRequest): readonly ContextMenuGroup[] | null {
-    const comment = this.ownReviewCommentGroup(request.target);
+    const comment = this.ownReviewCommentGroup(request.target, request.quote ?? null);
     const comments = comment === null ? [] : [comment];
     const card = this.#cardOfTarget(request.target);
     if (card === undefined) return comment === null ? null : comments;
