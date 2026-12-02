@@ -1267,7 +1267,7 @@ export abstract class ViewElement<S> extends LitElement {
           this.#renderBody(regions, this.hasTitleBar ? this.#renderTitleBar(context, regions) : nothing),
         )}
         ${this.#renderFooter(regions)}
-        <div slot="overlay" class="dpk-overlay">
+        <div slot="overlay" class="dpk-overlay" data-dpk-pick="chrome">
           ${this.#renderMenu(changeCount, commentCount)} ${this.#renderLog(context)}
           ${this.#renderHandoffDock(draftCount)} ${this.#renderNoticeList()} ${this.#renderNoticeToasts()}
           ${this.#confirmDialog.render()}

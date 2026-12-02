@@ -245,6 +245,43 @@ describe('<dpk-page>', () => {
     expect(page.api.navigation).toMatchObject({ page: 'second' });
   });
 
+  it('leaves the review panel to itself while the element comment mode is on', async () => {
+    const app = await mountMarkup(`
+      <script type="application/json">{"title":"Doc"}</script>
+      <dpk-page name="doc" label="Doc">
+        <dpk-view-plain><script type="application/json">{"title":"Doc","sections":[{"id":"goal","title":"Goal"}]}</script>
+          <section slot="main" id="goal" data-dpk-target="section:goal"><p>Goal</p></section>
+        </dpk-view-plain>
+      </dpk-page>`);
+    expect(app.api.comment('section:goal@doc', 'say it once').ok).toBe(true);
+    const goal = app.querySelector('#goal');
+    if (!(goal instanceof HTMLElement)) throw new Error('no target');
+    const animate = vi.fn();
+    goal.animate = animate;
+    vi.spyOn(goal, 'getClientRects').mockReturnValue([new DOMRect(0, 0, 40, 20)] as unknown as DOMRectList);
+
+    app.notesOpen = true;
+    await app.updateComplete;
+    app.shadowRoot?.querySelector<HTMLButtonElement>('.dpk-element-comment-toggle')?.click();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    await app.updateComplete;
+    const overlay = app.shadowRoot?.querySelector<HTMLElement>('dpk-internal-element-comment-overlay');
+    expect(overlay).not.toBeNull();
+
+    const page = app.querySelector('dpk-page[name="doc"]');
+    if (!(page instanceof HTMLElement)) throw new Error('no page');
+    const panel = await shownCommentPanelOf(page);
+    const label = panel.querySelector<HTMLButtonElement>('.item-target--link');
+    if (!(label instanceof HTMLButtonElement)) throw new Error('the target is not a button');
+    // The click is on the kit's chrome, which is drawn inside the page's area: it must
+    // reach the card, not become a pick of the page underneath it.
+    const click = new MouseEvent('click', { bubbles: true, composed: true, cancelable: true });
+    label.dispatchEvent(click);
+    await vi.waitFor(() => expect(animate).toHaveBeenCalledTimes(1));
+    expect(click.defaultPrevented).toBe(false);
+    expect(overlay?.shadowRoot?.querySelector('.comment-pop')).toBeNull();
+  });
+
   it('keeps an element comment of a page across a reload: its pin, its name and the move to it', async () => {
     const markup = `
       <script type="application/json">{"title":"Doc"}</script>

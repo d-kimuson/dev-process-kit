@@ -5,7 +5,7 @@ import type { ActionTarget, DraftAction } from '../../core/types';
 
 import { findNodeTarget, nodeTargetOf } from '../../core/element-comment/locator';
 import { COMMENT_MODE_OFF, reduceCommentMode, type CommentMode } from '../../core/element-comment/mode';
-import { nearestCommentTarget, pickableAt } from '../../core/element-comment/pick';
+import { nearestCommentTarget, pickableTargetOf } from '../../core/element-comment/pick';
 import { elementCommentPins, pinTitle } from '../../core/element-comment/present';
 import {
   ELEMENT_COMMENT_EXIT_EVENT,
@@ -139,7 +139,7 @@ export class DpkInternalElementCommentOverlay extends LitElement {
   }
 
   #onPointerMove = (event: PointerEvent): void => {
-    const hit = pickableAt(event.clientX, event.clientY);
+    const hit = pickableTargetOf(event);
     if (hit === this.#hover) return;
     this.#hover = hit;
     this.#place();
@@ -147,11 +147,11 @@ export class DpkInternalElementCommentOverlay extends LitElement {
 
   /** The click is the pick, so the page's own controls never run under it. */
   #onMouseDown = (event: MouseEvent): void => {
-    if (pickableAt(event.clientX, event.clientY) !== null) event.preventDefault();
+    if (pickableTargetOf(event) !== null) event.preventDefault();
   };
 
   #onClick = (event: MouseEvent): void => {
-    const hit = pickableAt(event.clientX, event.clientY);
+    const hit = pickableTargetOf(event);
     if (hit === null) return;
     event.preventDefault();
     event.stopPropagation();

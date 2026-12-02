@@ -479,7 +479,10 @@ export class DpkInternalLayoutPanel extends LitElement {
     const owner = this.owner;
     const open = owner?.isOpen === true;
     const cover = open && this.#narrow.narrow && owner.sheet === 'full';
-    return html`<div class="main" ?inert=${cover}><slot></slot></div>
+    // The frame is where the page's main column meets the panel drawn beside it:
+    // what the reader picks in element comment mode is the main column, and the
+    // panel — its head, its sections, its edge — is the kit's own chrome.
+    return html`<div class="main" data-dpk-pick="content" ?inert=${cover}><slot></slot></div>
       ${open ? this.#renderPanel(owner) : nothing}`;
   }
 
@@ -492,6 +495,7 @@ export class DpkInternalLayoutPanel extends LitElement {
     const authored = tabs.find((tab) => tab.name === section)?.kind === 'author';
     return html`<aside
       class="panel"
+      data-dpk-pick="chrome"
       role=${full ? 'dialog' : 'complementary'}
       aria-modal=${full ? 'true' : nothing}
       aria-label=${m.panel}

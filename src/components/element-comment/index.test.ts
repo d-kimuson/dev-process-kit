@@ -55,20 +55,25 @@ const measure = (element: Element, box = { left: 10, top: 10, width: 80, height:
 };
 
 /**
- * Points the hit test at one element, as the browser would: at that spot and
- * nowhere else, so a click inside the composer (which the browser draws over
- * the page) reaches it instead of picking again.
+ * Points at one element and clicks it, as the browser does: both events take
+ * the element's own path, which is what the mode reads (the review panel and
+ * the page overlap, so coordinates alone cannot say which one a click is on).
  */
-const hover = (element: Element, x = 10, y = 10): void => {
+const hover = (element: Element): void => {
   measure(element);
-  vi.spyOn(document, 'elementFromPoint').mockImplementation((px, py) => (px === x && py === y ? element : null));
-  window.dispatchEvent(new PointerEvent('pointermove', { clientX: x, clientY: y, bubbles: true }));
+  element.dispatchEvent(new PointerEvent('pointermove', { bubbles: true, composed: true }));
 };
 
-const clickAt = (x = 10, y = 10): MouseEvent => {
-  const event = new MouseEvent('click', { clientX: x, clientY: y, bubbles: true, cancelable: true });
-  window.dispatchEvent(event);
+const clickOn = (element: Element): MouseEvent => {
+  const event = new MouseEvent('click', { bubbles: true, composed: true, cancelable: true });
+  element.dispatchEvent(event);
   return event;
+};
+
+/** The reader points at `element` and clicks it. */
+const pick = (element: Element): MouseEvent => {
+  hover(element);
+  return clickOn(element);
 };
 
 afterEach(() => {
@@ -110,21 +115,18 @@ describe('element comment overlay', () => {
     const quoteOf = () => element.renderRoot.querySelector('.comment-pop .comment-quote')?.textContent;
 
     const paragraph = document.querySelector('p')!;
-    hover(paragraph);
-    clickAt();
+    pick(paragraph);
     await settle(element);
     expect(quoteOf()).toBe('Pay now');
 
     const image = document.querySelector('img')!;
-    hover(image);
-    clickAt();
+    pick(image);
     await settle(element);
     expect(quoteOf()).toBe('Logo');
 
     // An icon of its own says nothing, so the composer shows no quote rather than its markup.
     const icon = document.querySelector('path')!;
-    hover(icon);
-    clickAt();
+    pick(icon);
     await settle(element);
     expect(quoteOf()).toBeUndefined();
     expect(element.renderRoot.querySelector('.comment-pop .comment-target')?.textContent).not.toBe('');
@@ -136,8 +138,7 @@ describe('element comment overlay', () => {
     const run = vi.fn();
     save.addEventListener('click', run);
     const element = await mount();
-    hover(save);
-    const event = clickAt();
+    const event = pick(save);
     await settle(element);
     expect(event.defaultPrevented).toBe(true);
     expect(run).not.toHaveBeenCalled();
@@ -163,8 +164,7 @@ describe('element comment overlay', () => {
     page('<section data-dpk-target="section:risks"><p>Timeouts</p></section>');
     const paragraph = document.querySelector('p')!;
     const element = await mount();
-    hover(paragraph);
-    clickAt();
+    pick(paragraph);
     await settle(element);
     expect(element.renderRoot.querySelector('.comment-pop .comment-target')?.textContent).toBe('Doc · Risks');
     const textarea = element.renderRoot.querySelector<HTMLTextAreaElement>('.comment-pop textarea')!;
@@ -180,8 +180,7 @@ describe('element comment overlay', () => {
     page('<main><p>Body</p></main>');
     const chrome = document.querySelectorAll('[data-dpk-pick="chrome"]')[0]!;
     const element = await mount();
-    hover(chrome);
-    const event = clickAt();
+    const event = pick(chrome);
     await settle(element);
     expect(event.defaultPrevented).toBe(false);
     expect(element.renderRoot.querySelector('.comment-pop')).toBeNull();

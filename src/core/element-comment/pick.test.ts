@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { appendMarkup } from '../testing/markup';
-import { PICK_ATTRIBUTE, isPickable, nearestCommentTarget, pickRegionOf } from './pick';
+import { PICK_ATTRIBUTE, isPickable, nearestCommentTarget, pickRegionIn, pickRegionOf, pickableTargetOf } from './pick';
 
 const host = (markup: string, shadow?: string): HTMLElement => {
   const element = appendMarkup(document.createElement('div'), markup);
@@ -56,5 +56,58 @@ describe('nearestCommentTarget', () => {
     );
     expect(nearestCommentTarget(shell.querySelector('b')!)).toEqual({ type: 'section', id: 'terms' });
     expect(nearestCommentTarget(shell.shadowRoot!.querySelector('.panel')!)).toBeNull();
+  });
+});
+
+describe('the region of a pointer event', () => {
+  const pathOf = (element: Element): EventTarget[] => {
+    const path: EventTarget[] = [];
+    let node: Node | null = element;
+    while (node !== null) {
+      path.push(node);
+      node = node.parentNode;
+    }
+    return path;
+  };
+
+  it('takes the nearest mark along the event path, so chrome drawn over the page area is not picked', () => {
+    // The app draws its page's review panel inside the page area; the panel's own
+    // chrome mark is nearer than the content the area belongs to.
+    const shell = host(
+      '',
+      `<div class="pages" ${PICK_ATTRIBUTE}="content">
+         <div class="panel" ${PICK_ATTRIBUTE}="chrome"><button id="jump">Jump</button></div>
+         <p id="body">Body</p>
+       </div>`,
+    );
+    const jump = shell.shadowRoot!.querySelector('#jump')!;
+    const body = shell.shadowRoot!.querySelector('#body')!;
+    expect(pickRegionIn(pathOf(jump))).toBe('chrome');
+    expect(pickRegionIn(pathOf(body))).toBe('content');
+    expect(pickRegionIn([])).toBeNull();
+  });
+
+  it('names the element the reader is on, not the host the event is retargeted to', () => {
+    const shell = host('', `<div ${PICK_ATTRIBUTE}="content"><button id="save">Save</button></div>`);
+    const save = shell.shadowRoot!.querySelector('#save')!;
+    let picked: Element | null = null;
+    const capture = (event: Event): void => {
+      picked = pickableTargetOf(event);
+    };
+    window.addEventListener('click', capture, { capture: true, once: true });
+    save.dispatchEvent(new MouseEvent('click', { bubbles: true, composed: true }));
+    expect(picked).toBe(save);
+  });
+
+  it('is null over the chrome, and over anything the kit does not mark as content', () => {
+    const shell = host('<button id="menu">Menu</button>', `<div class="rail"><slot></slot></div>`);
+    const menu = shell.querySelector('#menu')!;
+    let picked: Element | null = menu;
+    const capture = (event: Event): void => {
+      picked = pickableTargetOf(event);
+    };
+    window.addEventListener('click', capture, { capture: true, once: true });
+    menu.dispatchEvent(new MouseEvent('click', { bubbles: true, composed: true }));
+    expect(picked).toBeNull();
   });
 });
