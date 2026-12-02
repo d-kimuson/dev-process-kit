@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { DraftController } from '../../core/controller';
 import { tinyBase, tinyDefinition } from '../../core/testing/tiny-template';
 import { DpkCommentPanel, defineCommentPanel } from './index';
+import { panelStyles } from './styles';
 
 defineCommentPanel();
 afterEach(() => {
@@ -265,5 +266,19 @@ describe('comment panel adapter', () => {
     expect(
       [...(panel.shadowRoot?.querySelectorAll('footer button') ?? [])].map((button) => button.textContent?.trim()),
     ).toContain('Copy changes & comments');
+  });
+});
+
+describe('comment panel styles', () => {
+  // A side panel scrolls its body, and a phone shows it as a sheet of half the
+  // screen: a footer that scrolled with the list left the hand-off off the
+  // screen with nothing to scroll it back.
+  it('holds the hand-off row at the foot of the panel while the body scrolls', () => {
+    const sheet = panelStyles
+      .map((style) => (style as { cssText?: string }).cssText ?? '')
+      .find((text) => text.includes('footer {'));
+    expect(sheet).toBeDefined();
+    expect(sheet).toContain('position: sticky;');
+    expect(sheet).toContain('bottom: 0;');
   });
 });

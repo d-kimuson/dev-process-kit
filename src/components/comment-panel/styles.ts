@@ -505,7 +505,13 @@ export const panelStyles = [
       color: var(--dpk-ink-soft);
     }
 
+    /* The hand-off keeps its place at the foot of the panel while the body
+       scrolls: a sheet is half the screen on a phone, and a footer that scrolled
+       with the list left the reader a screen of comments with no way to send
+       them. Its glass is what the list slides under. */
     footer {
+      position: sticky;
+      bottom: 0;
       display: flex;
       flex-wrap: wrap;
       align-items: center;
