@@ -1,9 +1,9 @@
 import type { ContextMenuGroup } from '../../core/context-menu/types';
 import type { UsmMessages } from './messages';
-import type { UserStory, UsmState } from './model';
+import type { UserStory } from './model';
 
 import { copyText } from '../../lib/dom/clipboard';
-import { storyIdTitle, storyInfoMarkdown } from './story-copy';
+import { storyIdTitle } from './story-copy';
 import { storyKey } from './story-key';
 
 /**
@@ -15,7 +15,7 @@ import { storyKey } from './story-key';
  * same three items. The comment item is not here: it comes from whichever
  * element the click landed in, and reads the same in both places.
  */
-export const storyMenuGroup = (m: UsmMessages, map: UsmState, story: UserStory): ContextMenuGroup => {
+export const storyMenuGroup = (m: UsmMessages, story: UserStory, copyInfo: () => void): ContextMenuGroup => {
   return {
     id: 'usm-story-card',
     entries: [
@@ -25,7 +25,7 @@ export const storyMenuGroup = (m: UsmMessages, map: UsmState, story: UserStory):
         kind: 'item',
         id: 'copy-story-info',
         label: m.copyStoryInfo,
-        run: () => void copyText(storyInfoMarkdown(m, map, story)),
+        run: copyInfo,
       },
     ],
   };

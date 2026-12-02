@@ -3,9 +3,9 @@
  */
 import { LitElement, nothing, type CSSResultGroup, type PropertyDeclarations, type TemplateResult } from 'lit';
 
-import type { ViewRenderContext } from '../../../core/shell/contracts';
+import type { UsmStoryDetailIntents } from '../intents';
 import type { UsmMessages } from '../messages';
-import type { UserStory, UsmState } from '../model';
+import type { UsmDependencyChoiceView, UsmStoryDetailView } from '../present';
 
 import { controlAtom } from '../../../components/atoms/controls';
 import { linkStyles } from '../../../components/atoms/link';
@@ -17,7 +17,7 @@ import {
 import { assigneeFieldStyles } from '../../../components/members/field';
 import { controls, tokens } from '../../../core/theme';
 import { copyText } from '../../../lib/dom/clipboard';
-import { renderStoryDetail, storyDetailStyles, type StoryManage } from '../render/story-detail';
+import { renderStoryDetail, storyDetailStyles } from '../render/story-detail';
 import { statusStyles } from '../render/tone';
 
 const COPIED_MS = 1500;
@@ -35,18 +35,19 @@ export class DpkInternalUsmStoryDetail extends LitElement {
   ];
 
   static override properties: PropertyDeclarations = {
-    story: { attribute: false },
-    context: { attribute: false },
+    vm: { attribute: false },
+    intents: { attribute: false },
+    choices: { attribute: false },
     messages: { attribute: false },
-    manage: { attribute: false },
     copied: { state: true },
     search: { state: true },
   };
 
-  declare story: UserStory | null;
-  declare context: ViewRenderContext<UsmState> | null;
+  declare vm: UsmStoryDetailView | null;
+  declare intents: UsmStoryDetailIntents | null;
+  /** The stories the picker offers; the host derives them from the map it holds. */
+  declare choices: ((side: 'blocker' | 'dependent', query: string) => readonly UsmDependencyChoiceView[]) | null;
   declare messages: UsmMessages | null;
-  declare manage: StoryManage | null;
   declare copied: string | null;
   /** What is typed into the dependency picker whose list is open; one is open at most. */
   declare search: DependencySearch | null;
@@ -54,10 +55,10 @@ export class DpkInternalUsmStoryDetail extends LitElement {
 
   constructor() {
     super();
-    this.story = null;
-    this.context = null;
+    this.vm = null;
+    this.intents = null;
+    this.choices = null;
     this.messages = null;
-    this.manage = null;
     this.copied = null;
     this.search = null;
   }
@@ -78,19 +79,19 @@ export class DpkInternalUsmStoryDetail extends LitElement {
   }
 
   protected override render(): TemplateResult | typeof nothing {
-    const { story, context, messages, manage } = this;
-    if (story === null || context === null || messages === null || manage === null) return nothing;
+    const { vm, intents, choices, messages } = this;
+    if (vm === null || intents === null || choices === null || messages === null) return nothing;
     const picker: DependencyPicker = {
       search: this.search,
       set: (search) => (this.search = search),
     };
     return renderStoryDetail(
       messages,
-      context,
-      story,
+      vm,
       picker,
+      choices,
       { copied: this.copied, copy: (text) => void this.#copy(text) },
-      manage,
+      intents,
     );
   }
 

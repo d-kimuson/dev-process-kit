@@ -1,12 +1,12 @@
 import { css, html, nothing, type TemplateResult } from 'lit';
 import { Ellipsis } from 'lucide';
 
-import type { ViewRenderContext } from '../../../core/shell/contracts';
+import type { UsmTab } from '../board-tabs';
+import type { UsmBoardIntents, UsmChromeIntents } from '../intents';
 import type { UsmMessages } from '../messages';
-import type { UsmState } from '../model';
+import type { UsmPageTabView, UsmMapView } from '../present';
 
 import { lucide } from '../../../core/icons';
-import { usmTabsOf, type UsmTab } from '../board-tabs';
 import { renderViewTabs } from './board';
 
 export const renderBoardHead = (bar: TemplateResult, toolbar: TemplateResult | typeof nothing): TemplateResult =>
@@ -25,19 +25,26 @@ export type TabsMenu = {
 
 export const renderBoardBar = (
   m: UsmMessages,
-  context: ViewRenderContext<UsmState>,
-  current: UsmTab,
+  vm: { readonly map: UsmMapView; readonly tabs: readonly UsmPageTabView[]; readonly tab: UsmTab },
+  intents: { readonly chrome: UsmChromeIntents; readonly board: UsmBoardIntents },
   tabsMenu: TabsMenu,
 ): TemplateResult => {
-  const { state } = context;
-  const tabs = usmTabsOf(state);
-  const folded = tabs.filter((tab) => tabsMenu.folded.has(tab));
+  const current = vm.tab;
+  const tabs = vm.tabs;
+  const folded = tabs.filter((entry) => tabsMenu.folded.has(entry.tab));
   return html`
     <div class="board-bar">
       <div class="page-nav" style=${`min-width: ${tabsMenu.minimum}px`}>
         <div class="page-tabs dpk-tabstrip" role="tablist" aria-label=${m.pageTabsLabel}>
-          ${tabs.map((tab) =>
-            renderPageTab(context, tab, current, tabLabel(m, tab), tabCount(state, tab), tabsMenu.folded.has(tab)),
+          ${tabs.map((entry) =>
+            renderPageTab(
+              intents.chrome,
+              entry.tab,
+              current,
+              tabLabel(m, entry.tab),
+              entry.count,
+              tabsMenu.folded.has(entry.tab),
+            ),
           )}
         </div>
         <button
@@ -67,25 +74,21 @@ export const renderBoardBar = (
                 }}
               >
                 ${folded.map(
-                  (tab) =>
+                  (entry) =>
                     html`<a
                       class="tabs-menu-item"
                       role="menuitem"
-                      data-tab=${tab}
-                      href=${context.hashFor({ tab: tab === 'map' ? null : tab })}
+                      data-tab=${entry.tab}
+                      href=${intents.chrome.tabHref(entry.tab)}
                       @click=${tabsMenu.close}
-                      >${tabLabel(m, tab)}<span class="dpk-count">${tabCount(state, tab)}</span></a
+                      >${tabLabel(m, entry.tab)}<span class="dpk-count">${entry.count}</span></a
                     >`,
                 )}
               </div>`
             : nothing
         }
       </div>
-      ${
-        current === 'map' && state.activities.some((activity) => activity.steps.length > 0)
-          ? renderViewTabs(m, context)
-          : nothing
-      }
+      ${current === 'map' && vm.map.hasSteps ? renderViewTabs(m, vm.map, intents.board) : nothing}
     </div>
   `;
 };
@@ -107,25 +110,8 @@ const tabLabel = (m: UsmMessages, tab: UsmTab): string => {
   }
 };
 
-const tabCount = (state: UsmState, tab: UsmTab): number => {
-  switch (tab) {
-    case 'map':
-      return state.stories.length;
-    case 'list':
-      return state.stories.length;
-    case 'dependencies':
-      return state.stories.reduce((sum, story) => sum + (story.blockedBy?.length ?? 0), 0);
-    case 'tasks':
-      return state.stories.length;
-    case 'milestones':
-      return state.milestones.length;
-    case 'burndown':
-      return state.snapshots.length;
-  }
-};
-
 const renderPageTab = (
-  context: ViewRenderContext<UsmState>,
+  intents: UsmChromeIntents,
   tab: UsmTab,
   current: UsmTab,
   label: string,
@@ -140,7 +126,7 @@ const renderPageTab = (
     aria-hidden=${folded ? 'true' : nothing}
     tabindex=${folded ? '-1' : nothing}
     aria-selected=${selected ? 'true' : 'false'}
-    href=${context.hashFor({ tab: tab === 'map' ? null : tab })}
+    href=${intents.tabHref(tab)}
     >${label}<span class="dpk-count">${count}</span></a
   >`;
 };

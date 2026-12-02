@@ -4,23 +4,17 @@
 import { css, LitElement, nothing, type CSSResultGroup, type PropertyDeclarations, type TemplateResult } from 'lit';
 
 import type { Locale } from '../../../core/i18n';
-import type { ViewRenderContext } from '../../../core/shell/contracts';
-import type { UsmState } from '../model';
+import type { UsmSettingsIntents } from '../intents';
+import type { UsmSettingsView } from '../present';
 
 import { controlAtom } from '../../../components/atoms/controls';
 import { memberSettingsStyles, renderMemberSettings } from '../../../components/members/settings';
 import { PopoverController } from '../../../core/popover-controller';
 import { controls, popoverSurface, tokens } from '../../../core/theme';
-import { addMember } from '../commands';
-import { presentLabelOverview } from '../label-overview';
-import { presentMemberOverview } from '../member-overview';
 import { usmMessages } from '../messages';
 import { renderLabelOverview } from '../render/label-overview';
 import { renderStatusOverview, type IconMenu } from '../render/status-overview';
 import { statusStyles } from '../render/tone';
-import { presentStatusOverview } from '../status-overview';
-
-export type UsmSettingsSectionKind = 'statuses' | 'labels' | 'members';
 
 const ICON_MENU_SIZE = { width: 228, height: 116 };
 
@@ -257,7 +251,7 @@ export const settingsSectionStyles = css`
 `;
 
 /**
- * `context` is re-pointed on every render of the host, so the element grows no state of its own about the map.
+ * `view` and `intents` are re-pointed on every render of the host, so the element grows no state of its own about the map.
  */
 export class DpkInternalUsmSettingsSection extends LitElement {
   static override styles: CSSResultGroup = [
@@ -271,28 +265,27 @@ export class DpkInternalUsmSettingsSection extends LitElement {
   ];
 
   static override properties: PropertyDeclarations = {
-    kind: { type: String },
+    view: { attribute: false },
+    intents: { attribute: false },
     locale: { type: String },
-    context: { attribute: false },
   };
 
-  declare kind: UsmSettingsSectionKind | null;
+  declare view: UsmSettingsView | null;
+  declare intents: UsmSettingsIntents | null;
   declare locale: Locale | null;
-  declare context: ViewRenderContext<UsmState> | null;
   #openIcon: string | null = null;
   readonly #popovers = new PopoverController(this);
 
   protected override render(): TemplateResult | typeof nothing {
-    const context = this.context;
-    if (context === null) return nothing;
+    const view = this.view;
+    const intents = this.intents;
+    if (view === null || intents === null || intents.kind !== view.kind) return nothing;
     const m = usmMessages(this.locale ?? 'ja');
-    const state = context.state;
-    if (this.kind === 'labels') return renderLabelOverview(m, context, presentLabelOverview(state));
-    if (this.kind === 'members') {
-      const target = (id: string) => ({ type: 'member', id });
+    if (view.kind === 'labels' && intents.kind === 'labels') return renderLabelOverview(m, view.overview, intents);
+    if (view.kind === 'members' && intents.kind === 'members') {
       return renderMemberSettings({
         testId: 'usm-members',
-        rows: presentMemberOverview(state).rows.map((row) => ({ ...row, count: row.storyCount })),
+        rows: view.overview.rows.map((row) => ({ ...row, count: row.storyCount })),
         messages: {
           nameLabel: m.memberNameLabel,
           newButton: m.newMemberButton,
@@ -305,23 +298,10 @@ export class DpkInternalUsmSettingsSection extends LitElement {
           moveDownAria: m.moveDownAria,
           deleteAria: m.deleteMemberAria,
         },
-        actions: {
-          add: () => addMember(m, context),
-          rename: (id, name) => {
-            context.dispatch({ type: 'SET_MEMBER_NAME', target: target(id), payload: { name } });
-          },
-          setTone: (id, tone) => {
-            context.dispatch({ type: 'SET_MEMBER_TONE', target: target(id), payload: { tone } });
-          },
-          reorder: (id, after) => {
-            context.dispatch({ type: 'REORDER_MEMBER', target: target(id), payload: { after } });
-          },
-          remove: (id) => {
-            context.dispatch({ type: 'DELETE_MEMBER', target: target(id), payload: {} });
-          },
-        },
+        actions: intents,
       });
     }
+    if (view.kind !== 'statuses' || intents.kind !== 'statuses') return nothing;
     const iconMenu: IconMenu = {
       openFor: this.#openIcon,
       toggle: (statusId) => {
@@ -333,7 +313,7 @@ export class DpkInternalUsmSettingsSection extends LitElement {
         this.requestUpdate();
       },
     };
-    return renderStatusOverview(m, context, presentStatusOverview(state), iconMenu);
+    return renderStatusOverview(m, view.overview, iconMenu, intents);
   }
 
   protected override updated(): void {

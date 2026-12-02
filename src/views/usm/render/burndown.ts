@@ -3,19 +3,16 @@ import { repeat } from 'lit/directives/repeat.js';
 import { CircleHelp, TriangleAlert } from 'lucide';
 
 import type { SelectController } from '../../../core/select/controller';
-import type { ViewRenderContext } from '../../../core/shell/contracts';
+import type { BurndownPoint } from '../burndown';
+import type { ChartSize } from '../burndown-chart';
+import type { UsmBurndownIntents } from '../intents';
 import type { UsmMessages } from '../messages';
+import type { UsmBurndownView, UsmSnapshotView } from '../present';
 
 import { iconTrash, lucide } from '../../../core/icons';
 import { targetRef } from '../../../core/target';
 import { onCommit, onInputChange } from '../../../lib/dom/events';
-import { burndownMilestoneOf, burndownOf, measureOf, momentLabel, type BurndownPoint } from '../burndown';
-import { type ChartSize } from '../burndown-chart';
-import { addEstimate, recordSnapshot } from '../commands';
-import { statusesToDone } from '../done-status';
-import { USM_MEASURES, type Estimate, type Milestone, type StatusTone, type UsmMeasure, type UsmState } from '../model';
-import { statusViews } from '../status-view';
-import { weightChangesOf, weightDividersOf, weightsBetween } from '../weight-split';
+import { USM_MEASURES, type Estimate, type Milestone, type StatusTone, type UsmMeasure } from '../model';
 import { onNumberChange } from './number-input';
 import { renderRowTools } from './status-overview';
 
@@ -27,18 +24,16 @@ const STATUS_SIZE: ChartSize = { width: 340, height: 150, inset: { top: 12, righ
 
 export const renderBurndown = (
   m: UsmMessages,
-  context: ViewRenderContext<UsmState>,
-  now: Date,
+  vm: UsmBurndownView,
+  intents: UsmBurndownIntents,
   milestoneSelect: SelectController,
 ): TemplateResult => {
-  const { state, navigation } = context;
-  const milestone = burndownMilestoneOf(state, navigation);
-  const measure = measureOf(state);
+  const { milestone, measure } = vm;
   return html`
     <section class="bd-overview" data-testid="usm-burndown">
       <header class="bd-bar">
-        ${milestone ? renderMilestoneControls(m, context, milestone, milestoneSelect) : nothing}
-        ${renderMeasures(m, context, measure)}
+        ${milestone ? renderMilestoneControls(m, vm, milestone, intents, milestoneSelect) : nothing}
+        ${renderMeasures(m, measure, intents)}
         ${
           milestone
             ? html`<span class="bd-record">
@@ -47,7 +42,7 @@ export const renderBurndown = (
                   type="button"
                   data-role="record-snapshot"
                   title=${m.recordSnapshotHint}
-                  @click=${() => recordSnapshot(context, new Date())}
+                  @click=${intents.recordSnapshot}
                 >
                   ${m.recordSnapshotButton}
                 </button>
@@ -55,33 +50,33 @@ export const renderBurndown = (
             : nothing
         }
       </header>
-      ${measure === 'stories' ? nothing : renderMeasureSettings(m, context, measure)}
+      ${measure === 'stories' ? nothing : renderMeasureSettings(m, vm, intents, measure)}
       ${
         milestone
-          ? renderCharts(m, context, milestone, measure, now)
+          ? renderCharts(m, vm, measure)
           : html`<div class="empty">
               <h2>${m.burndownTab}</h2>
               <p>${m.noMilestonesForBurndown}</p>
             </div>`
       }
-      <div class="bd-side">${renderSnapshots(m, context)}</div>
+      <div class="bd-side">${renderSnapshots(m, vm, intents)}</div>
     </section>
   `;
 };
 
 const renderMilestoneControls = (
   m: UsmMessages,
-  context: ViewRenderContext<UsmState>,
+  vm: UsmBurndownView,
   milestone: Milestone,
+  intents: UsmBurndownIntents,
   select: SelectController,
 ): TemplateResult => {
-  const { state } = context;
   return html`<label class="bd-control">
       <span>${m.burndownMilestoneLabel}</span>
       ${select.render({
-        options: state.milestones.map((option) => ({ value: option.id, label: option.name })),
+        options: vm.milestones.map((option) => ({ value: option.id, label: option.name })),
         value: milestone.id,
-        onChange: (milestoneId) => context.navigate({ milestone: milestoneId }),
+        onChange: (milestoneId) => intents.selectMilestone(milestoneId),
         ariaLabel: m.burndownMilestoneLabel,
         className: 'bd-milestone-select',
       })}
@@ -96,21 +91,15 @@ const renderMilestoneControls = (
         @change=${onInputChange((value) => {
           const dueDate = value === '' ? null : value;
           if (dueDate === (milestone.dueDate ?? null)) return;
-          context.dispatch({
-            type: 'SET_MILESTONE_DUE_DATE',
-            target: { type: 'milestone', id: milestone.id },
-            payload: { dueDate },
-          });
+          intents.setDueDate(milestone.id, dueDate);
         })}
       />
     </label>`;
 };
 
-const renderMeasures = (
-  m: UsmMessages,
-  context: ViewRenderContext<UsmState>,
-  measure: UsmMeasure,
-): TemplateResult => html`<span class="bd-control">
+const renderMeasures = (m: UsmMessages, measure: UsmMeasure, intents: UsmBurndownIntents): TemplateResult => html`<span
+  class="bd-control"
+>
   <span id="bd-measure-label">${m.measureLabel}</span>
   <span class="bd-measures" role="radiogroup" aria-labelledby="bd-measure-label">
     ${USM_MEASURES.map(
@@ -121,12 +110,7 @@ const renderMeasures = (
             name="bd-measure"
             value=${option}
             .checked=${option === measure}
-            @change=${() =>
-              context.dispatch({
-                type: 'SET_MEASURE',
-                target: { type: 'page', id: 'usm' },
-                payload: { measure: option },
-              })}
+            @change=${() => intents.setMeasure(option)}
           />${m.measureName(option)}</label
         >`,
     )}
@@ -135,44 +119,29 @@ const renderMeasures = (
 
 const renderMeasureSettings = (
   m: UsmMessages,
-  context: ViewRenderContext<UsmState>,
+  vm: UsmBurndownView,
+  intents: UsmBurndownIntents,
   measure: Exclude<UsmMeasure, 'stories'>,
 ): TemplateResult => {
-  const { state } = context;
-  const statuses = statusesToDone(state);
-  const dividers = weightDividersOf(statuses);
-  const scale = state.estimates.map((estimate) => `${estimate.name} ${estimate.points}`).join(' · ');
-  const weights = weightsBetween(dividers)
-    .map((weight, index) => `${statuses[index]?.name ?? ''} ${Math.round(weight * 10) / 10}`)
-    .join(' · ');
+  const { scale, weightSummary: weights, weights: weightBar } = vm;
   return html`<details class="bd-settings" data-testid="usm-measure-settings" open>
     <summary class="bd-settings-summary">
       <span class="bd-settings-chevron" aria-hidden="true"></span>
       <span class="bd-settings-title">${m.measureSettingsLabel}</span>
       <span class="bd-settings-gist">
         <span>${m.estimatesLabel}: ${scale === '' ? '—' : `${scale} pt`}</span>
-        ${measure === 'weighted' ? html`<span>${m.statusWeightLabel}: ${dividers.length === 0 ? '—' : weights}</span>` : nothing}
+        ${measure === 'weighted' ? html`<span>${m.statusWeightLabel}: ${weightBar.dividers.length === 0 ? '—' : weights}</span>` : nothing}
       </span>
     </summary>
     <div class="bd-settings-body">
-      ${renderEstimates(m, context)} ${measure === 'weighted' ? renderWeights(m, context) : nothing}
+      ${renderEstimates(m, vm, intents)} ${measure === 'weighted' ? renderWeights(m, weightBar, intents) : nothing}
     </div>
   </details>`;
 };
 
-const renderCharts = (
-  m: UsmMessages,
-  context: ViewRenderContext<UsmState>,
-  milestone: Milestone,
-  measure: UsmMeasure,
-  now: Date,
-): TemplateResult => {
-  const { state } = context;
-  const burndown = burndownOf(state, milestone.id, now.getTime());
+const renderCharts = (m: UsmMessages, vm: UsmBurndownView, measure: UsmMeasure): TemplateResult => {
+  const { combined, due, byStatus, now, unestimated } = vm;
   const weighted = measure === 'weighted';
-  const unestimated = state.stories.filter(
-    (story) => story.milestoneId === milestone.id && story.estimateId === undefined,
-  ).length;
   return html`
     ${
       measure !== 'stories' && unestimated > 0
@@ -190,25 +159,25 @@ const renderCharts = (
           </button>
           <span class="bd-about-tip" id="bd-about-tip" role="tooltip">${m.combinedChartHint(measure)}</span>
         </span>
-        <span class="bd-chart-latest">${m.chartLatest(latest(burndown.combined))}</span>
+        <span class="bd-chart-latest">${m.chartLatest(latest(combined))}</span>
       </figcaption>
       ${renderChart({
         chart: 'combined',
         title: m.combinedChartTitle(weighted),
-        points: burndown.combined,
-        due: burndown.due,
-        now: now.getTime(),
+        points: combined,
+        due,
+        now,
         size: COMBINED_SIZE,
         tone: 'accent',
       })}
     </figure>
     ${
-      burndown.byStatus.length === 0
+      byStatus.length === 0
         ? nothing
         : html`<section class="bd-multiples" aria-label=${m.statusChartsLabel}>
             <h3>${m.statusChartsLabel}</h3>
             <div class="bd-grid">
-              ${burndown.byStatus.map(
+              ${byStatus.map(
                 ({ status, points }) => html`<figure class="bd-chart" data-status=${status.id}>
                   <figcaption>
                     <span class="bd-chart-title">${m.statusChartTitle(status.name)}</span>
@@ -219,8 +188,8 @@ const renderCharts = (
                     statusId: status.id,
                     title: m.statusChartTitle(status.name),
                     points,
-                    due: burndown.due,
-                    now: now.getTime(),
+                    due,
+                    now,
                     size: STATUS_SIZE,
                     tone: status.tone,
                   })}
@@ -255,8 +224,8 @@ const renderChart = (spec: ChartSpec): TemplateResult =>
     .label=${spec.title}
   ></dpk-internal-usm-burndown-chart>`;
 
-const renderSnapshots = (m: UsmMessages, context: ViewRenderContext<UsmState>): TemplateResult => {
-  const snapshots = [...context.state.snapshots].reverse();
+const renderSnapshots = (m: UsmMessages, vm: UsmBurndownView, intents: UsmBurndownIntents): TemplateResult => {
+  const snapshots = vm.snapshots;
   return html`<section class="bd-panel">
     <h3>${m.snapshotsLabel}<span class="bd-count">${snapshots.length}</span></h3>
     ${
@@ -266,19 +235,20 @@ const renderSnapshots = (m: UsmMessages, context: ViewRenderContext<UsmState>): 
             ${repeat(
               snapshots,
               (snapshot) => snapshot.id,
-              (snapshot) => {
-                const target = { type: 'snapshot', id: snapshot.id };
-                const at = momentLabel(snapshot.at);
-                const stories = snapshot.tally.reduce((sum, row) => sum + row.stories, 0);
-                return html`<li data-snapshot=${snapshot.id} data-dpk-target=${targetRef(target)}>
+              (snapshot: UsmSnapshotView) => {
+                const at = snapshot.at;
+                return html`<li
+                  data-snapshot=${snapshot.id}
+                  data-dpk-target=${targetRef({ type: 'snapshot', id: snapshot.id })}
+                >
                   <span class="bd-snapshot-at">${at}</span>
-                  <span class="bd-snapshot-sum">${m.storyCount(stories)}</span>
+                  <span class="bd-snapshot-sum">${m.storyCount(snapshot.storyCount)}</span>
                   <button
                     class="dpk-icon-btn"
                     type="button"
                     data-role="delete-snapshot"
                     aria-label=${m.deleteSnapshotAria(at)}
-                    @click=${() => context.dispatch({ type: 'DELETE_SNAPSHOT', target, payload: {} })}
+                    @click=${() => intents.deleteSnapshot(snapshot.id)}
                   >
                     ${iconTrash()}
                   </button>
@@ -290,8 +260,8 @@ const renderSnapshots = (m: UsmMessages, context: ViewRenderContext<UsmState>): 
   </section>`;
 };
 
-const renderEstimates = (m: UsmMessages, context: ViewRenderContext<UsmState>): TemplateResult => {
-  const { estimates } = context.state;
+const renderEstimates = (m: UsmMessages, vm: UsmBurndownView, intents: UsmBurndownIntents): TemplateResult => {
+  const { estimates } = vm;
   return html`<section class="bd-panel" data-testid="usm-estimates">
     <h3>${m.estimatesLabel}<span class="bd-count">${estimates.length}</span></h3>
     <p class="bd-empty">${m.estimatesHint}</p>
@@ -302,32 +272,31 @@ const renderEstimates = (m: UsmMessages, context: ViewRenderContext<UsmState>): 
             ${repeat(
               estimates,
               (estimate) => estimate.id,
-              (estimate, index) => renderEstimateRow(m, context, estimate, index),
+              (estimate, index) => renderEstimateRow(m, vm, estimate, index, intents),
             )}
           </ol>`
     }
     <div>
-      <button class="dpk-btn dpk-btn--ghost" type="button" @click=${() => addEstimate(m, context)}>
-        ${m.newEstimateButton}
-      </button>
+      <button class="dpk-btn dpk-btn--ghost" type="button" @click=${intents.addEstimate}>${m.newEstimateButton}</button>
     </div>
   </section>`;
 };
 
 const renderEstimateRow = (
   m: UsmMessages,
-  context: ViewRenderContext<UsmState>,
+  vm: UsmBurndownView,
   estimate: Estimate,
   index: number,
+  intents: UsmBurndownIntents,
 ): TemplateResult => {
-  const { estimates } = context.state;
+  const { estimates } = vm;
   const target = { type: 'estimate', id: estimate.id };
   return html`<li data-estimate=${estimate.id} data-dpk-target=${targetRef(target)}>
     <span class="bd-estimate-name">
       <dpk-inline-edit
         .value=${estimate.name}
         .label=${m.estimateNameLabel}
-        @dpk-commit=${onCommit((name) => context.dispatch({ type: 'SET_ESTIMATE_NAME', target, payload: { name } }))}
+        @dpk-commit=${onCommit((name) => intents.renameEstimate(estimate.id, name))}
       ></dpk-inline-edit>
     </span>
     <label class="bd-estimate-points">
@@ -340,9 +309,7 @@ const renderEstimateRow = (
         data-role="points"
         aria-label=${m.estimatePointsLabel}
         .value=${String(estimate.points)}
-        @change=${onNumberChange(estimate.points, (points) =>
-          context.dispatch({ type: 'SET_ESTIMATE_POINTS', target, payload: { points } }),
-        )}
+        @change=${onNumberChange(estimate.points, (points) => intents.setEstimatePoints(estimate.id, points))}
       />
       <span>pt</span>
     </label>
@@ -350,32 +317,27 @@ const renderEstimateRow = (
       ids: estimates.map((each) => each.id),
       row: { previousId: estimates[index - 1]?.id ?? null, nextId: estimates[index + 1]?.id ?? null },
       deleteLabel: m.deleteEstimateAria,
-      reorder: (after) => context.dispatch({ type: 'REORDER_ESTIMATE', target, payload: { after } }),
-      remove: () => context.dispatch({ type: 'DELETE_ESTIMATE', target, payload: {} }),
+      reorder: (after) => intents.reorderEstimate(estimate.id, after),
+      remove: () => intents.removeEstimate(estimate.id),
     })}
   </li>`;
 };
 
-const renderWeights = (m: UsmMessages, context: ViewRenderContext<UsmState>): TemplateResult => {
-  const { state } = context;
-  const statuses = statusesToDone(state);
-  const dividers = weightDividersOf(statuses);
+const renderWeights = (
+  m: UsmMessages,
+  weights: UsmBurndownView['weights'],
+  intents: UsmBurndownIntents,
+): TemplateResult => {
+  const { dividers } = weights;
   return html`<section class="bd-panel" data-testid="usm-weights">
     <h3>${m.statusWeightLabel}</h3>
     <p class="bd-empty">${m.statusWeightHint}</p>
     ${
       dividers.length > 0
         ? html`<dpk-internal-usm-weight-bar
-            .statuses=${statusViews(state).slice(0, statuses.length)}
+            .statuses=${weights.statuses}
             .dividers=${dividers}
-            .commit=${(dividers: readonly number[]) => {
-              for (const { statusId, weight } of weightChangesOf(statuses, dividers))
-                context.dispatch({
-                  type: 'SET_STATUS_WEIGHT',
-                  target: { type: 'status', id: statusId },
-                  payload: { weight },
-                });
-            }}
+            .commit=${intents.setWeights}
           ></dpk-internal-usm-weight-bar>`
         : html`<p class="bd-empty">${m.weightsNeedStatuses}</p>`
     }

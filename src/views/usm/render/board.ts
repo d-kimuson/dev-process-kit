@@ -2,9 +2,9 @@ import { html, nothing, type TemplateResult } from 'lit';
 import { ifDefined } from 'lit/directives/if-defined.js';
 import { repeat } from 'lit/directives/repeat.js';
 
-import type { ViewRenderContext } from '../../../core/shell/contracts';
 import type { DragController, Drop } from '../../../lib/dom/drag';
 import type { CellRef } from '../drop';
+import type { UsmBoardIntents } from '../intents';
 import type { UsmMessages } from '../messages';
 
 import {
@@ -24,20 +24,16 @@ import { grillMark } from '../../../core/grill';
 import { iconPlus } from '../../../core/icons';
 import { targetRef } from '../../../core/target';
 import { onCommit } from '../../../lib/dom/events';
-import { addActivity, addMilestone, addStep, addStory } from '../commands';
-import { mapFilterOf, passesMapFilter } from '../map-filter';
 import {
-  type BackboneStep,
-  flatSteps,
-  stepRefOf,
-  storiesInActivity,
-  storiesInCell,
-  storyCountForStep,
-  type UserStory,
-  type UsmState,
-} from '../model';
-import { statusDistribution } from '../status-view';
-import { hoveredCard, relationTo, renderStoryCard } from './story-card';
+  usmCellCards,
+  usmGroupCellCards,
+  type UsmActivityView,
+  type UsmCardView,
+  type UsmMilestoneRow,
+  type UsmMapView,
+  type UsmStepView,
+} from '../present';
+import { hoveredCard, renderStoryCard } from './story-card';
 import { statusBar } from './tone';
 
 export type UsmDragType = 'story';
@@ -48,58 +44,23 @@ const ADD_MILESTONE_ROW_ID = '__add-milestone__';
 const ADD_ACTIVITY_COLUMN_ID = '__add-activity__';
 const ADD_ACTIVITY_SUB_COLUMN_ID = '__add-activity-step__';
 
-export type BoardHandlers = {
-  readonly selectStory: (storyId: string) => void;
-  readonly dropOnCell: (cell: CellRef, drop: Drop<'story'>) => void;
-  readonly dropOnGroupCell: (activityId: string, milestoneId: string | undefined, drop: Drop<'story'>) => void;
-  /** `<dpk-matrix>` reordered a row/column/sub-column; `after` is already the landing anchor. */
-  readonly reorderMilestone: (detail: MatrixReorderRowDetail) => void;
-  readonly reorderActivity: (detail: MatrixReorderColumnDetail) => void;
-  readonly reorderStep: (detail: MatrixReorderSubColumnDetail) => void;
-};
-
 export type BoardProps = {
   readonly m: UsmMessages;
-  readonly context: ViewRenderContext<UsmState>;
+  readonly vm: UsmMapView;
   readonly drag: DragController<UsmDragType>;
-  readonly handlers: BoardHandlers;
-  readonly highlighted: ReadonlySet<string> | null;
-};
-
-/** A milestone row of the map; the trailing `undefined` row collects unassigned stories. */
-export type MilestoneRow = {
-  readonly id: string | undefined;
-  readonly name: string;
-  /** `''` when the milestone leaves it out. */
-  readonly timeframe: string;
-  readonly storyCount: number;
-  readonly questions?: string;
-};
-
-export const milestoneRows = (m: UsmMessages, state: UsmState): readonly MilestoneRow[] => {
-  const countOf = (id: string | undefined): number => state.stories.filter((story) => story.milestoneId === id).length;
-  return [
-    ...state.milestones.map(({ id, name, timeframe, questions }) => ({
-      id,
-      name,
-      timeframe: timeframe?.trim() ?? '',
-      storyCount: countOf(id),
-      ...(questions === undefined ? {} : { questions }),
-    })),
-    { id: undefined, name: m.unassigned, timeframe: '', storyCount: countOf(undefined) },
-  ];
+  readonly intents: UsmBoardIntents;
 };
 
 /** `<dpk-matrix>`'s row id for a milestone row: the unassigned row gets a stable sentinel, since matrix rows need a real id. */
-const matrixRowIdOf = (row: MilestoneRow): string => row.id ?? UNASSIGNED_ROW_ID;
+const matrixRowIdOf = (row: UsmMilestoneRow): string => row.id ?? UNASSIGNED_ROW_ID;
 
-const matrixRowsOf = (rows: readonly MilestoneRow[]): readonly MatrixRow[] => [
+const matrixRowsOf = (rows: readonly UsmMilestoneRow[]): readonly MatrixRow[] => [
   ...rows.map((row) => ({ id: matrixRowIdOf(row), draggable: row.id !== undefined })),
   { id: ADD_MILESTONE_ROW_ID, draggable: false },
 ];
 
-const activityMatrixColumns = (state: UsmState): readonly MatrixColumn[] => [
-  ...state.activities.map((activity) => ({
+const activityMatrixColumns = (activities: readonly UsmActivityView[]): readonly MatrixColumn[] => [
+  ...activities.map((activity) => ({
     id: activity.id,
     subColumns: activity.steps.map((step) => ({ id: step.id })),
   })),
@@ -110,17 +71,17 @@ const activityMatrixColumns = (state: UsmState): readonly MatrixColumn[] => [
   },
 ];
 
-const groupMatrixColumns = (state: UsmState): readonly MatrixColumn[] => [
-  ...state.activities.map((activity) => ({ id: activity.id })),
+const groupMatrixColumns = (activities: readonly UsmActivityView[]): readonly MatrixColumn[] => [
+  ...activities.map((activity) => ({ id: activity.id })),
   { id: ADD_ACTIVITY_COLUMN_ID, draggable: false },
 ];
 
-export const renderEmptyBoard = (m: UsmMessages, context: ViewRenderContext<UsmState>): TemplateResult => {
+export const renderEmptyBoard = (m: UsmMessages, intents: UsmBoardIntents): TemplateResult => {
   return html`
     <div class="empty">
       <h2>${m.emptyTitle}</h2>
       <p>${m.emptyBody}</p>
-      <button class="dpk-btn dpk-btn--accent" type="button" @click=${() => addActivity(m, context)}>
+      <button class="dpk-btn dpk-btn--accent" type="button" @click=${() => intents.addActivity()}>
         ${m.firstActivityButton}
       </button>
     </div>
@@ -128,122 +89,114 @@ export const renderEmptyBoard = (m: UsmMessages, context: ViewRenderContext<UsmS
 };
 
 export const renderBoard = (props: BoardProps): TemplateResult => {
-  const { m, context } = props;
-  const columns = flatSteps(context.state);
-  if (columns.length === 0) return renderEmptyBoard(m, context);
-  return usmViewOf(context) === 'activity' ? renderActivityView(props, columns) : renderGroupView(props);
+  if (!props.vm.hasSteps) return renderEmptyBoard(props.m, props.intents);
+  return props.vm.view === 'activity' ? renderActivityView(props) : renderGroupView(props);
 };
 
-export const usmViewOf = (context: ViewRenderContext<UsmState>): 'group' | 'activity' => {
-  return context.navigation['view'] === 'group' ? 'group' : 'activity';
-};
-
-export const renderViewTabs = (m: UsmMessages, context: ViewRenderContext<UsmState>): TemplateResult => {
-  const view = usmViewOf(context);
+export const renderViewTabs = (m: UsmMessages, vm: UsmMapView, intents: UsmBoardIntents): TemplateResult => {
   return html`<div class="dpk-segmented view-tabs" role="tablist" aria-label=${m.groupingLabel}>
-    ${renderViewTab(context, 'activity', view, m.activityGroup)}
-    ${renderViewTab(context, 'group', view, m.groupViewTab)}
+    ${renderViewTab(intents, 'activity', vm.view, m.activityGroup)}
+    ${renderViewTab(intents, 'group', vm.view, m.groupViewTab)}
   </div>`;
 };
 
 const renderViewTab = (
-  context: ViewRenderContext<UsmState>,
+  intents: UsmBoardIntents,
   tab: 'activity' | 'group',
   current: 'activity' | 'group',
   label: string,
 ): TemplateResult => {
   const selected = tab === current;
-  return html`<a role="tab" aria-selected=${selected ? 'true' : 'false'} href=${context.hashFor({ view: tab })}
-    >${label}</a
-  >`;
+  return html`<a role="tab" aria-selected=${selected ? 'true' : 'false'} href=${intents.viewHref(tab)}>${label}</a>`;
 };
 
-const renderActivityView = (props: BoardProps, columns: ReturnType<typeof flatSteps>): TemplateResult => {
-  const { m, context, handlers } = props;
-  const { state } = context;
-  const rows = milestoneRows(m, state);
+const renderActivityView = (props: BoardProps): TemplateResult => {
+  const { m, vm, intents } = props;
+  const columns = vm.steps;
   return html`
     <dpk-matrix
       data-testid="usm-map"
-      .rows=${matrixRowsOf(rows)}
-      .columns=${activityMatrixColumns(state)}
-      @dpk-matrix-reorder-row=${(event: CustomEvent<MatrixReorderRowDetail>) => handlers.reorderMilestone(event.detail)}
+      .rows=${matrixRowsOf(vm.rows)}
+      .columns=${activityMatrixColumns(vm.activities)}
+      @dpk-matrix-reorder-row=${(event: CustomEvent<MatrixReorderRowDetail>) => intents.reorderMilestone(event.detail)}
       @dpk-matrix-reorder-column=${(event: CustomEvent<MatrixReorderColumnDetail>) =>
-        handlers.reorderActivity(event.detail)}
+        intents.reorderActivity(event.detail)}
       @dpk-matrix-reorder-sub-column=${(event: CustomEvent<MatrixReorderSubColumnDetail>) =>
-        handlers.reorderStep(event.detail)}
+        intents.reorderStep(event.detail)}
     >
       <div class="corner" slot=${CORNER_SLOT}><span class="dpk-label">${m.groupAxisHeader}</span></div>
       ${repeat(
-        state.activities,
+        vm.activities,
         (activity) => activity.id,
-        (activity) => renderActivityHead(props, activity.id),
+        (activity) => renderActivityHead(props, activity),
       )}
-      ${renderAddActivityHead(m, context)} ${renderAxisCorner(m, CORNER_SUB_SLOT)}
+      ${renderAddActivityHead(m, intents)} ${renderAxisCorner(m, CORNER_SUB_SLOT)}
       ${repeat(
         columns,
-        ({ activity, step }) => `${activity.id}.${step.id}`,
-        ({ activity, step }) => renderStepHead(props, activity.id, step),
+        (step) => step.ref,
+        (step) => renderStepHead(props, step),
       )}
       ${renderAddActivitySubHead()}
       ${repeat(
-        rows,
+        vm.rows,
         (row) => row.id,
         (row) => renderMilestoneRowHead(props, row),
       )}
       ${repeat(
-        rows,
+        vm.rows,
         (row) => row.id,
         (row) =>
           html`${repeat(
             columns,
-            ({ activity, step }) => `${activity.id}.${step.id}`,
-            ({ activity, step }) =>
-              renderCell(props, matrixRowIdOf(row), { activityId: activity.id, stepId: step.id, milestoneId: row.id }),
+            (step) => step.ref,
+            (step) =>
+              renderCell(props, matrixRowIdOf(row), {
+                activityId: step.activityId,
+                stepId: step.id,
+                milestoneId: row.id,
+              }),
           )}`,
       )}
-      ${renderAddMilestoneRowHead(m, context)}
+      ${renderAddMilestoneRowHead(m, intents)}
     </dpk-matrix>
   `;
 };
 
 /** Dropping here keeps the dragged story's own step and only changes the milestone and the position. */
 const renderGroupView = (props: BoardProps): TemplateResult => {
-  const { m, context, handlers } = props;
-  const { state } = context;
-  const rows = milestoneRows(m, state);
+  const { m, vm, intents } = props;
   return html`
     <dpk-matrix
       data-testid="usm-map-group"
-      .rows=${matrixRowsOf(rows)}
-      .columns=${groupMatrixColumns(state)}
-      @dpk-matrix-reorder-row=${(event: CustomEvent<MatrixReorderRowDetail>) => handlers.reorderMilestone(event.detail)}
+      .rows=${matrixRowsOf(vm.rows)}
+      .columns=${groupMatrixColumns(vm.activities)}
+      @dpk-matrix-reorder-row=${(event: CustomEvent<MatrixReorderRowDetail>) => intents.reorderMilestone(event.detail)}
       @dpk-matrix-reorder-column=${(event: CustomEvent<MatrixReorderColumnDetail>) =>
-        handlers.reorderActivity(event.detail)}
+        intents.reorderActivity(event.detail)}
     >
       ${renderAxisCorner(m, CORNER_SLOT)}
       ${repeat(
-        state.activities,
+        vm.activities,
         (activity) => activity.id,
-        (activity) => renderActivityHead(props, activity.id, true),
+        (activity) => renderActivityHead(props, activity, true),
       )}
-      ${renderAddActivityHead(m, context)}
+      ${renderAddActivityHead(m, intents)}
       ${repeat(
-        rows,
+        vm.rows,
         (row) => row.id,
         (row) => renderMilestoneRowHead(props, row),
       )}
       ${repeat(
-        rows,
+        vm.rows,
         (row) => row.id,
         (row) =>
           html`${repeat(
-            state.activities,
+            vm.activities,
             (activity) => activity.id,
             (activity) => renderGroupCell(props, matrixRowIdOf(row), activity.id, row.id),
           )}`,
       )}
-      ${renderAddMilestoneRowHead(m, context)}
+      ${renderAddMilestoneRowHead(m, intents)}
     </dpk-matrix>
   `;
 };
@@ -255,13 +208,9 @@ const renderAxisCorner = (m: UsmMessages, slot: string): TemplateResult => {
   </div>`;
 };
 
-const renderActivityHead = (props: BoardProps, activityId: string, listSteps = false): TemplateResult => {
-  const { m, context } = props;
-  const { state } = context;
-  const activity = state.activities.find((candidate) => candidate.id === activityId);
-  if (!activity) return html`<div class="act-head"></div>`;
-  const stories = state.stories.filter((story) => story.activityId === activity.id);
-  const progress = statusDistribution(state, stories);
+const renderActivityHead = (props: BoardProps, activity: UsmActivityView, listSteps = false): TemplateResult => {
+  const { m, intents } = props;
+  const progress = activity.progress;
   return html`
     <div
       class="act-head"
@@ -279,13 +228,7 @@ const renderActivityHead = (props: BoardProps, activityId: string, listSteps = f
             wrap
             .value=${activity.name}
             .label=${m.activityNameLabel}
-            @dpk-commit=${onCommit((name) =>
-              context.dispatch({
-                type: 'SET_ACTIVITY_NAME',
-                target: { type: 'activity', id: activity.id },
-                payload: { name },
-              }),
-            )}
+            @dpk-commit=${onCommit((name) => intents.renameActivity(activity.id, name))}
           ></dpk-inline-edit>
           <span class="act-actor" data-empty=${String(activity.actor === undefined)}>
             <dpk-inline-edit
@@ -294,22 +237,16 @@ const renderActivityHead = (props: BoardProps, activityId: string, listSteps = f
               .value=${activity.actor ?? ''}
               .label=${m.activityActorLabel}
               .placeholder=${m.activityActorLabel}
-              @dpk-commit=${onCommit((actor) =>
-                context.dispatch({
-                  type: 'SET_ACTIVITY_ACTOR',
-                  target: { type: 'activity', id: activity.id },
-                  payload: { actor },
-                }),
-              )}
+              @dpk-commit=${onCommit((actor) => intents.setActivityActor(activity.id, actor))}
             ></dpk-inline-edit>
           </span>
         </span>
-        <span class="dpk-count" data-size="sm">${stories.length}</span>
+        <span class="dpk-count" data-size="sm">${activity.storyCount}</span>
         <button
           class="dpk-icon-btn"
           type="button"
           aria-label=${m.addStepAria}
-          @click=${() => addStep(m, context, activity.id)}
+          @click=${() => intents.addStep(activity.id)}
         >
           ${iconPlus()}
         </button>
@@ -329,17 +266,17 @@ const renderActivityHead = (props: BoardProps, activityId: string, listSteps = f
 /**
  * `<dpk-matrix>` already confines a sub-column drag to its own column, so nothing here guards against a cross-activity drop; it keeps its target for "Show".
  */
-const renderStepHead = (props: BoardProps, activityId: string, step: BackboneStep): TemplateResult => {
-  const { m, context } = props;
-  const ref = stepRefOf(activityId, step.id);
+const renderStepHead = (props: BoardProps, step: UsmStepView): TemplateResult => {
+  const { m, intents } = props;
+  const activityId = step.activityId;
   return html`
     <div
       class="col-head"
-      data-step=${ref}
+      data-step=${step.ref}
       data-column=${activityId}
       data-column-step=${step.id}
-      data-current=${String(context.navigation['step'] === step.id)}
-      data-dpk-target=${targetRef({ type: 'step', id: ref })}
+      data-current=${String(step.current)}
+      data-dpk-target=${targetRef({ type: 'step', id: step.ref })}
       data-dpk-check="off"
       data-grill-questions=${ifDefined(grillMark(step.questions))}
       slot=${subColumnHeadSlot(activityId, step.id)}
@@ -349,24 +286,18 @@ const renderStepHead = (props: BoardProps, activityId: string, step: BackboneSte
           draggable="false"
           .value=${step.name}
           .label=${m.stepNameLabel}
-          @dpk-commit=${onCommit((name) =>
-            context.dispatch({
-              type: 'SET_STEP_NAME',
-              target: { type: 'step', id: step.id },
-              payload: { name },
-            }),
-          )}
+          @dpk-commit=${onCommit((name) => intents.renameStep(step.id, name))}
           @click=${(e: Event) => e.stopPropagation()}
         ></dpk-inline-edit>
       </h4>
-      <span class="dpk-count" data-size="sm">${storyCountForStep(context.state, step.id)}</span>
+      <span class="dpk-count" data-size="sm">${step.storyCount}</span>
     </div>
   `;
 };
 
-const renderAddActivityHead = (m: UsmMessages, context: ViewRenderContext<UsmState>): TemplateResult => {
+const renderAddActivityHead = (m: UsmMessages, intents: UsmBoardIntents): TemplateResult => {
   return html`<div class="act-head" slot=${columnHeadSlot(ADD_ACTIVITY_COLUMN_ID)}>
-    <button class="dpk-btn dpk-btn--ghost" type="button" @click=${() => addActivity(m, context)}>
+    <button class="dpk-btn dpk-btn--ghost" type="button" @click=${() => intents.addActivity()}>
       ${m.newActivityButton}
     </button>
   </div>`;
@@ -378,18 +309,18 @@ const renderAddActivitySubHead = (): TemplateResult => {
   </div>`;
 };
 
-const renderAddMilestoneRowHead = (m: UsmMessages, context: ViewRenderContext<UsmState>): TemplateResult => {
+const renderAddMilestoneRowHead = (m: UsmMessages, intents: UsmBoardIntents): TemplateResult => {
   return html`<div class="row-lead" slot=${rowHeadSlot(ADD_MILESTONE_ROW_ID)}>
     <div class="row-head">
-      <button class="dpk-btn dpk-btn--ghost" type="button" @click=${() => addMilestone(m, context)}>
+      <button class="dpk-btn dpk-btn--ghost" type="button" @click=${() => intents.addMilestone()}>
         ${m.newMilestoneButton}
       </button>
     </div>
   </div>`;
 };
 
-const renderMilestoneRowHead = (props: BoardProps, row: MilestoneRow): TemplateResult => {
-  const { m, context } = props;
+const renderMilestoneRowHead = (props: BoardProps, row: UsmMilestoneRow): TemplateResult => {
+  const { m, intents } = props;
   const milestoneId = row.id;
   const slot = rowHeadSlot(matrixRowIdOf(row));
   if (milestoneId === undefined) {
@@ -398,7 +329,6 @@ const renderMilestoneRowHead = (props: BoardProps, row: MilestoneRow): TemplateR
       ${renderRowMeta(m, row)}
     </div>`;
   }
-  const rename = renderMilestoneName(m, context, milestoneId, row.name);
   return html`
     <div class="row-lead" slot=${slot}>
       <div
@@ -408,52 +338,34 @@ const renderMilestoneRowHead = (props: BoardProps, row: MilestoneRow): TemplateR
         data-dpk-check="off"
         data-grill-questions=${ifDefined(grillMark(row.questions))}
       >
-        ${rename}
+        <dpk-inline-edit
+          draggable="false"
+          .value=${row.name}
+          .label=${m.milestoneNameLabel}
+          @dpk-commit=${onCommit((name) => intents.renameMilestone(milestoneId, name))}
+        ></dpk-inline-edit>
       </div>
       ${renderRowMeta(m, row)}
     </div>
   `;
 };
 
-const renderRowMeta = (m: UsmMessages, row: MilestoneRow): TemplateResult => {
+const renderRowMeta = (m: UsmMessages, row: UsmMilestoneRow): TemplateResult => {
   return html`<div class="row-meta">
     ${row.timeframe === '' ? nothing : html`<span class="row-timeframe">${row.timeframe}</span>`}
     <span class="row-count">${m.storyCount(row.storyCount)}</span>
   </div>`;
 };
 
-const renderMilestoneName = (
-  m: UsmMessages,
-  context: ViewRenderContext<UsmState>,
-  milestoneId: string,
-  name: string,
-): TemplateResult => {
-  return html`<dpk-inline-edit
-    draggable="false"
-    .value=${name}
-    .label=${m.milestoneNameLabel}
-    @dpk-commit=${onCommit((next) =>
-      context.dispatch({
-        type: 'SET_MILESTONE_NAME',
-        target: { type: 'milestone', id: milestoneId },
-        payload: { name: next },
-      }),
-    )}
-  ></dpk-inline-edit>`;
-};
-
 const renderCell = (props: BoardProps, matrixRowId: string, cell: CellRef): TemplateResult => {
-  const { m, context, drag, handlers } = props;
-  const filter = mapFilterOf(context.state, context.navigation);
-  const stories = storiesInCell(context.state, cell.stepId, cell.milestoneId).filter((story) =>
-    passesMapFilter(filter, story),
-  );
+  const { m, vm, drag, intents } = props;
+  const stories = usmCellCards(vm, cell.stepId, cell.milestoneId);
   const key = `cell:${cell.stepId}:${cell.milestoneId ?? ''}`;
   const target = drag.target({
     key,
     accepts: 'story',
     hovered: hoveredCard,
-    onDrop: (drop) => handlers.dropOnCell(cell, drop),
+    onDrop: (drop) => intents.dropOnCell(cell, drop),
   });
   return html`
     <div
@@ -472,15 +384,15 @@ const renderCell = (props: BoardProps, matrixRowId: string, cell: CellRef): Temp
       <div class="card-list" data-testid=${`cell-${cell.stepId}-${cell.milestoneId ?? 'unassigned'}`}>
         ${repeat(
           stories,
-          (story) => story.id,
-          (story) => renderCard(props, story, ''),
+          (card) => card.story.id,
+          (card) => renderCard(props, card, ''),
         )}
       </div>
       <button
         class="dpk-add add-cell"
         type="button"
         title=${m.addStoryCellAria}
-        @click=${() => addStory(m, context, cell.activityId, cell.stepId, cell.milestoneId)}
+        @click=${() => intents.addStory(cell.activityId, cell.stepId, cell.milestoneId)}
       >
         ${m.addCellButton}
       </button>
@@ -494,19 +406,15 @@ const renderGroupCell = (
   activityId: string,
   milestoneId: string | undefined,
 ): TemplateResult => {
-  const { m, context, drag, handlers } = props;
-  const { state } = context;
-  const filter = mapFilterOf(state, context.navigation);
-  const stories = storiesInActivity(state, activityId, milestoneId).filter((story) => passesMapFilter(filter, story));
-  const steps = state.activities.find((candidate) => candidate.id === activityId)?.steps ?? [];
-  const firstStep = steps[0];
-  const stepNameOf = (stepId: string): string => steps.find((step) => step.id === stepId)?.name ?? '';
+  const { m, vm, drag, intents } = props;
+  const stories = usmGroupCellCards(vm, activityId, milestoneId);
+  const firstStep = vm.activities.find((activity) => activity.id === activityId)?.steps[0];
   const key = `group:${activityId}:${milestoneId ?? ''}`;
   const target = drag.target({
     key,
     accepts: 'story',
     hovered: hoveredCard,
-    onDrop: (drop) => handlers.dropOnGroupCell(activityId, milestoneId, drop),
+    onDrop: (drop) => intents.dropOnGroupCell(activityId, milestoneId, drop),
   });
   return html`
     <div
@@ -524,8 +432,8 @@ const renderGroupCell = (
       <div class="card-list" data-testid=${`group-cell-${activityId}-${milestoneId ?? 'unassigned'}`}>
         ${repeat(
           stories,
-          (story) => story.id,
-          (story) => renderCard(props, story, stepNameOf(story.stepId)),
+          (card) => card.story.id,
+          (card) => renderCard(props, card, card.stepName),
         )}
       </div>
       ${
@@ -534,7 +442,7 @@ const renderGroupCell = (
               class="dpk-add add-cell"
               type="button"
               aria-label=${m.addStoryCellAria}
-              @click=${() => addStory(m, context, activityId, firstStep.id, milestoneId)}
+              @click=${() => intents.addStory(activityId, firstStep.id, milestoneId)}
             >
               ${m.addCellButton}
             </button>`
@@ -544,16 +452,16 @@ const renderGroupCell = (
   `;
 };
 
-const renderCard = (props: BoardProps, story: UserStory, stepName: string): TemplateResult => {
-  const { context, drag, handlers } = props;
+const renderCard = (props: BoardProps, card: UsmCardView, stepName: string): TemplateResult => {
+  const { drag, intents } = props;
+  const story = card.story;
   return renderStoryCard({
-    context,
-    story,
-    stepName,
-    highlighted: props.highlighted,
-    relation: relationTo(context.state, context.navigation['story'], story) ?? null,
+    card: { ...card, stepName },
     dragging: drag.isDragging('story', story.id),
     source: drag.source({ type: 'story', id: story.id }),
-    select: () => handlers.selectStory(story.id),
+    select: () => intents.selectStory(story.id),
+    copyStory: () => intents.copyStory(story.id),
   });
 };
+
+export type { Drop };

@@ -13,6 +13,13 @@ export type TaskCard = {
   readonly stepName: string;
 };
 
+/** What a drop on a cell asks the view to record: only what the story does not already say. */
+export type TaskDrop = {
+  readonly storyId: string;
+  readonly memberId: string | null;
+  readonly statusId: string | null;
+};
+
 /** One cell: the stories one member has in one status. */
 export type TaskCell = {
   /** The member's id, or `TASKS_UNASSIGNED`. */

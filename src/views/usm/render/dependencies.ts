@@ -1,10 +1,11 @@
 import { html, nothing, type TemplateResult } from 'lit';
 import { repeat } from 'lit/directives/repeat.js';
 
-import type { ViewRenderContext } from '../../../core/shell/contracts';
 import type { DependencyGraph, DependencyNode } from '../dependency-graph';
+import type { UsmChromeIntents } from '../intents';
 import type { UsmMessages } from '../messages';
-import type { StatusTone, UsmState } from '../model';
+import type { StatusTone } from '../model';
+import type { UsmHighlightView } from '../present';
 
 import { renderHighlightToggle } from './highlight';
 import { statusIcon, statusToneStyle } from './tone';
@@ -26,7 +27,8 @@ const diagramTone = (tone: StatusTone | undefined): string =>
  */
 export const renderDependencyGraph = (
   m: UsmMessages,
-  context: ViewRenderContext<UsmState>,
+  highlight: UsmHighlightView,
+  chrome: UsmChromeIntents,
   graph: DependencyGraph,
   selection: string | null,
   open: (storyId: string) => void,
@@ -56,7 +58,7 @@ export const renderDependencyGraph = (
             </span>`
           : nothing
       }
-      ${renderHighlightToggle(m, context)}
+      ${renderHighlightToggle(m, highlight, chrome)}
     </div>
     <div class="dep-figure">
       <dpk-diagram

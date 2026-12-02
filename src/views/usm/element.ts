@@ -1,16 +1,13 @@
 import { html, nothing, type TemplateResult } from 'lit';
 
-import type {
-  MatrixReorderColumnDetail,
-  MatrixReorderRowDetail,
-  MatrixReorderSubColumnDetail,
-} from '../../components/matrix';
+import type { TableData } from '../../components/table';
 import type { ContextMenuGroup, ContextMenuRequest } from '../../core/context-menu/types';
 import type { Locale } from '../../core/i18n';
 import type { PanelDetail } from '../../core/panel/host';
 import type { DetailIntent } from '../../core/panel/model';
 import type { ShellRegions, SettingsSection, ViewRenderContext } from '../../core/shell/contracts';
 import type { ActionTarget } from '../../core/types';
+import type { UsmTab } from './board-tabs';
 
 import { cardAtom } from '../../components/atoms/card';
 import { controlAtom } from '../../components/atoms/controls';
@@ -22,12 +19,12 @@ import { ViewElement } from '../../core/element';
 import { PopoverController } from '../../core/popover-controller';
 import { SelectController } from '../../core/select/controller';
 import { popoverSurface } from '../../core/theme';
+import { copyText } from '../../lib/dom/clipboard';
 import { DismissController } from '../../lib/dom/dismiss';
 import { DragController, type Drop } from '../../lib/dom/drag';
 import { pointAnchor } from '../../lib/dom/popover';
 import { PriorityOverflowController } from '../../lib/dom/priority-overflow';
 import { revealInlineWithin, revealWithin } from '../../lib/dom/scroll';
-import { usmTabOf, type UsmTab } from './board-tabs';
 import { defineUsmBurndownChart } from './components/burndown-chart';
 import { defineInternalUsmSettingsSection } from './components/settings-section';
 import { defineUsmStoryCard } from './components/story-card';
@@ -35,11 +32,47 @@ import { defineInternalUsmStoryDetail } from './components/story-detail';
 import { defineUsmWeightBar } from './components/weight-bar';
 import { highlightedStoriesOf, highlightOf } from './critical-path';
 import { usmDefinitionFor } from './definition';
-import { presentDependencyGraph } from './dependency-graph';
 import { resolveCellDrop, resolveGroupDrop, resolvePickedStepMove, type CellRef } from './drop';
+import {
+  usmBoardIntents,
+  usmBurndownIntents,
+  usmChromeIntents,
+  usmMilestoneIntents,
+  usmSettingsIntents,
+  usmStoryDetailIntents,
+  usmTaskIntents,
+  type UsmBoardIntents,
+  type UsmBurndownIntents,
+  type UsmChromeIntents,
+  type UsmMilestoneIntents,
+  type UsmTaskIntents,
+} from './intents';
 import { usmMessages, type UsmMessages } from './messages';
-import { presentMilestoneOverview } from './milestone-overview';
-import { findStory, flatSteps, hasFeature, stepRefOf, type UsmState } from './model';
+import { presentMilestoneOverview, type MilestoneCard } from './milestone-overview';
+import { findStory, hasFeature, type UsmState } from './model';
+import {
+  presentUsmBurndown,
+  presentUsmDependencies,
+  presentUsmDependencyChoices,
+  presentUsmFilter,
+  presentUsmHighlight,
+  presentUsmMap,
+  presentUsmMoveDialog,
+  presentUsmStoryDetail,
+  presentUsmSettings,
+  presentUsmTab,
+  presentUsmTabs,
+  presentUsmTaskBoard,
+  type UsmBurndownView,
+  type UsmDependenciesView,
+  type UsmFilterView,
+  type UsmHighlightView,
+  type UsmMapView,
+  type UsmMoveDialogView,
+  type UsmPageTabView,
+  type UsmSettingsSectionKind,
+  type UsmTaskBoardView,
+} from './present';
 import { renderBoard, type UsmDragType } from './render/board';
 import { burndownStyles, renderBurndown } from './render/burndown';
 import { renderDependencyGraph } from './render/dependencies';
@@ -56,16 +89,15 @@ import {
   TABS_MENU_PADDING,
   TABS_MENU_WIDTH,
 } from './render/page-tabs';
-import { renderSettingsSection } from './render/settings-section';
-import { selectedStoryOf, type StoryManage } from './render/story-detail';
+import { renderSettingsSection, type UsmSettingsSectionSurface } from './render/settings-section';
 import { renderStoryTable } from './render/story-table';
-import { renderTaskBoard, type TaskDrop } from './render/tasks';
+import { renderTaskBoard } from './render/tasks';
 import { statusStyles } from './render/tone';
+import { storyInfoMarkdown } from './story-copy';
 import { storyKey } from './story-key';
 import { storyMenuGroup } from './story-menu';
-import { storyOfRowTarget } from './story-table';
+import { presentStoryTable, storyOfRowTarget } from './story-table';
 import { usmStyles } from './styles';
-import { presentTaskBoard } from './tasks';
 import { IDLE_MODE, type UsmUiMode } from './ui-mode';
 
 const MOVE_DIALOG_SIZE = { width: 300, height: 240 };
@@ -73,6 +105,16 @@ const MOVE_DIALOG_SIZE = { width: 300, height: 240 };
 const STATUSES_SECTION = 'statuses';
 const LABELS_SECTION = 'labels';
 const MEMBERS_SECTION = 'members';
+
+/** One settings section's view and intents, derived from the host's context on every render. */
+const usmSettingsSection = (
+  kind: UsmSettingsSectionKind,
+  context: ViewRenderContext<UsmState>,
+  m: UsmMessages,
+): UsmSettingsSectionSurface => ({
+  view: presentUsmSettings(kind, context.state),
+  intents: usmSettingsIntents(kind, context, m),
+});
 
 const SETTINGS_SECTION_OF: { readonly [type: string]: string | undefined } = {
   status: STATUSES_SECTION,
@@ -87,7 +129,30 @@ const FILTER_MENU_PADDING = 14;
 /** Room kept around a highlighted card brought into view: about the backbone's height and the milestone column's width. */
 const HIGHLIGHT_REVEAL_MARGIN = 160;
 
-export class DpkViewUsm extends ViewElement<UsmState> {
+export type UsmSurface = {
+  readonly vm: {
+    readonly map: UsmMapView;
+    readonly tabs: readonly UsmPageTabView[];
+    readonly tab: UsmTab;
+    readonly filter: UsmFilterView;
+    readonly highlight: UsmHighlightView;
+    readonly burndown: UsmBurndownView;
+    readonly milestones: readonly MilestoneCard[];
+    readonly table: TableData;
+    readonly dependencies: UsmDependenciesView;
+    readonly tasks: UsmTaskBoardView;
+    readonly moveDialog: UsmMoveDialogView | null;
+  };
+  readonly intents: {
+    readonly board: UsmBoardIntents;
+    readonly chrome: UsmChromeIntents;
+    readonly burndown: UsmBurndownIntents;
+    readonly milestones: UsmMilestoneIntents;
+    readonly tasks: UsmTaskIntents;
+  };
+};
+
+export class DpkViewUsm extends ViewElement<UsmState, UsmSurface> {
   static override styles = [
     ViewElement.styles,
     controlAtom,
@@ -161,8 +226,52 @@ export class DpkViewUsm extends ViewElement<UsmState> {
     });
   }
 
-  protected override renderRegions(context: ViewRenderContext<UsmState>): ShellRegions {
-    return { main: this.#renderMain(context) };
+  protected override renderSurface(context: ViewRenderContext<UsmState>): UsmSurface {
+    const m = usmMessages(this.locale);
+    const tab = presentUsmTab(context.state, context.navigation);
+    return {
+      vm: {
+        map: presentUsmMap(
+          m,
+          context.state,
+          context.navigation,
+          context.commentCount,
+          highlightedStoriesOf(context.state, context.navigation),
+        ),
+        tabs: presentUsmTabs(context.state),
+        tab,
+        filter: presentUsmFilter(m, context.state, context.navigation),
+        highlight: presentUsmHighlight(context.state, context.navigation),
+        burndown: presentUsmBurndown(context.state, context.navigation, new Date()),
+        milestones: presentMilestoneOverview(context.state),
+        table: presentStoryTable(m, context.state),
+        dependencies: presentUsmDependencies(context.state, context.navigation),
+        tasks: presentUsmTaskBoard(context.state, context.navigation, context.commentCount),
+        moveDialog:
+          this.mode.kind === 'picking-step'
+            ? presentUsmMoveDialog(context.state, this.mode.storyId, this.mode.activityId)
+            : null,
+      },
+      intents: {
+        board: usmBoardIntents(context, m, {
+          selectStory: (storyId) => this.#onSelectStory(storyId),
+          dropOnCell: (cell, drop) => this.#onCellDrop(cell, drop),
+          dropOnGroupCell: (activityId, milestoneId, drop) => this.#onGroupDrop(activityId, milestoneId, drop),
+          copyStory: (storyId) => this.#copyStory(storyId),
+        }),
+        chrome: usmChromeIntents(context),
+        burndown: usmBurndownIntents(context, m),
+        milestones: usmMilestoneIntents(context, m),
+        tasks: usmTaskIntents(context, {
+          selectStory: (storyId) => this.#onSelectStory(storyId),
+          copyStory: (storyId) => this.#copyStory(storyId),
+        }),
+      },
+    };
+  }
+
+  protected override renderRegions({ vm, intents }: UsmSurface): ShellRegions {
+    return { main: this.#renderMain(vm, intents) };
   }
 
   protected override renderSettingsSections(
@@ -170,11 +279,19 @@ export class DpkViewUsm extends ViewElement<UsmState> {
   ): readonly SettingsSection<UsmState>[] {
     const m = usmMessages(this.locale);
     const sections = [
-      renderSettingsSection(STATUSES_SECTION, m.statusesSection, 'statuses', this.locale),
-      renderSettingsSection(LABELS_SECTION, m.labelsSection, 'labels', this.locale),
+      renderSettingsSection(STATUSES_SECTION, m.statusesSection, this.locale, (current) =>
+        usmSettingsSection('statuses', current, m),
+      ),
+      renderSettingsSection(LABELS_SECTION, m.labelsSection, this.locale, (current) =>
+        usmSettingsSection('labels', current, m),
+      ),
     ];
     if (hasFeature(context.state, 'assignees')) {
-      sections.push(renderSettingsSection(MEMBERS_SECTION, m.membersSection, 'members', this.locale));
+      sections.push(
+        renderSettingsSection(MEMBERS_SECTION, m.membersSection, this.locale, (current) =>
+          usmSettingsSection('members', current, m),
+        ),
+      );
     }
     return sections;
   }
@@ -239,22 +356,26 @@ export class DpkViewUsm extends ViewElement<UsmState> {
     revealInlineWithin(scroller, card, HIGHLIGHT_REVEAL_MARGIN);
   }
 
-  #renderMain(context: ViewRenderContext<UsmState>): TemplateResult {
+  #renderMain(vm: UsmSurface['vm'], intents: UsmSurface['intents']): TemplateResult {
     const m = usmMessages(this.locale);
-    const tab = usmTabOf(context.state, context.navigation);
     return html`
       ${renderBoardHead(
-        renderBoardBar(m, context, tab, {
-          folded: this.#tabsFit.hidden,
-          minimum: this.#tabsFit.minimum,
-          open: this.mode.kind === 'choosing-tab',
-          toggle: () => (this.mode = this.mode.kind === 'choosing-tab' ? IDLE_MODE : { kind: 'choosing-tab' }),
-          close: () => (this.mode = IDLE_MODE),
-        }),
-        this.#renderToolbar(m, context, tab),
+        renderBoardBar(
+          m,
+          { map: vm.map, tabs: vm.tabs, tab: vm.tab },
+          { chrome: intents.chrome, board: intents.board },
+          {
+            folded: this.#tabsFit.hidden,
+            minimum: this.#tabsFit.minimum,
+            open: this.mode.kind === 'choosing-tab',
+            toggle: () => (this.mode = this.mode.kind === 'choosing-tab' ? IDLE_MODE : { kind: 'choosing-tab' }),
+            close: () => (this.mode = IDLE_MODE),
+          },
+        ),
+        this.#renderToolbar(m, vm, intents.chrome),
       )}
-      ${this.#renderTab(m, context, tab)}
-      ${renderMoveDialog(m, context, this.mode, this.#moveDialogSelect, this.#moveDialogStepId, {
+      ${this.#renderTab(m, vm, intents)}
+      ${renderMoveDialog(m, vm.moveDialog, this.#moveDialogSelect, this.#moveDialogStepId, {
         pick: (stepId) => {
           this.#moveDialogStepId = stepId;
           this.requestUpdate();
@@ -268,9 +389,9 @@ export class DpkViewUsm extends ViewElement<UsmState> {
     `;
   }
 
-  #renderToolbar(m: UsmMessages, context: ViewRenderContext<UsmState>, tab: UsmTab): TemplateResult | typeof nothing {
-    if (tab !== 'map' || flatSteps(context.state).length === 0) return nothing;
-    return renderMapToolbar(m, context, {
+  #renderToolbar(m: UsmMessages, vm: UsmSurface['vm'], chrome: UsmChromeIntents): TemplateResult | typeof nothing {
+    if (vm.tab !== 'map' || !vm.map.hasSteps) return nothing;
+    return renderMapToolbar(m, vm, chrome, {
       openFor: this.mode.kind === 'filtering' ? this.mode.key : null,
       toggle: (key) => {
         const open = this.mode.kind === 'filtering' && this.mode.key === key;
@@ -280,48 +401,35 @@ export class DpkViewUsm extends ViewElement<UsmState> {
     });
   }
 
-  #renderTab(m: UsmMessages, context: ViewRenderContext<UsmState>, tab: UsmTab): TemplateResult {
-    switch (tab) {
+  #renderTab(m: UsmMessages, vm: UsmSurface['vm'], intents: UsmSurface['intents']): TemplateResult {
+    switch (vm.tab) {
       case 'list':
-        return renderStoryTable(m, context, (storyId) => this.#onSelectStory(storyId));
-      case 'dependencies': {
-        const storyId = context.navigation['story'];
-        const graph = presentDependencyGraph(context.state, {
-          critical: highlightOf(context.navigation) === 'critical-path',
-        });
-        // Only a story the figure draws can be focused in it.
-        const selection = storyId !== undefined && graph.nodes.some((node) => node.id === storyId) ? storyId : null;
-        return renderDependencyGraph(m, context, graph, selection, (id) => this.#onSelectStory(id));
-      }
+        return renderStoryTable(vm.table, intents.board.selectStory);
+      case 'dependencies':
+        return renderDependencyGraph(
+          m,
+          vm.highlight,
+          intents.chrome,
+          vm.dependencies.graph,
+          vm.dependencies.selection,
+          intents.board.selectStory,
+        );
       case 'tasks':
-        return renderTaskBoard(m, context, presentTaskBoard(context.state), this.#drag, {
-          open: (storyId) => this.#onSelectStory(storyId),
-          dropOnCell: (drop) => this.#onTaskDrop(drop),
-        });
+        return renderTaskBoard(m, vm.tasks, this.#drag, intents.tasks);
       case 'milestones':
-        return renderMilestoneOverview(m, context, presentMilestoneOverview(context.state));
+        return renderMilestoneOverview(m, vm.milestones, intents.milestones);
       case 'burndown':
-        return renderBurndown(m, context, new Date(), this.#milestoneSelect);
+        return renderBurndown(m, vm.burndown, intents.burndown, this.#milestoneSelect);
       case 'map':
-        return this.#renderMap(m, context);
+        return renderBoard({ m, vm: vm.map, drag: this.#drag, intents: intents.board });
     }
   }
 
-  #renderMap(m: UsmMessages, context: ViewRenderContext<UsmState>): TemplateResult {
-    return renderBoard({
-      m,
-      context,
-      drag: this.#drag,
-      handlers: {
-        selectStory: (storyId) => this.#onSelectStory(storyId),
-        dropOnCell: (cell, drop) => this.#onCellDrop(cell, drop),
-        dropOnGroupCell: (activityId, milestoneId, drop) => this.#onGroupDrop(activityId, milestoneId, drop),
-        reorderMilestone: (detail) => this.#onReorderMilestone(detail),
-        reorderActivity: (detail) => this.#onReorderActivity(detail),
-        reorderStep: (detail) => this.#onReorderStep(detail),
-      },
-      highlighted: highlightedStoriesOf(context.state, context.navigation),
-    });
+  /** The story's card menu copies its info; the map only knows the story. */
+  #copyStory(storyId: string): void {
+    const story = findStory(this.derivation.state, storyId);
+    if (story === undefined) return;
+    void copyText(storyInfoMarkdown(usmMessages(this.locale), this.derivation.state, story));
   }
 
   #onSelectStory(storyId: string): void {
@@ -341,7 +449,9 @@ export class DpkViewUsm extends ViewElement<UsmState> {
   getContextMenuItems(request: ContextMenuRequest): readonly ContextMenuGroup[] | null {
     const state = this.derivation.state;
     const story = storyOfRowTarget(state, request.target);
-    return story === undefined ? null : [storyMenuGroup(usmMessages(this.locale), state, story)];
+    return story === undefined
+      ? null
+      : [storyMenuGroup(usmMessages(this.locale), story, () => this.#copyStory(story.id))];
   }
 
   protected override get providesPanelDetail(): boolean {
@@ -353,21 +463,25 @@ export class DpkViewUsm extends ViewElement<UsmState> {
   }
 
   protected override renderPanelDetail(context: ViewRenderContext<UsmState>): PanelDetail | null {
-    const story = selectedStoryOf(context);
-    if (!story) return null;
+    const story = findStory(context.state, context.navigation['story']);
+    if (story === undefined) return null;
     const m = usmMessages(this.locale);
-    const manage: StoryManage = { open: (section) => this.openSettings(section) };
     const target = { type: 'story', id: story.id };
+    const vm = presentUsmStoryDetail(m, context.state, story);
+    const intents = usmStoryDetailIntents(context, story.id, {
+      openSettings: (section) => this.openSettings(section),
+    });
     return {
       key: story.id,
       kind: m.storyDetailKind,
       title: storyKey(story),
       render: () =>
         html`<dpk-internal-usm-story-detail
-          .story=${story}
-          .context=${context}
+          .vm=${vm}
+          .intents=${intents}
+          .choices=${(side: 'blocker' | 'dependent', query: string) =>
+            presentUsmDependencyChoices(context.state, story.id, side, query)}
           .messages=${m}
-          .manage=${manage}
         ></dpk-internal-usm-story-detail>`,
       focus: () =>
         this.renderRoot
@@ -402,50 +516,6 @@ export class DpkViewUsm extends ViewElement<UsmState> {
     }
     const input = resolveGroupDrop(context.state, activityId, milestoneId, story.id, drop.hoveredId, drop.place);
     if (input) context.dispatch(input);
-  }
-
-  /**
-   * A card dropped on another cell of the tasks board: its assignee, its
-   * status, or both. Each is a change of its own, so the activity log says
-   * which moved; only what the story does not already say is recorded.
-   */
-  #onTaskDrop(drop: TaskDrop): void {
-    const context = this.context();
-    const story = findStory(context.state, drop.storyId);
-    if (!story) return;
-    const target = { type: 'story', id: story.id };
-    if ((story.assigneeId ?? null) !== drop.memberId) {
-      context.dispatch({ type: 'SET_STORY_ASSIGNEE', target, payload: { memberId: drop.memberId } });
-    }
-    if (drop.statusId !== null && story.statusId !== drop.statusId) {
-      context.dispatch({ type: 'SET_STORY_STATUS', target, payload: { statusId: drop.statusId } });
-    }
-  }
-
-  #onReorderMilestone(detail: MatrixReorderRowDetail): void {
-    this.context().dispatch({
-      type: 'REORDER_MILESTONE',
-      target: { type: 'milestone', id: detail.rowId },
-      payload: { after: detail.after },
-    });
-  }
-
-  #onReorderActivity(detail: MatrixReorderColumnDetail): void {
-    this.context().dispatch({
-      type: 'REORDER_ACTIVITY',
-      target: { type: 'activity', id: detail.columnId },
-      payload: { after: detail.after },
-    });
-  }
-
-  /** A step's id and its anchor are qualified `activityId.stepId` refs: two activities may share a step id. */
-  #onReorderStep(detail: MatrixReorderSubColumnDetail): void {
-    const activityId = detail.columnId;
-    this.context().dispatch({
-      type: 'REORDER_STEP',
-      target: { type: 'step', id: stepRefOf(activityId, detail.subColumnId) },
-      payload: { after: detail.after === null ? null : stepRefOf(activityId, detail.after) },
-    });
   }
 
   #confirmPickedStep(stepId: string): void {

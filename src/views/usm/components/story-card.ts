@@ -13,15 +13,7 @@ import { controls } from '../../../core/theme';
 import { describeLink } from '../../../lib/link-label';
 import { renderMarkdown } from '../../../lib/markdown';
 import { usmMessages, type UsmMessages } from '../messages';
-import {
-  emptyUsmBase,
-  type Estimate,
-  type Member,
-  type StoryLabel,
-  type StoryLink,
-  type UserStory,
-  type UsmState,
-} from '../model';
+import { type Estimate, type Member, type StoryLabel, type StoryLink, type UserStory } from '../model';
 import { statusIcon, statusStyles, statusToneStyle } from '../render/tone';
 import { statusViewOf, type StatusView } from '../status-view';
 import { storyKey } from '../story-key';
@@ -125,7 +117,7 @@ export class DpkInternalUsmStoryCard extends LitElement {
 
   static override properties = {
     story: { attribute: false },
-    map: { attribute: false },
+    copyStory: { attribute: false },
     stepName: { attribute: false },
     statuses: { attribute: false },
     labels: { attribute: false },
@@ -141,10 +133,8 @@ export class DpkInternalUsmStoryCard extends LitElement {
   };
 
   declare story: UserStory | null;
-  /**
-   * The map the card sits in, for the Markdown its menu copies; a card shown on its own copies what it has.
-   */
-  declare map: UsmState;
+  /** Copies the story's info as the map writes it; the map holds what the text resolves. */
+  declare copyStory: ((storyId: string) => void) | null;
   /** The story's step, shown where the column does not already say it; `''` hides it. */
   declare stepName: string;
   declare statuses: readonly StatusView[];
@@ -168,7 +158,7 @@ export class DpkInternalUsmStoryCard extends LitElement {
   constructor() {
     super();
     this.story = null;
-    this.map = emptyUsmBase();
+    this.copyStory = null;
     this.stepName = '';
     this.statuses = [];
     this.labels = [];
@@ -189,7 +179,7 @@ export class DpkInternalUsmStoryCard extends LitElement {
   getContextMenuItems(_request: ContextMenuRequest): readonly ContextMenuGroup[] | null {
     const story = this.story;
     if (!story) return null;
-    return [storyMenuGroup(usmMessages(this.#i18n.locale), this.map, story)];
+    return [storyMenuGroup(usmMessages(this.#i18n.locale), story, () => this.copyStory?.(story.id))];
   }
 
   protected override render(): TemplateResult | typeof nothing {
