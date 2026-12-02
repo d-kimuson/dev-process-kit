@@ -78,7 +78,7 @@ None. The view leaves the URL hash untouched; `data-dpk-navigate` on your markup
 
 ## Change notices
 
-[Change notices](../index.md#change-notices)'s "Show" has nothing of its own to go on, since plain renders your own markup: mark the element a change is about with `data-dpk-target="type:id"` on it (space-separated when one element stands for several targets), e.g. `<section slot="main" data-dpk-target="section:background">`. Use `navigate` instead of (or alongside) `target` for anything a hash should open.
+[Change notices](../changes.md)'s "Show" has nothing of its own to go on, since plain renders your own markup: mark the element a change is about with `data-dpk-target="type:id"` on it (space-separated when one element stands for several targets), e.g. `<section slot="main" data-dpk-target="section:background">`. Use `navigate` instead of (or alongside) `target` for anything a hash should open.
 
 ## A page of your own (`<dpk-plain>`)
 

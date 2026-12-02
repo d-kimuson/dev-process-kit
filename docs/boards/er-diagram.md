@@ -90,7 +90,7 @@ A constraint spanning more than one column together — a composite `UNIQUE` or 
 
 ## Annotating for questions (grill)
 
-A table and a column may each carry `questions`: the refs of the page's questions (grill) that this table or this column is about (`docs/index.md`, Questions (grill); `docs/boards/index.md`, [Annotating for questions](index.md#annotating-for-questions-grill)) — the schema decisions still open, pinned to the part of the schema they concern.
+A table and a column may each carry `questions`: the refs of the page's questions (grill) that this table or this column is about (`docs/questions.md`; `docs/boards/index.md`, [Annotating for questions](index.md#annotating-for-questions-grill)) — the schema decisions still open, pinned to the part of the schema they concern.
 
 ```json
 {
@@ -143,7 +143,7 @@ The cards follow the look of [Liam ERD](https://liambx.com/): a header with the 
 - **Bounded Context filter** — picking a `BC:<name>` chip never hides the other tables: every table keeps its position, the picked Bounded Context and its relations stay at full opacity, everything else (tables, relations, frames) dims, and the view pans/zooms to fit the picked Bounded Context. Clearing the filter restores full opacity without moving anything.
 - **Pattern badge** — a table's `pattern` (`immutable`, `mutable`, `sti`, `cti`, `value-object`) shows as a small badge beside its name. An auxiliary attribute, not a filter.
 - **Q badges** — a table's `questions` puts a Q badge per ref on the table's top-right corner, and a column's own `questions` puts its badge on that row (see [Annotating for questions](#annotating-for-questions-grill)). Pressing one opens its question.
-- **Comments** — give the board a stable HTML `id` and place it inside a view, or make it a page's content. Right-click a table or a relationship and choose "Review comment" from the context menu to open the shared composer beside it. Selection alone does not open the input. The composer follows pan/zoom without resizing the diagram. Send there with the button or the page's [text submit key](../index.md#text-submit-key) (`Ctrl`/`Cmd+Enter` by default); the comment is saved to the enclosing view's Review — or the page's, when the board is its content — without opening its rail. Escape/cancel closes the surface, and switching selections preserves unsent text per target for the mounted component. Fields are not separate comment targets.
+- **Comments** — give the board a stable HTML `id` and place it inside a view, or make it a page's content. Right-click a table or a relationship and choose "Review comment" from the context menu to open the shared composer beside it. Selection alone does not open the input. The composer follows pan/zoom without resizing the diagram. Send there with the button or the page's [text submit key](../shell.md#text-submit-key) (`Ctrl`/`Cmd+Enter` by default); the comment is saved to the enclosing view's Review — or the page's, when the board is its content — without opening its rail. Escape/cancel closes the surface, and switching selections preserves unsent text per target for the mounted component. Fields are not separate comment targets.
 
 ## Adding, editing and deleting columns
 

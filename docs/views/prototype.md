@@ -14,7 +14,7 @@ The app view reads the apps alone, so a screen is drawn once no matter how many 
 - Element: `<dpk-view-prototype>`
 - Definition name: `prototype`
 - Accent token: `--dpk-blue`
-- A screen's own preview markup can carry its product's brand by declaring `--dpk-brand-primary` / `--dpk-brand-secondary` plus `data-dpk-theme` on the same element (see [Theme](../index.md#theme)) — the view renders the chrome and the slotted screens in one shared host, so the two inputs alone would also recolor the chrome; `data-dpk-theme` is what scopes the recoloring to just that screen, which stays `dev-process-kit`'s colors everywhere else.
+- A screen's own preview markup can carry its product's brand by declaring `--dpk-brand-primary` / `--dpk-brand-secondary` plus `data-dpk-theme` on the same element (see [Theme](../styling.md#theme)) — the view renders the chrome and the slotted screens in one shared host, so the two inputs alone would also recolor the chrome; `data-dpk-theme` is what scopes the recoloring to just that screen, which stays `dev-process-kit`'s colors everywhere else.
 
 Check before you hand the page over:
 
@@ -503,7 +503,7 @@ The app view shows one app at a time, picked with a select when the product has 
 
 ### Commenting on the UI
 
-"Comment on UI" in the stage tools turns on a mode for commenting on the mock itself — the same mode as the rail's [element comment toggle](../index.md#element-comment-mode), which drives this view's own mode on a prototype page rather than one of its own, so the two buttons are two ways into one state: the reader clicks any element of a preview (a click inside a control counts for the control), writes the comment in a box next to it, and keeps clicking for the next one; `Esc` or the same button ends the mode. While it is on, a clear sheet lies over the previews and takes the pointer, so nothing reaches your mock (links, `mousedown` and click handlers stay still, a select does not open) and any element can be picked, a disabled button included; the wheel still scrolls the part of the mock under the pointer. Every element that already has a comment carries a numbered pin. The step list — and, in the app view, each screen's row — counts these comments with its own.
+"Comment on UI" in the stage tools turns on a mode for commenting on the mock itself — the same mode as the rail's [element comment toggle](../review.md#element-comment-mode), which drives this view's own mode on a prototype page rather than one of its own, so the two buttons are two ways into one state: the reader clicks any element of a preview (a click inside a control counts for the control), writes the comment in a box next to it, and keeps clicking for the next one; `Esc` or the same button ends the mode. While it is on, a clear sheet lies over the previews and takes the pointer, so nothing reaches your mock (links, `mousedown` and click handlers stay still, a select does not open) and any element can be picked, a disabled button included; the wheel still scrolls the part of the mock under the pointer. Every element that already has a comment carries a numbered pin. The step list — and, in the app view, each screen's row — counts these comments with its own.
 
 The same mode has a second way in: right-click any element of the stage and pick **Comment on element** from the menu. It starts the flow rather than finishing it — the mode turns on and the reader's next click picks the element, exactly as it does when the toolbar button started it — so the mock is never clicked through by accident, and an element whose click does something is still commented on rather than acted on. It leaves a mode that is already on alone (no toggle off), and a right-click outside the stage, in the sidebar, offers no such entry.
 
@@ -580,7 +580,7 @@ A step is an experience state reached by an action, so name it as a verb phrase:
 
 ## Change notices
 
-[Change notices](../index.md#change-notices)'s "Show" moves the scenario to the activity, story or step a change names, or opens the screen it names.
+[Change notices](../changes.md)'s "Show" moves the scenario to the activity, story or step a change names, or opens the screen it names.
 
 | Target                                       | Where "Show" goes                                       |
 | -------------------------------------------- | ------------------------------------------------------- |

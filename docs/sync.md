@@ -1,6 +1,6 @@
 # Sharing a draft
 
-By default a draft lives in the reader's browser ([Persistence](index.md#persistence)). A page
+By default a draft lives in the reader's browser ([Persistence](api.md#persistence)). A page
 can share it instead: every reader sees the others' changes and comments, each under its
 author's name, and the hand-off carries all of them. The page supplies the server; the kit
 supplies the browser side.
@@ -273,6 +273,6 @@ follows these rules, and `dev/sync-demo/` serves it to the samples for trying th
   makes an op sent by both tabs count once.
 - Text typed but not sent yet stays in `sessionStorage`, as in an unshared draft.
 - The actions the page's change log names as handled (`addressed`, see
-  [Change notices](index.md#change-notices)) are taken back by every reader's page with a `remove`
+  [Change notices](changes.md)) are taken back by every reader's page with a `remove`
   op, whoever wrote them, and so is one that reaches the log afterwards. Each reader sends its own
   removes; the server ignores the ones for actions already gone.

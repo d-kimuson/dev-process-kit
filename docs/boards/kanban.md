@@ -71,7 +71,7 @@ A board with no data starts from three columns — `To do` / `In progress` / `Do
 | `assignee`    | no       | The old free-text assignee, still accepted: matched to a member by id, then by name; a string that names no member stays as the text it is. `assigneeId` wins when both are given. |
 | `blockedBy`   | no       | Cards that must be finished before this one can start, each once; never a cycle or the card itself.                                                                                |
 | `links`       | no       | `[{ "url", "label"? }]`. An `http(s)` URL, unique on the card; the card shows the first few as chips and the detail lists them all.                                                |
-| `questions`   | no       | Question references for the page's questions (`docs/index.md`, Questions (grill)).                                                                                                 |
+| `questions`   | no       | Question references for the page's questions (`docs/questions.md`).                                                                                                                |
 
 Members carry an `id` (unique on the board, as column and card ids are), a `name`, and an optional `tone` (`gray` | `blue` | `violet` | `green` | `amber` | `accent`); without one a member takes the palette by position, skipping the neutral gray.
 

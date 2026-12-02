@@ -30,7 +30,7 @@ the count of the draft's changes and comments on it. Folded, it is a column of i
 its top expands it to one row per page — icon, name and count — with every icon where it was, and
 folds it again. A click or the arrow keys, Home and End switch pages. Every row is a link to its
 page; it becomes that page's name only while the reader renames it: a right-click on the row
-opens the context menu with **Rename** ([index.md](index.md#context-menu)), which turns the row into
+opens the context menu with **Rename** ([review.md](review.md#context-menu)), which turns the row into
 the name (Enter or blur commits, Escape cancels) and puts it back to a link afterwards. A tab's ×
 removes its page, and asks first, since what the draft says about the page goes with it. **+** at
 the bottom of the sidebar opens a popover of what a page can be added from.
@@ -39,7 +39,7 @@ the bottom of the sidebar opens a popover of what a page can be added from.
 value, or none, starts it folded. Choose `sidebar-wide` when page names are long, or when the
 reader has to read them rather than recognize icons. The reader's own expand or fold is remembered
 per document in `localStorage` (key `<storage-key>:page-nav-expanded`, where `<storage-key>` is the
-document's own, or the key the kit derives when it has none — [index.md](index.md#persistence))
+document's own, or the key the kit derives when it has none — [api.md](api.md#persistence))
 and wins over `page-nav` on later visits, unless `storage` is `off` or `memory`.
 
 The reader widens the expanded sidebar by dragging its edge, or by focusing that edge and pressing
@@ -55,10 +55,10 @@ toggle, while the sidebar is expanded; folded, the title stays the page's `h1` b
 view. The change-notice bell, the settings gear and the light/dark toggle stand at the bottom of the
 sidebar, in the column of icons, folded or expanded; the bell's list opens to its right. With
 `page-nav="none"` the app has no sidebar, so it shows no title and those three controls stay in the
-floating menu ([index.md](index.md#framework-chrome)). A direct child of `<dpk-app>` with
+floating menu ([shell.md](shell.md#framework-chrome)). A direct child of `<dpk-app>` with
 `slot="header"` heads the main column: the place for a fixed item of the document's own, such as a
 repo or package link. It is the ordinary `header` slot every view exposes
-([index.md](index.md#slots-and-styling)).
+([styling.md](styling.md#slots)).
 
 ## Load it
 
@@ -111,7 +111,7 @@ Example Mapping, Event Storming, Kanban) — whether or not their entry is loade
 | Where       | Attribute                                  | Meaning                                                                                                                                                                                       |
 | ----------- | ------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `dpk-app`   | JSON child `{ "title" }`                   | The document's title, at the top of the expanded sidebar. Without the JSON child the document is untitled; bundles up to `0.4.1` show a base data error instead, so always write it for them. |
-| `dpk-app`   | `storage-key`, `storage`, `notes`, `theme` | As on a view ([index.md](index.md#persistence)): the app owns the draft and the chrome.                                                                                                       |
+| `dpk-app`   | `storage-key`, `storage`, `notes`, `theme` | As on a view ([api.md](api.md#persistence)): the app owns the draft and the chrome.                                                                                                           |
 | `dpk-app`   | `hash="off"`                               | Leaves `location.hash` alone (neither read nor written); pages still switch in memory.                                                                                                        |
 | `dpk-app`   | `page-nav="none"`                          | Draws no sidebar of pages, so no "+" and no title: the menu and review still show, for a document embedded where pages are chosen some other way.                                             |
 | `dpk-app`   | `page-nav="sidebar"`                       | Starts the sidebar of pages folded to its icons; so does an absent or unknown value (`switcher` and `header` of earlier bundles included).                                                    |
@@ -230,6 +230,6 @@ content element.
 The change log (`data-dpk-changes`) goes **directly under `<dpk-app>`**, as another child of the
 app, not on a page's view or board: the app draws the bell and the toasts, and a page's content
 draws no shell of its own. A log on a page's content is ignored, with a warning on the console
-([Change notices](index.md#change-notices)). Qualify each `target` with its page
+([Change notices](changes.md)). Qualify each `target` with its page
 (`story:checkout.pay@scope`) and write `navigate` with the page key (`page=scope&scope.step=pay`);
 both then point into that page when the reader presses **Show**.

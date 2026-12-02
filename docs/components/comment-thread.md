@@ -25,12 +25,12 @@ It owns no storage: the host passes `comments` and listens for `dpk-thread-comme
 
 ## Contract
 
-| Property/attribute | Type                                     | Meaning                                                                                                                |
-| ------------------ | ---------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
-| `comments`         | `CommentThreadItem[]` (attribute: false) | `{ id, body, createdAt? }`, oldest first. The host's own data; this component never mutates it.                        |
-| `label`            | `string \| null`                         | What the thread is about (a story's name, a task's title); used in the trigger's and the popover's accessible names.   |
-| `inline`           | `boolean` (reflects)                     | Renders the list and the add field directly, without a trigger button or a popover.                                    |
-| `draft-key`        | `string \| null`                         | Forwarded to the add field as `data-dpk-text-key`, so unsent text survives a reload (`docs/index.md`'s text recovery). |
+| Property/attribute | Type                                     | Meaning                                                                                                              |
+| ------------------ | ---------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| `comments`         | `CommentThreadItem[]` (attribute: false) | `{ id, body, createdAt? }`, oldest first. The host's own data; this component never mutates it.                      |
+| `label`            | `string \| null`                         | What the thread is about (a story's name, a task's title); used in the trigger's and the popover's accessible names. |
+| `inline`           | `boolean` (reflects)                     | Renders the list and the add field directly, without a trigger button or a popover.                                  |
+| `draft-key`        | `string \| null`                         | Forwarded to the add field as `data-dpk-text-key`, so unsent text survives a reload (`docs/api.md`, Persistence).    |
 
 | Event                       | `detail`           | Cancelable | Meaning                                                                                                                                                      |
 | --------------------------- | ------------------ | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |

@@ -31,7 +31,7 @@ The label the review shows is the first of:
 
 Labels longer than 60 characters are ellipsized.
 
-The element stamps `data-dpk-target="element:<id>/<kind>/<item-id>"` on each marked element (each segment URI-encoded), which is what the context menu, the composer's anchor and [Check Mode](../index.md#check-mode) read. Do not author that attribute yourself.
+The element stamps `data-dpk-target="element:<id>/<kind>/<item-id>"` on each marked element (each segment URI-encoded), which is what the context menu, the composer's anchor and [Check Mode](../review.md#check-mode) read. Do not author that attribute yourself.
 
 Marked items belong to their nearest `dpk-commentable`: items inside a nested one are the inner element's, not the outer one's.
 
