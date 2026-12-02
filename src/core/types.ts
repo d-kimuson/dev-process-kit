@@ -144,6 +144,13 @@ export type ViewDefinition<S> = {
 
   commentTargets(state: S, nav: Navigation): readonly CommentTargetOption[];
 
+  /**
+   * The page as a whole: where a comment goes when the reader names no target.
+   * Left out, that is `wholeTarget`, or `page:<name>`. An app names the page it
+   * shows, since the whole document is a different target there.
+   */
+  pageTarget?(state: S, nav: Navigation): CommentTargetOption | null;
+
   /** When provided, the composer offers a checkbox that attaches a note to that element; otherwise the note is page-wide. */
   currentTarget?(state: S, nav: Navigation): CommentTargetOption | null;
 

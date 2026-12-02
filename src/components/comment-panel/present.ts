@@ -60,7 +60,12 @@ export type PanelViewModel = {
   readonly target: { readonly ref: string; readonly label: string };
   readonly attachment:
     | { readonly kind: 'explicit' }
-    | { readonly kind: 'checkbox'; readonly checked: boolean; readonly group: string }
+    | {
+        readonly kind: 'toggle';
+        readonly target: 'current' | 'whole';
+        readonly checked: boolean;
+        readonly label: string;
+      }
     | { readonly kind: 'none' };
   readonly canSubmit: boolean;
   readonly section: PanelSection;
@@ -75,11 +80,55 @@ export type PanelViewModel = {
 const labelOf = (option: CommentTargetOption): string =>
   option.group ? `${option.group} · ${option.label}` : option.label;
 
+type ResolvedTarget = { readonly ref: string; readonly label: string };
+
+/**
+ * What the composer leaves the note on when the reader names nothing: the page
+ * they are looking at. A content with no pages of its own is one, so it names
+ * itself; an app names the page it shows, and offers the whole document apart.
+ */
+const pageTargetOf = <S>(
+  definition: PanelInputs<S>['definition'],
+  state: S,
+  navigation: PanelInputs<S>['navigation'],
+  m: ReturnType<typeof panelMessages>,
+): ResolvedTarget => {
+  const page = definition.pageTarget?.(state, navigation) ?? null;
+  if (page !== null) return { ref: page.value, label: labelOf(page) };
+  const whole = definition.wholeTarget;
+  if (whole !== undefined) return { ref: targetRef(whole), label: m.wholePage };
+  return { ref: targetRef({ type: PAGE_TARGET_TYPE, id: definition.name }), label: m.wholePage };
+};
+
+/**
+ * The other target the composer's one checkbox turns on. An app offers the whole
+ * document; a content without pages offers what the reader is looking at.
+ */
+const toggleOf = (
+  whole: ResolvedTarget | null,
+  pageWhole: ResolvedTarget,
+  current: CommentTargetOption | null,
+  m: ReturnType<typeof panelMessages>,
+): { readonly target: 'current' | 'whole'; readonly label: string } | null => {
+  if (whole !== null && whole.ref !== pageWhole.ref) return { target: 'whole', label: m.attachWholeDocument };
+  if (current === null) return null;
+  return { target: 'current', label: m.attachTo(current.group ?? '') };
+};
+
 export const presentPanel = <S>(inputs: PanelInputs<S>, ui: PanelState): PanelViewModel => {
   const { definition, state, navigation, derivation } = inputs;
   const m = panelMessages(inputs.locale);
   const current = definition.currentTarget?.(state, navigation) ?? null;
   const attachment = ui.attachment;
+  const pageWhole = pageTargetOf(definition, state, navigation, m);
+  const wholeTarget = definition.wholeTarget;
+  const whole =
+    wholeTarget === undefined
+      ? null
+      : (definition.commentTargets(state, navigation).find((target) => target.value === targetRef(wholeTarget)) ??
+        null);
+  const wholeResolved = whole === null ? null : { ref: whole.value, label: labelOf(whole) };
+  const toggle = toggleOf(wholeResolved, pageWhole, current, m);
   const option =
     attachment.kind === 'explicit'
       ? definition.commentTargets(state, navigation).find((target) => target.value === attachment.ref)
@@ -87,12 +136,11 @@ export const presentPanel = <S>(inputs: PanelInputs<S>, ui: PanelState): PanelVi
   const target =
     attachment.kind === 'explicit'
       ? { ref: attachment.ref, label: option ? labelOf(option) : attachment.ref }
-      : attachment.kind === 'current' && current
-        ? { ref: current.value, label: labelOf(current) }
-        : {
-            ref: targetRef(definition.wholeTarget ?? { type: PAGE_TARGET_TYPE, id: definition.name }),
-            label: m.wholePage,
-          };
+      : attachment.kind === 'whole' && wholeResolved
+        ? wholeResolved
+        : attachment.kind === 'current' && current
+          ? { ref: current.value, label: labelOf(current) }
+          : pageWhole;
   const stale = new Map(derivation.stale.map((entry) => [entry.action.id, entry.reason]));
   const section = inputs.section ?? 'all';
   const listed = derivation.actions.filter((action) => !isAnswerAction(action) || stale.has(action.id));
@@ -136,9 +184,14 @@ export const presentPanel = <S>(inputs: PanelInputs<S>, ui: PanelState): PanelVi
     attachment:
       attachment.kind === 'explicit'
         ? { kind: 'explicit' }
-        : current
-          ? { kind: 'checkbox', checked: attachment.kind === 'current', group: current.group ?? '' }
-          : { kind: 'none' },
+        : toggle === null
+          ? { kind: 'none' }
+          : {
+              kind: 'toggle',
+              target: toggle.target,
+              checked: attachment.kind === toggle.target,
+              label: toggle.label,
+            },
     canSubmit: ui.body.trim().length > 0,
     section,
     composer: section !== 'changes',

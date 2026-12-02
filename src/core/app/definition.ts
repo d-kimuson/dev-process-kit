@@ -104,6 +104,12 @@ export const appDefinition = (source: AppSource): ViewDefinition<AppState> => {
     ...state,
     pages: { ...state.pages, [id]: next },
   });
+  /** The page as a whole: its own content's name under the page it is one of. */
+  const pageTargetOf = (page: PageSpec): CommentTargetOption => ({
+    value: qualifyRef(`page:${page.definition.name}`, page.id),
+    label: page.label,
+    group: m.pageGroup,
+  });
   /**
    * The page the document shows: the one the navigation names, else the first
    * of the layout. Read from the layout rather than from the pages that can be
@@ -257,23 +263,20 @@ export const appDefinition = (source: AppSource): ViewDefinition<AppState> => {
       return { [PAGE_KEY]: page.page, ...pageKeysOf(page.page, own ?? {}) };
     },
     commentTargets: (state, navigation): readonly CommentTargetOption[] => [
-      { value: targetRef(APP_WIDE_TARGET), label: m.wholePage, group: m.pageGroup },
-      ...specsOf(state).flatMap((page) =>
-        page.definition.commentTargets(state.pages[page.id], pageNavigation(navigation, page.id)).map((option) => ({
+      { value: targetRef(APP_WIDE_TARGET), label: m.wholePage },
+      ...specsOf(state).flatMap((page) => [
+        pageTargetOf(page),
+        ...page.definition.commentTargets(state.pages[page.id], pageNavigation(navigation, page.id)).map((option) => ({
           value: qualifyRef(option.value, page.id),
           label: option.label,
           group: option.group === undefined ? page.label : `${page.label} · ${option.group}`,
         })),
-      ),
+      ]),
     ],
-    currentTarget: (state, navigation) => {
+    pageTarget: (state, navigation) => {
       const shown = shownPageId(state, navigation);
       const page = shown === undefined ? undefined : specOf(state, shown);
-      if (page === undefined) return null;
-      const current = page.definition.currentTarget?.(state.pages[page.id], pageNavigation(navigation, page.id));
-      if (current === null || current === undefined)
-        return { value: qualifyRef(`page:${page.definition.name}`, page.id), label: page.label, group: m.pageGroup };
-      return { ...current, value: qualifyRef(current.value, page.id), label: `${page.label} › ${current.label}` };
+      return page === undefined ? null : pageTargetOf(page);
     },
     title: (state) => state.title,
   };

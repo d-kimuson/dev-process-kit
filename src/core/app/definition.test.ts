@@ -173,10 +173,22 @@ describe('app definition', () => {
     });
   });
 
-  it('offers every page’s targets to the composer, qualified', () => {
+  it('offers every page’s targets to the composer, qualified, the page as a whole included', () => {
     const { definition } = setup([scope, domain], { scope: { pay: 'Pay' }, domain: { paid: 'Paid' } });
-    const values = definition.commentTargets(definition.parseBase({}), {}).map((option) => option.value);
-    expect(values).toEqual(['app:app', 'item:pay@scope', 'item:paid@domain']);
+    const state = definition.parseBase({});
+    const values = definition.commentTargets(state, {}).map((option) => option.value);
+    expect(values).toEqual([
+      'app:app',
+      'page:usm@scope',
+      'item:pay@scope',
+      'page:event-storming@domain',
+      'item:paid@domain',
+    ]);
+    expect(definition.pageTarget?.(state, { page: 'domain' })).toEqual({
+      value: 'page:event-storming@domain',
+      label: 'Domain',
+      group: 'Page',
+    });
   });
 
   it('adds a page of a content it knows, as a change of the draft', () => {

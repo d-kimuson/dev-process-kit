@@ -88,6 +88,39 @@ export const renderPanel = (
 const headingOf = (m: PanelMessages, section: PanelViewModel['section']): string =>
   section === 'changes' ? m.changesHeading : section === 'comments' ? m.commentsHeading : m.heading;
 
+/**
+ * Where the note will land, when the reader named it: what they picked, or the
+ * checkbox that moves it off the page as a whole.
+ */
+const renderAttachment = (
+  m: PanelMessages,
+  attachment: PanelViewModel['attachment'],
+  label: string,
+  send: PanelSend,
+): TemplateResult | typeof nothing => {
+  if (attachment.kind === 'explicit')
+    return html`<div class="row">
+      <button class="chip" type="button" aria-label=${m.detach} @click=${() => send({ kind: 'clear-target' })}>
+        ${label} ${iconClose()}
+      </button>
+    </div>`;
+  if (attachment.kind === 'none') return nothing;
+  const { target, checked } = attachment;
+  return html`<div class="row">
+    <label class="attach">
+      <input
+        type="checkbox"
+        .checked=${checked}
+        @change=${(event: Event) => {
+          if (event.currentTarget instanceof HTMLInputElement)
+            send({ kind: 'attach', target, on: event.currentTarget.checked });
+        }}
+      />
+      <span>${attachment.label}</span>
+    </label>
+  </div>`;
+};
+
 const renderComposer = (m: PanelMessages, vm: PanelViewModel, send: PanelSend): TemplateResult => html`
   <div class="composer">
     ${vm.quote === null ? nothing : html`<blockquote class="composer-quote">${vm.quote}</blockquote>`}
@@ -104,29 +137,7 @@ const renderComposer = (m: PanelMessages, vm: PanelViewModel, send: PanelSend): 
         if (handleTextSubmitKey(event) === 'submit') send({ kind: 'submit' });
       }}
     ></textarea>
-    ${
-      vm.attachment.kind === 'explicit'
-        ? html`<div class="row">
-            <button class="chip" type="button" aria-label=${m.detach} @click=${() => send({ kind: 'clear-target' })}>
-              ${vm.target.label} ${iconClose()}
-            </button>
-          </div>`
-        : vm.attachment.kind === 'checkbox'
-          ? html`<div class="row">
-              <label class="attach">
-                <input
-                  type="checkbox"
-                  .checked=${vm.attachment.checked}
-                  @change=${(event: Event) => {
-                    if (event.currentTarget instanceof HTMLInputElement)
-                      send({ kind: 'attach', current: event.currentTarget.checked });
-                  }}
-                />
-                <span>${m.attachTo(vm.attachment.group)}</span>
-              </label>
-            </div>`
-          : nothing
-    }
+    ${renderAttachment(m, vm.attachment, vm.target.label, send)}
     <div class="row">
       <span class="target-line">→ ${vm.target.label}</span>
       <button

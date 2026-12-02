@@ -8,7 +8,7 @@ Review comments are requests to the agent ("fix this here"): they live in the dr
 
 ## Rendering contract
 
-Action rows are rendered by the content's `describe()` / `serialize()`, and the target choices by `commentTargets()` / `currentTarget()`. `describe()` must not throw when the target has disappeared — stale actions are rendered too, with a `target-missing` / `constraint-violated` / `unsupported-action-type` badge. These hooks are framework internals, not part of the page contract.
+Action rows are rendered by the content's `describe()` / `serialize()`, and the target choices by `commentTargets()` / `pageTarget()` / `currentTarget()`. `describe()` must not throw when the target has disappeared — stale actions are rendered too, with a `target-missing` / `constraint-violated` / `unsupported-action-type` badge. These hooks are framework internals, not part of the page contract.
 
 ## Composer
 
@@ -20,13 +20,13 @@ The composer dispatches a core `comment` action:
 
 A comment written on a selection carries the words it is about as `payload.quote`, and one written in [element comment mode](../index.md#element-comment-mode) carries them with the picked element's tag as `payload.element.tag`; both are optional, so a draft written before them loads unchanged. Such a comment shows the words under its target line, with the element's tag in front when it has one.
 
-| State                                        | Target                                                                         |
-| -------------------------------------------- | ------------------------------------------------------------------------------ |
-| an explicit request is pending               | that target (shown as a chip you can clear)                                    |
-| the "attach to the current …" checkbox is on | `currentTarget(state, nav)` of the content                                     |
-| otherwise                                    | the page as a whole, `page:<content name>` (qualified `@<page>` inside a page) |
+| State                                             | Target                                                                                                        |
+| ------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| an explicit request is pending                    | that target (shown as a chip you can clear)                                                                   |
+| the "attach to the whole document" checkbox is on | `wholeTarget`, which an app names `app:app`                                                                   |
+| otherwise                                         | the page as a whole: `pageTarget(state, nav)`, else `page:<content name>` (qualified `@<page>` inside a page) |
 
-The checkbox only appears when the content implements `currentTarget()`. `requestComment(target, { quote })` on the view or board element (or `data-dpk-comment="step:id"` in author markup) pre-fills the composer with that exact target, and shows `quote` above the text box when the comment is about selected words, which is how per-element comment buttons work; the chip shows where the note will land, and clearing it returns to the checkbox. The page's [text submit key](../index.md#text-submit-key) (`Ctrl`/`Cmd`+Enter by default) submits, except during IME composition; any other Enter inserts a line break. The `onComment` callback returns the dispatch outcome: a rejected submission retains its text and a successful one clears it.
+The checkbox appears inside an app, where it moves the note off the page shown and onto the whole document; in a content that holds no pages it appears when the content implements `currentTarget()`, and moves the note onto what the reader is looking at (a prototype's step, say) instead of the page as a whole. `requestComment(target, { quote })` on the view or board element (or `data-dpk-comment="step:id"` in author markup) pre-fills the composer with that exact target, and shows `quote` above the text box when the comment is about selected words, which is how per-element comment buttons work; the chip shows where the note will land, and clearing it returns to the checkbox. The page's [text submit key](../index.md#text-submit-key) (`Ctrl`/`Cmd`+Enter by default) submits, except during IME composition; any other Enter inserts a line break. The `onComment` callback returns the dispatch outcome: a rejected submission retains its text and a successful one clears it.
 
 ## Editing a comment
 

@@ -215,21 +215,37 @@ describe('<dpk-page>', () => {
     expect(after.api.actions).toEqual([]);
   });
 
-  it('takes a comment the review attaches to the whole document as one on the app', async () => {
+  it('leaves an unnamed comment on the page it shows, and on the whole document when attached to it', async () => {
     const { page } = await mount();
     page.notesOpen = true;
     await page.updateComplete;
     // The review shows in the side panel of the page shown.
     const shown = page.querySelector('dpk-page[name="before"]');
     if (shown === null) throw new Error('no page');
-    const area = (await shownCommentPanelOf(shown)).querySelector('textarea');
+    const panel = await shownCommentPanelOf(shown);
+    const area = panel.querySelector('textarea');
     if (!area) throw new Error('missing composer');
-    area.value = 'about the whole thing';
-    area.dispatchEvent(new Event('input', { bubbles: true }));
+    const submit = async (text: string): Promise<void> => {
+      area.value = text;
+      area.dispatchEvent(new Event('input', { bubbles: true }));
+      await page.updateComplete;
+      area.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', ctrlKey: true }));
+      await page.updateComplete;
+    };
+
+    await submit('about this page');
+    expect(page.api.actions.map((action) => action.target)).toEqual([{ type: 'page', id: 'prototype@before' }]);
+
+    const box = panel.querySelector('input[type="checkbox"]');
+    if (!(box instanceof HTMLInputElement)) throw new Error('missing attach checkbox');
+    box.checked = true;
+    box.dispatchEvent(new Event('change', { bubbles: true }));
     await page.updateComplete;
-    area.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', ctrlKey: true }));
-    await page.updateComplete;
-    expect(page.api.actions.map((action) => action.target)).toEqual([{ type: 'app', id: 'app' }]);
+    await submit('about the whole thing');
+    expect(page.api.actions.map((action) => action.target)).toEqual([
+      { type: 'page', id: 'prototype@before' },
+      { type: 'app', id: 'app' },
+    ]);
     expect(page.api.stale).toEqual([]);
   });
 

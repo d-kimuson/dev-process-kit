@@ -26,7 +26,7 @@ const inputs = {
 
 describe('panel presentation', () => {
   it('derives targets from navigation instead of storing a second copy', () => {
-    const ui = reducePanel(initialPanelState(), { kind: 'attach', current: true });
+    const ui = reducePanel(initialPanelState(), { kind: 'attach', target: 'current', on: true });
     expect(presentPanel(inputs, ui).target.ref).toBe('item:a');
     expect(presentPanel({ ...inputs, navigation: { item: 'b' } }, ui).target.ref).toBe('item:b');
     expect(presentPanel({ ...inputs, navigation: {} }, ui).target.ref).toBe('page:tiny');
@@ -38,6 +38,33 @@ describe('panel presentation', () => {
     expect(presentPanel({ ...inputs, definition: whole, navigation: {} }, ui).target).toEqual({
       ref: 'app:app',
       label: 'Whole page',
+    });
+  });
+  it('leaves a note on the page the reader sees, and offers the whole document apart from it', () => {
+    const app = {
+      ...definition,
+      wholeTarget: { type: 'app', id: 'app' },
+      commentTargets: () => [
+        { value: 'app:app', label: 'Whole document' },
+        { value: 'page:tiny@first', label: 'First', group: 'Page' },
+      ],
+      pageTarget: () => ({ value: 'page:tiny@first', label: 'First', group: 'Page' }),
+    };
+    const ui = initialPanelState();
+    expect(presentPanel({ ...inputs, definition: app, navigation: {} }, ui).target).toEqual({
+      ref: 'page:tiny@first',
+      label: 'Page · First',
+    });
+    expect(presentPanel({ ...inputs, definition: app, navigation: {} }, ui).attachment).toEqual({
+      kind: 'toggle',
+      target: 'whole',
+      checked: false,
+      label: 'Attach to the whole document',
+    });
+    const whole = reducePanel(ui, { kind: 'attach', target: 'whole', on: true });
+    expect(presentPanel({ ...inputs, definition: app, navigation: {} }, whole).target).toEqual({
+      ref: 'app:app',
+      label: 'Whole document',
     });
   });
   it('keeps explicit targets stable and derives their label', () => {
