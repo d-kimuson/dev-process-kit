@@ -44,6 +44,11 @@
         <dpk-board-kanban id="cancel-board" heading="Kanban" subject="注文のセルフキャンセル">
           <script type="application/json">
             {
+              "members": [
+                { "id": "tanaka", "name": "田中" },
+                { "id": "sato", "name": "佐藤", "tone": "green" },
+                { "id": "suzuki", "name": "鈴木", "tone": "violet" }
+              ],
               "columns": [
                 {
                   "id": "todo",
@@ -54,7 +59,9 @@
                       "id": "cancel-screen",
                       "title": "キャンセル確認画面",
                       "description": "取り消す商品と返金額、返金までの目安を出す。",
-                      "tags": ["UI"]
+                      "tags": ["UI"],
+                      "assigneeId": "suzuki",
+                      "blockedBy": ["cancel-api"]
                     },
                     {
                       "id": "refund-mail",
@@ -65,7 +72,9 @@
                       "id": "stuck-refunds",
                       "title": "滞っている返金の一覧",
                       "description": "運営が再実行か手動返金を選べるようにする。",
-                      "tags": ["UI", "運用"]
+                      "tags": ["UI", "運用"],
+                      "assigneeId": "sato",
+                      "blockedBy": ["refund-job"]
                     }
                   ]
                 },
@@ -80,14 +89,14 @@
                       "title": "キャンセル API",
                       "description": "出荷指示の前だけ受け付ける。冪等キーで二重実行を防ぐ。",
                       "tags": ["API"],
-                      "assignee": "tanaka"
+                      "assigneeId": "tanaka"
                     },
                     {
                       "id": "refund-job",
                       "title": "返金ジョブ",
                       "description": "決済代行の返金を呼び、失敗は再試行して DLQ へ送る。",
                       "tags": ["API"],
-                      "assignee": "sato"
+                      "assigneeId": "sato"
                     }
                   ]
                 },
@@ -100,7 +109,7 @@
                       "id": "refunds-table",
                       "title": "refunds テーブル",
                       "tags": ["DB"],
-                      "assignee": "tanaka"
+                      "assigneeId": "tanaka"
                     }
                   ]
                 },
@@ -108,6 +117,7 @@
                   "id": "done",
                   "label": "完了",
                   "color": "green",
+                  "done": true,
                   "cards": [
                     {
                       "id": "cancel-status",
