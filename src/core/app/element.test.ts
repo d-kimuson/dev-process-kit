@@ -1007,6 +1007,8 @@ describe('<dpk-page>', () => {
       await chooseMenuItem(page, 'Rename');
       const input = rowField(page, 'after');
       expect(input.value).toBe('After');
+      // The whole name is taken, so the first keystroke replaces it.
+      expect([input.selectionStart, input.selectionEnd]).toEqual([0, 'After'.length]);
       input.value = 'Later';
       input.dispatchEvent(new Event('input'));
       input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, composed: true }));

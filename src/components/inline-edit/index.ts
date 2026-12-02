@@ -266,11 +266,12 @@ export class DpkInlineEdit extends LitElement {
   #connectionVersion = 0;
   // Which caret behavior the *next* transition into editing should use: 'end'
   // (keyboard-initiated — Enter/Space/F2, or startEditing()) places the caret
-  // after the text as before; 'click' (a real pointer click on the field
-  // itself) leaves whatever caret/selection the browser's own mousedown
-  // already placed, so a click lands where the pointer landed instead of
-  // always jumping to the end.
-  #caretIntent: 'end' | 'click' = 'end';
+  // after the text as before; 'all' (a rename opened from a menu) takes the
+  // whole value, so the first keystroke replaces the name instead of appending
+  // to it; 'click' (a real pointer click on the field itself) leaves whatever
+  // caret/selection the browser's own mousedown already placed, so a click
+  // lands where the pointer landed instead of always jumping to the end.
+  #caretIntent: 'end' | 'all' | 'click' = 'end';
   readonly #i18n = new LocaleController(this);
   readonly #sizes = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(() => this.#measureClipped());
 
@@ -300,8 +301,13 @@ export class DpkInlineEdit extends LitElement {
     this.#draft = '';
   }
 
-  startEditing(): void {
-    this.#caretIntent = 'end';
+  /**
+   * Opens the field. `select` takes the whole value, for an edit the reader asked
+   * for rather than one they clicked into: typing replaces the name they are
+   * renaming instead of appending to it.
+   */
+  startEditing(options?: { readonly select?: boolean }): void {
+    this.#caretIntent = options?.select === true ? 'all' : 'end';
     this.#draft = this.value;
     this.editing = true;
   }
@@ -329,6 +335,8 @@ export class DpkInlineEdit extends LitElement {
       // its own caret below, and must not be overridden here.
       const end = field.value.length;
       field.setSelectionRange(end, end);
+    } else if (caretIntent === 'all') {
+      field.select();
     }
   }
 

@@ -46,6 +46,29 @@ describe('inline editing', () => {
     expect(resting.value).toBe('a name long enough to wrap onto two lines');
   });
 
+  it('opens with the whole value selected when the edit was asked for, so typing replaces it', async () => {
+    const editor = new DpkInlineEdit();
+    editor.value = 'Old name';
+    document.body.append(editor);
+    await editor.updateComplete;
+
+    editor.startEditing({ select: true });
+    await editor.updateComplete;
+    const input = field(editor);
+    if (input === null) throw new Error('missing field');
+    expect(input.selectionStart).toBe(0);
+    expect(input.selectionEnd).toBe('Old name'.length);
+
+    // A click into the field keeps the caret where the browser put it, as before.
+    input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    await editor.updateComplete;
+    input.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, composed: true, cancelable: true }));
+    input.dispatchEvent(new MouseEvent('click', { bubbles: true, composed: true }));
+    await editor.updateComplete;
+    expect(field(editor)).toBe(input);
+    expect(field(editor)?.readOnly).toBe(false);
+  });
+
   it('preserves an unfinished draft and selection when a keyed move blurs the field', async () => {
     const editor = new DpkInlineEdit();
     editor.value = 'old';

@@ -162,7 +162,7 @@ const iconPage = lucide(LayoutTemplate);
  * `<dpk-inline-edit>` as the rename uses it: core reaches the field by its tag,
  * so it names only the one method it calls.
  */
-type InlineEditField = HTMLElement & { startEditing: () => void };
+type InlineEditField = HTMLElement & { startEditing: (options?: { readonly select?: boolean }) => void };
 const SWITCHER_SIZE = { width: 240, height: 420 } as const;
 /** Long enough for the pointer to cross the gap from the trigger into the popover. */
 const SWITCHER_CLOSE_DELAY_MS = 220;
@@ -1403,7 +1403,8 @@ export class AppElement extends ViewElement<AppState> {
 
   /**
    * The reader picked "Rename" on a row: that row turns into its name's input,
-   * selected. A folded sidebar opens first, since it draws no names to edit.
+   * with the whole name taken so typing replaces it. A folded sidebar opens
+   * first, since it draws no names to edit.
    */
   #startRename(id: string): void {
     if (!this.#expanded()) this.#setExpanded(true);
@@ -1412,7 +1413,7 @@ export class AppElement extends ViewElement<AppState> {
     void this.updateComplete.then(() => {
       this.renderRoot
         .querySelector<InlineEditField>(`.dpk-page-tab-item[data-page="${CSS.escape(id)}"] dpk-inline-edit`)
-        ?.startEditing();
+        ?.startEditing({ select: true });
     });
   }
 
