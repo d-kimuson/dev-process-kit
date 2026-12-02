@@ -282,6 +282,34 @@ describe('<dpk-page>', () => {
     expect(panel.querySelector('.composer .chip, .dpk-composer .chip')?.textContent?.trim() ?? '').not.toBe('');
   });
 
+  it('finds a page’s marked element from a page-qualified change target, and points at it', async () => {
+    const app = await mountMarkup(`
+      <script type="application/json">{"title":"Doc"}</script>
+      <dpk-page name="doc" label="Doc">
+        <dpk-view-plain><script type="application/json">{"title":"Doc","sections":[{"id":"goal","title":"Goal"}]}</script>
+          <section slot="main" id="goal" data-dpk-target="section:goal"><h2>Goal</h2></section>
+        </dpk-view-plain>
+      </dpk-page>`);
+    const log = document.createElement('script');
+    log.type = 'application/json';
+    log.setAttribute('data-dpk-changes', '');
+    log.textContent = JSON.stringify({
+      revision: 'r2',
+      changes: [{ id: 'goal', title: 'Goal rewritten', target: 'section:goal@doc' }],
+    });
+    app.append(log);
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    await app.updateComplete;
+    const goal = app.querySelector('#goal');
+    if (!(goal instanceof HTMLElement)) throw new Error('no target');
+    const animate = vi.fn();
+    goal.animate = animate;
+    vi.spyOn(goal, 'getClientRects').mockReturnValue([new DOMRect(0, 0, 40, 20)] as unknown as DOMRectList);
+
+    app.shadowRoot?.querySelector<HTMLButtonElement>('.dpk-toast[data-key="goal"] .dpk-notice-show')?.click();
+    await vi.waitFor(() => expect(animate).toHaveBeenCalledTimes(1));
+  });
+
   it('leaves the review panel to itself while the element comment mode is on', async () => {
     const app = await mountMarkup(`
       <script type="application/json">{"title":"Doc"}</script>
