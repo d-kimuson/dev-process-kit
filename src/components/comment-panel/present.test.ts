@@ -75,6 +75,19 @@ describe('panel presentation', () => {
     );
     expect(allItems(vm)[0]).toMatchObject({ title: 'Alpha', stale: 'target-missing' });
   });
+  it('names the draft target each card stands for, and moves to it only where the host can', () => {
+    const actions = [
+      { id: 'c', type: 'comment', target: { type: 'item', id: 'a' }, payload: { body: 'hi' }, createdAt: 'now' },
+    ];
+    const withDraft = { ...inputs, derivation: derive(definition, base, actions) };
+    expect(allItems(presentPanel(withDraft, initialPanelState()))).toMatchObject([
+      { target: 'item:a', canShow: false },
+    ]);
+    const canShow = (ref: string) => ref === 'item:a';
+    expect(allItems(presentPanel({ ...withDraft, canShow }, initialPanelState()))).toMatchObject([
+      { target: 'item:a', canShow: true },
+    ]);
+  });
   it('shows the serialized line for a change but not for a comment, whose body is already shown', () => {
     const actions = [
       { id: 'c', type: 'comment', target: { type: 'page', id: 'tiny' }, payload: { body: 'hi' }, createdAt: 'now' },

@@ -79,6 +79,33 @@ describe('comment panel adapter', () => {
       vi.unstubAllGlobals();
     }
   });
+  it('moves a card to the target it names when the host takes the reader there', async () => {
+    const panel = await mount();
+    const controller = new DraftController({
+      definition: tinyDefinition,
+      base: tinyBase([{ id: 'a', name: 'Alpha' }]),
+      storage: null,
+    });
+    controller.dispatch({ type: 'comment', target: 'item:a', payload: { body: 'check this' } });
+    panel.derivation = controller.derivation;
+    await panel.updateComplete;
+    const label = () => panel.shadowRoot?.querySelector('.item-target');
+    // A target the host cannot show keeps the label a label.
+    expect(label()?.tagName).toBe('SPAN');
+    const text = label()?.textContent?.trim();
+
+    const show = vi.fn();
+    panel.canShowTarget = (ref: string) => ref === 'item:a';
+    panel.onShowTarget = show;
+    await panel.updateComplete;
+    const button = label();
+    expect(button?.tagName).toBe('BUTTON');
+    expect(button?.getAttribute('type')).toBe('button');
+    expect(button?.textContent?.trim()).toBe(text);
+    if (!(button instanceof HTMLButtonElement)) throw new Error('not a button');
+    button.click();
+    expect(show).toHaveBeenCalledWith('item:a');
+  });
   describe('editing a posted comment', () => {
     const mountWithComment = async () => {
       const panel = await mount();

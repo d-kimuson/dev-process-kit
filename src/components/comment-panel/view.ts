@@ -216,6 +216,23 @@ const renderItemActions = (m: PanelMessages, item: PanelItem, send: PanelSend): 
 `;
 
 /**
+ * Where a comment was left. The host that can take the reader there makes it a
+ * button — the move a change's “Show” makes — and leaves it a plain label when
+ * the target has nowhere to go, like the whole page.
+ */
+const renderTarget = (item: PanelItem, send: PanelSend): TemplateResult =>
+  item.canShow
+    ? html`<button
+        class="item-target item-target--link"
+        type="button"
+        title=${item.targetLabel}
+        @click=${() => send({ kind: 'show', ref: item.target })}
+      >
+        <bdi>${item.targetLabel}</bdi>
+      </button>`
+    : html`<span class="item-target" title=${item.targetLabel}><bdi>${item.targetLabel}</bdi></span>`;
+
+/**
  * What the comment is about, under its target line: the words the reader
  * picked, and, for a comment picked on an element, that element's tag — which
  * is all an image or an icon has to say.
@@ -248,8 +265,7 @@ const renderItem = (m: PanelMessages, item: PanelItem, send: PanelSend): Templat
       ${
         item.text.kind === 'comment'
           ? html`<div class="item-head">
-              <span class="item-target" title=${item.targetLabel}><bdi>${item.targetLabel}</bdi></span
-              >${author}${stale} ${renderItemActions(m, item, send)}
+              ${renderTarget(item, send)}${author}${stale} ${renderItemActions(m, item, send)}
             </div>`
           : html`<div class="item-head">
                 <span class="item-icon">${iconForTone(item.tone)}</span>

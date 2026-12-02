@@ -344,6 +344,30 @@ export const panelStyles = [
     }
 
     /*
+     * A target the review can move to is a button, and reads as the label the
+     * span beside it is: only its hover and focus say it can be pressed.
+     */
+    .item-target--link {
+      padding: 0;
+      border: 0;
+      border-radius: 3px;
+      background: none;
+      font: inherit;
+      color: inherit;
+      cursor: pointer;
+    }
+
+    .item-target--link:hover {
+      text-decoration: underline;
+      text-underline-offset: 2px;
+    }
+
+    .item-target--link:focus-visible {
+      outline: none;
+      box-shadow: var(--dpk-focus);
+    }
+
+    /*
      * Above a comment the target is one line: where it was left, not what it
      * says. The label runs from the page down to the element, so a long one
      * gives up its start and keeps the element the comment is on.

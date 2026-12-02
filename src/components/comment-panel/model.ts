@@ -38,6 +38,7 @@ export type PanelEdit =
 export type PanelIntent =
   | PanelEdit
   | { readonly kind: 'submit' }
+  | { readonly kind: 'show'; readonly ref: string }
   | { readonly kind: 'edit-save' }
   | { readonly kind: 'delete'; readonly id: string }
   | { readonly kind: 'clear' }

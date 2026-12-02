@@ -214,6 +214,37 @@ describe('<dpk-page>', () => {
     expect([pageOf('before').hidden, pageOf('after').hidden]).toEqual([true, false]);
   });
 
+  it('moves a comment card to a target its page marks, though the draft qualifiers it with @page', async () => {
+    const page = await mountMarkup(`
+      <script type="application/json">{"title":"Doc"}</script>
+      <dpk-page name="first" label="First">
+        <dpk-view-plain><script type="application/json">{"title":"First","sections":[]}</script></dpk-view-plain>
+      </dpk-page>
+      <dpk-page name="second" label="Second">
+        <dpk-view-plain><script type="application/json">{"title":"Second","sections":[{"id":"goal","title":"Goal"}]}</script>
+          <section slot="main" data-dpk-target="section:goal"><h2>Goal</h2></section>
+        </dpk-view-plain>
+      </dpk-page>`);
+    const target = page.querySelector('dpk-page[name="second"] [data-dpk-target="section:goal"]');
+    if (!(target instanceof HTMLElement)) throw new Error('no target');
+    expect(page.api.comment('section:goal@second', 'say it once').ok).toBe(true);
+    const animate = vi.fn();
+    target.animate = animate;
+    vi.spyOn(target, 'getClientRects').mockReturnValue([new DOMRect(0, 0, 40, 20)] as unknown as DOMRectList);
+
+    page.notesOpen = true;
+    await page.updateComplete;
+    const shown = page.querySelector('dpk-page[name="first"]');
+    if (shown === null) throw new Error('no page shown');
+    const panel = await shownCommentPanelOf(shown);
+    const label = panel.querySelector<HTMLButtonElement>('.item-target--link');
+    if (!(label instanceof HTMLButtonElement)) throw new Error('the target is not a button');
+
+    label.click();
+    await vi.waitFor(() => expect(animate).toHaveBeenCalledTimes(1));
+    expect(page.api.navigation).toMatchObject({ page: 'second' });
+  });
+
   it('fires dpk-navigate on the board whose own navigation changed (#17)', async () => {
     const { page, first, second, seen } = await mountTwoPages();
     const firstEvents = seen(first);

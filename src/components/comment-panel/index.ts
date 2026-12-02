@@ -28,6 +28,8 @@ export type CommentPanelCallbacks = {
   readonly onComment?: (target: string, body: string, quote?: string) => DispatchOutcome;
   /** Rewrites a posted comment; without it the comments have no edit button. */
   readonly onEditComment?: (id: string, body: string) => DispatchOutcome;
+  /** Moves the reader to a target a card names; without it a card's target is only a label. */
+  readonly onShowTarget?: (ref: string) => void;
 };
 
 const sectionOf = (value: string | null): PanelSection => (value === 'changes' || value === 'comments' ? value : 'all');
@@ -47,6 +49,8 @@ export class DpkCommentPanel extends LitElement {
     onClear: { attribute: false },
     onComment: { attribute: false },
     onEditComment: { attribute: false },
+    onShowTarget: { attribute: false },
+    canShowTarget: { attribute: false },
     exportBrief: { attribute: false },
     authorOf: { attribute: false },
     canEditComment: { attribute: false },
@@ -74,6 +78,9 @@ export class DpkCommentPanel extends LitElement {
   declare onClear: CommentPanelCallbacks['onClear'];
   declare onComment: CommentPanelCallbacks['onComment'];
   declare onEditComment: CommentPanelCallbacks['onEditComment'];
+  declare onShowTarget: CommentPanelCallbacks['onShowTarget'];
+  /** Which targets `onShowTarget` can take: a card names its target as a button only for those. */
+  declare canShowTarget: ((ref: string) => boolean) | undefined;
   declare exportBrief: (() => string) | undefined;
   /** Who wrote an entry of a draft shared between readers; shown beside its target. */
   declare authorOf: ((id: string) => string | undefined) | undefined;
@@ -137,6 +144,7 @@ export class DpkCommentPanel extends LitElement {
       section: sectionOf(this.section),
       ...(this.authorOf === undefined ? {} : { authorOf: this.authorOf }),
       ...(this.canEditComment === undefined ? {} : { canEdit: this.canEditComment }),
+      ...(this.canShowTarget === undefined ? {} : { canShow: this.canShowTarget }),
     };
   }
 
@@ -157,6 +165,9 @@ export class DpkCommentPanel extends LitElement {
 
   #send = (intent: PanelIntent): void => {
     switch (intent.kind) {
+      case 'show':
+        this.onShowTarget?.(intent.ref);
+        return;
       case 'delete':
         this.onDelete?.(intent.id);
         return;

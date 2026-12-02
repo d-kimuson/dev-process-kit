@@ -126,7 +126,7 @@ import { LogPopoverController } from './shell/log-popover-controller';
 import { readNavigationFromHash, writeNavigationToUrl } from './shell/navigation';
 import { PreviewRouter } from './shell/preview-router';
 import { defineReadingStyles } from './shell/reading-styles';
-import { askToShow, findTarget, highlightTarget, isShown, revealTarget } from './shell/reveal';
+import { askToShow, findTarget, highlightTarget, isShown, markedTargetRefs, revealTarget } from './shell/reveal';
 import {
   renderSettingsTrigger,
   SETTINGS_DISPLAY_SECTION,
@@ -296,7 +296,7 @@ export abstract class ViewElement<S> extends LitElement {
     storageKey: () => `${this.storageKey ?? defaultStorageKey(this.#persistedName)}:unsent-text`,
   });
   /** The latest "Show" still waiting for its target; earlier ones give up. */
-  #showing: object | null = null;
+  #showing: symbol | null = null;
   #notices = new ChangeNoticeController(this, {
     persist: () => this.storage !== 'off' && this.storage !== 'memory',
     storageKey: () => this.storageKey ?? defaultStorageKey(this.definition.name),
@@ -1241,6 +1241,8 @@ export abstract class ViewElement<S> extends LitElement {
       .onDelete=${(id: string) => this.removeAction(id)}
       .onEditComment=${(id: string, body: string) => this.editComment(id, body)}
       .onClear=${() => void this.#clearFromReview()}
+      .canShowTarget=${this.#canShowTarget()}
+      .onShowTarget=${(ref: string) => void this.#showDraftTarget(ref)}
       .authorOf=${this.controller.sync === null ? undefined : (id: string) => this.controller.authorOf(id)?.name}
       .canEditComment=${this.controller.sync === null ? undefined : (id: string) => this.controller.isOwnAction(id)}
       .onComment=${(target: string, body: string, quote?: string) => {
@@ -1691,9 +1693,6 @@ export abstract class ViewElement<S> extends LitElement {
 
   /** Goes where the change is seen, then points at the element it is about. */
   async #showChange(entry: ChangeEntry): Promise<void> {
-    // A later "Show" supersedes this one while it waits for the target to render.
-    const request = {};
-    this.#showing = request;
     const state = this.derivation.state;
     const target =
       entry.target === null
@@ -1703,11 +1702,58 @@ export abstract class ViewElement<S> extends LitElement {
       this.definition.navigationFor ? this.definition.navigationFor(state, candidate) : null,
     );
     if (!jump) return;
+    // A later "Show" supersedes this one while it waits for the target to render.
+    const request = Symbol('show');
+    this.#showing = request;
     if (jump.navigate) this.navigate(jump.navigate);
     if (target === null) return;
+    await this.#pointAt(target, request);
+  }
+
+  /**
+   * Takes the reader to a target the review names, the way a change's “Show”
+   * does: the navigation the template has for it, then the element. A review
+   * comment's card calls this, so both ways of moving to a target are one.
+   */
+  async #showDraftTarget(ref: string): Promise<void> {
+    const state = this.derivation.state;
+    const target = this.#canonicalTarget(ref);
+    // A later move supersedes this one while it waits for the target to render.
+    const request = Symbol('show');
+    this.#showing = request;
+    const navigate = this.definition.navigationFor?.(state, target);
+    if (navigate) this.navigate(navigate);
+    await this.#pointAt(target, request);
+  }
+
+  /** The target a draft ref names, with its page resolved by the template that owns both. */
+  #canonicalTarget(ref: string): ActionTarget {
+    const state = this.derivation.state;
+    return this.definition.canonicalTarget?.(state, parseTargetRef(ref)) ?? parseTargetRef(ref);
+  }
+
+  /**
+   * The ref the elements themselves carry for a target: a page's targets are
+   * stored with its `@<page>` and marked on the page without it.
+   */
+  #markedRef(target: ActionTarget): string {
+    return targetRef(splitPage(target)?.target ?? target);
+  }
+
+  /**
+   * Which draft targets the review can move to: one this page marks is shown,
+   * a whole page or a target the template no longer has has nowhere to go.
+   */
+  #canShowTarget(): (ref: string) => boolean {
+    const marked = markedTargetRefs(this);
+    return (ref: string) => marked.has(this.#markedRef(this.#canonicalTarget(ref)));
+  }
+
+  /** Shows what hides the target, then scrolls to it and glows. */
+  async #pointAt(target: ActionTarget, request: symbol): Promise<void> {
     if (target.type === GRILL_TARGET_TYPE) this.#openQuestion(target.id);
     else this.showTarget(target);
-    const ref = targetRef(target);
+    const ref = this.#markedRef(target);
     // The component that hides the target, once asked; asked once per element it shows.
     let asked: Element | null = null;
     // The target renders once the navigation and the components below settle.

@@ -175,4 +175,18 @@ describe('<dpk-view-plain>', () => {
     const japanesePanel = await shownCommentPanelOf(japanese);
     expect(japanesePanel.querySelector('.item-target')?.textContent).toBe(plainMessages('ja').wholePage);
   });
+
+  it('leaves a page comment as a label, since there is nowhere to move to', async () => {
+    const element = mount();
+    await settle(element);
+    document.querySelector<HTMLElement>('[data-dpk-comment="section:background"]')?.click();
+    await settle(element);
+    element.notesOpen = true;
+    const panel = await shownCommentPanelOf(element);
+    element.api.comment({ type: 'page', id: 'plain' }, 'whole page');
+    await settle(element);
+    const labels = [...panel.querySelectorAll('.item-target')];
+    expect(labels.length).toBeGreaterThan(0);
+    expect(panel.querySelector('.item-target--link')).toBeNull();
+  });
 });

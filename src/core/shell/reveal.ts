@@ -77,6 +77,20 @@ export const findTarget = (host: Element, ref: string): Element | null => {
   return candidates.find((element) => isShown(element)) ?? candidates[0] ?? null;
 };
 
+/**
+ * Every target ref marked below `host`, as the elements write them: an
+ * element's space-separated list is split, and a page's marks stay unqualified.
+ */
+export const markedTargetRefs = (host: Element): ReadonlySet<string> => {
+  const refs = new Set<string>();
+  for (const element of queryAllDeep(host, `[${TARGET_ATTRIBUTE}]`)) {
+    for (const ref of (element.getAttribute(TARGET_ATTRIBUTE) ?? '').split(/\s+/)) {
+      if (ref !== '') refs.add(ref);
+    }
+  }
+  return refs;
+};
+
 const scrolls = (element: Element, axis: 'x' | 'y'): boolean => {
   const style = getComputedStyle(element);
   const overflow = axis === 'y' ? style.overflowY : style.overflowX;
