@@ -361,15 +361,8 @@ describe('dpk-board-architecture-map', () => {
     expect(element.renderRoot.querySelector('[data-boundary="edge"] span')?.textContent).toBe('CLIENT & EDGE');
     expect(element.renderRoot.querySelector('.arch-artwork')?.getAttribute('alt')).toBe('AWS Lambda');
     expect(element.renderRoot.querySelector('[data-service="database"] .arch-symbol')?.textContent).toBe('DB');
-    expect(element.renderRoot.querySelector('.diagram-stats')?.textContent).toBe(`6 ${m.node} · 4 ${m.edge}`);
     const viewport = element.renderRoot.querySelector<DpkDialogPanel>('dpk-dialog-panel');
     expect(viewport?.contentWidth ?? 0).toBeGreaterThan(880);
-  });
-
-  it('renders its stats in the element’s language', async () => {
-    const ja = architectureMapMessages('ja');
-    const element = await mount('ja');
-    expect(element.renderRoot.querySelector('.diagram-stats')?.textContent).toBe(`6 ${ja.node} · 4 ${ja.edge}`);
   });
 
   // Hand-placed cards stack vertically too: a link has to leave and enter by the

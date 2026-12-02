@@ -194,7 +194,6 @@ describe('dpk-board-dependency-graph', () => {
     const element = await mount();
     expect(element.renderRoot.querySelectorAll('[data-module]')).toHaveLength(7);
     expect(element.renderRoot.querySelectorAll('[data-dependency]')).toHaveLength(7);
-    expect(element.renderRoot.querySelector('.diagram-stats')?.textContent).toBe(`7 ${m.node} · 7 ${m.edge}`);
     expect(classes(element, 'pricing')).toContain('is-cyclic');
     expect(classes(element, 'promotions')).toContain('is-cyclic');
     expect(classes(element, 'orders')).not.toContain('is-cyclic');
@@ -212,10 +211,9 @@ describe('dpk-board-dependency-graph', () => {
     expect(bindings.filter((binding) => binding.target.matches('.dep-edge'))).toEqual([]);
   });
 
-  it('renders its stats and toggle label in the element’s language', async () => {
+  it('renders its toggle label in the element’s language', async () => {
     const ja = dependencyGraphMessages('ja');
     const element = await mount('ja');
-    expect(element.renderRoot.querySelector('.diagram-stats')?.textContent).toBe(`7 ${ja.node} · 7 ${ja.edge}`);
     expect(element.renderRoot.querySelector('[data-toggle="cycles"]')?.textContent?.trim()).toBe(ja.cyclesCount(1));
   });
 

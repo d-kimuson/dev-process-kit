@@ -13,7 +13,6 @@ export const sequenceDiagramMessages = defineMessages({
     heading: 'Sequence diagram',
     empty: 'No matching messages.',
     participants: 'Participants',
-    stats: (shown: number, total: number) => `${shown} / ${total} messages`,
     detailLabel: (style: SequenceMessage['style']) => detail(style, true),
     selectMessage: (title: string) => `Select ${title}`,
     frameHeaderLabel: (operator: string, title: string, collapsed: boolean) =>
@@ -31,7 +30,6 @@ export const sequenceDiagramMessages = defineMessages({
     heading: 'シーケンス図',
     empty: '該当するメッセージはありません。',
     participants: '参加者',
-    stats: (shown: number, total: number) => `${shown} / ${total} メッセージ`,
     detailLabel: (style: SequenceMessage['style']) => detail(style, false),
     selectMessage: (title: string) => `${title}を選択`,
     frameHeaderLabel: (operator: string, title: string, collapsed: boolean) =>

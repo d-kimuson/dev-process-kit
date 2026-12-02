@@ -159,13 +159,6 @@ export class DpkBoardKanban extends BoardChromeBase<KanbanData, KanbanSelection>
     return allCards(this.items()).map((card) => card.tags);
   }
 
-  protected override statsText(): string {
-    const m = kanbanMessages(this.locale);
-    const total = allCards(this.items()).length;
-    const shown = allCards(this.#visible()).length;
-    return shown === total ? `${total} ${m.cards}` : `${shown} / ${total} ${m.cards}`;
-  }
-
   protected override isEmpty(): boolean {
     return this.items().columns.length === 0;
   }

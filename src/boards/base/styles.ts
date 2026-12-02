@@ -6,7 +6,7 @@ import { chromelessCanvasStyles } from './chrome-styles';
 
 /**
  * Chrome every element with this shell shares, canvas or not: the toolbar
- * rows, the stats pill, and the contextual comment trigger. A document-flow
+ * rows and the contextual comment trigger. A document-flow
  * component (the kanban) uses this on its own; `canvasStyles` below adds what
  * only a pan/zoom canvas needs.
  */
@@ -65,7 +65,7 @@ export const chromeStyles = [
 
     /*
      * The board's one control row: the tag chips take the left, the board's own
-     * controls and the stats sit at the right end. The chips keep a preferred
+     * controls sit at the right end. The chips keep a preferred
      * width of their own, so a narrow screen moves the right group to a second
      * line instead of squeezing the chips out of the row.
      */
@@ -114,21 +114,6 @@ export const chromeStyles = [
       .diagram-toolbar dpk-tag-filter {
         flex-basis: 100%;
       }
-    }
-
-    .diagram-stats {
-      font-family: var(--dpk-mono);
-      font-size: 11px;
-      font-weight: 550;
-      padding: 3px 9px;
-      border: 1px solid var(--dpk-rule);
-      border-radius: 999px;
-      background: var(--dpk-paper-sunken);
-      color: var(--dpk-ink-soft);
-      font-variant-numeric: tabular-nums;
-      white-space: nowrap;
-      /* How much is on the canvas is a figure: it pops in once it is counted. */
-      animation: dpk-pop var(--dpk-dur) var(--dpk-ease-spring);
     }
 
     /*
@@ -440,7 +425,7 @@ export const canvasStyles = [
 
 /**
  * Shared diagram chrome on top of the panel (a canvas) and tag filter elements:
- * the stats, world, legend, empty state and the contextual comment trigger and
+ * the world, legend, empty state and the contextual comment trigger and
  * composer. Components add their own node/edge styling on top and only
  * use the `.is-*` state classes defined here.
  */

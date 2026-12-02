@@ -767,7 +767,6 @@ describe('dpk-board-er-diagram', () => {
     expect(element.renderRoot.querySelectorAll('.er-edge.is-added')).toHaveLength(1);
     expect(element.renderRoot.querySelectorAll('.er-edge.is-removed')).toHaveLength(1);
     expect(element.renderRoot.querySelectorAll('.er-cardinality')).toHaveLength(6);
-    expect(element.renderRoot.querySelector('.diagram-stats')?.textContent).toBe(`4 ${m.node} · 3 ${m.edge}`);
     expect(
       element.renderRoot.querySelector('[data-er-table="orders"] .er-field.is-changed del')?.textContent,
     ).toContain('varchar');
@@ -847,12 +846,6 @@ describe('dpk-board-er-diagram', () => {
     input.dispatchEvent(new Event('input', { bubbles: true }));
     await element.updateComplete;
     expect(element.renderRoot.querySelector('.diagram-empty')?.textContent).toContain(m.empty);
-  });
-
-  it('renders its stats in the element’s language', async () => {
-    const ja = erDiagramMessages('ja');
-    const element = await mount('ja');
-    expect(element.renderRoot.querySelector('.diagram-stats')?.textContent).toBe(`4 ${ja.node} · 3 ${ja.edge}`);
   });
 
   it('highlights related tables without opening comments or bottom details', async () => {

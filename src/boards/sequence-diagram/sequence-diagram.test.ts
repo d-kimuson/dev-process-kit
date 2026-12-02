@@ -391,7 +391,6 @@ describe('dpk-board-sequence-diagram', () => {
       '04',
       '05',
     ]);
-    expect(element.renderRoot.querySelector('.diagram-stats')?.textContent).toBe(m.stats(5, 6));
     expect(element.renderRoot.querySelector('[data-fragment="duplicate"]')?.getAttribute('aria-expanded')).toBe(
       'false',
     );
@@ -470,7 +469,6 @@ describe('dpk-board-sequence-diagram', () => {
         (node) => node.dataset['participant'],
       ),
     ).toEqual(['api', 'payment']);
-    expect(element.renderRoot.querySelector('.diagram-stats')?.textContent).toBe(m.stats(1, 6));
 
     element.tagFilter = { match: 'all', active: ['nothing'] };
     await element.updateComplete;
@@ -522,7 +520,6 @@ describe('dpk-board-sequence-diagram', () => {
   it('renders its kit text in the element’s language', async () => {
     const ja = sequenceDiagramMessages('ja');
     const element = await mount('ja');
-    expect(element.renderRoot.querySelector('.diagram-stats')?.textContent).toBe(ja.stats(5, 6));
     expect(element.renderRoot.querySelector('.sequence-rail')?.getAttribute('aria-label')).toBe(ja.participants);
     expect(element.renderRoot.querySelector('[data-fragment="duplicate"]')?.getAttribute('aria-label')).toBe(
       ja.frameHeaderLabel('loop', '通知の重複排除', true),

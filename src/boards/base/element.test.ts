@@ -44,10 +44,6 @@ class TinyDiagram extends BoardCanvasElement<TinyData> {
     return 'Tiny';
   }
 
-  protected override statsLabels(): { readonly node: string; readonly edge: string } {
-    return { node: 'node', edge: 'edge' };
-  }
-
   protected override relations(selection: DiagramSelection, visible: TinyData): Reach {
     if (selection === null || selection.kind !== 'node') return { nodes: new Map(), edges: new Set() };
     return reach(visible.edges, selection.id, 'outgoing', false);
@@ -108,14 +104,10 @@ class FixedTinyDiagram extends TinyDiagram {
   }
 }
 
-/** A board with nothing to put in a control row: no tags, no stats, no controls. */
+/** A board with nothing to put in a control row: no tags, no controls. */
 class BareToolbarDiagram extends TinyDiagram {
   protected override tagItems(): readonly (readonly string[])[] {
     return [];
-  }
-
-  protected override statsText(): string {
-    return '';
   }
 }
 
@@ -192,7 +184,7 @@ describe('BoardCanvasElement', () => {
     expect(element.commentTargets).toEqual(targets);
   });
 
-  it('draws one control row: no title, the tags on the left and the stats on the right', async () => {
+  it('draws one control row: no title, the tags on the left and no count summary', async () => {
     const element = await mount('tiny-diagram', tinyData);
     const { panel, filter } = shellOf(element);
     // A board is named, not titled: its `heading` draws nothing on the board.
@@ -201,7 +193,7 @@ describe('BoardCanvasElement', () => {
     const rows = element.renderRoot.querySelectorAll<HTMLElement>('.diagram-toolbar');
     expect(rows).toHaveLength(1);
     expect(rows[0]?.querySelector('dpk-tag-filter')).not.toBeNull();
-    expect(rows[0]?.querySelector('.diagram-toolbar-actions .diagram-stats')?.textContent).toBe('3 node · 1 edge');
+    expect(element.renderRoot.querySelector('.diagram-stats')).toBeNull();
     expect(
       [...(filter?.shadowRoot?.querySelectorAll('.dpk-tag') ?? [])].map((tag) => tag.textContent?.replace(/\s+/g, '')),
     ).toEqual(['x2', 'y2']);
@@ -217,10 +209,9 @@ describe('BoardCanvasElement', () => {
       edges: [],
     });
     expect(element.renderRoot.querySelector('dpk-tag-filter')).toBeNull();
-    expect(element.renderRoot.querySelector('.diagram-stats')?.textContent).toBe('1 node · 0 edge');
   });
 
-  it('draws no toolbar row at all when the board has neither tags nor stats nor controls', async () => {
+  it('draws no toolbar row at all when the board has neither tags nor controls', async () => {
     const element = await mount('bare-toolbar-diagram', tinyData);
     expect(element.renderRoot.querySelector('[slot="toolbar"]')).toBeNull();
     expect(element.renderRoot.querySelector('.diagram-toolbar')).toBeNull();
@@ -775,11 +766,10 @@ describe('BoardCanvasElement', () => {
       target.dispatchEvent(new PointerEvent(type, { pointerId: 1, button: 0, clientX, clientY, bubbles: true }));
     };
 
-    it('draws only the figure: no tag filter, stats, actions or control menu', async () => {
+    it('draws only the figure: no tag filter, actions or control menu', async () => {
       const element = await chromeless();
       const { panel, filter } = shellOf(element);
       expect(filter).toBeNull();
-      expect(element.renderRoot.querySelector('.diagram-stats')).toBeNull();
       expect(panel?.getAttribute('chrome')).toBe('none');
       expect(panel?.hasAttribute('maximizable')).toBe(false);
       expect(panel?.hasAttribute('resizable')).toBe(false);

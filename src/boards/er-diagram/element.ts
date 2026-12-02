@@ -412,11 +412,6 @@ export class DpkBoardErDiagram extends BoardCanvasElement<ErData> {
     return erDiagramMessages(this.locale).heading;
   }
 
-  protected override statsLabels(): { readonly node: string; readonly edge: string } {
-    const m = erDiagramMessages(this.locale);
-    return { node: m.node, edge: m.edge };
-  }
-
   protected override emptyMessage(): string {
     return erDiagramMessages(this.locale).empty;
   }

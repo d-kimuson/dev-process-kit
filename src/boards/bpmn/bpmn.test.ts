@@ -253,9 +253,4 @@ describe('<dpk-board-bpmn>', () => {
     expect(element.renderRoot.querySelectorAll('[data-flow]')).toHaveLength(8);
     expect(element.resetViewEnabled).toBe(false);
   });
-
-  it('labels its counts and empty state', async () => {
-    const element = await mount(raw);
-    expect(element.renderRoot.querySelector('.diagram-stats')?.textContent).toBe('7 Element · 8 Flow');
-  });
 });

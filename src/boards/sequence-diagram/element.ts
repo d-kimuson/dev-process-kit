@@ -154,12 +154,6 @@ export class DpkBoardSequenceDiagram extends BoardCanvasChromeElement<SequenceDi
     return flattenMessages(this.items().items).map((message) => message.tags);
   }
 
-  protected override statsText(): string {
-    const layout = this.#layout;
-    const total = flattenMessages(this.items().items).length;
-    return layout === null ? '' : sequenceDiagramMessages(this.locale).stats(layout.rows.length, total);
-  }
-
   protected override contentSize(): { readonly width: number; readonly height: number } | null {
     const layout = this.#layout;
     if (layout === null || layout.rows.length === 0) return null;

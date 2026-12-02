@@ -74,7 +74,7 @@ A column's `color` tints its heading, so statuses read at a glance; the colors c
 
 ## Tags
 
-The tag filter hides cards only. Every column stays, so the board keeps its shape and counts still show the whole column; the toolbar reads `shown / total Card` while a filter is active.
+The tag filter hides cards only. Every column stays, so the board keeps its shape and counts still show the whole column.
 
 ## Card keys
 

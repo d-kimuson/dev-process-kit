@@ -73,7 +73,6 @@ import {
   type TagState,
 } from './model';
 import { PositionController } from './position-controller';
-import { presentStats } from './present';
 import { chromeStyles, diagramStyles } from './styles';
 
 /** What a diagram drives of its canvas: the canvas methods of `<dpk-dialog-panel canvas>`. */
@@ -709,10 +708,6 @@ export abstract class BoardChromeBase<D, S extends SelectionRef = GraphSelection
     return value === undefined || value === '' ? nothing : value;
   }
 
-  protected statsText(): string {
-    return '';
-  }
-
   /** Tags offered by the filter row. */
   protected tagItems(): readonly (readonly string[])[] {
     return [];
@@ -768,7 +763,7 @@ export abstract class BoardChromeBase<D, S extends SelectionRef = GraphSelection
     return this.chromeMessages.noMatches;
   }
 
-  /** Component-specific toolbar controls, beside the stats pill at the row's right end. */
+  /** Component-specific toolbar controls, at the row's right end. */
   protected renderToolbarActions(): TemplateResult | typeof nothing {
     return nothing;
   }
@@ -786,7 +781,7 @@ export abstract class BoardChromeBase<D, S extends SelectionRef = GraphSelection
 
   /**
    * `<div slot="toolbar">`: the board's one control row — the tag chips on the
-   * left, its own controls and the stats at the right — followed by `below`,
+   * left, its own controls at the right — followed by `below`,
    * anything a canvas element draws above its body entirely (the sequence
    * diagram's participant rail, which has to line up with the canvas).
    *
@@ -804,8 +799,7 @@ export abstract class BoardChromeBase<D, S extends SelectionRef = GraphSelection
   #renderToolbarRow(): TemplateResult | typeof nothing {
     const tags = tagCounts(this.tagItems());
     const actions = this.renderToolbarActions();
-    const stats = this.statsText();
-    if (tags.length === 0 && actions === nothing && stats === '') return nothing;
+    if (tags.length === 0 && actions === nothing) return nothing;
     return html`<div class="diagram-toolbar">
       ${
         tags.length === 0
@@ -822,9 +816,7 @@ export abstract class BoardChromeBase<D, S extends SelectionRef = GraphSelection
               }}
             ></dpk-tag-filter>`
       }
-      <div class="diagram-toolbar-actions">
-        ${actions}${stats === '' ? nothing : html`<span class="diagram-stats">${stats}</span>`}
-      </div>
+      <div class="diagram-toolbar-actions">${actions}</div>
     </div>`;
   }
 
@@ -1317,15 +1309,6 @@ export abstract class BoardCanvasElement<D extends DiagramData> extends BoardCan
   /** Changes that affect layout but not the visible id set. */
   protected layoutSignature(): string {
     return '';
-  }
-
-  protected statsLabels(): { readonly node: string; readonly edge: string } {
-    return { node: this.chromeMessages.nodes, edge: this.chromeMessages.edges };
-  }
-
-  protected override statsText(): string {
-    const visible = this.filtered();
-    return presentStats(visible.nodes.length, visible.edges.length, this.statsLabels());
   }
 
   protected override tagItems(): readonly (readonly string[])[] {

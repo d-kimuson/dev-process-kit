@@ -16,8 +16,6 @@ export const diagramMessages = defineMessages({
     canvas: 'Diagram. Arrow keys pan, plus and minus zoom, 0 fits the view.',
     canvasScroll: 'Diagram. Scroll sideways to follow it; the page scrolls as usual.',
     dataError: 'Could not load the data.',
-    nodes: 'elements',
-    edges: 'relations',
     change: (before: string, after: string) => `“${before}” → “${after}”`,
   },
   ja: {
@@ -35,8 +33,6 @@ export const diagramMessages = defineMessages({
     canvas: '図。矢印キーでパン、プラス・マイナスでズーム、0で全体表示。',
     canvasScroll: '図。左右にスクロールして全体を見ます。上下はページの通常のスクロールです。',
     dataError: 'データを読み込めませんでした。',
-    nodes: '要素',
-    edges: '関連',
     change: (before: string, after: string) => `「${before}」→「${after}」`,
   },
 });

@@ -108,11 +108,6 @@ export class DpkBoardArchitectureMap extends BoardCanvasElement<ArchitectureData
     return architectureMapMessages(this.locale).heading;
   }
 
-  protected override statsLabels(): { readonly node: string; readonly edge: string } {
-    const m = architectureMapMessages(this.locale);
-    return { node: m.node, edge: m.edge };
-  }
-
   protected override emptyMessage(): string {
     return architectureMapMessages(this.locale).empty;
   }

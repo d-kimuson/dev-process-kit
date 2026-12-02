@@ -61,11 +61,6 @@ export class DpkBoardBpmn extends BoardCanvasElement<BpmnData> {
     return bpmnMessages(this.locale).heading;
   }
 
-  protected override statsLabels(): { readonly node: string; readonly edge: string } {
-    const m = bpmnMessages(this.locale);
-    return { node: m.node, edge: m.edge };
-  }
-
   protected override emptyMessage(): string {
     return bpmnMessages(this.locale).empty;
   }
