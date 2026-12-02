@@ -1,10 +1,10 @@
 import { sortBy } from 'es-toolkit/array';
 import * as v from 'valibot';
 
+import { findBlockerCycle } from '../../core/dependencies';
 import { questionRefsSchema } from '../../core/grill';
 import { entityIdSchema, splitPath } from '../../core/schema';
 import { httpUrlSchema } from '../../lib/link';
-import { findBlockerCycle } from './dependency-graph';
 
 export type BackboneStep = {
   readonly id: string;

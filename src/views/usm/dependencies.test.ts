@@ -199,7 +199,7 @@ describe('usm dependencies: element', () => {
   };
   const choicesOf = (el: DpkViewUsm) =>
     [...panelOf(el).querySelectorAll('[role="listbox"] [role="option"]')].map((option) =>
-      option.getAttribute('data-story'),
+      option.getAttribute('data-item'),
     );
 
   it('edits the dependencies in the story panel, picking from the stories the query finds', async () => {
@@ -207,7 +207,7 @@ describe('usm dependencies: element', () => {
     const input = pickerOf(el, 'add-blocker');
     await type(el, input, 'spi');
     expect(choicesOf(el)).toEqual(['spike']);
-    (panelOf(el).querySelector('[role="option"][data-story="spike"]') as HTMLElement).click();
+    (panelOf(el).querySelector('[role="option"][data-item="spike"]') as HTMLElement).click();
     await settle(el);
     expect(el.api.state.stories.find((story) => story.id === 'u3')?.blockedBy).toEqual(['done', 'spike']);
     expect(panelOf(el).querySelector('[role="listbox"]')).toBeNull();
@@ -228,7 +228,7 @@ describe('usm dependencies: element', () => {
     expect(choicesOf(el)).toEqual(['u1', 'u2']);
     await press(el, input, 'ArrowDown');
     const active = input.getAttribute('aria-activedescendant');
-    expect(panelOf(el).querySelector(`#${active}`)?.getAttribute('data-story')).toBe('u2');
+    expect(panelOf(el).querySelector(`#${active}`)?.getAttribute('data-item')).toBe('u2');
     await press(el, input, 'Enter');
     expect(el.api.state.stories.find((story) => story.id === 'u2')?.blockedBy).toEqual(['spike', 'u1', 'done']);
   });
@@ -238,11 +238,11 @@ describe('usm dependencies: element', () => {
     const input = pickerOf(el, 'add-dependent');
     await type(el, input, 'u');
     const highlighted = () => panelOf(el).querySelector(`#${input.getAttribute('aria-activedescendant')}`);
-    expect(highlighted()?.getAttribute('data-story')).toBe('u1');
+    expect(highlighted()?.getAttribute('data-item')).toBe('u1');
     await press(el, input, 'n', { ctrlKey: true });
-    expect(highlighted()?.getAttribute('data-story')).toBe('u2');
+    expect(highlighted()?.getAttribute('data-item')).toBe('u2');
     await press(el, input, 'p', { ctrlKey: true });
-    expect(highlighted()?.getAttribute('data-story')).toBe('u1');
+    expect(highlighted()?.getAttribute('data-item')).toBe('u1');
   });
 
   it('is a combobox whose list opens on focus and closes on Escape', async () => {
@@ -268,6 +268,6 @@ describe('usm dependencies: element', () => {
     const el = await mount('#story=u3');
     await type(el, pickerOf(el, 'add-blocker'), 'nothing like it');
     expect(panelOf(el).querySelector('[role="listbox"]')).toBeNull();
-    expect(panelOf(el).querySelector('.sp-dep-none')?.textContent?.trim()).toBe(m.noDependencyMatch);
+    expect(panelOf(el).querySelector('.dep-none')?.textContent?.trim()).toBe(m.noDependencyMatch);
   });
 });

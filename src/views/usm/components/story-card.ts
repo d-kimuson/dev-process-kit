@@ -8,6 +8,7 @@ import { cardAtom } from '../../../components/atoms/card';
 import { linkIcon, linkStyles } from '../../../components/atoms/link';
 import { iconComment, iconNote, lucide } from '../../../core/icons';
 import { LocaleController } from '../../../core/locale-controller';
+import { initialOf } from '../../../core/members';
 import { controls } from '../../../core/theme';
 import { copyText } from '../../../lib/dom/clipboard';
 import { describeLink } from '../../../lib/link-label';
@@ -22,7 +23,6 @@ import {
   type UserStory,
   type UsmState,
 } from '../model';
-import { initialOf } from '../render/avatar';
 import { statusIcon, statusStyles, statusToneStyle } from '../render/tone';
 import { statusViewOf, type StatusView } from '../status-view';
 import { storyIdTitle, storyInfoMarkdown } from '../story-copy';

@@ -1,9 +1,9 @@
 import type { ApplyResult, DraftAction } from '../../core/types';
 
+import { waitsOn } from '../../core/dependencies';
 import { assertNever, parseViewAction } from '../../core/schema';
 import { usmActions } from './actions';
 import { measureOf } from './burndown';
-import { waitsOn } from './dependency-graph';
 import {
   allUsmIds,
   findEstimate,
