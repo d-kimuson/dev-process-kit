@@ -1442,8 +1442,9 @@
         overflow: visible;
       }
 
+      /* The stage's controls run down its right edge, so a document's own top-right controls start left of them. */
       .showcase-canvas[data-kind='diagram'] .stage.is-document {
-        padding: 56px 24px 24px;
+        padding: 24px 64px 24px 24px;
       }
 
       .stage > * {
@@ -1585,6 +1586,14 @@
         .stage {
           --diagram-height: 420px;
           height: calc(420px + 24px);
+          padding: 56px 12px 12px;
+        }
+
+        .stage.is-document {
+          height: auto;
+        }
+
+        .showcase-canvas[data-kind='diagram'] .stage.is-document {
           padding: 56px 12px 12px;
         }
 
@@ -1895,6 +1904,7 @@
               <a href="#catalog-architecture-map">architecture map</a>
               <a href="#catalog-bpmn">BPMN</a>
               <a href="#catalog-kanban">kanban</a>
+              <a href="#catalog-formal-model-diagram">formal model</a>
               <a href="#catalog-formal-spec">formal spec</a>
               <a href="#catalog-diff">diff</a>
               <a href="#catalog-composed">custom diagrams</a>
@@ -5659,6 +5669,18 @@
                     });
                   </script>
                 </div>
+              </article>
+
+              <article id="catalog-formal-model-diagram" class="entry">
+                <header>
+                  <h3>&lt;dpk-board-formal-model-diagram&gt;</h3>
+                </header>
+                <p>形式モデルが何を状態に持ち、どう動くか</p>
+                <div
+                  class="stage is-document"
+                  data-tag="dpk-board-formal-model-diagram"
+                  data-source="formal-model-diagram.html"
+                ></div>
               </article>
 
               <article id="catalog-formal-spec" class="entry">
