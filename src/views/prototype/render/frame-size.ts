@@ -30,7 +30,7 @@ export type FrameWindow =
   | { readonly kind: 'fill' };
 
 /** What a frame draws around a device's screen, both sides together: a phone app's bezel. */
-export const DEVICE_BEZEL: Record<PreviewKind, number> = { browser: 0, native: 22, mail: 0, plain: 0 };
+export const DEVICE_BEZEL: Record<PreviewKind, number> = { browser: 0, native: 22, mail: 0, sheet: 0, plain: 0 };
 
 /** The inline style of a frame: its scenario size, and its window in the app view. */
 export const frameStyle = (kind: PreviewKind, viewport: PreviewViewport, frame: FrameWindow | null): string => {

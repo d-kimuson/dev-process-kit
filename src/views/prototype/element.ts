@@ -3,6 +3,7 @@ import type { Locale } from '../../core/i18n';
 import type { ShellRegions, ViewRenderContext } from '../../core/shell/contracts';
 import type { ActionsMenuView } from './render/actions-menu';
 import type { BrowserCommand } from './render/browser';
+import type { SheetFrame } from './render/sheet';
 import type { UiCommentView } from './render/ui-comment';
 
 import { cardAtom } from '../../components/atoms/card';
@@ -64,6 +65,7 @@ import {
   uiTargetUrl,
   UI_TARGET,
   type PrototypeState,
+  type PrototypePreview,
   type UiNote,
   type UiTarget,
 } from './model';
@@ -80,6 +82,19 @@ import {
 import { renderNav, type NavSelects } from './render/nav';
 import { renderStage, type StageLift, type StageOptions } from './render/stage';
 import { uiNoteBadgeKey, type UiNoteEdit, type UiNotesView } from './render/ui-notes';
+import {
+  clampSheetSelection,
+  firstSheetSelection,
+  moveSheetSelection,
+  sheetCellAt,
+  sheetGeometryOf,
+  sheetGridOf,
+  sheetSignature,
+  sheetTabsOf,
+  type SheetGeometry,
+  type SheetGrid,
+  type SheetSelection,
+} from './sheet';
 import { prototypeDocumentStyles, prototypeStyles } from './styles';
 import { reduceUiComment, UI_COMMENT_OFF, type UiCommentIntent, type UiCommentMode } from './ui-mode';
 import { prototypeViewOf } from './view-mode';
@@ -89,6 +104,18 @@ const COMPOSER_SIZE = { width: 300, height: 300 };
 const RELOAD_MS = 360;
 const ACTIONS_MENU_SIZE = { width: 280, height: 360 };
 const NOTES_SIZE = { width: 300, height: 320 };
+/**
+ * Stamped on the wrapper of a `sheet` preview, so the sheet's cell looks reach
+ * the author's table and no other preview's markup.
+ */
+const SHEET_ATTRIBUTE = 'data-dpk-sheet';
+/** What the arrow keys do to a sheet's selection. */
+const SHEET_KEYS: Readonly<Record<string, { readonly x: number; readonly y: number } | undefined>> = {
+  ArrowLeft: { x: -1, y: 0 },
+  ArrowRight: { x: 1, y: 0 },
+  ArrowUp: { x: 0, y: -1 },
+  ArrowDown: { x: 0, y: 1 },
+};
 /** The element a note is on, named the way the reader picked it. */
 const noteTarget = (badge: UiNoteBadge, note: UiNote): UiTarget => ({
   previewId: badge.previewId,
@@ -240,6 +267,8 @@ export class DpkViewPrototype extends ViewElement<PrototypeState> {
       : new ResizeObserver(() => {
           this.#fitDevice();
           this.#placeUiLayer();
+          // A column narrows with the stage: read the sheets again, and redraw if they changed.
+          if (this.#sheets.size > 0) this.#syncSheets();
         });
   #observedCanvas: Element | null = null;
   /**
@@ -259,16 +288,30 @@ export class DpkViewPrototype extends ViewElement<PrototypeState> {
   #refocusNotes: string | null = null;
   /** The note being rewritten in the open list. */
   #noteEdit: UiNoteEdit | null = null;
+  /**
+   * The sheets on stage, read from the author's tables: what the frame draws
+   * around them (letters, numbers, the formula bar) and where their cells are.
+   */
+  #sheets = new Map<
+    string,
+    { readonly grid: SheetGrid; readonly geometry: SheetGeometry; readonly signature: string }
+  >();
+  /** The cell the reader selected on each sheet, by preview id. */
+  readonly #sheetSelections = new Map<string, SheetSelection>();
   /** Where the focus goes once the list is drawn again: into a note's editor, or back to its edit button. */
   #focusNote: { readonly noteId: string; readonly part: 'editor' | 'edit' } | null = null;
   /** The mock changes its own markup as the reader clicks through it: the badges follow their elements. */
   readonly #mockChanges =
     typeof MutationObserver === 'undefined'
       ? null
-      : new MutationObserver(() => {
+      : new MutationObserver((records) => {
           // A preview iframe may have just been added.
           this.#frames.sync(this.querySelectorAll(PREVIEW_FRAMES));
           this.#schedulePlacement();
+          // A sheet's table is the mock's own markup: read it again, and draw only if it changed.
+          if (this.#sheets.size > 0 && records.some((record) => this.#inPreview(record.target))) {
+            queueMicrotask(() => this.#syncSheets());
+          }
         });
   /** A mock moves inside its screen: `data-url` on its preview element changes the address bar. */
   readonly #urlChanges =
@@ -324,6 +367,10 @@ export class DpkViewPrototype extends ViewElement<PrototypeState> {
     // Before the shell's own link handling, which navigates in place.
     this.addEventListener('click', this.#onLinkClick, true);
     this.addEventListener('auxclick', this.#onLinkClick, true);
+    // A click on a cell of a sheet selects it, and puts the keyboard on the sheet.
+    this.addEventListener('click', this.#onSheetClick, true);
+    // Arrow keys move a sheet's selection while the sheet has the focus.
+    this.addEventListener('keydown', this.#onSheetKeydown);
     this.#mockChanges?.observe(this, { subtree: true, childList: true, attributes: true, characterData: true });
     this.#urlChanges?.observe(this, { subtree: true, attributes: true, attributeFilter: ['data-url'] });
     installDocumentStyles();
@@ -336,6 +383,8 @@ export class DpkViewPrototype extends ViewElement<PrototypeState> {
     this.removeEventListener('toggle', this.#onToggle, true);
     this.removeEventListener('click', this.#onLinkClick, true);
     this.removeEventListener('auxclick', this.#onLinkClick, true);
+    this.removeEventListener('click', this.#onSheetClick, true);
+    this.removeEventListener('keydown', this.#onSheetKeydown);
     this.#canvasSize?.disconnect();
     this.#observedCanvas = null;
     this.#mockChanges?.disconnect();
@@ -360,12 +409,20 @@ export class DpkViewPrototype extends ViewElement<PrototypeState> {
         : [];
     // Leaving the page before it is back stops the reload, as in a browser.
     if (this.#pendingReload !== null && this.#pendingReload.page !== this.#shownIds.join(' ')) this.#stopReload();
+    const sheets = new Map<string, SheetFrame>();
+    for (const previewId of this.#shownIds) {
+      const preview = findPreview(context.state, previewId)?.preview;
+      if (preview?.kind !== 'sheet') continue;
+      const frame = this.#sheetFrame(m, preview);
+      if (frame !== null) sheets.set(previewId, frame);
+    }
     return {
       sidebar: renderNav(context, m, this.#navSelects),
       main: renderStage(context, m, {
         deviceSelect: this.#deviceSelect,
         hasPreviewContent: (previewId) => this.#hasPreviewContent(previewId),
         previewUrls: this.#previewUrls(),
+        sheet: (previewId) => sheets.get(previewId) ?? null,
         lift: this.#lift,
         onToggleMaximize: () => this.#setLift(this.#lift === null ? 'maximized' : null),
         onToggleDemo: () => this.#setLift(this.#lift === null ? 'demo' : null),
@@ -400,6 +457,7 @@ export class DpkViewPrototype extends ViewElement<PrototypeState> {
     super.updated();
     this.#frames.sync(this.querySelectorAll(PREVIEW_FRAMES));
     this.#checkLinks();
+    this.#syncSheets();
     this.#containDialogs();
     this.#observeCanvas();
     this.#fitDevice();
@@ -813,6 +871,157 @@ export class DpkViewPrototype extends ViewElement<PrototypeState> {
     this.#anchor = picked.element;
     this.#send({ kind: 'pick', target: picked.target });
   };
+
+  // ---------------------------------------------------------------- sheets
+
+  /** How the frame of one sheet preview draws: its grid, the selection and the file's name. */
+  #sheetFrame(m: ReturnType<typeof prototypeMessages>, preview: PrototypePreview): SheetFrame | null {
+    const measured = this.#sheets.get(preview.id);
+    if (measured === undefined) return null;
+    const selection = clampSheetSelection(
+      measured.grid,
+      this.#sheetSelections.get(preview.id) ?? firstSheetSelection(measured.grid),
+    );
+    const cell = sheetCellAt(measured.grid, selection);
+    return {
+      grid: measured.grid,
+      geometry: measured.geometry,
+      selection,
+      selected: cell,
+      outline: cell === undefined ? undefined : measured.geometry.cells.get(cell.element),
+      tabs: sheetTabsOf(preview.sheet),
+      file: preview.sheet?.file?.trim() || m.sheetUntitled,
+    };
+  }
+
+  /**
+   * Reads the sheets on stage after every render: the author's table holds
+   * their content, and the browser holds the sizes the strips are laid at. A
+   * preview of any other kind loses the sheet's cell styles again.
+   */
+  #syncSheets(): void {
+    // Before the base is read, the first draw has no stage and nothing to measure.
+    if (this.renderRoot.querySelector('.stage') === null) return;
+    const state = this.derivation.state;
+    const shown = new Set(this.#shownIds);
+    const sheets = new Map<
+      string,
+      { readonly grid: SheetGrid; readonly geometry: SheetGeometry; readonly signature: string }
+    >();
+    for (const wrapper of Array.from(this.children)) {
+      const previewId = wrapper.getAttribute('data-preview-id');
+      if (previewId === null) continue;
+      const isSheet = findPreview(state, previewId)?.preview.kind === 'sheet';
+      if (wrapper.hasAttribute(SHEET_ATTRIBUTE) !== isSheet) wrapper.toggleAttribute(SHEET_ATTRIBUTE, isSheet);
+      if (!isSheet || !shown.has(previewId)) continue;
+      const table = wrapper.querySelector('table');
+      const gridElement = this.renderRoot.querySelector<HTMLElement>(`.dpk-sheet-grid[data-sheet="${previewId}"]`);
+      if (table === null || gridElement === null) continue;
+      const grid = sheetGridOf(table);
+      const geometry = sheetGeometryOf(gridElement, table, grid);
+      sheets.set(previewId, { grid, geometry, signature: sheetSignature(grid, geometry) });
+      const selection = this.#sheetSelections.get(previewId);
+      if (selection !== undefined) this.#sheetSelections.set(previewId, clampSheetSelection(grid, selection));
+    }
+    let changed = sheets.size !== this.#sheets.size;
+    for (const [previewId, measured] of sheets) {
+      if (this.#sheets.get(previewId)?.signature !== measured.signature) changed = true;
+    }
+    this.#sheets = sheets;
+    // The table's sizes are only known once it is drawn, so the frame is drawn again with them.
+    if (changed) queueMicrotask(() => this.requestUpdate());
+  }
+
+  /** The outer element of the sheet a preview id belongs to, when it is on screen. */
+  #sheetElement(previewId: string): HTMLElement | null {
+    return this.renderRoot.querySelector<HTMLElement>(`.dpk-sheet[data-preview="${previewId}"]`);
+  }
+
+  /** A click on a cell of a sheet selects it, and puts the keyboard on the sheet. */
+  #onSheetClick = (event: MouseEvent): void => {
+    // Commenting on the UI takes the click first, and a pick is not a sheet's click.
+    if (this.#uiComment.kind !== 'off') return;
+    const origin = event.composedPath()[0];
+    if (!(origin instanceof Element)) return;
+    const cell = origin.closest('td, th');
+    if (!(cell instanceof HTMLTableCellElement)) return;
+    const previewId = this.#previewIdOf(cell);
+    if (previewId === null) return;
+    const placed = this.#sheets.get(previewId)?.grid.byElement.get(cell);
+    if (placed === undefined) return;
+    this.#sheetSelections.set(previewId, { row: placed.row, col: placed.col });
+    this.requestUpdate();
+    this.#sheetElement(previewId)?.querySelector<HTMLElement>('.dpk-sheet-body')?.focus({ preventScroll: true });
+  };
+
+  /**
+   * Arrow keys move the selection of the sheet the reader is in. A field inside
+   * a cell keeps its own arrows, and a sheet nobody has clicked into leaves the
+   * keys to the page.
+   */
+  #onSheetKeydown = (event: KeyboardEvent): void => {
+    if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey) return;
+    const step = SHEET_KEYS[event.key];
+    if (step === undefined) return;
+    const previewId = this.#sheetWithFocus(event);
+    if (previewId === null) return;
+    const measured = this.#sheets.get(previewId);
+    if (measured === undefined) return;
+    const current = clampSheetSelection(
+      measured.grid,
+      this.#sheetSelections.get(previewId) ?? firstSheetSelection(measured.grid),
+    );
+    const next = moveSheetSelection(measured.grid, current, step.x, step.y);
+    event.preventDefault();
+    if (next.row === current.row && next.col === current.col) return;
+    this.#sheetSelections.set(previewId, next);
+    this.requestUpdate();
+    const cell = sheetCellAt(measured.grid, next);
+    if (cell !== undefined) this.#revealSheetCell(previewId, cell.element);
+  };
+
+  /** The sheet the focused element belongs to, or `null` when the focus is elsewhere. */
+  #sheetWithFocus(event: KeyboardEvent): string | null {
+    const origin = event.composedPath()[0];
+    if (!(origin instanceof Element)) return null;
+    if (origin.closest('input, textarea, select, [contenteditable]') !== null) return null;
+    const inner = origin.closest('.dpk-sheet');
+    if (inner !== null) {
+      const previewId = inner.getAttribute('data-preview');
+      return previewId !== null && this.#sheets.has(previewId) ? previewId : null;
+    }
+    const previewId = this.#previewIdOf(origin);
+    return previewId !== null && this.#sheets.has(previewId) ? previewId : null;
+  }
+
+  /** Whether a node the mock changed belongs to a preview this view hosts. */
+  #inPreview(node: Node): boolean {
+    return Array.from(this.children).some((child) => child.contains(node));
+  }
+
+  /** The preview id of an element of the author's light DOM, when it is one this view hosts. */
+  #previewIdOf(element: Element): string | null {
+    let node: Element | null = element;
+    while (node !== null && node.parentElement !== this) node = node.parentElement;
+    return node?.getAttribute('data-preview-id') ?? null;
+  }
+
+  /** Scrolls the sheet's own grid so the selected cell sits under its headings, without moving the page. */
+  #revealSheetCell(previewId: string, cell: Element): void {
+    const body = this.#sheetElement(previewId)?.querySelector<HTMLElement>('.dpk-sheet-body');
+    if (body === null || body === undefined) return;
+    const head = body.querySelector<HTMLElement>('.dpk-sheet-cols')?.offsetHeight ?? 0;
+    const gutter = body.querySelector<HTMLElement>('.dpk-sheet-rows')?.offsetWidth ?? 0;
+    const port = body.getBoundingClientRect();
+    const rect = cell.getBoundingClientRect();
+    if (rect.height === 0 && rect.width === 0) return;
+    const top = port.top + head;
+    const left = port.left + gutter;
+    if (rect.top < top) body.scrollTop -= top - rect.top;
+    else if (rect.bottom > port.bottom) body.scrollTop += rect.bottom - port.bottom;
+    if (rect.left < left) body.scrollLeft -= left - rect.left;
+    else if (rect.right > port.right) body.scrollLeft += rect.right - port.right;
+  }
 
   #onCanvasPointerMove = (event: PointerEvent): void => {
     if (this.#uiComment.kind === 'off') return;

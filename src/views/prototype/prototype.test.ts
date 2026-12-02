@@ -245,6 +245,71 @@ describe('prototype mail preview', () => {
   });
 });
 
+describe('prototype sheet preview', () => {
+  it('parses the file and the tabs of a sheet', () => {
+    const parsed = parsePrototypeBase(
+      onePreview({
+        id: 's',
+        kind: 'sheet',
+        sheet: {
+          file: '在庫棚卸_2027-01.xlsx',
+          tabs: [{ label: '棚卸表', active: true }, { label: '差異一覧' }],
+        },
+      }),
+    );
+    expect(parsed.activities[0]?.stories[0]?.steps[0]?.panes[0]).toEqual({
+      material: {
+        id: 's',
+        kind: 'sheet',
+        viewport: 'fluid',
+        sheet: { file: '在庫棚卸_2027-01.xlsx', tabs: [{ label: '棚卸表', active: true }, { label: '差異一覧' }] },
+      },
+    });
+  });
+
+  it('rejects a sheet on a preview that is not one, and unknown sheet keys', () => {
+    expect(() => parsePrototypeBase(onePreview({ id: 's', kind: 'browser', sheet: { file: 'x.xlsx' } }))).toThrow(
+      /sheet/,
+    );
+    expect(() =>
+      parsePrototypeBase(onePreview({ id: 's', kind: 'sheet', sheet: { file: 'x.xlsx', frozen: true } })),
+    ).toThrow();
+    expect(() => parsePrototypeBase(onePreview({ id: 's', kind: 'sheet', sheet: { file: '' } }))).toThrow();
+    expect(() =>
+      parsePrototypeBase(onePreview({ id: 's', kind: 'sheet', sheet: { tabs: [{ active: true }] } })),
+    ).toThrow();
+  });
+
+  it('accepts a tab that opens a screen the page has, and rejects one it does not', () => {
+    const sheetBase = (screen: string): unknown => ({
+      apps: [
+        {
+          id: 'app',
+          name: 'App',
+          screens: [
+            {
+              id: 'stock',
+              title: 'Stock',
+              previews: [
+                {
+                  id: 'stock-desktop',
+                  kind: 'sheet',
+                  sheet: { file: 'a.xlsx', tabs: [{ label: '棚卸表', screen }] },
+                },
+              ],
+            },
+            { id: 'log', title: 'Import log', previews: [] },
+          ],
+        },
+      ],
+      activities: [],
+    });
+    const parsed = parsePrototypeBase(sheetBase('log'));
+    expect(parsed.apps[0]?.screens[0]?.previews[0]?.sheet?.tabs).toEqual([{ label: '棚卸表', screen: 'log' }]);
+    expect(() => parsePrototypeBase(sheetBase('missing'))).toThrow(/missing/);
+  });
+});
+
 describe('prototype preview url', () => {
   it('derives a placeholder domain from the title instead of a fake protocol', () => {
     expect(prototypePreviewUrl(state(), { id: 'a-mobile', kind: 'browser', viewport: 'mobile' })).toBe(

@@ -3,11 +3,11 @@ import * as v from 'valibot';
 import { entityIdSchema, splitPath } from '../../core/schema';
 
 /**
- * What a preview looks like: a browser window, a phone app, a received e-mail,
- * or `plain` — no device at all, for what is not a screen (a handwritten memo, a
- * FAX, a paper form), whose look the light DOM draws itself.
+ * What a preview looks like: a browser window, a phone app, a received e-mail, a
+ * spreadsheet app, or `plain` — no device at all, for what is not a screen (a
+ * handwritten memo, a FAX, a paper form), whose look the light DOM draws itself.
  */
-export const PREVIEW_KINDS = ['browser', 'native', 'mail', 'plain'] as const;
+export const PREVIEW_KINDS = ['browser', 'native', 'mail', 'sheet', 'plain'] as const;
 export const PREVIEW_VIEWPORTS = ['mobile', 'tablet', 'desktop', 'fluid'] as const;
 export type PreviewKind = (typeof PREVIEW_KINDS)[number];
 export type PreviewViewport = (typeof PREVIEW_VIEWPORTS)[number];
@@ -19,6 +19,27 @@ export type PreviewMail = {
   readonly cc?: string;
   readonly subject?: string;
   readonly date?: string;
+};
+
+/**
+ * One tab along the bottom of a `sheet` preview: the sheet the reader is on, or
+ * another one of the workbook.
+ */
+export type PreviewSheetTab = {
+  readonly label: string;
+  /** The sheet the reader is on. The first tab when none says so. */
+  readonly active?: boolean;
+  /** The screen the tab opens, e.g. an import log. A tab without one is decorative. */
+  readonly screen?: string;
+};
+
+/**
+ * What a `sheet` preview opens: the file named in its title bar and the tabs
+ * along its bottom. The frame draws the app around the author's table.
+ */
+export type PreviewSheet = {
+  readonly file?: string;
+  readonly tabs?: readonly PreviewSheetTab[];
 };
 
 /**
@@ -48,6 +69,8 @@ export type PrototypePreview = {
   readonly url?: string;
   /** Only for `kind: "mail"`. */
   readonly mail?: PreviewMail;
+  /** Only for `kind: "sheet"`. */
+  readonly sheet?: PreviewSheet;
   /** Notes kept on its elements, oldest first. */
   readonly notes?: readonly UiNote[];
 };
@@ -178,6 +201,19 @@ export const previewMailSchema = v.strictObject({
   date: v.exactOptional(v.string()),
 });
 
+/** A tab of a sheet preview: a label, and the screen it opens when it has one. */
+export const previewSheetTabSchema = v.strictObject({
+  label: v.pipe(v.string(), v.minLength(1)),
+  active: v.exactOptional(v.boolean()),
+  screen: v.exactOptional(entityIdSchema),
+});
+
+/** What a sheet preview calls itself and the tabs below its grid. */
+export const previewSheetSchema = v.strictObject({
+  file: v.exactOptional(v.pipe(v.string(), v.minLength(1))),
+  tabs: v.exactOptional(v.array(previewSheetTabSchema)),
+});
+
 const previewEntries = {
   id: entityIdSchema,
   kind: v.optional(v.picklist(PREVIEW_KINDS), 'browser'),
@@ -185,6 +221,7 @@ const previewEntries = {
   label: v.exactOptional(v.string()),
   url: v.exactOptional(v.string()),
   mail: v.exactOptional(previewMailSchema),
+  sheet: v.exactOptional(previewSheetSchema),
 };
 
 /** A note's text: never blank. */
@@ -206,20 +243,19 @@ const uiNoteSchema = v.strictObject({
 });
 
 const MAIL_NEEDS_KIND = 'a preview `mail` envelope needs `"kind": "mail"`';
+const SHEET_NEEDS_KIND = 'a preview `sheet` needs `"kind": "sheet"`';
 
-/**
- * A preview, shared by the base and the actions that add one, so the two
- * cannot drift. Its notes are the base's alone: an action adds them one by
- * one, on the element they are on.
- */
+/** A preview's `mail` envelope and `sheet` fields belong to their kind alone. */
 export const previewSchema = v.pipe(
   v.strictObject(previewEntries),
   v.check((preview) => preview.mail === undefined || preview.kind === 'mail', MAIL_NEEDS_KIND),
+  v.check((preview) => preview.sheet === undefined || preview.kind === 'sheet', SHEET_NEEDS_KIND),
 );
 
 const basePreviewSchema = v.pipe(
   v.strictObject({ ...previewEntries, notes: v.exactOptional(v.array(uiNoteSchema)) }),
   v.check((preview) => preview.mail === undefined || preview.kind === 'mail', MAIL_NEEDS_KIND),
+  v.check((preview) => preview.sheet === undefined || preview.kind === 'sheet', SHEET_NEEDS_KIND),
 );
 
 const screenPaneSchema = v.strictObject({ screen: entityIdSchema, preview: v.exactOptional(entityIdSchema) });
@@ -384,6 +420,22 @@ const paneProblem = (
   return null;
 };
 
+/**
+ * A sheet tab that names a screen must name one the page declares, the way a
+ * step's pane does; a decorative tab names nothing and is left alone.
+ */
+const findSheetProblem = (state: ParsedBase): string | null => {
+  const screens = new Set(state.apps.flatMap((app) => app.screens.map((screen) => screen.id)));
+  for (const preview of allPreviews(state)) {
+    for (const tab of preview.sheet?.tabs ?? []) {
+      if (tab.screen !== undefined && !screens.has(tab.screen)) {
+        return `sheet tab "${tab.label}" of preview "${preview.id}" names screen "${tab.screen}": declare it under \`apps[].screens\``;
+      }
+    }
+  }
+  return null;
+};
+
 const findPaneProblem = (state: ParsedBase): string | null => {
   const renditions = new Map(
     state.apps.flatMap((app) => app.screens.map((screen) => [screen.id, screen.previews.map((preview) => preview.id)])),
@@ -454,7 +506,7 @@ export const parseUiTargetId = (id: string): UiTarget | undefined => {
 
 export const parsePrototypeBase = (input: unknown): PrototypeState => {
   const parsed = v.parse(prototypeBaseSchema, input);
-  const problem = findDuplicateId(parsed) ?? findPaneProblem(parsed);
+  const problem = findDuplicateId(parsed) ?? findPaneProblem(parsed) ?? findSheetProblem(parsed);
   if (problem !== null) throw new Error(problem);
   return parsed;
 };
