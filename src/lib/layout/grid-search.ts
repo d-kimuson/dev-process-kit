@@ -3,8 +3,9 @@
  * heuristic, the goal test and the expansion, and this module owns the
  * frontier, the cost table and the walk back to the start.
  *
- * A state is `cell * stride + slot`, so a caller can pack a direction and one
- * more bit into the low digits and decode them again in its own callbacks.
+ * A state is any integer the caller can decode: the routers here encode it as
+ * `cell * stride + slot`, packing a direction (and sometimes one more bit) into
+ * the low digits and reading it back in their own callbacks.
  */
 
 /** A state the search starts from, with the cost already paid to reach it. */

@@ -11,8 +11,8 @@ export type SimplifyOptions = {
  */
 export const simplifyRoute = (points: readonly LayoutPoint[], options: SimplifyOptions = {}): LayoutPoint[] => {
   const { precision } = options;
-  const factor = precision === undefined ? 1 : 10 ** precision;
-  const round = (value: number): number => (precision === undefined ? value : Math.round(value * factor) / factor);
+  const round = (value: number): number =>
+    precision === undefined ? value : Math.round(value * 10 ** precision) / 10 ** precision;
   const out: LayoutPoint[] = [];
   for (const point of points) {
     const last = out.at(-1);
