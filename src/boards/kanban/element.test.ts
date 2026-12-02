@@ -198,6 +198,13 @@ describe('<dpk-board-kanban>', () => {
     expect(element.renderRoot.querySelector('dpk-tag-filter')).toBeNull();
   });
 
+  it('offers no Reset view: its panel holds columns, not a canvas to reopen', async () => {
+    const element = await mount();
+    const panel = element.renderRoot.querySelector<DpkDialogPanel>('dpk-dialog-panel');
+    expect(panel?.canvas).toBe(false);
+    expect(panel?.resetViewEnabled).toBe(false);
+  });
+
   it('shows a card’s links, opening them without opening the card', async () => {
     const element = await mount();
     const panel = await withPanel(element);

@@ -573,10 +573,12 @@ export class DpkDialogPanel extends LitElement {
 
   /**
    * Whether `resetView()` has a visible effect: a chrome-less figure has no
-   * view to reopen, so the context menu leaves its "Reset view" item out.
+   * view to reopen, and a panel that is not a canvas (a kanban's columns, a
+   * board that only scrolls) has none at all, so the context menu leaves its
+   * "Reset view" item out.
    */
   get resetViewEnabled(): boolean {
-    return this.chrome !== 'none';
+    return this.chrome !== 'none' && this.canvas;
   }
 
   // -------------------------------------------------------------- lifecycle
