@@ -44,6 +44,7 @@ const OBSERVED = [
   'start',
   'end',
   'flow',
+  'emphasis',
 ];
 
 const attributesOf = (element: Element): RawAttributes =>
@@ -221,6 +222,7 @@ export class DpkDiagram extends LitElement {
                   `tone-${edge.tone}`,
                   lineStyleClass(edge.line),
                   edge.flow ? 'is-flowing' : false,
+                  edge.emphasis ? 'is-emphasized' : false,
                   state,
                 ].filter(Boolean);
                 return svg`<g class=${classes.join(' ')} data-dpk-target=${diagramTargetValue(this.id, 'edge', edge.id)}>

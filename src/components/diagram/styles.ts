@@ -146,6 +146,19 @@ export const diagramStyles = css`
   .d-edge:has(.d-edge-hit:focus-visible) .d-edge-path {
     stroke-width: 2.2;
   }
+
+  /*
+   * An emphasized line — a highlighted path through the figure — is drawn a
+   * little heavier than the rest, and so is its end glyph: the colour it reads
+   * is still the one its tone gives it, so one part can be brought forward
+   * without leaving the figure's palette.
+   */
+  .d-edge.is-emphasized .d-edge-path {
+    stroke-width: var(--dpk-diagram-edge-width-emphasis, 2.4);
+  }
+  .d-edge.is-emphasized .d-edge-end {
+    stroke-width: 1.6px;
+  }
   .d-edge:has(.d-edge-hit:focus-visible) .d-edge-hit {
     stroke: var(--dpk-blue-soft);
   }

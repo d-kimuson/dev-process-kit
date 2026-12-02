@@ -62,14 +62,15 @@ and gives the box its size; an edge's content is its label, and an edge with no 
 
 ### `dpk-diagram-edge`
 
-| Attribute       | Default          | Meaning                                                                                               |
-| --------------- | ---------------- | ----------------------------------------------------------------------------------------------------- |
-| `id`            | required         | Unique in the figure.                                                                                 |
-| `from` / `to`   | required         | The ids of the two nodes.                                                                             |
-| `line`          | `solid`          | `solid`, `dashed` or `dotted`.                                                                        |
-| `start` / `end` | `none` / `arrow` | The glyph at each end: `none`, `arrow`, `open-arrow`, `hollow-arrow`, `circle`, `diamond` or `slash`. |
-| `flow`          | off              | Present (and not `"false"`): the line shows a moving dash in its direction. Reduced motion stops it.  |
-| `tone`          | `neutral`        | The line's and the label's colour, from the same tones as a node.                                     |
+| Attribute       | Default          | Meaning                                                                                                                                                        |
+| --------------- | ---------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `id`            | required         | Unique in the figure.                                                                                                                                          |
+| `from` / `to`   | required         | The ids of the two nodes.                                                                                                                                      |
+| `line`          | `solid`          | `solid`, `dashed` or `dotted`.                                                                                                                                 |
+| `start` / `end` | `none` / `arrow` | The glyph at each end: `none`, `arrow`, `open-arrow`, `hollow-arrow`, `circle`, `diamond` or `slash`.                                                          |
+| `flow`          | off              | Present (and not `"false"`): the line shows a moving dash in its direction. Reduced motion stops it.                                                           |
+| `tone`          | `neutral`        | The line's and the label's colour, from the same tones as a node.                                                                                              |
+| `emphasis`      | off              | Present (and not `"false"`): draws the line and its end glyph heavier, for a highlighted path through the figure. The colour is still the one `tone` gives it. |
 
 ### `dpk-diagram-group`
 
@@ -89,6 +90,8 @@ figure.
 
 The figure is drawn at its natural size and centred. When the space is narrower, it shrinks to fit,
 down to 60 %; below that it keeps 60 % and scrolls sideways.
+
+An edge marked `emphasis` brings one path forward without leaving the figure's palette: it keeps the colour its `tone` names and is drawn a little heavier (the line and its end glyph), so it reads above the other lines while the rest of the figure stays as it is.
 
 ## Selection and comments
 

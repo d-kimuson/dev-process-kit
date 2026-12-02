@@ -45,6 +45,29 @@ describe('dpk-diagram', () => {
     expect(root.querySelector('figure')?.getAttribute('aria-label')).toBe('Checkout');
   });
 
+  it('draws an emphasized line heavier than the others, keeping its tone', async () => {
+    const element = await mount(`
+      <dpk-diagram-node id="a">A</dpk-diagram-node>
+      <dpk-diagram-node id="b">B</dpk-diagram-node>
+      <dpk-diagram-node id="c">C</dpk-diagram-node>
+      <dpk-diagram-edge id="a-b" from="a" to="b"></dpk-diagram-edge>
+      <dpk-diagram-edge id="b-c" from="b" to="c" tone="accent" emphasis></dpk-diagram-edge>
+    `);
+    const root = element.shadowRoot!;
+    const accent = root.querySelector('.d-edge.is-emphasized');
+    const plain = root.querySelector('.d-edge:not(.is-emphasized)');
+    expect(accent?.classList.contains('tone-accent')).toBe(true);
+    const widthOf = (group: Element | null): string =>
+      getComputedStyle(group!.querySelector('.d-edge-path')!).strokeWidth;
+    const glyphOf = (group: Element | null): string =>
+      getComputedStyle(group!.querySelector('.d-edge-end')!).strokeWidth;
+    expect(widthOf(accent)).toBe('2.4');
+    expect(widthOf(plain)).toBe('1.5');
+    // the arrowhead thickens with the line it ends
+    expect(glyphOf(accent)).toBe('1.6px');
+    expect(glyphOf(plain)).not.toBe('1.6px');
+  });
+
   it('offers every node, line and group as a comment target', async () => {
     const element = await mount(CHAIN);
     expect(element.commentTargets.map((target) => target.value)).toEqual([
