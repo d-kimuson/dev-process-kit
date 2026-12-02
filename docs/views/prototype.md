@@ -20,7 +20,7 @@ Check before you hand the page over:
 
 - [ ] **Every page the product has is a screen under an app** — drawn or not. A page the UI links to that nothing has prototyped yet is still declared, with just an id and a title ([Stub screens](#stub-screens)).
 - [ ] **Every link leads somewhere** — primary actions to the next screen, list rows to a detail screen, and every item of a sidebar, menu or tab bar to the screen (or story) behind it ([Wire every link](#wire-every-link-required)). The console warns about the ones that do not.
-- [ ] Each preview has the `kind` of what the user is looking at: `plain` for a memo, a FAX or paper, `mail` for an e-mail ([Choosing the kind](#choosing-the-kind)).
+- [ ] Each preview has the `kind` of what the user is looking at: `plain` for a memo, a FAX or paper, `mail` for an e-mail, `sheet` for a spreadsheet file ([Choosing the kind](#choosing-the-kind)).
 - [ ] What belongs to the product is a screen's `previews`; a step lays out the screens it shows and what the user has at hand outside the product as its `panes` ([A step's panes](#a-steps-panes)).
 - [ ] A step whose when / where / why is not obvious has a `situation` ([Situation](#situation)).
 - [ ] Steps are named as verb phrases ([Step naming](#step-naming)).
@@ -86,11 +86,12 @@ Check before you hand the page over:
 | `actor`                         | no       | who uses the page (e.g. `管理者`), on an app, activity, story or step. The nearest one wins: step › story › activity, falling back to the screen's app                                                                                                                                                                                                                                                                                               |
 | `steps[].situation`             | no       | what is going on around the screen (e.g. `朝 8 時、店舗の FAX に注文書が届く`), shown just above it                                                                                                                                                                                                                                                                                                                                                  |
 | `previews[].id`                 | yes      | must equal the `data-preview-id` of the light DOM below                                                                                                                                                                                                                                                                                                                                                                                              |
-| `previews[].kind`               | no       | `browser` (default, address bar), `native` (phone bezel), `mail` (a received e-mail) or `plain` (no device)                                                                                                                                                                                                                                                                                                                                          |
+| `previews[].kind`               | no       | `browser` (default, address bar), `native` (phone bezel), `mail` (a received e-mail), `sheet` (a spreadsheet app) or `plain` (no device)                                                                                                                                                                                                                                                                                                             |
 | `previews[].viewport`           | no       | `mobile` (390px) · `tablet` (834px) · `desktop` (1180px) · `fluid` (default)                                                                                                                                                                                                                                                                                                                                                                         |
 | `previews[].label`              | no       | tab label (defaults to the viewport name), or the caption of a side-by-side pane                                                                                                                                                                                                                                                                                                                                                                     |
 | `previews[].url`                | no       | the address of the page, absolute or a path resolved against `baseUrl` (`/cart`); shown in the browser chrome                                                                                                                                                                                                                                                                                                                                        |
 | `previews[].mail`               | no       | `kind: "mail"` only: `{ "from", "to", "cc", "subject", "date" }`, all optional strings, shown above the body                                                                                                                                                                                                                                                                                                                                         |
+| `previews[].sheet`              | no       | `kind: "sheet"` only: `{ "file", "tabs" }` — the file in the title bar and the workbook's tabs, each `{ "label", "active"?, "screen"? }`. See [Sheet cells](#sheet-cells)                                                                                                                                                                                                                                                                            |
 | `previews[].notes[]`            | no       | notes kept on the preview's elements, oldest first: `{ "id", "selector", "text"?, "url"?, "body", "createdAt"? }`. `selector` / `text` (and `url`, for an element in a [framed page](#a-preview-in-an-iframe)) locate the element the same way a `ui` target does ([Commenting on the UI](#commenting-on-the-ui)); `body` must be non-blank. Added one at a time by `ADD_UI_NOTE` ([Action vocabulary](#action-vocabulary)) — never by `ADD_PREVIEW` |
 
 A step's `description`, a screen's `description`, and the `description` of a story without steps are shown as Markdown (GFM; a single line break stays a break), so write lists and emphasis there rather than one long line. Raw HTML is shown as text, and a link keeps only a `http(s)`, `mailto` or in-page address.
@@ -108,6 +109,7 @@ Pick the kind from what the user is looking at, not from how you will draw it:
 | a web page or web app                                                            | `browser` |
 | a phone app, a push notification, a lock screen                                  | `native`  |
 | an e-mail the user received (or sends)                                           | `mail`    |
+| a spreadsheet file (an order list, a stock count, an import template)            | `sheet`   |
 | something that is not a screen: a handwritten memo, a FAX, a paper form, a label | `plain`   |
 
 Do not put a memo or a FAX in a `browser` frame: the address bar tells the reader it is a web page. A `plain` preview has no chrome, no bezel and no background of its own — the light DOM draws the whole object (the paper, its shadow, the handwriting) on the canvas, and the frame is only as tall as that content. This applies the same way whether the preview is a screen's rendition or a step's material.
@@ -127,6 +129,31 @@ A `mail` preview is one opened message: the frame draws the subject, the sender'
   }
 }
 ```
+
+A `sheet` preview is a spreadsheet app with one of the user's files open: the frame draws the title bar with the file's name, the formula bar, the column letters and row numbers, the selection and the tabs, and your light DOM is only the table of cells. Put the cells of an order list or a stock count sheet in a `sheet` frame rather than drawing a grid in a `browser` one, and use `viewport: "desktop"` as for any desktop app ([Sheet cells](#sheet-cells)):
+
+```json
+{
+  "id": "stock-count-desktop",
+  "kind": "sheet",
+  "viewport": "desktop",
+  "sheet": {
+    "file": "在庫棚卸_2027-01.xlsx",
+    "tabs": [
+      { "label": "棚卸表", "active": true },
+      { "label": "差異一覧", "screen": "admin-inventory" }
+    ]
+  }
+}
+```
+
+| `sheet` field   | Required | Notes                                                                                                                                      |
+| --------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| `file`          | no       | the file in the title bar, e.g. `在庫棚卸_2027-01.xlsx`. Without one the frame names it an untitled sheet                                  |
+| `tabs[]`        | no       | the tabs along the bottom: `{ "label", "active"?, "screen"? }`, in order. The first tab is the active one unless one says `"active": true` |
+| `tabs[].screen` | no       | the id of a screen the tab opens, like any `screen=` link; the tab is then clickable and moves the view there                              |
+
+A tab without `screen` is decorative: it names another sheet of the same workbook, which nothing draws yet.
 
 ## Preview content (light DOM)
 
@@ -149,6 +176,59 @@ A preview element may also carry `data-url`, the address its browser chrome show
 ```
 
 The value is resolved like `previews[].url` (a path against `baseUrl`, an absolute URL as written; an empty or missing value falls back to the preview's own `url`). Changing the attribute — from the mock's own script, say — updates the address bar in both the scenario view and the app view's browser, and the typed-address lookup finds the preview at that address. It is display state only: it is not a draft action and is not persisted; the base data keeps the address the page was generated with.
+
+### Sheet cells
+
+In a `sheet` preview your light DOM is a plain `<table>`: the frame reads it and draws the spreadsheet around it. Write the cells as you would in a page — the first row is often a header row (use `<thead>` or `<th>`) — and keep the cell looks to a few attributes:
+
+| What the cell is                    | Write                                                                     |
+| ----------------------------------- | ------------------------------------------------------------------------- |
+| a number, lined up on the right     | `data-cell="number"`                                                      |
+| the header row's look, without `th` | `data-cell="head"`                                                        |
+| quiet text                          | `data-cell="muted"`                                                       |
+| a value whose formula failed        | `data-cell="error"` — e.g. `#REF!`, in red                                |
+| a filled cell                       | `data-cell="fill-accent"` · `fill-warn` · `fill-danger` · `fill-ok`       |
+| a cell with a comment on it         | `data-cell="note"` — a small folded corner                                |
+| a cell holding a formula            | `data-formula="=SUM(B2:B9)"` — the bar shows it, the cell keeps its value |
+| merged cells                        | `colspan` / `rowspan`, as in any table                                    |
+
+`data-cell` takes several tokens at once (`data-cell="number fill-warn"`). The first row can stay at the top while the sheet scrolls: put `data-freeze` on the table.
+
+The frame numbers every row and letters every column from the table itself, so the row numbers include the header row: the first cell of a table with a header row is still `A1`. The selected cell's address and its content sit in the formula bar, a click selects a cell and the arrow keys move the selection, as in a spreadsheet; the formula bar shows `data-formula` when the cell has one, and the cell itself keeps the value it holds.
+
+```html
+<div slot="preview" data-preview-id="stock-count-desktop">
+  <table data-freeze>
+    <thead>
+      <tr>
+        <th>商品コード</th>
+        <th>商品名</th>
+        <th data-cell="number">理論在庫</th>
+        <th data-cell="number">実在庫</th>
+        <th data-cell="number">差異</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>SM-01</td>
+        <td>手織りリネンのテーブルクロス</td>
+        <td data-cell="number">120</td>
+        <td data-cell="number">118</td>
+        <td data-cell="number" data-formula="=D2-C2">-2</td>
+      </tr>
+      <tr>
+        <td>SM-03</td>
+        <td>波佐見焼 マグカップ</td>
+        <td data-cell="number">18</td>
+        <td data-cell="error">#REF!</td>
+        <td data-cell="note">数え直す</td>
+      </tr>
+    </tbody>
+  </table>
+</div>
+```
+
+Everything a preview has works here the same way: comments and notes on any cell, `data-dpk-navigate` on a link inside a cell, [screen actions](#screen-actions) filling and clicking cells, and the app view's device sizing — a sheet runs in a desktop window, and what does not fit scrolls inside the grid, under its own headings. A `<table>` the view cannot find (an empty wrapper, or an iframe) leaves the frame empty.
 
 ### Wire every link (required)
 
@@ -284,33 +364,33 @@ What a frame's page does not get:
 
 ## Action vocabulary
 
-| Action                     | target   | payload                                                        |
-| -------------------------- | -------- | -------------------------------------------------------------- |
-| `SET_ACTIVITY_NAME`        | activity | `{ "name": string }`                                           |
-| `SET_ACTIVITY_DESCRIPTION` | activity | `{ "description": string }`                                    |
-| `SET_STORY_NAME`           | story    | `{ "name": string }`                                           |
-| `SET_STORY_DESCRIPTION`    | story    | `{ "description": string }`                                    |
-| `SET_STEP_NAME`            | step     | `{ "name": string }`                                           |
-| `SET_STEP_DESCRIPTION`     | step     | `{ "description": string }`                                    |
-| `SET_PREVIEW_KIND`         | preview  | `{ "kind": "browser" \| "native" \| "mail" \| "plain" }`       |
-| `SET_PREVIEW_VIEWPORT`     | preview  | `{ "viewport": "mobile" \| "tablet" \| "desktop" \| "fluid" }` |
-| `SET_PREVIEW_LABEL`        | preview  | `{ "label": string }`                                          |
-| `REORDER_ACTIVITY`         | activity | `{ "after": string \| null }` (`null` = first)                 |
-| `REORDER_STORY`            | story    | `{ "after": string \| null }`                                  |
-| `REORDER_STEP`             | step     | `{ "after": string \| null }`                                  |
-| `MOVE_STORY`               | story    | `{ "toActivity": string, "after": string \| null }`            |
-| `MOVE_STEP`                | step     | `{ "toStory": string, "after": string \| null }`               |
-| `ADD_ACTIVITY`             | page     | `{ "id", "name", "description"? }`                             |
-| `ADD_STORY`                | activity | `{ "id", "name", "description"? }`                             |
-| `ADD_STEP`                 | story    | `{ "id", "name", "description"?, "panes"? }`                   |
-| `ADD_PREVIEW`              | step     | `{ "id", "kind"?, "viewport"?, "label"?, "url"?, "mail"? }`    |
-| `DELETE_ACTIVITY`          | activity | `{}`                                                           |
-| `DELETE_STORY`             | story    | `{}`                                                           |
-| `DELETE_STEP`              | step     | `{}`                                                           |
-| `DELETE_PREVIEW`           | preview  | `{}`                                                           |
-| `ADD_UI_NOTE`              | ui       | `{ "id", "body", "createdAt"? }`                               |
-| `SET_UI_NOTE_BODY`         | ui       | `{ "noteId", "body" }`                                         |
-| `DELETE_UI_NOTE`           | ui       | `{ "noteId" }`                                                 |
+| Action                     | target   | payload                                                               |
+| -------------------------- | -------- | --------------------------------------------------------------------- |
+| `SET_ACTIVITY_NAME`        | activity | `{ "name": string }`                                                  |
+| `SET_ACTIVITY_DESCRIPTION` | activity | `{ "description": string }`                                           |
+| `SET_STORY_NAME`           | story    | `{ "name": string }`                                                  |
+| `SET_STORY_DESCRIPTION`    | story    | `{ "description": string }`                                           |
+| `SET_STEP_NAME`            | step     | `{ "name": string }`                                                  |
+| `SET_STEP_DESCRIPTION`     | step     | `{ "description": string }`                                           |
+| `SET_PREVIEW_KIND`         | preview  | `{ "kind": "browser" \| "native" \| "mail" \| "sheet" \| "plain" }`   |
+| `SET_PREVIEW_VIEWPORT`     | preview  | `{ "viewport": "mobile" \| "tablet" \| "desktop" \| "fluid" }`        |
+| `SET_PREVIEW_LABEL`        | preview  | `{ "label": string }`                                                 |
+| `REORDER_ACTIVITY`         | activity | `{ "after": string \| null }` (`null` = first)                        |
+| `REORDER_STORY`            | story    | `{ "after": string \| null }`                                         |
+| `REORDER_STEP`             | step     | `{ "after": string \| null }`                                         |
+| `MOVE_STORY`               | story    | `{ "toActivity": string, "after": string \| null }`                   |
+| `MOVE_STEP`                | step     | `{ "toStory": string, "after": string \| null }`                      |
+| `ADD_ACTIVITY`             | page     | `{ "id", "name", "description"? }`                                    |
+| `ADD_STORY`                | activity | `{ "id", "name", "description"? }`                                    |
+| `ADD_STEP`                 | story    | `{ "id", "name", "description"?, "panes"? }`                          |
+| `ADD_PREVIEW`              | step     | `{ "id", "kind"?, "viewport"?, "label"?, "url"?, "mail"?, "sheet"? }` |
+| `DELETE_ACTIVITY`          | activity | `{}`                                                                  |
+| `DELETE_STORY`             | story    | `{}`                                                                  |
+| `DELETE_STEP`              | step     | `{}`                                                                  |
+| `DELETE_PREVIEW`           | preview  | `{}`                                                                  |
+| `ADD_UI_NOTE`              | ui       | `{ "id", "body", "createdAt"? }`                                      |
+| `SET_UI_NOTE_BODY`         | ui       | `{ "noteId", "body" }`                                                |
+| `DELETE_UI_NOTE`           | ui       | `{ "noteId" }`                                                        |
 
 - `after` is an anchor id, not an offset: `{ "after": "login" }` means "directly after login" and `{ "after": null }` means "first". An anchor that does not exist makes the action stale instead of silently landing somewhere.
 - `MOVE_STEP` / `MOVE_STORY` move the entity; combined with `after` they replace "move A from X to B" with an idempotent statement.
@@ -332,11 +412,11 @@ Only `step` is required (`#step=google-auth` resolves the containing activity an
 
 ## UI provided by the view
 
-| Region  | Content                                                                                                                                                                                                                                                                                                                                                                                                                                      |
-| ------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| sidebar | the Scenario / App switch, then — in the scenario view — Activity select, UserStory select, numbered step list with comment badges, and the selected step's name/description; in the app view, the App select (when there is more than one), the app's screens as URL trees, and the screens outside a browser below them                                                                                                                    |
-| main    | page head (the `actor` chip and the page `title`), preview tabs (only when the screen has more than one rendition), the [device](#devices) select (app view), "Comment on UI" and "Maximize" (scenario view) or "Demo" (app view) buttons, the [Actions](#screen-actions) menu (when a screen on stage has actions), the step's `situation`, plus the frame of the selected rendition — or, with more than one pane, every pane side by side |
-| frame   | browser chrome (traffic dots + address bar; in the app view, a [simulated browser](#the-app-views-browser)); for `native`, a device bezel with a phone status bar and a home indicator; for `mail`, the subject and envelope; for `plain`, nothing. Only a side-by-side pane has a caption: a screen's `title` (with its rendition tabs) or a material's `label`.                                                                            |
+| Region  | Content                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| ------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| sidebar | the Scenario / App switch, then — in the scenario view — Activity select, UserStory select, numbered step list with comment badges, and the selected step's name/description; in the app view, the App select (when there is more than one), the app's screens as URL trees, and the screens outside a browser below them                                                                                                                                                         |
+| main    | page head (the `actor` chip and the page `title`), preview tabs (only when the screen has more than one rendition), the [device](#devices) select (app view), "Comment on UI" and "Maximize" (scenario view) or "Demo" (app view) buttons, the [Actions](#screen-actions) menu (when a screen on stage has actions), the step's `situation`, plus the frame of the selected rendition — or, with more than one pane, every pane side by side                                      |
+| frame   | browser chrome (traffic dots + address bar; in the app view, a [simulated browser](#the-app-views-browser)); for `native`, a device bezel with a phone status bar and a home indicator; for `mail`, the subject and envelope; for `sheet`, the file's title bar, the formula bar, the column letters and row numbers and the workbook's tabs; for `plain`, nothing. Only a side-by-side pane has a caption: a screen's `title` (with its rendition tabs) or a material's `label`. |
 
 The sidebar and the main column each scroll on their own, because the shell is bounded: the page head and its tools stay at the top of the main column, while the situation and the frame scroll below them. Give `<dpk-app>` the page's height (`docs/index.md`, Page height). Without one, the view falls back to the window's height instead of growing with its longest column and scrolling the whole page.
 
