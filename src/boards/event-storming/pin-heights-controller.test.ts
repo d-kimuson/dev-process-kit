@@ -3,7 +3,7 @@ import type { ReactiveController } from 'lit';
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { PinHeightsController } from './pin-heights';
+import { PinHeightsController } from './pin-heights-controller';
 
 class FakeResizeObserver {
   static last: FakeResizeObserver | undefined;

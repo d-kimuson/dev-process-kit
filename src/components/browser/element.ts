@@ -4,15 +4,15 @@ import { BROWSER_NAVIGATE_EVENT, RELOAD_EVENT } from '../../core/events';
 import { LocaleController } from '../../core/locale-controller';
 import { tokens } from '../../core/theme';
 import { typedAddress } from './address';
+import { browserMessages, type BrowserMessages } from './messages';
+import { pageAt, presentSite, siteShortcuts, type BrowserAddress, type BrowserSitePage } from './model';
 import {
   renderBrowserBody,
   renderBrowserBottom,
   renderBrowserTop,
   type BrowserChrome,
   type BrowserCommand,
-} from './chrome';
-import { browserMessages, type BrowserMessages } from './messages';
-import { pageAt, presentSite, siteShortcuts, type BrowserAddress, type BrowserSitePage } from './model';
+} from './render/chrome';
 import {
   activeEntry,
   reduceBrowser,

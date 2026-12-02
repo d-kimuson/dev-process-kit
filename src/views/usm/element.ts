@@ -9,9 +9,9 @@ import type { ShellRegions, SettingsSection, ViewRenderContext } from '../../cor
 import type { ActionTarget } from '../../core/types';
 import type { UsmTab } from './board-tabs';
 
-import { cardAtom } from '../../components/atoms/card';
-import { controlAtom } from '../../components/atoms/controls';
-import { linkStyles } from '../../components/atoms/link';
+import { cardAtom } from '../../components/atoms/render/card';
+import { controlAtom } from '../../components/atoms/render/controls';
+import { linkStyles } from '../../components/atoms/render/link';
 import { defineDiagramEdge } from '../../components/diagram-edge/index';
 import { defineDiagramNode } from '../../components/diagram-node/index';
 import { defineDiagram } from '../../components/diagram/index';
@@ -32,6 +32,7 @@ import { defineInternalUsmStoryDetail } from './components/story-detail';
 import { defineUsmWeightBar } from './components/weight-bar';
 import { highlightedStoriesOf, highlightOf } from './critical-path';
 import { usmDefinitionFor } from './definition';
+import { storyMenuGroup } from './dom/story-menu';
 import { resolveCellDrop, resolveGroupDrop, resolvePickedStepMove, type CellRef } from './drop';
 import {
   usmBoardIntents,
@@ -95,7 +96,6 @@ import { renderTaskBoard } from './render/tasks';
 import { statusStyles } from './render/tone';
 import { storyInfoMarkdown } from './story-copy';
 import { storyKey } from './story-key';
-import { storyMenuGroup } from './story-menu';
 import { presentStoryTable, storyOfRowTarget } from './story-table';
 import { usmStyles } from './styles';
 import { IDLE_MODE, type UsmUiMode } from './ui-mode';

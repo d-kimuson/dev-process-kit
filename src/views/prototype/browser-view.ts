@@ -1,4 +1,4 @@
-import type * as Chrome from '../../components/browser/chrome';
+import type * as Chrome from '../../components/browser/render/chrome';
 import type { Navigation } from '../../core/types';
 import type { PrototypeMessages } from './messages';
 
@@ -56,7 +56,7 @@ export const prototypePageAt = (
   return null;
 };
 
-export type { BrowserTabView } from '../../components/browser/chrome';
+export type { BrowserTabView } from '../../components/browser/render/chrome';
 
 export type BrowserView = Chrome.BrowserView<BrowserPage>;
 

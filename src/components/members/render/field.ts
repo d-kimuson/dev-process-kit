@@ -1,6 +1,6 @@
 import { css, html, type TemplateResult } from 'lit';
 
-import { initialOf, memberToneStyle, type Member } from '../../core/members';
+import { initialOf, memberToneStyle, type Member } from '../../../core/members';
 
 /** The words the assignee field shows; each content passes its own dictionary's. */
 export type AssigneeFieldMessages = {

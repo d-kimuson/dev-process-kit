@@ -1,12 +1,12 @@
 import { documentTokens } from '../../core/theme';
-import { ensurePaperFont } from './mock';
+import { ensurePaperFont } from './render/mock';
 import { atomStyles } from './styles';
 
 export { atomStyles } from './styles';
-export { cardAtom } from './card';
-export { chartAtom } from './chart';
-export { controlAtom } from './controls';
-export { ensurePaperFont, mockAtom } from './mock';
+export { cardAtom } from './render/card';
+export { chartAtom } from './render/chart';
+export { controlAtom } from './render/controls';
+export { ensurePaperFont, mockAtom } from './render/mock';
 
 const ADOPTED = Symbol.for('dev-process-kit:atom-styles');
 

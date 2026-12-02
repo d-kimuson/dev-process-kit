@@ -38,7 +38,7 @@ import {
   type EventStormingState,
   type NoteType,
 } from './model';
-import { PinHeightsController } from './pin-heights';
+import { PinHeightsController } from './pin-heights-controller';
 import { applyEventStormingElementAction } from './reduce';
 import { renderEsBoard } from './render/board';
 import { eventStormingStyles } from './styles';

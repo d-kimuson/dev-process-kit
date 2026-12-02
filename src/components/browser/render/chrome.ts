@@ -2,9 +2,9 @@ import { html, nothing, type TemplateResult } from 'lit';
 import { live } from 'lit/directives/live.js';
 import { ArrowLeft, ArrowRight, Globe, Lock, RotateCw } from 'lucide';
 
-import type { BrowserEntry } from './sim';
+import type { BrowserEntry } from '../sim';
 
-import { iconClose, iconPlus, lucide } from '../../core/icons';
+import { iconClose, iconPlus, lucide } from '../../../core/icons';
 
 /** Renders inside an element of class `browser` that adopts `browserStyles`: renderBrowserTop, the page area with renderBrowserBody in it, then renderBrowserBottom. */
 

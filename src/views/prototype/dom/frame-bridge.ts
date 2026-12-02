@@ -1,4 +1,4 @@
-import { frameDocument, isFrame } from '../../lib/dom/frames';
+import { frameDocument, isFrame } from '../../../lib/dom/frames';
 
 export const FRAME_HEIGHT_PROPERTY = '--dpk-frame-height';
 

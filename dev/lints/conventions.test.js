@@ -253,8 +253,55 @@ ruleTester.run('pure-layer-boundaries', pureLayerBoundaries, {
       code: "import { z } from 'zod';\nexport const schema = z.object({});",
       filename: `${PROTOTYPE}/model.ts`,
     },
+    {
+      name: 'a custom element may read the DOM',
+      code: 'export const title = () => document.title;',
+      filename: `${PROTOTYPE}/element.ts`,
+    },
+    {
+      name: 'a Lit template under render/ may import Lit',
+      code: "import { html } from 'lit';\nexport const row = () => html`<li></li>`;",
+      filename: `${PROTOTYPE}/render/nav.ts`,
+    },
+    {
+      name: 'an internal element of a board may import Lit',
+      code: "import { LitElement } from 'lit';\nexport class CardDetail extends LitElement {}",
+      filename: '/project/src/boards/kanban/components/card-detail.ts',
+    },
+    {
+      name: 'a Lit controller may observe the DOM',
+      code: 'export const watch = () => new ResizeObserver(() => {});',
+      filename: '/project/src/boards/event-storming/pin-heights-controller.ts',
+    },
+    {
+      name: 'a file under dom/ may call a DOM API',
+      code: "import { copyText } from '../../../lib/dom/clipboard';\nexport const copy = () => copyText(document.title);",
+      filename: `${USM}/dom/story-menu.ts`,
+    },
+    {
+      name: 'a field of a type may share a global name',
+      code: 'export type Tab = { readonly history: readonly string[] };',
+      filename: '/project/src/components/browser/sim.ts',
+    },
+    {
+      name: 'core is outside the content tiers',
+      code: 'export const title = () => document.title;',
+      filename: '/project/src/core/persistence.ts',
+    },
   ],
   invalid: [
+    {
+      name: 'a file whose name the rule does not know is pure',
+      code: 'export const height = () => document.body.clientHeight;',
+      filename: '/project/src/boards/architecture-map/route.ts',
+      errors: [{ message: /must not read the 'document' global/ }],
+    },
+    {
+      name: 'a pure file must not import a DOM adapter outside lib',
+      code: "import { FrameBridge } from './dom/frame-bridge';",
+      filename: `${PROTOTYPE}/shapes.ts`,
+      errors: [{ message: /must not import a DOM adapter or view/ }],
+    },
     {
       name: 'component models cannot read DOM globals',
       code: 'export const initial = () => document.title;',

@@ -1,21 +1,21 @@
 import { css, html, LitElement, nothing, type CSSResultGroup, type TemplateResult } from 'lit';
 
-import type { KanbanMessages } from './messages';
+import type { KanbanMessages } from '../messages';
 
-import { cardAtom } from '../../components/atoms/card';
-import { linkIcon, linkStyles } from '../../components/atoms/link';
+import { cardAtom } from '../../../components/atoms/render/card';
+import { linkIcon, linkStyles } from '../../../components/atoms/render/link';
 import {
   dependencyPickerStyles,
   renderDependencyPicker,
   type DependencyChoiceView,
   type DependencyPicker,
   type DependencySearch,
-} from '../../components/dependencies/picker';
-import { assigneeFieldStyles, renderAssigneeField } from '../../components/members/field';
-import { iconClose } from '../../core/icons';
-import { controls, tokens } from '../../core/theme';
-import { onCommit } from '../../lib/dom/events';
-import { describeLink } from '../../lib/link-label';
+} from '../../../components/dependencies/render/picker';
+import { assigneeFieldStyles, renderAssigneeField } from '../../../components/members/render/field';
+import { iconClose } from '../../../core/icons';
+import { controls, tokens } from '../../../core/theme';
+import { onCommit } from '../../../lib/dom/events';
+import { describeLink } from '../../../lib/link-label';
 import {
   ADD_CARD_LINK,
   ADD_CARD_TAG,
@@ -31,7 +31,7 @@ import {
   isCardFinished,
   type KanbanCard,
   type KanbanData,
-} from './model';
+} from '../model';
 
 /** What the detail asks of its board: each returns whether a template recorded it. */
 export type CardDetailActions = {

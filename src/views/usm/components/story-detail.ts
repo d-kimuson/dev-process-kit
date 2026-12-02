@@ -7,14 +7,14 @@ import type { UsmStoryDetailIntents } from '../intents';
 import type { UsmMessages } from '../messages';
 import type { UsmDependencyChoiceView, UsmStoryDetailView } from '../present';
 
-import { controlAtom } from '../../../components/atoms/controls';
-import { linkStyles } from '../../../components/atoms/link';
+import { controlAtom } from '../../../components/atoms/render/controls';
+import { linkStyles } from '../../../components/atoms/render/link';
 import {
   dependencyPickerStyles,
   type DependencyPicker,
   type DependencySearch,
-} from '../../../components/dependencies/picker';
-import { assigneeFieldStyles } from '../../../components/members/field';
+} from '../../../components/dependencies/render/picker';
+import { assigneeFieldStyles } from '../../../components/members/render/field';
 import { controls, tokens } from '../../../core/theme';
 import { copyText } from '../../../lib/dom/clipboard';
 import { renderStoryDetail, storyDetailStyles } from '../render/story-detail';

@@ -1,7 +1,7 @@
 import { css } from 'lit';
 
 import { CONTAINED_DIALOG } from '../../lib/dom/contained-dialog';
-import { FRAME_HEIGHT_PROPERTY } from './frame-bridge';
+import { FRAME_HEIGHT_PROPERTY } from './dom/frame-bridge';
 
 export const prototypeStyles = css`
   :host {

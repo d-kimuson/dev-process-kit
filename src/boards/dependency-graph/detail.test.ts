@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest';
 
-import { clickIn, mountInPanelOwner, selectedDetail, shownDetail } from '../base/detail-fields.testing';
+import { clickIn, mountInPanelOwner, selectedDetail, shownDetail } from '../base/components/detail-fields.testing';
 import { DpkBoardDependencyGraph } from './element';
 import { defineDependencyGraph } from './index';
 

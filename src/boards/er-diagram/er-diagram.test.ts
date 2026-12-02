@@ -10,7 +10,7 @@ import { PANEL_HOST, type DetailReport, type PanelDetail, type PanelHost } from 
 import { collectCheckBindings } from '../../core/shell/check-mode-badges';
 import { parseTargetRef } from '../../core/target';
 import { diagramMessages } from '../base/messages';
-import { DpkInternalErDiagramDetail } from './detail';
+import { DpkInternalErDiagramDetail } from './components/detail';
 import { DpkBoardErDiagram } from './element';
 import { defineErDiagram } from './index';
 import { erDiagramMessages } from './messages';

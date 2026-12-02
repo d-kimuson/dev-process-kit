@@ -6,7 +6,7 @@ import type { ElementActionStep } from '../../core/replay';
 import type { CommentTargetOption, DraftAction } from '../../core/types';
 import type { ViewportBox } from '../../lib/layout/viewport';
 
-import { controlAtom } from '../../components/atoms/controls';
+import { controlAtom } from '../../components/atoms/render/controls';
 import { EDGE_PATHS } from '../../components/diagram/edge';
 import {
   fixedLayout,
@@ -28,7 +28,7 @@ import {
   type TagState,
 } from '../base/model';
 import { diagramStyles } from '../base/styles';
-import { blankColumn, columnControl, columnOf, type ColumnPatch, type ErDetailActions } from './detail';
+import { blankColumn, columnControl, columnOf, type ColumnPatch, type ErDetailActions } from './components/detail';
 import { relationLabelPlans, type RelationLabelPlan } from './labels';
 import { erDiagramMessages } from './messages';
 import {

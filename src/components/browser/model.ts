@@ -1,4 +1,4 @@
-import type { BrowserShortcut, BrowserView } from './chrome';
+import type { BrowserShortcut, BrowserView } from './render/chrome';
 
 import { addressKey, hostOf, parseAddress } from './address';
 import { activeTab, canGoBack, canGoForward, type BrowserEntry, type BrowserSim } from './sim';

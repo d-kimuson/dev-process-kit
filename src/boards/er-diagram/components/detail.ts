@@ -1,11 +1,11 @@
 import { css, html, LitElement, nothing, type CSSResultGroup, type TemplateResult } from 'lit';
 
-import type { ErDiagramMessages } from './messages';
+import type { ErDiagramMessages } from '../messages';
 
-import { iconDiamond, iconKey, iconLink, iconPencil, iconPlus, iconTrash } from '../../core/icons';
-import { SelectController } from '../../core/select/controller';
-import { controls, tokens } from '../../core/theme';
-import { revealWithin } from '../../lib/dom/scroll';
+import { iconDiamond, iconKey, iconLink, iconPencil, iconPlus, iconTrash } from '../../../core/icons';
+import { SelectController } from '../../../core/select/controller';
+import { controls, tokens } from '../../../core/theme';
+import { revealWithin } from '../../../lib/dom/scroll';
 import {
   CARDINALITIES,
   cardinalityText,
@@ -13,7 +13,7 @@ import {
   type ErFieldDiff,
   type ErRelation,
   type ErTableDiff,
-} from './model';
+} from '../model';
 import {
   columnIcon,
   editorVerdict,
@@ -22,7 +22,7 @@ import {
   type CardinalityEditor,
   type ColumnEditor,
   type ColumnIcon,
-} from './present';
+} from '../present';
 
 export type ErDetailView =
   | {

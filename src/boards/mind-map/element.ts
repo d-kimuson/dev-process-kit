@@ -3,7 +3,7 @@ import { nothing, type CSSResultGroup, type TemplateResult } from 'lit';
 import type { ElementActionStep } from '../../core/replay';
 import type { CommentTargetOption, DraftAction } from '../../core/types';
 import type { LayoutResult } from '../../lib/layout/layered';
-import type { CanvasDetail } from '../base/detail-fields';
+import type { CanvasDetail } from '../base/components/detail-fields';
 
 import { createEntityId } from '../../core/target';
 import { BoardCanvasElement } from '../base/element';

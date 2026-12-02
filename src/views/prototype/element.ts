@@ -6,9 +6,9 @@ import type { BrowserCommand } from './render/browser';
 import type { SheetFrame } from './render/sheet';
 import type { UiCommentView } from './render/ui-comment';
 
-import { cardAtom } from '../../components/atoms/card';
-import { controlAtom } from '../../components/atoms/controls';
-import { mockAtom } from '../../components/atoms/mock';
+import { cardAtom } from '../../components/atoms/render/card';
+import { controlAtom } from '../../components/atoms/render/controls';
+import { mockAtom } from '../../components/atoms/render/mock';
 import { typedAddress } from '../../components/browser/address';
 import { browserStyles } from '../../components/browser/styles';
 import { composerMessages } from '../../components/comment-composer/messages';
@@ -57,7 +57,7 @@ import {
 } from './browser-view';
 import { prototypeDefinitionFor } from './definition';
 import { chooseDevice, deviceZoom, type DeviceChoice } from './devices';
-import { FrameBridge } from './frame-bridge';
+import { FrameBridge } from './dom/frame-bridge';
 import { prototypeNavIntents, prototypeStageIntents, type PrototypeIntents } from './intents';
 import { prototypeMessages } from './messages';
 import {

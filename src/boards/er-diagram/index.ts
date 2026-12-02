@@ -23,7 +23,7 @@ export type {
   ErTableDiff,
 } from './model';
 
-import { defineErDetail } from './detail';
+import { defineErDetail } from './components/detail';
 import { DpkBoardErDiagram } from './element';
 
 export const defineErDiagram = (): void => {

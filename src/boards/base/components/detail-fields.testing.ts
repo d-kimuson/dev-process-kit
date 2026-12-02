@@ -1,6 +1,6 @@
 import { render } from 'lit';
 
-import { PANEL_HOST, type DetailReport, type PanelDetail, type PanelHost } from '../../core/panel/host';
+import { PANEL_HOST, type DetailReport, type PanelDetail, type PanelHost } from '../../../core/panel/host';
 import { DpkInternalBaseDetailFields } from './detail-fields';
 
 export type PanelReport = { readonly detail: PanelDetail | null; readonly report: DetailReport };

@@ -8,16 +8,16 @@
  */
 import { css, LitElement, nothing, type CSSResultGroup, type PropertyDeclarations, type TemplateResult } from 'lit';
 
-import type { MemberRow } from '../../core/members';
+import type { MemberRow } from '../../../core/members';
 
-import { controlAtom } from '../../components/atoms/controls';
+import { controlAtom } from '../../../components/atoms/render/controls';
 import {
   memberSettingsStyles,
   renderMemberSettings,
   type MemberSettingsActions,
   type MemberSettingsMessages,
-} from '../../components/members/settings';
-import { controls, tokens } from '../../core/theme';
+} from '../../../components/members/render/settings';
+import { controls, tokens } from '../../../core/theme';
 
 const sectionStyles = css`
   :host {

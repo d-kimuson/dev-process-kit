@@ -7,7 +7,9 @@
  *   - tier-boundaries:          components, boards and views import only the tiers below them
  *                              (lib <- core <- components <- boards <- views <- app / page)
  *   - content-isolation:       a view or board must not import another of its kind
- *   - pure-layer-boundaries:    pure modules must not reach DOM / Lit / other views or boards
+ *   - pure-layer-boundaries:    a component, board or view file is pure (no DOM / Lit / other views or boards)
+ *                              unless its place names a DOM role: element, view, styles, index, render/,
+ *                              components/, controller, dom/, testing
  *   - entrypoint-imports:       internal modules must not import the public entrypoint
  *                              (`src/index.ts`, `src/entries/*`)
  *   - colocated-tests:          test files must sit next to their source, not in `__tests__/`
@@ -223,9 +225,32 @@ const contentIsolation = {
   },
 };
 
-/** Modules that must stay pure: no DOM, no Lit, no content knowledge. */
-const PURE_FILE =
-  /\/src\/(?:core\/derive\.ts|views\/[^/]+\/(?:model|apply|present|layout|drop|commands|ui-mode|gesture|interactions)\.ts|boards\/[^/]+\/(?:model|apply|present|layout|drop|commands|ui-mode|gesture|interactions)\.ts|components\/[^/]+\/(?:model|present)\.ts)$/;
+/**
+ * A file of a component, a board or a view is pure unless its place says it
+ * adapts the DOM: no DOM, no Lit, no content knowledge. A new file is pure by
+ * default, so its role has to be named for it to reach the DOM.
+ */
+const CONTENT_FILE = /\/src\/(?:components|boards|views)\/[^/]+\//;
+/** The places that may reach the DOM, by role. Shared with the import check, so a path may lack `.ts`. */
+const DOM_ADAPTER_FILE = new RegExp(
+  [
+    // the custom element, its view and its styles, and the barrel that defines it
+    String.raw`/(?:element|view|styles|index)(?:\.ts)?$`,
+    String.raw`-styles(?:\.ts)?$`,
+    // Lit templates
+    String.raw`/render(?:/|\.ts$|$)`,
+    // the internal elements a board or a view renders
+    String.raw`/src/(?:boards|views)/[^/]+/components/`,
+    // Lit reactive controllers
+    String.raw`(?:/|-)controller(?:\.ts)?$`,
+    // code that calls a DOM API, as `lib/dom/` does
+    String.raw`/dom/`,
+    // test fixtures that build DOM
+    String.raw`(?:/|\.)testing(?:\.ts)?$`,
+  ].join('|'),
+);
+const isPureFile = (filename) =>
+  CONTENT_FILE.test(filename) && !/\.(?:test|d)\.ts$/.test(filename) && !DOM_ADAPTER_FILE.test(filename);
 
 const FORBIDDEN_PURE_IMPORTS = [
   { pattern: /^lit(?:$|\/)/, message: 'pure modules must not import Lit' },
@@ -323,7 +348,7 @@ const collectDeclaredNames = (programNode) => {
 const pureLayerBoundaries = {
   create(context) {
     const filename = normalize(context.filename ?? context.getFilename());
-    if (!PURE_FILE.test(filename)) return {};
+    if (!isPureFile(filename)) return {};
     const self = classify(filename);
     let declared = new Set();
 
@@ -334,7 +359,7 @@ const pureLayerBoundaries = {
         return;
       }
       const typeOnly = edge.node.importKind === 'type' || edge.node.exportKind === 'type';
-      if (!typeOnly && /\/(?:lib\/dom\/|render\/|(?:view|styles|element|index)(?:\.ts)?$)/.test(edge.resolved)) {
+      if (!typeOnly && DOM_ADAPTER_FILE.test(edge.resolved)) {
         context.report({ node: edge.node, message: 'pure modules must not import a DOM adapter or view' });
         return;
       }
@@ -368,8 +393,9 @@ const pureLayerBoundaries = {
           if (!viaGlobalObject) return;
           if (object.type === 'Identifier' && PURE_FORBIDDEN_GLOBALS.includes(object.name)) return;
         }
-        // `{ document: x }` and `{ document }` keys are not global reads.
+        // `{ document: x }` and `{ document }` keys, and a type's `history:` field, are not global reads.
         if (parent?.type === 'Property' && parent.key === node && !parent.computed) return;
+        if (parent?.type === 'TSPropertySignature' && parent.key === node && !parent.computed) return;
         context.report({
           node,
           message: `pure modules must not read the '${node.name}' global; keep DOM access in the element layer`,

@@ -1,4 +1,4 @@
-import { defaultJsonStore, memoryJsonStore, type JsonStore } from '../../lib/dom/json-store';
+import { defaultJsonStore, memoryJsonStore, type JsonStore } from '../../../lib/dom/json-store';
 
 /** One key for every page of the origin: the opt-out is the reader's taste, not one board's. */
 const STORAGE_KEY = 'dev-process-kit:delegation-poker:skip-strict-confirm';

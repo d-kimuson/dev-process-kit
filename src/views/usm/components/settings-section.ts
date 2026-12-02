@@ -7,8 +7,8 @@ import type { Locale } from '../../../core/i18n';
 import type { UsmSettingsIntents } from '../intents';
 import type { UsmSettingsView } from '../present';
 
-import { controlAtom } from '../../../components/atoms/controls';
-import { memberSettingsStyles, renderMemberSettings } from '../../../components/members/settings';
+import { controlAtom } from '../../../components/atoms/render/controls';
+import { memberSettingsStyles, renderMemberSettings } from '../../../components/members/render/settings';
 import { PopoverController } from '../../../core/popover-controller';
 import { controls, popoverSurface, tokens } from '../../../core/theme';
 import { usmMessages } from '../messages';

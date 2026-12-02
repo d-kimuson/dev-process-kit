@@ -7,7 +7,7 @@ import type { ContextMenuEntry, ContextMenuRequest } from '../../core/context-me
 
 import { PANEL_HOST, type DetailReport, type PanelDetail, type PanelHost } from '../../core/panel/host';
 import { parseTargetRef } from '../../core/target';
-import { DpkInternalKanbanCardDetail } from './card-detail';
+import { DpkInternalKanbanCardDetail } from './components/card-detail';
 import { DpkBoardKanban } from './element';
 import { defineKanban } from './index';
 import { kanbanMessages } from './messages';

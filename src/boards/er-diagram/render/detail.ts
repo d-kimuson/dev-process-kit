@@ -1,6 +1,6 @@
 import { html, type TemplateResult } from 'lit';
 
-import type { ErDetailActions, ErDetailView } from '../detail';
+import type { ErDetailActions, ErDetailView } from '../components/detail';
 import type { ErDiagramMessages } from '../messages';
 
 export const renderDetail = (

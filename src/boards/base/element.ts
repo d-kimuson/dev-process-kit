@@ -64,7 +64,7 @@ import {
   type LayoutResult,
   type PlacedNode,
 } from '../../lib/layout/layered';
-import { defineDetailFields, type CanvasDetail } from './detail-fields';
+import { defineDetailFields, type CanvasDetail } from './components/detail-fields';
 import { beginGroupDrag, beginNodeDrag, IDLE_DRAG, updateDrag, type DragGesture } from './drag-gesture';
 import { diagramMessages, type DiagramMessages } from './messages';
 import {

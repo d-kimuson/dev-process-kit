@@ -12,7 +12,7 @@ import type {
   KanbanSelectionBarView,
 } from '../present';
 
-import { linkIcon } from '../../../components/atoms/link';
+import { linkIcon } from '../../../components/atoms/render/link';
 
 export type KanbanHandlers = {
   readonly selectColumn: (id: string) => void;

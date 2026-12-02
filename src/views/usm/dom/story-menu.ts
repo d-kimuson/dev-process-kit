@@ -1,10 +1,10 @@
-import type { ContextMenuGroup } from '../../core/context-menu/types';
-import type { UsmMessages } from './messages';
-import type { UserStory } from './model';
+import type { ContextMenuGroup } from '../../../core/context-menu/types';
+import type { UsmMessages } from '../messages';
+import type { UserStory } from '../model';
 
-import { copyText } from '../../lib/dom/clipboard';
-import { storyIdTitle } from './story-copy';
-import { storyKey } from './story-key';
+import { copyText } from '../../../lib/dom/clipboard';
+import { storyIdTitle } from '../story-copy';
+import { storyKey } from '../story-key';
 
 /**
  * A story's own right-click items: its key (`STORY-6`), its key and title, or

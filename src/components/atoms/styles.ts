@@ -1,10 +1,10 @@
 import { css } from 'lit';
 
 import { buttonBox, iconButtonCss, motion, themeScope } from '../../core/theme';
-import { cardAtom } from './card';
-import { chartAtom } from './chart';
-import { controlAtom } from './controls';
-import { mockAtom } from './mock';
+import { cardAtom } from './render/card';
+import { chartAtom } from './render/chart';
+import { controlAtom } from './render/controls';
+import { mockAtom } from './render/mock';
 
 /**
  * `:where()` everywhere so page CSS wins, and motion only inside

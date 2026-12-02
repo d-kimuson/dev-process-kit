@@ -1,6 +1,6 @@
 import { css } from 'lit';
 
-import { controlAtom } from '../../components/atoms/controls';
+import { controlAtom } from '../../components/atoms/render/controls';
 import { controls, popoverSurface, tokens } from '../../core/theme';
 import { chromeStyles } from '../base/styles';
 
