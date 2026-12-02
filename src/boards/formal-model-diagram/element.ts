@@ -795,6 +795,7 @@ export class DpkBoardFormalModelDiagram extends BoardChromeBase<FormalModelData,
           class=${`qc-panel${drawer ? ' has-drawer' : ''}`}
           style=${`--qc-drawer-w:${this.#drawerWidth}px`}
           chrome=${this.panelChrome()}
+          header="none"
           ?canvas=${canvas}
           ?maximizable=${this.frameControls}
           ?resizable=${this.frameControls}

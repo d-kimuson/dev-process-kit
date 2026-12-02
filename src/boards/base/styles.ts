@@ -45,17 +45,6 @@ export const chromeStyles = [
       --dpk-dialog-panel-radius: 0;
     }
 
-    /*
-     * A board has no title row: the panel's header would only hold the board's
-     * name, which the reader already sees from the drawing and reads where a
-     * name is needed (the page switcher, the review list, a figure's label).
-     * What is left is the one control row below, so the header's space goes
-     * with it.
-     */
-    dpk-dialog-panel::part(header) {
-      display: none;
-    }
-
     .diagram-toolbar-rows {
       flex-shrink: 0;
       /* The toolbar arrives with the board rather than before it: one fade, so

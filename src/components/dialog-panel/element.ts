@@ -18,6 +18,14 @@ const CHROME_CONVERTER = {
   toAttribute: (value: PanelChrome): string => value,
 };
 
+/** `full` draws the title row; `none` leaves it out for a host that draws its own. */
+export type PanelHeader = 'full' | 'none';
+
+const HEADER_CONVERTER = {
+  fromAttribute: (value: string | null): PanelHeader => (value === 'none' ? 'none' : 'full'),
+  toAttribute: (value: PanelHeader): string => value,
+};
+
 /**
  * `<dpk-dialog-panel>` — a framed box with a header and a floating control
  * menu: the shell every diagram uses, for any content.
@@ -42,6 +50,10 @@ const CHROME_CONVERTER = {
  *   handled the key), a resize grip (with `resizable`), and the `controls`
  *   slot for buttons of the panel's own use. Maximized, it moves to the
  *   bottom-centre instead.
+ * - `header="none"` leaves out the title row: no `heading`, `subject` or
+ *   `actions` slot, for a host that draws its own controls. The `toolbar` row
+ *   keeps its place above the body and the floating `controls` menu stays, so
+ *   a host puts its controls there (as the boards do).
  * - `chrome="none"` drops the frame, header and control menu for a figure
  *   embedded in the page's own flow. A canvas is then static: it takes the
  *   height its whole content needs at a scale of at most 100% instead of
@@ -430,6 +442,7 @@ export class DpkDialogPanel extends LitElement {
     align: { type: String },
     fitMode: { type: String, attribute: 'fit-mode' },
     label: { type: String },
+    header: { type: String, converter: HEADER_CONVERTER },
     chrome: { type: String, reflect: true, converter: CHROME_CONVERTER },
   };
 
@@ -459,6 +472,8 @@ export class DpkDialogPanel extends LitElement {
   declare fitMode: 'all' | 'width';
   /** Accessible name of the canvas. */
   declare label: string | null;
+  /** `full` (default) draws the title row; `none` leaves it out. */
+  declare header: PanelHeader;
   /** `full` (default) draws the whole shell; `none` draws only the content. */
   declare chrome: PanelChrome;
 
@@ -508,6 +523,7 @@ export class DpkDialogPanel extends LitElement {
     this.align = 'center';
     this.fitMode = 'all';
     this.label = null;
+    this.header = HEADER_CONVERTER.fromAttribute(this.getAttribute('header'));
     this.chrome = CHROME_CONVERTER.fromAttribute(this.getAttribute('chrome'));
     this.scrolling = this.hasAttribute('scrolling');
     // On the host, so a key or a wheel turn from slotted content is seen too.
@@ -589,6 +605,7 @@ export class DpkDialogPanel extends LitElement {
     // Read from the children, so the menu does not appear a frame late; the slot reports later changes.
     this.#hasControls = Array.from(this.children).some((child) => child.slot === 'controls');
     const chromeless = this.chrome === 'none';
+    const headerless = this.header === 'none';
     const maximizable = this.maximizable && !chromeless;
     const resizable = this.resizable && !chromeless;
     const maximized = this.maximized && maximizable;
@@ -608,7 +625,7 @@ export class DpkDialogPanel extends LitElement {
         aria-label=${chromeless ? (this.heading ?? nothing) : nothing}
       >
         ${
-          chromeless
+          chromeless || headerless
             ? nothing
             : html`<header part="header">
                 <slot name="heading">

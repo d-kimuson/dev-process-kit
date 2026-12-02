@@ -861,7 +861,9 @@ describe('BoardCanvasElement', () => {
       await settle(element);
       const { panel } = shellOf(element);
       expect(panel?.getAttribute('chrome')).not.toBe('none');
-      expect(panel?.shadowRoot?.querySelector('header')).not.toBeNull();
+      // A board keeps its title row out in either placement; only the frame and the menu differ.
+      expect(panel?.getAttribute('header')).toBe('none');
+      expect(panel?.shadowRoot?.querySelector('header')).toBeNull();
     });
   });
 });

@@ -25,6 +25,7 @@ Canvas mode turns the body into a pannable, zoomable surface for absolutely-posi
 | ---------------- | ------------------ | --------------------------------------------------------------------------------------------------------------------------------- |
 | `heading`        | attribute/property | Header title. A long one elides; the full text is its tooltip.                                                                    |
 | `subject`        | attribute/property | Smaller subtitle beside the title. Hidden on narrow screens.                                                                      |
+| `header`         | attribute/property | `full` (default) draws the title row; `none` leaves it out, and its `heading`, `subject` and `actions` slot with it (below).      |
 | `maximizable`    | boolean attribute  | Shows the maximize button. The panel then covers the viewport, in the top layer.                                                  |
 | `maximized`      | boolean attribute  | Whether the panel is covering the viewport. Settable; the button and `Escape` change it too.                                      |
 | `resizable`      | boolean attribute  | Shows the resize grip under the body (drag it, or focus it and use the arrow keys; double-click restores the natural height).     |
@@ -44,6 +45,12 @@ Canvas mode turns the body into a pannable, zoomable surface for absolutely-posi
 `chrome="none"` draws the content and nothing else: no frame, header, title or actions, no floating control menu (zoom, maximize, resize grip or `controls`), and no maximize behaviour. The box becomes a `figure` named by `heading`, and the `toolbar` and `footer` slots still take their rows.
 
 With `canvas` it also becomes static: the panel takes the natural height that shows the whole content at a scale of at most 100%, fits once, and takes no pan, zoom, pinch or keyboard navigation, so a wheel over it scrolls the page. `content-width` / `content-height` are the box it sizes to, and `align` places the fitted content; `initial`, `fit-mode` and `scrolling` do not apply. Keep the default chrome when the content needs a view the reader can move.
+
+## No title row (`header="none"`)
+
+A host that draws its own controls can leave the title row out: `header="none"` renders no header, so neither `heading`, `subject` nor the `actions` slot is drawn. The rest of the panel is unchanged: the `toolbar` row keeps its place above the body, the `footer` below it, and the floating `controls` menu still holds the zoom, maximize, grip and your buttons.
+
+Put what would have been header actions in `toolbar`, as the boards do with their tag filter and their own controls, or in `controls` when a button belongs beside the menu.
 
 ## Scrolling canvas (`canvas scrolling`)
 
@@ -79,7 +86,7 @@ All events bubble and are composed.
 | Slot       | Holds                                                                                          |
 | ---------- | ---------------------------------------------------------------------------------------------- |
 | `heading`  | Markup that replaces the `heading` / `subject` title                                           |
-| `actions`  | The header's right-hand menu: search boxes, toggles, counters                                  |
+| `actions`  | The header's right-hand menu: search boxes, toggles, counters (not drawn with `header="none"`) |
 | `toolbar`  | A full-width row under the header, above the body                                              |
 | (default)  | The body. With `canvas`, the world's content — lay it out in world pixels                      |
 | `overlay`  | Canvas only: content that stays put over the canvas, not panned or zoomed (a legend, a notice) |
@@ -98,7 +105,7 @@ The control menu floats at the bottom right and carries, in order, your `control
 | `--dpk-dialog-panel-radius`     | `var(--dpk-radius-lg)` | The frame's corner radius; a page-content board sets it to `0` to square the frame it fills. |
 | `--dpk-canvas-height`           | `420px`                | The canvas's height when the panel is not otherwise sized.                                   |
 
-The rendered box exposes `part` names `panel`, `header`, `body`, `canvas`, `world`, `controls` and `grip`, and the `--dpk-*` tokens re-theme it like any other component.
+The rendered box exposes `part` names `panel`, `header` (with the title row), `body`, `canvas`, `world`, `controls` and `grip`, and the `--dpk-*` tokens re-theme it like any other component.
 
 ## What is not recorded
 

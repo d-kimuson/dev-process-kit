@@ -207,6 +207,7 @@ export class DpkBoardWhiteboard extends BoardChromeBase<WhiteboardState, WbSelec
       <dpk-dialog-panel
         class=${this.shellClass()}
         chrome=${this.panelChrome()}
+        header="none"
         flush
         ?maximizable=${this.frameControls}
         ?resizable=${this.frameControls}

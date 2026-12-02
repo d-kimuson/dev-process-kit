@@ -30,10 +30,6 @@ export const formalModelStyles = [
       min-height: 0;
     }
 
-    dpk-dialog-panel::part(header) {
-      display: none;
-    }
-
     .qc-root {
       box-sizing: border-box;
       display: flex;

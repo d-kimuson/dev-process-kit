@@ -117,6 +117,53 @@ describe('dpk-dialog-panel control menu', () => {
   });
 });
 
+describe('dpk-dialog-panel header="none"', () => {
+  const mountHeaderless = async (attributes = ''): Promise<DpkDialogPanel> => {
+    document.body.innerHTML = `<dpk-dialog-panel heading="Orders" subject="lifecycle" header="none" ${attributes}>
+      <button slot="actions" id="action">Search</button>
+      <div slot="toolbar" id="toolbar">Filter</div>
+      <button slot="controls" id="extra">Reset</button>
+      <p id="body">Body</p>
+    </dpk-dialog-panel>`;
+    const panel = document.querySelector('dpk-dialog-panel') as DpkDialogPanel;
+    await panel.updateComplete;
+    return panel;
+  };
+
+  const assigned = (panel: DpkDialogPanel, selector: string): (string | undefined)[] =>
+    panel.shadowRoot
+      ?.querySelector<HTMLSlotElement>(selector)
+      ?.assignedElements()
+      .map((element) => element.id) ?? [];
+
+  it('leaves out the title row, and the actions slot with it', async () => {
+    const panel = await mountHeaderless();
+    expect(panel.shadowRoot?.querySelector('header')).toBeNull();
+    expect(panel.shadowRoot?.querySelector('[part="header"]')).toBeNull();
+    expect(panel.shadowRoot?.querySelector('.title')).toBeNull();
+    expect(panel.shadowRoot?.querySelector('.subject')).toBeNull();
+    expect(panel.shadowRoot?.querySelector('slot[name="actions"]')).toBeNull();
+    expect(assigned(panel, 'slot[name="actions"]')).toEqual([]);
+  });
+
+  it('keeps the toolbar row, the body and the floating control menu', async () => {
+    const panel = await mountHeaderless('maximizable');
+    expect(assigned(panel, 'slot[name="toolbar"]')).toEqual(['toolbar']);
+    expect(assigned(panel, 'slot[name="controls"]')).toEqual(['extra']);
+    expect(assigned(panel, 'slot:not([name])')).toEqual(['body']);
+    expect(panel.shadowRoot?.querySelector<HTMLElement>('[part="controls"]')?.hidden).toBe(false);
+    expect(maximizeButton(panel)).not.toBeNull();
+  });
+
+  it('answers to the property as well as the attribute', async () => {
+    const panel = await mount();
+    expect(panel.shadowRoot?.querySelector('header')).not.toBeNull();
+    panel.header = 'none';
+    await panel.updateComplete;
+    expect(panel.shadowRoot?.querySelector('header')).toBeNull();
+  });
+});
+
 describe('dpk-dialog-panel chrome="none"', () => {
   const mountChrome = async (attributes = ''): Promise<DpkDialogPanel> => {
     document.body.innerHTML = `<dpk-dialog-panel heading="Orders" chrome="none" ${attributes}>

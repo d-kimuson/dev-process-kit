@@ -1216,6 +1216,7 @@ export abstract class BoardCanvasChromeElement<D, S extends SelectionRef = Graph
       <dpk-dialog-panel
         class=${classNames('diagram', this.shellClass())}
         chrome=${this.panelChrome()}
+        header="none"
         flush
         ?maximizable=${this.frameControls}
         ?resizable=${this.frameControls}

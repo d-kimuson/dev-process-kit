@@ -166,6 +166,7 @@ export class DpkBoardExampleMapping extends BoardChromeBase<ExampleMappingState,
       <dpk-dialog-panel
         class=${this.shellClass()}
         chrome=${this.panelChrome()}
+        header="none"
         ?maximizable=${this.frameControls}
         ?resizable=${this.frameControls}
         heading=${this.panelHeading()}

@@ -229,6 +229,7 @@ export class DpkBoardEventStorming extends BoardChromeBase<EventStormingState, E
       <dpk-dialog-panel
         class=${this.shellClass()}
         chrome=${this.panelChrome()}
+        header="none"
         flush
         ?maximizable=${this.frameControls}
         ?resizable=${this.frameControls}
