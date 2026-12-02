@@ -1,11 +1,10 @@
 import { html, nothing, type TemplateResult } from 'lit';
 
 import type * as Chrome from '../../../components/browser/chrome';
-import type { ViewRenderContext } from '../../../core/shell/contracts';
 import type { BrowserPage } from '../browser-sim';
-import type { BrowserView, NewTabShortcut } from '../browser-view';
+import type { BrowserView } from '../browser-view';
 import type { PrototypeMessages } from '../messages';
-import type { PrototypePreview, PrototypeState } from '../model';
+import type { PrototypePreview } from '../model';
 
 import { renderBrowserBody, renderBrowserBottom, renderBrowserTop } from '../../../components/browser/chrome';
 import { renderDemoControls, type DemoControls } from './demo-controls';
@@ -19,7 +18,7 @@ export type BrowserFrame = {
   readonly hasContent: boolean;
   readonly viewport: PrototypePreview['viewport'];
   readonly window: FrameWindow;
-  readonly shortcuts: readonly NewTabShortcut[];
+  readonly shortcuts: readonly Chrome.BrowserShortcut<BrowserPage>[];
   readonly loading: boolean;
   readonly switcher: boolean;
   readonly demo?: DemoControls;
@@ -51,18 +50,14 @@ const renderPage = (preview: PrototypePreview, hasContent: boolean): TemplateRes
           </div>`
     }`;
 
-export const renderBrowser = (
-  context: ViewRenderContext<PrototypeState>,
-  m: PrototypeMessages,
-  frame: BrowserFrame,
-): TemplateResult => {
+export const renderBrowser = (m: PrototypeMessages, frame: BrowserFrame): TemplateResult => {
   const { preview, viewport } = frame;
   const chrome: Chrome.BrowserChrome<BrowserPage> = {
     view: frame.view,
     // A phone browser has no tab strip: its tabs are behind the count in the bottom bar.
     phone: viewport === 'mobile',
     switcher: frame.switcher,
-    shortcuts: frame.shortcuts.map((shortcut) => ({ ...shortcut, href: context.hashFor(shortcut.page) })),
+    shortcuts: frame.shortcuts,
     labels: browserLabels(m),
     ...(frame.demo === undefined ? {} : { extra: renderDemoControls(m, frame.demo) }),
     send: frame.send,

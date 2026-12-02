@@ -57,6 +57,7 @@ import {
 import { prototypeDefinitionFor } from './definition';
 import { chooseDevice, deviceZoom, type DeviceChoice } from './devices';
 import { FrameBridge } from './frame-bridge';
+import { prototypeNavIntents, prototypeStageIntents, type PrototypeIntents } from './intents';
 import { prototypeMessages } from './messages';
 import {
   allUiNoteIds,
@@ -70,17 +71,19 @@ import {
   type UiTarget,
 } from './model';
 import {
-  locatePrototype,
+  presentPrototypeNav,
+  presentPrototypeStage,
   prototypeLinkProblem,
   prototypeScreenActions,
-  prototypeStageFrames,
   prototypeUiCommentPins,
   prototypeUiNoteBadges,
   prototypeUiTargetName,
+  type PrototypeNavView,
+  type PrototypeStageView,
   type UiNoteBadge,
 } from './present';
 import { renderNav, type NavSelects } from './render/nav';
-import { renderStage, type StageLift, type StageOptions } from './render/stage';
+import { renderStage, type StageControls, type StageLift } from './render/stage';
 import { uiNoteBadgeKey, type UiNoteEdit, type UiNotesView } from './render/ui-notes';
 import {
   clampSheetSelection,
@@ -98,7 +101,6 @@ import {
 } from './sheet';
 import { prototypeDocumentStyles, prototypeStyles } from './styles';
 import { reduceUiComment, UI_COMMENT_OFF, type UiCommentIntent, type UiCommentMode } from './ui-mode';
-import { prototypeViewOf } from './view-mode';
 
 const COMPOSER_SIZE = { width: 300, height: 300 };
 const RELOAD_MS = 360;
@@ -181,7 +183,18 @@ const sitsBelow = (origin: Element, host: Element): boolean => {
   return false;
 };
 
-export class DpkViewPrototype extends ViewElement<PrototypeState> {
+export type PrototypeSurface = {
+  readonly vm: {
+    readonly nav: PrototypeNavView;
+    readonly stage: PrototypeStageView;
+    readonly uiComment: UiCommentView;
+    readonly uiNotes: UiNotesView;
+    readonly actions: ActionsMenuView;
+  };
+  readonly intents: PrototypeIntents;
+};
+
+export class DpkViewPrototype extends ViewElement<PrototypeState, PrototypeSurface> {
   static override styles = [
     ViewElement.styles,
     popoverSurface,
@@ -345,16 +358,16 @@ export class DpkViewPrototype extends ViewElement<PrototypeState> {
     this.#stopReload();
   }
 
-  protected override renderRegions(context: ViewRenderContext<PrototypeState>): ShellRegions {
+  protected override renderSurface(context: ViewRenderContext<PrototypeState>): PrototypeSurface {
     const m = prototypeMessages(this.locale);
-    const located = locatePrototype(context.state, context.navigation);
-    const app = prototypeViewOf(context.navigation) === 'app';
+    const stage = presentPrototypeStage(context.state, context.navigation, this.#previewUrls());
+    const app = stage['view'] === 'app';
     if (this.#lift !== null && (this.#lift.mode === 'demo') !== app) this.#dropLift();
     const browser = app ? this.#browserFrame(context, m) : null;
     this.#browserShown = browser !== null;
     this.#shownIds =
-      located !== undefined && located.kind !== 'story' && (browser === null || browser.view.entry?.kind === 'page')
-        ? prototypeStageFrames(context.state, located, context.navigation).shown.map((preview) => preview.id)
+      stage.location !== undefined && (browser === null || browser.view.entry?.kind === 'page')
+        ? (stage.frames?.shown ?? []).map((preview) => preview.id)
         : [];
     // Leaving the page before it is back stops the reload, as in a browser.
     if (this.#pendingReload !== null && this.#pendingReload.page !== this.#shownIds.join(' ')) this.#stopReload();
@@ -366,39 +379,65 @@ export class DpkViewPrototype extends ViewElement<PrototypeState> {
       if (frame !== null) sheets.set(previewId, frame);
     }
     return {
-      sidebar: renderNav(context, m, this.#navSelects),
-      main: renderStage(context, m, {
-        deviceSelect: this.#deviceSelect,
-        hasPreviewContent: (previewId) => this.#hasPreviewContent(previewId),
-        previewUrls: this.#previewUrls(),
-        sheet: (previewId) => sheets.get(previewId) ?? null,
-        lift: this.#lift,
-        onToggleMaximize: () => this.#setLift(this.#lift === null ? 'maximized' : null),
-        onToggleDemo: () => this.#setLift(this.#lift === null ? 'demo' : null),
-        onLiftedWheel: this.#onLiftedWheel,
-        // Read after the check above: leaving the page has just stopped its reload.
-        browser: browser === null ? null : { ...browser, loading: this.#pendingReload !== null },
-        devices: app
-          ? {
-              choice: this.#devices,
-              zoom: this.#deviceZoom,
-              onPick: (id) => {
-                this.#devices = chooseDevice(this.#devices, id);
-                this.requestUpdate();
-              },
-            }
-          : null,
+      vm: {
+        nav: presentPrototypeNav(context.state, context.navigation, context.comments, context.commentCount),
+        stage,
         uiComment: this.#uiCommentView(context),
         uiNotes: this.#uiNotesView(context, app),
         actions: this.#actionsView(context),
-        canvasEvents: {
-          click: this.#onCanvasClick,
-          pointermove: this.#onCanvasPointerMove,
-          pointerleave: this.#onCanvasPointerLeave,
-          wheel: this.#onCanvasWheel,
-          scroll: this.#onLayoutChange,
-        },
-      }),
+      },
+      intents: {
+        nav: prototypeNavIntents(context),
+        stage: prototypeStageIntents(context),
+        controls: this.#stageControls(browser, app, sheets),
+      },
+    };
+  }
+
+  #stageControls(
+    browser: Omit<NonNullable<StageControls['browser']>, 'loading'> | null,
+    app: boolean,
+    sheets: ReadonlyMap<string, SheetFrame>,
+  ): StageControls {
+    return {
+      deviceSelect: this.#deviceSelect,
+      hasPreviewContent: (previewId) => this.#hasPreviewContent(previewId),
+      sheet: (previewId) => sheets.get(previewId) ?? null,
+      lift: this.#lift,
+      onToggleMaximize: () => this.#setLift(this.#lift === null ? 'maximized' : null),
+      onToggleDemo: () => this.#setLift(this.#lift === null ? 'demo' : null),
+      onLiftedWheel: this.#onLiftedWheel,
+      // Read after the check above: leaving the page has just stopped its reload.
+      browser: browser === null ? null : { ...browser, loading: this.#pendingReload !== null },
+      devices: app
+        ? {
+            choice: this.#devices,
+            zoom: this.#deviceZoom,
+            onPick: (id) => {
+              this.#devices = chooseDevice(this.#devices, id);
+              this.requestUpdate();
+            },
+          }
+        : null,
+      canvasEvents: {
+        click: this.#onCanvasClick,
+        pointermove: this.#onCanvasPointerMove,
+        pointerleave: this.#onCanvasPointerLeave,
+        wheel: this.#onCanvasWheel,
+        scroll: this.#onLayoutChange,
+      },
+    };
+  }
+
+  protected override renderRegions({ vm, intents }: PrototypeSurface): ShellRegions {
+    return {
+      sidebar: renderNav(vm.nav, prototypeMessages(this.locale), intents.nav, this.#navSelects),
+      main: renderStage(
+        vm.stage,
+        prototypeMessages(this.locale),
+        { ...intents.controls, uiComment: vm.uiComment, uiNotes: vm.uiNotes, actions: vm.actions },
+        intents.stage,
+      ),
     };
   }
 
@@ -1257,7 +1296,7 @@ export class DpkViewPrototype extends ViewElement<PrototypeState> {
   #browserFrame(
     context: ViewRenderContext<PrototypeState>,
     m: ReturnType<typeof prototypeMessages>,
-  ): Omit<NonNullable<StageOptions['browser']>, 'loading'> | null {
+  ): Omit<NonNullable<StageControls['browser']>, 'loading'> | null {
     const page = prototypeBrowserPage(context.state, context.navigation);
     this.#browser =
       this.#browser === null
@@ -1273,7 +1312,13 @@ export class DpkViewPrototype extends ViewElement<PrototypeState> {
     const home = prototypeBrowserHome(sim) ?? page;
     return {
       view: presentBrowser(context.state, sim, m, home, this.#previewUrls()),
-      shortcuts: entry?.kind === 'new-tab' ? prototypeNewTabShortcuts(context.state, home) : [],
+      shortcuts:
+        entry?.kind === 'new-tab'
+          ? prototypeNewTabShortcuts(context.state, home).map((shortcut) => ({
+              ...shortcut,
+              href: context.hashFor(shortcut.page),
+            }))
+          : [],
       switcher: this.#tabSwitcher,
       send: (command) => this.#onBrowserCommand(command),
     };
