@@ -110,7 +110,7 @@ const renderNode = (m: UsmMessages, node: DependencyNode): TemplateResult => htm
       ${node.status === null ? nothing : statusIcon(node.status)}
       <span class="dep-node-name">${node.name}</span>
     </span>
-    <span class="dep-node-meta" style=${statusToneStyle(node.status?.tone)}>
+    <span class="dep-node-meta" style=${statusToneStyle(node.status?.tone)} title=${node.key}>
       <span class="dep-node-key">${node.key}</span>
       ${node.place === '' ? nothing : html`<span class="dep-node-place">${node.place}</span>`}
     </span>
