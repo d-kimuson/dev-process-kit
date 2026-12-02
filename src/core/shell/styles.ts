@@ -810,19 +810,23 @@ export const chromeStyles = [
       }
     }
 
-    /* What an icon button does, named below it on hover or keyboard focus. */
+    /* What an icon button does, named beside it on hover or keyboard focus —
+       the same card the dpk-tooltip component draws, in the shell's own CSS — it may
+       not import a component, and the expanded page navigation reads this same
+       attribute as its visible label. */
     .dpk-chrome-action[data-tooltip]::after {
       content: attr(data-tooltip);
       position: absolute;
       top: calc(100% + 8px);
       right: 0;
-      padding: 4px 8px;
+      padding: 6px 10px;
+      border: 1px solid var(--dpk-rule-strong);
       border-radius: var(--dpk-radius-sm);
-      background: var(--dpk-ink);
-      color: var(--dpk-paper);
-      font-size: 11.5px;
-      font-weight: 600;
-      line-height: 1.4;
+      background: var(--dpk-paper-raised);
+      color: var(--dpk-ink);
+      font-size: var(--dpk-text-xs);
+      font-weight: 500;
+      line-height: 1.5;
       white-space: nowrap;
       box-shadow: var(--dpk-shadow-sm);
       pointer-events: none;

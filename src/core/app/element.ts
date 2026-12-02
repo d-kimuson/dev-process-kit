@@ -418,6 +418,7 @@ const pageStyles = css`
     min-width: 0;
     padding: 0;
     overflow: hidden;
+    border: 0;
     background: none;
     color: inherit;
     font: inherit;
