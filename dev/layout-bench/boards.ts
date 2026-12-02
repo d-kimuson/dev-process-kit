@@ -1,12 +1,14 @@
 /**
- * The board half of the layout bench: each fixture runs the same pipeline the
- * board's element runs — parse, place, route — and hands the drawn geometry to
- * `scoreLayout`, so the bench and the board cannot silently disagree about what
- * a fixture looks like.
+ * The board half of the layout bench: each fixture runs its board's own parse,
+ * place and route pipeline and hands the geometry to `scoreLayout`.
  *
- * An architecture map is routed without the element's label-driven relane: the
- * scored geometry has no labels, so the lane that a caption would prefer is not
- * an input the metric can judge.
+ * The placed figure is not the element's: every board here is placed with
+ * `fixedLayout` at `padding: 0`, so the figure padding the element keeps is not
+ * scored, and the state diagram is placed from its authored positions even
+ * where the reader would get an automatic placement. An architecture map is
+ * routed without the element's label-driven relane: the scored geometry has no
+ * labels, so the lane that a caption would prefer is not an input the metric
+ * can judge.
  */
 import type { LayoutGeometry } from '../../src/lib/layout/metrics';
 import type { BoardFixture } from './fixtures/boards';

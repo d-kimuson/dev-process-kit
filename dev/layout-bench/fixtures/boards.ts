@@ -5,8 +5,9 @@
  *
  * They are small on purpose: the ratchet is about a router's own quality, and a
  * corpus this size still exercises a gateway fan-out, a backward flow, a
- * self transition, a link that has to go around a card and a label-driven
- * relane.
+ * self transition and a link that has to go around a card. Labels are not among
+ * what they cover: the bench routes the map without the relane a label would
+ * ask for (see `../boards.ts`).
  */
 
 export type BoardFixture = {
