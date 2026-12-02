@@ -2,6 +2,7 @@ import { LitElement, css, html, type CSSResultGroup } from 'lit';
 
 import { tokens } from '../../core/theme';
 import { watchShortenedLabels } from '../../core/tooltip/watch';
+import { defineTooltip } from '../tooltip/index';
 
 /**
  * `<dpk-diagram-edge>` — one line of the enclosing `dpk-diagram`, from the
@@ -93,6 +94,7 @@ export class DpkDiagramEdge extends LitElement {
 
   override connectedCallback(): void {
     super.connectedCallback();
+    defineTooltip();
     this.#stopLabels?.();
     this.#stopLabels = watchShortenedLabels(this);
   }

@@ -278,8 +278,9 @@ describe('<dpk-board-bpmn>', () => {
     cut?.dispatchEvent(new PointerEvent('pointerover', { bubbles: true, composed: true }));
     vi.advanceTimersByTime(LABEL_TOOLTIP_DELAY);
     const tooltip = document.querySelector<HTMLElement>('[data-dpk-label-tooltip]');
-    expect(tooltip?.hasAttribute('data-shown')).toBe(true);
-    expect(tooltip?.shadowRoot?.querySelector('.bubble')?.textContent).toBe(name);
+    await element.updateComplete;
+    expect(tooltip?.hasAttribute('open')).toBe(true);
+    expect(tooltip?.shadowRoot?.querySelector('.tip-text')?.textContent).toBe(name);
     vi.useRealTimers();
   });
 });

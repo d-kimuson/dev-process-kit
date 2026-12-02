@@ -1,6 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { provideLabelTooltip, type LabelTooltipContent } from './surface';
 import { LABEL_TOOLTIP_DELAY, watchShortenedLabels } from './watch';
+
+/** The card the component tier would draw, recorded instead: core may not import it. */
+type Recorded = { shown: boolean; anchor: Element | null; content: LabelTooltipContent | null };
+let recorded: Recorded = { shown: false, anchor: null, content: null };
 
 /** A label the browser clips with an ellipsis: wider text than the box it was given. */
 const shortenedLabel = (text: string): HTMLElement => {
@@ -21,23 +26,10 @@ const fullLabel = (text: string): HTMLElement => {
   return element;
 };
 
-const tooltipOf = (): HTMLElement | null => {
-  const host = document.querySelector<HTMLElement>('[data-dpk-label-tooltip]');
-  return host;
-};
+/** What the card says, or nothing while it is not up. */
+const tooltipText = (): string => (recorded.shown ? (recorded.content?.text ?? '') : '');
 
-/** What the tooltip says, or nothing while it is not up. */
-const tooltipText = (): string => {
-  const host = tooltipOf();
-  if (host?.hasAttribute('data-shown') !== true) return '';
-  return host.shadowRoot?.querySelector('.bubble')?.textContent ?? '';
-};
-
-const tooltipDetail = (): string => {
-  const detail = tooltipOf()?.shadowRoot?.querySelector<HTMLElement>('.detail');
-  if (detail?.hidden !== false) return '';
-  return tooltipText() === '' ? '' : (detail.textContent ?? '');
-};
+const tooltipDetail = (): string => (recorded.shown ? (recorded.content?.detail ?? '') : '');
 
 const hover = (element: Element, type: 'pointerover' | 'pointerout' = 'pointerover'): void => {
   element.dispatchEvent(new PointerEvent(type, { bubbles: true, composed: true }));
@@ -49,6 +41,15 @@ describe('watchShortenedLabels', () => {
 
   beforeEach(() => {
     vi.useFakeTimers();
+    recorded = { shown: false, anchor: null, content: null };
+    provideLabelTooltip(() => ({
+      show: (anchor, content) => {
+        recorded = { shown: true, anchor, content };
+      },
+      hide: () => {
+        recorded = { shown: false, anchor: null, content: recorded.content };
+      },
+    }));
     scope = document.createElement('div');
     document.body.append(scope);
     stop = watchShortenedLabels(scope);
@@ -120,7 +121,7 @@ describe('watchShortenedLabels', () => {
     scope.append(node);
     hover(label);
     vi.advanceTimersByTime(LABEL_TOOLTIP_DELAY);
-    expect(tooltipText()).toBe('BrowserWhat the buyer does.');
+    expect(tooltipText()).toBe('Browser');
     expect(tooltipDetail()).toBe('What the buyer does.');
     // The browser's own tooltip is held back while the kit's explains the label.
     expect(node.getAttribute('title')).toBe('');
@@ -135,6 +136,21 @@ describe('watchShortenedLabels', () => {
     hover(label);
     vi.advanceTimersByTime(LABEL_TOOLTIP_DELAY);
     expect(tooltipText()).toBe('Order service');
+  });
+
+  it('offers the title the drawing gave an element, even when nothing about it is shortened', () => {
+    const card = document.createElement('button');
+    card.setAttribute('title', 'What the buyer does.');
+    card.textContent = 'Browser';
+    scope.append(card);
+    hover(card);
+    vi.advanceTimersByTime(LABEL_TOOLTIP_DELAY);
+    expect(tooltipText()).toBe('What the buyer does.');
+    expect(tooltipDetail()).toBe('');
+    expect(card.getAttribute('title')).toBe('');
+    hover(card, 'pointerout');
+    expect(card.getAttribute('title')).toBe('What the buyer does.');
+    expect(tooltipText()).toBe('');
   });
 
   it('stops watching once the returned function is called', () => {

@@ -8,6 +8,7 @@ import { LocaleController } from '../../core/locale-controller';
 import { controls, popoverSurface, tokens } from '../../core/theme';
 import { watchShortenedLabels } from '../../core/tooltip/watch';
 import { CommentPopoverController, reviewCommentMenuGroup } from '../comment-composer/controller';
+import { defineTooltip } from '../tooltip/index';
 import { edgeBody, lineStyleClass } from './edge/render';
 import { edgeStyles } from './edge/styles';
 import { diagramMessages, type DiagramMessages } from './messages';
@@ -109,6 +110,7 @@ export class DpkDiagram extends LitElement {
     this.#resize.observe(this);
     this.addEventListener('click', this.#onClick);
     this.addEventListener('keydown', this.#onKeydown);
+    defineTooltip();
     this.#stopLabels?.();
     this.#stopLabels = watchShortenedLabels(this);
     void Promise.all([NODE, EDGE, GROUP].map((tag) => customElements.whenDefined(tag))).then(() => this.#collect());

@@ -15,6 +15,14 @@
 /** The attribute a board sets to the full text of a label it shortened before drawing it. */
 export const FULL_TEXT_ATTRIBUTE = 'data-dpk-full-text';
 
+/**
+ * Where a title waits while the kit's card is up in its place. The browser's
+ * own tooltip is suppressed by emptying the attribute, and a second watcher on
+ * the same drawing still has to read what the drawing said — so the text is
+ * kept here until the card goes and the title is put back.
+ */
+export const HELD_TITLE_ATTRIBUTE = 'data-dpk-held-title';
+
 /** Bound on the walk from a pointer target up to the scope that owns it. */
 const MAX_CHAIN = 64;
 
@@ -24,6 +32,13 @@ export type ShortenedLabel = { readonly element: Element; readonly text: string 
 export const cleanLabelText = (text: string): string => text.replace(/\s+/g, ' ').trim();
 
 const nonEmpty = (text: string): string | null => (text === '' ? null : text);
+
+/** The explanation an element carries, whether the browser is showing it or the kit is holding it back. */
+export const titleTextOf = (element: Element): string => {
+  const live = cleanLabelText(element.getAttribute('title') ?? '');
+  if (live !== '') return live;
+  return cleanLabelText(element.getAttribute(HELD_TITLE_ATTRIBUTE) ?? '');
+};
 
 /** The node a step above `node`, crossing out of a shadow root through its host. */
 export const parentAlongComposition = (node: Node): Node | null => {
@@ -147,6 +162,21 @@ export const shortenedLabelWithin = (element: Element): ShortenedLabel | null =>
 };
 
 /**
+ * The nearest element in an event's path, below `scope`, that carries a
+ * `title`: the explanation the drawing already attached to what the reader
+ * points at. A title is shown even when nothing about the element is shortened
+ * — that is what the kit put it there for, and what the browser's own tooltip
+ * would have said, in the kit's own card instead.
+ */
+export const titledInPath = (path: readonly EventTarget[], scope: Node): Element | null => {
+  for (const node of path) {
+    if (node === scope) break;
+    if (node instanceof Element && titleTextOf(node) !== '') return node;
+  }
+  return null;
+};
+
+/**
  * The nearest element at or above `source` that carries a `title`, below
  * `scope`: the explanation the drawing already attached to what the reader
  * points at (a description, a hint), which the tooltip shows under the label
@@ -155,7 +185,7 @@ export const shortenedLabelWithin = (element: Element): ShortenedLabel | null =>
 export const titledAncestorOf = (source: Element, scope: Node): Element | null => {
   for (const node of compositionChain(source, scope)) {
     if (node === scope) break;
-    if (node instanceof Element && cleanLabelText(node.getAttribute('title') ?? '') !== '') return node;
+    if (node instanceof Element && titleTextOf(node) !== '') return node;
   }
   return null;
 };

@@ -2,6 +2,7 @@ import { LitElement, css, html, nothing, svg, type CSSResultGroup } from 'lit';
 
 import { tokens } from '../../core/theme';
 import { watchShortenedLabels } from '../../core/tooltip/watch';
+import { defineTooltip } from '../tooltip/index';
 
 /** The outline of a shape the box border cannot draw, in a 100 by 100 box stretched to the node. */
 const OUTLINES: Readonly<Record<string, ReturnType<typeof svg>>> = {
@@ -171,6 +172,7 @@ export class DpkDiagramNode extends LitElement {
 
   override connectedCallback(): void {
     super.connectedCallback();
+    defineTooltip();
     this.#stopLabels?.();
     this.#stopLabels = watchShortenedLabels(this);
     if (!this.hasAttribute('tabindex')) this.tabIndex = 0;

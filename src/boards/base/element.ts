@@ -17,6 +17,7 @@ import type { ViewportAlign, ViewportBox, ViewportController, ViewState } from '
 import { CommentPopoverController, reviewCommentMenuGroup } from '../../components/comment-composer/controller';
 import { defineDialogPanel, type DpkDialogPanel } from '../../components/dialog-panel/index';
 import { defineTagFilter } from '../../components/tag-filter/index';
+import { defineTooltip } from '../../components/tooltip/index';
 import { COMMENT_ACTION } from '../../core/action';
 import { toTagMatch } from '../../core/board-model';
 import { contextMenuMessages } from '../../core/context-menu/messages';
@@ -207,6 +208,7 @@ export abstract class BoardChromeBase<D, S extends SelectionRef = GraphSelection
     // The shell is made of these; a page that registers only this element still gets them.
     defineDialogPanel();
     defineTagFilter();
+    defineTooltip();
     super.connectedCallback();
     this.#targetSignature = '';
     this.#stopLabels?.();
