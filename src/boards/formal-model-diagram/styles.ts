@@ -204,7 +204,8 @@ export const formalModelStyles = [
       background: var(--dpk-danger-soft);
       color: var(--dpk-danger);
     }
-    .qc-btn svg {
+    .qc-btn svg,
+    .qc-drawer-toggle svg {
       width: 12px;
       height: 12px;
       flex-shrink: 0;
@@ -885,9 +886,6 @@ export const formalModelStyles = [
       border-radius: 0;
       background: var(--dpk-paper-sunken);
     }
-    .qc-panel[maximized] .qc-drawer-head {
-      padding-right: 48px;
-    }
     .qc-drawer-title {
       font-size: 11px;
       font-weight: 700;
@@ -896,23 +894,31 @@ export const formalModelStyles = [
       overflow: hidden;
       text-overflow: ellipsis;
     }
-    .qc-drawer-count {
+    .qc-drawer-head .qc-params-toggle {
+      margin-left: auto;
+    }
+    .qc-drawer-close {
       display: inline-flex;
       align-items: center;
       justify-content: center;
       flex-shrink: 0;
-      min-width: 18px;
-      height: 16px;
-      margin-left: auto;
-      padding: 0 5px;
+      width: 22px;
+      height: 22px;
+      padding: 0;
       border: 1px solid var(--dpk-rule);
-      border-radius: 999px;
+      border-radius: var(--dpk-radius-xs);
       background: var(--dpk-paper-raised);
       color: var(--dpk-ink-faint);
-      font-family: var(--dpk-mono);
-      font-size: 9px;
-      font-weight: 700;
-      line-height: 1;
+      cursor: pointer;
+    }
+    .qc-drawer-close:hover {
+      border-color: var(--dpk-rule-strong);
+      background: var(--dpk-paper-sunken);
+      color: var(--dpk-ink);
+    }
+    .qc-drawer-close:focus-visible {
+      outline: 2px solid var(--dpk-accent);
+      outline-offset: 1px;
     }
     .qc-panel.has-drawer::part(controls) {
       right: calc(var(--qc-drawer-w, 400px) + 12px);

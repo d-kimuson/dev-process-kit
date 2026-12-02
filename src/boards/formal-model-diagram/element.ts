@@ -856,16 +856,6 @@ export class DpkBoardFormalModelDiagram extends BoardChromeBase<FormalModelData,
                   @input=${this.#onSearchInput}
                 />
               </label>
-              <button
-                type="button"
-                class="qc-toggle"
-                aria-expanded=${this.#drawerOpen ? 'true' : 'false'}
-                aria-pressed=${this.#drawerOpen ? 'true' : 'false'}
-                aria-controls="qc-drawer"
-                @click=${() => this.#setDrawerOpen(!this.#drawerOpen)}
-              >
-                ${drawerIcon}<span>${m.actions}</span>
-              </button>
             </div>`
           : nothing
       }
@@ -876,6 +866,16 @@ export class DpkBoardFormalModelDiagram extends BoardChromeBase<FormalModelData,
   #renderControls(m: FormalModelMessages): TemplateResult {
     const locked = this.#lockedAction !== null || this.#lockedErd !== null;
     return html`<div slot="controls" class="qc-controls">
+      <button
+        type="button"
+        class="qc-toggle qc-drawer-toggle"
+        aria-expanded=${this.#drawerOpen ? 'true' : 'false'}
+        aria-pressed=${this.#drawerOpen ? 'true' : 'false'}
+        aria-controls="qc-drawer"
+        @click=${() => this.#setDrawerOpen(!this.#drawerOpen)}
+      >
+        ${drawerIcon}<span>${m.actions}</span>
+      </button>
       <button
         type="button"
         class="qc-toggle"
@@ -1276,7 +1276,6 @@ export class DpkBoardFormalModelDiagram extends BoardChromeBase<FormalModelData,
         ></div>
         <div class="qc-drawer-head">
           <span class="qc-drawer-title">${m.actions}</span>
-          <span class="qc-drawer-count" title=${m.actionCount(data.actions.length)}>${data.actions.length}</span>
           <button
             type="button"
             class="qc-toggle qc-params-toggle"
@@ -1288,6 +1287,16 @@ export class DpkBoardFormalModelDiagram extends BoardChromeBase<FormalModelData,
             }}
           >
             ${m.params}
+          </button>
+          <button
+            type="button"
+            class="qc-drawer-close"
+            aria-label=${m.closeDrawer}
+            title=${m.closeDrawer}
+            aria-controls="qc-drawer"
+            @click=${() => this.#setDrawerOpen(false)}
+          >
+            ${closeIcon}
           </button>
         </div>
         <div class="qc-right-body">

@@ -240,7 +240,6 @@ describe('dpk-board-formal-model-diagram', () => {
 
   it('lists the actions in the drawer with their R / W chips', async () => {
     const element = await mount();
-    expect(text(element, '.qc-drawer-count')).toBe('2');
     expect(text(element, '[data-action="lend"] .qc-action-name')).toContain('lend(');
     const chips = [...element.renderRoot.querySelectorAll('[data-action="lend"] .qc-mchip')].map((chip) =>
       chip.textContent?.replace(/\s+/g, ' ').trim(),
@@ -286,14 +285,29 @@ describe('dpk-board-formal-model-diagram', () => {
     expect(query(element, '.qc-bc-layer').hidden).toBe(true);
   });
 
-  it('hides the drawer from the toolbar toggle', async () => {
+  it('hides and shows the drawer from the floating controls', async () => {
     const element = await mount();
-    const toggle = query(element, '.fm-toolbar-actions .qc-toggle');
+    expect(element.renderRoot.querySelector('.fm-toolbar .qc-drawer-toggle')).toBeNull();
+    const toggle = query(element, '.qc-controls .qc-drawer-toggle');
     expect(toggle.getAttribute('aria-expanded')).toBe('true');
     toggle.click();
     await settle(element);
-    expect(query(element, '.fm-toolbar-actions .qc-toggle').getAttribute('aria-expanded')).toBe('false');
+    expect(query(element, '.qc-controls .qc-drawer-toggle').getAttribute('aria-expanded')).toBe('false');
     expect(query(element, 'dpk-dialog-panel').classList.contains('has-drawer')).toBe(false);
+    query(element, '.qc-controls .qc-drawer-toggle').click();
+    await settle(element);
+    expect(query(element, 'dpk-dialog-panel').classList.contains('has-drawer')).toBe(true);
+  });
+
+  it('closes the drawer from the close button in its head', async () => {
+    const element = await mount();
+    const close = query(element, '.qc-drawer-head .qc-drawer-close');
+    expect(close.tagName).toBe('BUTTON');
+    expect(close.getAttribute('aria-label')).toBe(m.closeDrawer);
+    close.click();
+    await settle(element);
+    expect(query(element, 'dpk-dialog-panel').classList.contains('has-drawer')).toBe(false);
+    expect(query(element, '.qc-controls .qc-drawer-toggle').getAttribute('aria-expanded')).toBe('false');
   });
 
   it('filters by a label chip and hides the actions without it', async () => {
