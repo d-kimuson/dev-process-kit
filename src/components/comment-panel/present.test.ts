@@ -67,6 +67,30 @@ describe('panel presentation', () => {
       label: 'Whole document',
     });
   });
+  it('names an explicit target the same way whichever path asked for it', () => {
+    const app = {
+      ...definition,
+      commentTargets: () => [
+        { value: 'app:app', label: 'Whole document' },
+        { value: 'page:plain@doc', label: 'Summary', group: 'Page' },
+        { value: 'section:goals@doc', label: 'Goals', group: 'Page · Summary' },
+      ],
+      pageTarget: () => ({ value: 'page:plain@doc', label: 'Summary', group: 'Page' }),
+    };
+    const bare = reducePanel(initialPanelState(), { kind: 'target-requested', ref: 'section:goals' });
+    expect(presentPanel({ ...inputs, definition: app }, bare).target).toEqual({
+      ref: 'section:goals@doc',
+      label: 'Page · Summary · Goals',
+    });
+    const whole = reducePanel(initialPanelState(), { kind: 'target-requested', ref: 'page:plain@doc' });
+    expect(presentPanel({ ...inputs, definition: app }, whole).target).toEqual({
+      ref: 'page:plain@doc',
+      label: 'Page · Summary',
+    });
+    // A ref that names a page of its own keeps it: it never borrows another page's name.
+    const elsewhere = reducePanel(initialPanelState(), { kind: 'target-requested', ref: 'page:plain@elsewhere' });
+    expect(presentPanel({ ...inputs, definition: app }, elsewhere).target.label).not.toBe('Page · Summary');
+  });
   it('keeps explicit targets stable and derives their label', () => {
     const ui = reducePanel(initialPanelState(), { kind: 'target-requested', ref: 'item:a' });
     expect(presentPanel({ ...inputs, navigation: { item: 'b' } }, ui).target).toEqual({

@@ -7,7 +7,8 @@ import { handoffFailureLabel } from '../../core/claude-handoff';
 import { commentBody, commentElementTag, commentQuote } from '../../core/comment';
 import { PAGE_TARGET_TYPE, type Derivation, type StaleReason } from '../../core/derive';
 import { isAnswerAction } from '../../core/grill';
-import { targetRef } from '../../core/target';
+import { pageLocalRef, splitPage } from '../../core/page/page-target';
+import { parseTargetRef, targetRef } from '../../core/target';
 import { panelMessages } from './messages';
 
 export type PanelInputs<S> = {
@@ -134,32 +135,71 @@ const toggleOf = (
   return { target: 'current', label: m.attachTo(current.group ?? '') };
 };
 
+/**
+ * The name of an explicitly requested target, whichever UI asked for it. A ref
+ * that names its page without the `@<page>` an app stores (an author's
+ * `data-dpk-comment="section:goals"`) is the option the page lists, and keeps
+ * the app's qualified ref, so the note lands where the composer says it will.
+ */
+const explicitTargetOf = <S>(context: ComposerContext<S>, ref: string): ResolvedTarget => {
+  const { definition, state, options, pageWhole } = context;
+  const target = parseTargetRef(ref);
+  const exact = options.find((option) => option.value === ref);
+  if (exact !== undefined) return { ref: exact.value, label: labelOf(exact) };
+  // Only a bare ref borrows a page: one that names a page of its own means that
+  // page, whether or not this document has it.
+  if (splitPage(target) === null) {
+    const local = pageLocalRef(ref);
+    const same = options.filter((option) => pageLocalRef(option.value) === local);
+    const [only] = same;
+    if (same.length === 1 && only !== undefined) return { ref: only.value, label: labelOf(only) };
+    if (pageLocalRef(pageWhole.ref) === local) return pageWhole;
+  }
+  const described = definition.describe(
+    { id: '', type: COMMENT_ACTION, target, payload: { body: '' }, createdAt: '' },
+    state,
+  );
+  const label = described.targetLabel;
+  return { ref, label: label === '' ? ref : label };
+};
+
+/** The targets the composer chooses between, apart from the one the reader named. */
+type ComposerContext<S> = {
+  readonly definition: PanelInputs<S>['definition'];
+  readonly state: S;
+  readonly options: readonly CommentTargetOption[];
+  readonly pageWhole: ResolvedTarget;
+};
+
+/** Where the composer leaves the note: what the reader named, or the page as a whole. */
+const composerTargetOf = <S>(
+  context: ComposerContext<S>,
+  attachment: PanelState['attachment'],
+  attached: { readonly whole: ResolvedTarget | null; readonly current: CommentTargetOption | null },
+): ResolvedTarget => {
+  if (attachment.kind === 'explicit') return explicitTargetOf(context, attachment.ref);
+  if (attachment.kind === 'whole' && attached.whole !== null) return attached.whole;
+  if (attachment.kind === 'current' && attached.current !== null)
+    return { ref: attached.current.value, label: labelOf(attached.current) };
+  return context.pageWhole;
+};
+
 export const presentPanel = <S>(inputs: PanelInputs<S>, ui: PanelState): PanelViewModel => {
   const { definition, state, navigation, derivation } = inputs;
   const m = panelMessages(inputs.locale);
   const current = definition.currentTarget?.(state, navigation) ?? null;
   const attachment = ui.attachment;
+  const options = definition.commentTargets(state, navigation);
   const pageWhole = pageTargetOf(definition, state, navigation, m);
   const wholeTarget = definition.wholeTarget;
   const whole =
-    wholeTarget === undefined
-      ? null
-      : (definition.commentTargets(state, navigation).find((target) => target.value === targetRef(wholeTarget)) ??
-        null);
+    wholeTarget === undefined ? null : (options.find((target) => target.value === targetRef(wholeTarget)) ?? null);
   const wholeResolved = whole === null ? null : { ref: whole.value, label: labelOf(whole) };
   const toggle = toggleOf(wholeResolved, pageWhole, current, m);
-  const option =
-    attachment.kind === 'explicit'
-      ? definition.commentTargets(state, navigation).find((target) => target.value === attachment.ref)
-      : null;
-  const target =
-    attachment.kind === 'explicit'
-      ? { ref: attachment.ref, label: option ? labelOf(option) : attachment.ref }
-      : attachment.kind === 'whole' && wholeResolved
-        ? wholeResolved
-        : attachment.kind === 'current' && current
-          ? { ref: current.value, label: labelOf(current) }
-          : pageWhole;
+  const target = composerTargetOf({ definition, state, options, pageWhole }, attachment, {
+    whole: wholeResolved,
+    current,
+  });
   const stale = new Map(derivation.stale.map((entry) => [entry.action.id, entry.reason]));
   const section = inputs.section ?? 'all';
   const listed = derivation.actions.filter((action) => !isAnswerAction(action) || stale.has(action.id));
