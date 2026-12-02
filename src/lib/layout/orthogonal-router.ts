@@ -11,11 +11,13 @@
  * for the rare case where no 2-bend lane exists at all (see `rareFallbackRoute`).
  */
 
+import type { Box } from './box';
+
 import { MIN_HUG_OVERLAP, OUTLINE_HUG_CLEARANCE, routeHugsOutline } from './metrics';
 import { simplifyRoute } from './simplify';
 
 export type RoutePoint = { readonly x: number; readonly y: number };
-export type RouteBox = { readonly x: number; readonly y: number; readonly width: number; readonly height: number };
+export type RouteBox = Box;
 /** One already-drawn segment from an edge routed earlier in the same batch, to steer a new route away from. */
 export type RouteSegment = readonly [RoutePoint, RoutePoint];
 

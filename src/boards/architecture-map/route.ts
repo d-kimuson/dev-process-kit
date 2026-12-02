@@ -1,6 +1,10 @@
 import type { LayoutPoint, LayoutResult, PlacedNode } from '../../lib/layout/layered';
 import type { PortSide } from '../../lib/layout/ports';
 
+import { boxOf, inflate, overlaps, type Box } from '../../lib/layout/box';
+import { gridSearch } from '../../lib/layout/grid-search';
+import { simplifyRoute } from '../../lib/layout/simplify';
+
 /**
  * Links of a hand-placed map, routed on a lane grid: every bend and port sits on
  * `LANE`-spaced lines and a lane a link already runs along is closed to the
@@ -14,12 +18,7 @@ import type { PortSide } from '../../lib/layout/ports';
 
 export type LinkRouteEdge = { readonly id: string; readonly from: string; readonly to: string };
 
-export type RouteRect = {
-  readonly x: number;
-  readonly y: number;
-  readonly width: number;
-  readonly height: number;
-};
+export type RouteRect = Box;
 
 /** A boundary frame as drawn, and the box its title takes. */
 export type LinkRouteFrame = { readonly box: RouteRect; readonly title: RouteRect | null };
@@ -90,18 +89,6 @@ type Direction = typeof EAST | typeof SOUTH | typeof WEST | typeof NORTH;
 const DIRECTION_OF: Record<PortSide, Direction> = { right: EAST, bottom: SOUTH, left: WEST, top: NORTH };
 const OPPOSITE_SIDE: Record<PortSide, PortSide> = { right: 'left', bottom: 'top', left: 'right', top: 'bottom' };
 const isHorizontal = (direction: number): boolean => direction === EAST || direction === WEST;
-
-const boxOf = (node: PlacedNode): RouteRect => ({ x: node.x, y: node.y, width: node.width, height: node.height });
-
-const inflate = (box: RouteRect, by: number): RouteRect => ({
-  x: box.x - by,
-  y: box.y - by,
-  width: box.width + by * 2,
-  height: box.height + by * 2,
-});
-
-const overlaps = (a: RouteRect, b: RouteRect): boolean =>
-  a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
 
 /**
  * Cards that are side by side join horizontally even when they are also offset
@@ -371,64 +358,6 @@ const assignPorts = (
   }
 };
 
-/** A binary min-heap of search states, ordered by priority and then by insertion, so equal paths resolve the same way every time. */
-class Frontier {
-  readonly #keys: number[] = [];
-  readonly #states: number[] = [];
-  readonly #order: number[] = [];
-  #sequence = 0;
-
-  get size(): number {
-    return this.#keys.length;
-  }
-
-  #before(a: number, b: number): boolean {
-    return this.#keys[a]! < this.#keys[b]! || (this.#keys[a] === this.#keys[b] && this.#order[a]! < this.#order[b]!);
-  }
-
-  #swap(a: number, b: number): void {
-    for (const list of [this.#keys, this.#states, this.#order]) {
-      const held = list[a]!;
-      list[a] = list[b]!;
-      list[b] = held;
-    }
-  }
-
-  push(key: number, state: number): void {
-    this.#keys.push(key);
-    this.#states.push(state);
-    this.#order.push(this.#sequence++);
-    let at = this.#keys.length - 1;
-    while (at > 0) {
-      const parent = (at - 1) >> 1;
-      if (!this.#before(at, parent)) break;
-      this.#swap(at, parent);
-      at = parent;
-    }
-  }
-
-  pop(): number {
-    const top = this.#states[0]!;
-    const last = this.#keys.length - 1;
-    this.#swap(0, last);
-    this.#keys.pop();
-    this.#states.pop();
-    this.#order.pop();
-    let at = 0;
-    for (;;) {
-      const left = at * 2 + 1;
-      const right = left + 1;
-      let least = at;
-      if (left < last && this.#before(left, least)) least = left;
-      if (right < last && this.#before(right, least)) least = right;
-      if (least === at) break;
-      this.#swap(at, least);
-      at = least;
-    }
-    return top;
-  }
-}
-
 /**
  * `strict` keeps every lane rule; without it a link may share a lane or follow a
  * frame at a high price, which is the last resort before giving up on the grid.
@@ -445,88 +374,77 @@ const search = (
 ): { readonly path: readonly number[]; readonly cost: number } | null => {
   const { columns, rows } = grid;
   const step = [1, columns, -1, -columns] as const;
-  const states = columns * rows * 4;
-  const cost = new Float64Array(states).fill(Number.POSITIVE_INFINITY);
-  const previous = new Int32Array(states).fill(-1);
   const goalColumn = goal % columns;
   const goalRow = Math.floor(goal / columns);
   const remaining = (index: number): number =>
     Math.abs((index % columns) - goalColumn) + Math.abs(Math.floor(index / columns) - goalRow);
-  const frontier = new Frontier();
-  const visit = (state: number, value: number, from: number): void => {
-    if (value >= cost[state]!) return;
-    cost[state] = value;
-    previous[state] = from;
-    frontier.push(value + remaining(state >> 2), state);
-  };
-  visit(start * 4 + startDirection, 0, -1);
-  let reached = -1;
-  while (frontier.size > 0) {
-    const state = frontier.pop();
-    const index = state >> 2;
-    const direction = state & 3;
-    const value = cost[state]!;
-    if (index === goal && direction === goalDirection) {
-      reached = state;
-      break;
-    }
-    const own = grid.owner[index] === link;
-    const turned = previous[state] !== -1 && previous[state]! >> 2 === index;
-    const free =
-      own ||
-      (grid.usedHorizontal[index] === 0 &&
-        grid.usedVertical[index] === 0 &&
-        (!strict || (grid.alongHorizontalBorder[index] === 0 && grid.alongVerticalBorder[index] === 0)));
-    if (!turned && free) {
-      visit(index * 4 + ((direction + 1) & 3), value + COST.bend, state);
-      visit(index * 4 + ((direction + 3) & 3), value + COST.bend, state);
-    }
-    const column = index % columns;
-    const row = Math.floor(index / columns);
-    if (
-      (direction === EAST && column === columns - 1) ||
-      (direction === WEST && column === 0) ||
-      (direction === SOUTH && row === rows - 1) ||
-      (direction === NORTH && row === 0)
-    ) {
-      continue;
-    }
-    const next = index + step[direction]!;
-    if (grid.blocked[next] === 1) continue;
-    const owner = grid.owner[next]!;
-    if (owner !== -1 && owner !== link) continue;
-    if (grid.corner[next] === 1 && owner !== link) continue;
-    const horizontal = isHorizontal(direction);
-    const same = horizontal ? grid.usedHorizontal[next] : grid.usedVertical[next];
-    const across = horizontal ? grid.usedVertical[next] : grid.usedHorizontal[next];
-    const along = horizontal ? grid.alongHorizontalBorder[next] : grid.alongVerticalBorder[next];
-    const near = horizontal ? grid.nearHorizontalBorder[next] : grid.nearVerticalBorder[next];
-    if (strict && (same === 1 || along === 1)) continue;
-    const side = horizontal ? columns : 1;
-    const neighbours = horizontal
-      ? (grid.usedHorizontal[next - side] ?? 0) + (grid.usedHorizontal[next + side] ?? 0)
-      : (grid.usedVertical[next - side] ?? 0) + (grid.usedVertical[next + side] ?? 0);
-    visit(
-      next * 4 + direction,
-      value +
-        1 +
-        (same === 1 || along === 1 ? COST.sharedLane : 0) +
-        (across === 1 ? COST.crossing : 0) +
-        (grid.frames[next] !== grid.frames[index] ? COST.frameBorder : 0) +
-        (grid.besideCard[next] === 1 ? COST.besideCard : 0) +
-        (near === 1 ? COST.besideFrame : 0) +
-        neighbours * COST.besideLink +
-        (avoid === null ? 0 : avoid[next]!),
-      state,
-    );
-  }
-  if (reached === -1) return null;
+
+  const found = gridSearch({
+    stateCount: columns * rows * 4,
+    starts: [{ state: start * 4 + startDirection, cost: 0 }],
+    stable: true,
+    heuristic: (state) => remaining(state >> 2),
+    goal: (state, cost) => (state >> 2 === goal && (state & 3) === goalDirection ? { goal: 0, cost } : null),
+    expand: (state, value, from, open) => {
+      const index = state >> 2;
+      const direction = state & 3;
+      const turned = from !== -1 && from >> 2 === index;
+      const own = grid.owner[index] === link;
+      const free =
+        own ||
+        (grid.usedHorizontal[index] === 0 &&
+          grid.usedVertical[index] === 0 &&
+          (!strict || (grid.alongHorizontalBorder[index] === 0 && grid.alongVerticalBorder[index] === 0)));
+      if (!turned && free) {
+        open(index * 4 + ((direction + 1) & 3), value + COST.bend);
+        open(index * 4 + ((direction + 3) & 3), value + COST.bend);
+      }
+      const column = index % columns;
+      const row = Math.floor(index / columns);
+      if (
+        (direction === EAST && column === columns - 1) ||
+        (direction === WEST && column === 0) ||
+        (direction === SOUTH && row === rows - 1) ||
+        (direction === NORTH && row === 0)
+      ) {
+        return;
+      }
+      const next = index + step[direction]!;
+      if (grid.blocked[next] === 1) return;
+      const owner = grid.owner[next]!;
+      if (owner !== -1 && owner !== link) return;
+      if (grid.corner[next] === 1 && owner !== link) return;
+      const horizontal = isHorizontal(direction);
+      const same = horizontal ? grid.usedHorizontal[next] : grid.usedVertical[next];
+      const across = horizontal ? grid.usedVertical[next] : grid.usedHorizontal[next];
+      const along = horizontal ? grid.alongHorizontalBorder[next] : grid.alongVerticalBorder[next];
+      const near = horizontal ? grid.nearHorizontalBorder[next] : grid.nearVerticalBorder[next];
+      if (strict && (same === 1 || along === 1)) return;
+      const side = horizontal ? columns : 1;
+      const neighbours = horizontal
+        ? (grid.usedHorizontal[next - side] ?? 0) + (grid.usedHorizontal[next + side] ?? 0)
+        : (grid.usedVertical[next - side] ?? 0) + (grid.usedVertical[next + side] ?? 0);
+      open(
+        next * 4 + direction,
+        value +
+          1 +
+          (same === 1 || along === 1 ? COST.sharedLane : 0) +
+          (across === 1 ? COST.crossing : 0) +
+          (grid.frames[next] !== grid.frames[index] ? COST.frameBorder : 0) +
+          (grid.besideCard[next] === 1 ? COST.besideCard : 0) +
+          (near === 1 ? COST.besideFrame : 0) +
+          neighbours * COST.besideLink +
+          (avoid === null ? 0 : avoid[next]!),
+      );
+    },
+  });
+  if (found === null) return null;
   const path: number[] = [];
-  for (let state = reached; state !== -1; state = previous[state]!) {
+  for (const state of found.states) {
     const index = state >> 2;
     if (path.at(-1) !== index) path.push(index);
   }
-  return { path: path.reverse(), cost: cost[reached]! };
+  return { path, cost: found.cost };
 };
 
 const occupy = (grid: Grid, path: readonly number[]): void => {
@@ -542,21 +460,6 @@ const occupy = (grid: Grid, path: readonly number[]): void => {
     if (Math.abs(after - index) === 1) grid.usedHorizontal[index] = 1;
     else grid.usedVertical[index] = 1;
   });
-};
-
-const simplify = (points: readonly LayoutPoint[]): readonly LayoutPoint[] => {
-  const out: LayoutPoint[] = [];
-  for (const point of points) {
-    const a = out.at(-2);
-    const b = out.at(-1);
-    if (b !== undefined && b.x === point.x && b.y === point.y) continue;
-    if (a !== undefined && b !== undefined && ((a.x === b.x && b.x === point.x) || (a.y === b.y && b.y === point.y))) {
-      out[out.length - 1] = point;
-      continue;
-    }
-    out.push(point);
-  }
-  return out;
 };
 
 type Sides = { readonly from: PortSide; readonly to: PortSide };
@@ -721,7 +624,10 @@ export const withFacingRoutes = (
         occupy(grid, found.path);
         paths.set(index, found.path);
         costs.set(index, found.cost);
-        routed.set(link.id, simplify([from.slot.port, ...found.path.map((at) => pointOf(grid, at)), to.slot.port]));
+        routed.set(
+          link.id,
+          simplifyRoute([from.slot.port, ...found.path.map((at) => pointOf(grid, at)), to.slot.port]),
+        );
       }
       return { routed, paths, costs, crowded };
     };
@@ -800,7 +706,11 @@ export const withFacingRoutes = (
         const key = found.path.join(',');
         if (tried.has(key)) continue;
         tried.add(key);
-        const points = simplify([pair.from.slot.port, ...found.path.map((at) => pointOf(grid, at)), pair.to.slot.port]);
+        const points = simplifyRoute([
+          pair.from.slot.port,
+          ...found.path.map((at) => pointOf(grid, at)),
+          pair.to.slot.port,
+        ]);
         if (bendsOf(points) > bends + LABEL_BENDS) continue;
         const trial = rate(new Map(routed).set(link.id, points));
         if (weigh(trial) >= weight) continue;
