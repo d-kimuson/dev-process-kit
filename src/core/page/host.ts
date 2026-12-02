@@ -1,5 +1,12 @@
 import type { Locale } from '../i18n';
-import type { ActionInput, BatchDispatchOutcome, DispatchOutcome, Navigation, NavigationPatch } from '../types';
+import type {
+  ActionInput,
+  ActionTarget,
+  BatchDispatchOutcome,
+  DispatchOutcome,
+  Navigation,
+  NavigationPatch,
+} from '../types';
 
 /**
  * What a page asks of the app it sits in.
@@ -12,7 +19,7 @@ import type { ActionInput, BatchDispatchOutcome, DispatchOutcome, Navigation, Na
  * navigation already in the app's terms.
  */
 import { composedParent } from '../../lib/dom/deep';
-import { PAGE_NAME_PATTERN } from './page-target';
+import { PAGE_NAME_PATTERN, resolvePageTarget } from './page-target';
 
 export const PAGE_TAG = 'dpk-page';
 export const APP_TAG = 'dpk-app';
@@ -121,3 +128,16 @@ export const appHostOf = (element: Element): PageHost | null => {
 
 const isPageHost = (value: unknown): value is PageHost =>
   typeof value === 'object' && value !== null && 'dispatch' in value && 'navigation' in value;
+
+/**
+ * `target` as the page that holds `element` names it: inside a page of an app a
+ * target is stored with the page appended (`section:summary@design-doc`), which
+ * is what the app's own definitions answer for. A target outside a page, or one
+ * that already names one, comes back unchanged.
+ */
+export const pageScopedTarget = (target: ActionTarget | null, element: Element | null): ActionTarget | null => {
+  if (target === null || element === null) return target;
+  const page = pageAround(element);
+  if (page === null || page.name === null || page.host === null) return target;
+  return resolvePageTarget(target, page.name, page.host.pageNames());
+};

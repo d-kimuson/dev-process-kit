@@ -13,6 +13,7 @@ import type { ContextMenuSelection } from './selection';
 import type { ContextMenuGroup, ContextMenuItem } from './types';
 
 import { copyText } from '../../lib/dom/clipboard';
+import { pageScopedTarget } from '../page/host';
 import { targetRef } from '../target';
 
 /** What `buildCommonContextMenuGroup` needs from the host element — `ViewElement`'s public surface. */
@@ -62,6 +63,12 @@ export const buildCommonContextMenuGroup = (params: CommonActionsParams): Contex
     });
   }
 
+  // A target inside a page of an app is stored, and asked about, with its page
+  // (`section:goals@design-doc`): the app answers for its pages' targets by that
+  // qualifier alone.
+  const scoped = target === null ? null : pageScopedTarget(target, targetElement);
+  const ref = scoped === null ? null : targetRef(scoped);
+
   const text = targetElement?.textContent?.trim() ?? '';
   if (target !== null && text !== '') {
     entries.push({
@@ -72,14 +79,14 @@ export const buildCommonContextMenuGroup = (params: CommonActionsParams): Contex
     });
   }
 
-  if (target !== null && host.definition.hasTarget(state, target)) {
+  if (scoped !== null && ref !== null && host.definition.hasTarget(state, scoped)) {
     entries.push({
       kind: 'item',
       id: 'feedback',
       label: messages.feedback,
       run: () => {
-        if (selection === null) host.requestComment(targetRef(target));
-        else host.requestComment(targetRef(target), { quote: selection.quote });
+        if (selection === null) host.requestComment(ref);
+        else host.requestComment(ref, { quote: selection.quote });
       },
     });
   }

@@ -245,6 +245,43 @@ describe('<dpk-page>', () => {
     expect(page.api.navigation).toMatchObject({ page: 'second' });
   });
 
+  it('names a page’s target with its page, so the menu can offer a review comment on it', async () => {
+    const app = await mountMarkup(`
+      <script type="application/json">{"title":"Doc"}</script>
+      <dpk-page name="doc" label="Doc">
+        <dpk-view-plain><script type="application/json">{"title":"Doc","sections":[{"id":"goal","title":"Goal"}]}</script>
+          <section slot="main" id="goal" data-dpk-target="section:goal"><h2>Goal</h2><p>Body</p></section>
+        </dpk-view-plain>
+      </dpk-page>`);
+    const goal = app.querySelector('#goal');
+    if (!(goal instanceof HTMLElement)) throw new Error('no target');
+    const menu = (): readonly HTMLButtonElement[] => [
+      ...(app.shadowRoot?.querySelectorAll<HTMLButtonElement>('#dpk-context-menu button[role="menuitem"]') ?? []),
+    ];
+    const request = new MouseEvent('contextmenu', {
+      bubbles: true,
+      composed: true,
+      cancelable: true,
+      clientX: 20,
+      clientY: 20,
+    });
+    goal.dispatchEvent(request);
+    await app.updateComplete;
+    const labels = menu().map((button) => button.textContent?.trim() ?? '');
+    // The app answers for a page's targets only when they name their page.
+    expect(labels).toContain('Review comment');
+
+    menu()
+      .find((button) => button.textContent?.trim() === 'Review comment')
+      ?.click();
+    await app.updateComplete;
+    expect(app.notesOpen).toBe(true);
+    const shown = app.querySelector('dpk-page[name="doc"]');
+    if (shown === null) throw new Error('no page shown');
+    const panel = await shownCommentPanelOf(shown);
+    expect(panel.querySelector('.composer .chip, .dpk-composer .chip')?.textContent?.trim() ?? '').not.toBe('');
+  });
+
   it('leaves the review panel to itself while the element comment mode is on', async () => {
     const app = await mountMarkup(`
       <script type="application/json">{"title":"Doc"}</script>
@@ -254,6 +291,16 @@ describe('<dpk-page>', () => {
         </dpk-view-plain>
       </dpk-page>`);
     expect(app.api.comment('section:goal@doc', 'say it once').ok).toBe(true);
+    const log = document.createElement('script');
+    log.type = 'application/json';
+    log.setAttribute('data-dpk-changes', '');
+    log.textContent = JSON.stringify({
+      revision: 'r2',
+      changes: [{ id: 'goal', title: 'Goal rewritten', target: 'section:goal@doc' }],
+    });
+    app.append(log);
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    await app.updateComplete;
     const goal = app.querySelector('#goal');
     if (!(goal instanceof HTMLElement)) throw new Error('no target');
     const animate = vi.fn();

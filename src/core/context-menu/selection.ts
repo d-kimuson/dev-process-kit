@@ -1,8 +1,7 @@
 import type { ActionTarget } from '../types';
 
 import { isPickable, nearestCommentTarget } from '../element-comment/pick';
-import { pageAround } from '../page/host';
-import { resolvePageTarget } from '../page/page-target';
+import { pageScopedTarget } from '../page/host';
 
 /** What the reader had selected when the menu opened: its words, and the target that contains them. */
 export type ContextMenuSelection = {
@@ -14,18 +13,6 @@ export type ContextMenuSelection = {
 const LIMIT = 500;
 
 const collapse = (text: string): string => text.replace(/\s+/g, ' ').trim();
-
-/**
- * The target as the page that holds it names it: a target inside a page of an
- * app is stored with its page (`section:summary@design-doc`), the same way the
- * review panel's own targets are.
- */
-const scopedTarget = (element: Element): ActionTarget | null => {
-  const target = nearestCommentTarget(element);
-  const page = pageAround(element);
-  if (target === null || page === null || page.name === null || page.host === null) return target;
-  return resolvePageTarget(target, page.name, page.host.pageNames());
-};
 
 const elementOf = (node: Node): Element | null => {
   if (node instanceof Element) return node;
@@ -50,7 +37,10 @@ export const selectionAt = (x: number, y: number): ContextMenuSelection | null =
   const quote = collapse(range.toString());
   if (quote === '') return null;
   if (!insideSelection(range, x, y)) return null;
-  return { quote: quote.length > LIMIT ? `${quote.slice(0, LIMIT)}…` : quote, target: scopedTarget(origin) };
+  return {
+    quote: quote.length > LIMIT ? `${quote.slice(0, LIMIT)}…` : quote,
+    target: pageScopedTarget(nearestCommentTarget(origin), origin),
+  };
 };
 
 /** Whether the point falls on one of the selection's line boxes (or the box around them all). */
