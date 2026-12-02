@@ -10,7 +10,7 @@ import {
   type ViewportPoint,
   type ViewState,
 } from '../../boards/base/viewport';
-import { EMPTY_STATIC_CANVAS, naturalCanvasHeight, resolveStaticCanvasSize, type StaticCanvasState } from './model';
+import { naturalCanvasHeight } from './model';
 
 export type CanvasInitial = 'fit' | 'fit-width' | 'actual' | 'none';
 
@@ -37,9 +37,7 @@ export class PanelCanvasController implements ReactiveController {
   #viewport: ViewportController | null = null;
   #measure: ResizeObserver | null = null;
   #staticMeasure: ResizeObserver | null = null;
-  #static: StaticCanvasState = EMPTY_STATIC_CANVAS;
   #staticObserved = -1;
-  #staticContent = '';
   #staticFrame: number | null = null;
   #opened = false;
 
@@ -97,9 +95,7 @@ export class PanelCanvasController implements ReactiveController {
       cancelAnimationFrame(this.#staticFrame);
     }
     this.#staticFrame = null;
-    this.#static = EMPTY_STATIC_CANVAS;
     this.#staticObserved = -1;
-    this.#staticContent = '';
     this.#staticMeasure?.disconnect();
     this.#staticMeasure = null;
     const frame = this.#options.elements()?.canvas.parentElement;
@@ -132,16 +128,9 @@ export class PanelCanvasController implements ReactiveController {
     const frame = canvas?.parentElement;
     if (canvas === undefined || frame === null || frame === undefined) return;
     const content = contentWidth > 0 && contentHeight > 0 ? { width: contentWidth, height: contentHeight } : null;
-    const key = content === null ? 'empty' : `${content.width}x${content.height}`;
-    if (key !== this.#staticContent) {
-      this.#staticContent = key;
-      this.#static = EMPTY_STATIC_CANVAS;
-    }
     const width = canvas.clientWidth;
     this.#staticObserved = width;
-    const resolved = resolveStaticCanvasSize(this.#static, width, naturalCanvasHeight(width, content, MIN_SCALE));
-    this.#static = resolved.state;
-    const style = `${resolved.height}px`;
+    const style = `${naturalCanvasHeight(width, content, MIN_SCALE)}px`;
     if (frame.style.height !== style) frame.style.height = style;
     this.#viewport?.fit();
   }

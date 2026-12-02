@@ -116,6 +116,8 @@ export const slidesStyles = css`
     /* The bottom keeps the last line clear of the page number once it scrolls. */
     padding: 5.5cqw 6.5cqw 6cqw;
     overflow: auto;
+    /* Held for the same reason as the page column: a figure here follows its width. */
+    scrollbar-gutter: stable;
     overflow-wrap: anywhere;
     font-size: 2.1cqw;
     line-height: 1.55;

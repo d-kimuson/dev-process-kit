@@ -355,32 +355,21 @@ export const bpmnStyles = css`
     outline: none;
   }
 
-  .bpmn-flow {
+  :where(.bpmn-flow) {
     --d-edge-line: var(--bpmn-line);
     --d-edge-paper: var(--dpk-paper-raised);
   }
 
-  .bpmn-flow.is-message {
+  :where(.bpmn-flow.is-message) {
     --d-edge-line: var(--bpmn-message);
   }
 
-  .bpmn-flow.is-association {
+  :where(.bpmn-flow.is-association) {
     --d-edge-line: var(--dpk-ink-faint);
   }
 
-  .bpmn-flow.is-related {
+  :where(.bpmn-flow.is-related) {
     --d-edge-line: var(--dpk-green);
-  }
-
-  /* After the kind colours so a selected message wins too; the path re-reads --d-edge-line, or the base selected rule
-     paints line and head in two colours. */
-  .bpmn-flow.is-selected {
-    --d-edge-line: var(--dpk-blue);
-  }
-
-  .bpmn-flow.is-selected .d-edge-path,
-  .bpmn-flow:has(.d-edge-hit:focus-visible) .d-edge-path {
-    stroke: var(--d-edge-line);
   }
 
   .bpmn-flow.is-message .d-edge-path {

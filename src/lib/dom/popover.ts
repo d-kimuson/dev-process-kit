@@ -55,8 +55,10 @@ export const openPopover = (
             height: anchor.bottom - anchor.top,
           }),
         };
-  element.style.width = `${size.width}px`;
-  element.style.maxHeight = `${size.height}px`;
+  // A custom property, not an inline width: the surface's own CSS decides how
+  // wide it ends up, and one sized by its text can say so.
+  element.style.setProperty('--dpk-popover-width', `${size.width}px`);
+  element.style.setProperty('--dpk-popover-max-height', `${size.height}px`);
   // The UA's `[popover]` rule pins all four insets (`inset: 0`) and centres the box with `margin: auto`,
   // so a surface whose own CSS did not unset them would ignore the coordinates below. The helper always
   // places the box itself, so the insets it does not compute are cleared here.
@@ -79,8 +81,11 @@ export const openPopover = (
           ...(options.boundary === undefined ? {} : { boundary: options.boundary }),
           apply: ({ availableWidth, availableHeight }) => {
             if (!active || request !== revision) return;
-            element.style.width = `${Math.max(0, Math.min(size.width, availableWidth))}px`;
-            element.style.maxHeight = `${Math.max(0, Math.min(size.height, availableHeight))}px`;
+            element.style.setProperty('--dpk-popover-width', `${Math.max(0, Math.min(size.width, availableWidth))}px`);
+            element.style.setProperty(
+              '--dpk-popover-max-height',
+              `${Math.max(0, Math.min(size.height, availableHeight))}px`,
+            );
           },
         }),
       ],

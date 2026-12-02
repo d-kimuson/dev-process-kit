@@ -80,4 +80,15 @@ describe('popover adapter', () => {
     await Promise.resolve();
     expect(popover.style.top).toBe('');
   });
+  it('offers the size as custom properties, so a surface can size itself', () => {
+    const popover = document.createElement('div');
+    popover.showPopover = vi.fn();
+    document.body.append(popover);
+    const stop = openPopover(popover, pointAnchor(100, 100), { width: 300, height: 200 });
+    expect(popover.style.getPropertyValue('--dpk-popover-width')).toBe('300px');
+    expect(popover.style.getPropertyValue('--dpk-popover-max-height')).toBe('200px');
+    expect(popover.style.width).toBe('');
+    expect(popover.style.maxHeight).toBe('');
+    stop();
+  });
 });

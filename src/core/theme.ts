@@ -250,6 +250,13 @@ export const tokens = css`
     color: var(--dpk-ink-faint);
   }
 
+  /* A floating surface is sized by the popover helper through these, so a
+     surface's own rules below can still choose a size of their own. */
+  [popover] {
+    width: var(--dpk-popover-width, fit-content);
+    max-height: var(--dpk-popover-max-height, none);
+  }
+
   /*
    * The global reduced-motion reset: every animation and transition this tree
    * declares collapses to one imperceptible frame, including the staggered
@@ -415,30 +422,41 @@ export const iconButtonCss = (wrap: (selector: string) => string = (selector) =>
   }
 `);
 
+/**
+ * One button box for the shadow-DOM `.dpk-btn` and the atom of the same name in
+ * author markup, so the two cannot drift. The atom wraps it in `:where()` to
+ * keep page CSS in charge there.
+ */
+export const buttonBox = css`
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 30px;
+  padding: 0 12px;
+  border: 1px solid var(--dpk-rule-strong);
+  border-radius: var(--dpk-radius-sm);
+  background: var(--dpk-paper-raised);
+  color: var(--dpk-ink);
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 550;
+  line-height: 1;
+  white-space: nowrap;
+  text-decoration: none;
+  box-shadow: var(--dpk-bevel), var(--dpk-shadow-xs);
+  cursor: pointer;
+  transition:
+    background var(--dpk-dur) var(--dpk-ease),
+    border-color var(--dpk-dur) var(--dpk-ease),
+    box-shadow var(--dpk-dur) var(--dpk-ease),
+    color var(--dpk-dur) var(--dpk-ease),
+    transform var(--dpk-dur-fast) var(--dpk-ease);
+`;
+
 export const controls = css`
   .dpk-btn {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 6px;
-    min-height: 30px;
-    padding: 0 12px;
-    border: 1px solid var(--dpk-rule-strong);
-    border-radius: var(--dpk-radius-sm);
-    background: var(--dpk-paper-raised);
-    color: var(--dpk-ink);
-    font-size: 12.5px;
-    font-weight: 550;
-    line-height: 1;
-    white-space: nowrap;
-    box-shadow: var(--dpk-bevel), var(--dpk-shadow-xs);
-    cursor: pointer;
-    transition:
-      background var(--dpk-dur) var(--dpk-ease),
-      border-color var(--dpk-dur) var(--dpk-ease),
-      box-shadow var(--dpk-dur) var(--dpk-ease),
-      color var(--dpk-dur) var(--dpk-ease),
-      transform var(--dpk-dur-fast) var(--dpk-ease);
+    ${buttonBox}
   }
 
   .dpk-btn:hover:not([disabled]) {

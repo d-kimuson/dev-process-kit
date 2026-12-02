@@ -18,11 +18,10 @@ import { parseStateData } from '../../src/boards/state-diagram/model';
 
 /**
  * Every board that draws with `src/components/diagram/edge` colours its line, its
- * inline arrowhead and its flow from one `--d-edge-line`. A state can set that
- * property on a rule that loses the stroke (a base `.d-edge.is-selected
- * .d-edge-path` of equal specificity wins it), leaving the line a different
- * colour from its head — the regression this guards. Checked here, not in a
- * board's own tests, because a board may not import another (see
+ * inline arrowhead and its flow from one `--d-edge-line`, and a selected edge is
+ * the theme's ink in all of them. The line going one colour while its head goes
+ * another is the regression this guards. Checked here, not in a board's own
+ * tests, because a board may not import another (see
  * `dev/lints/conventions.js`).
  */
 
@@ -45,6 +44,9 @@ const read = (group: Element, lineSelector = '.d-edge-path'): { line: string; he
   line: getComputedStyle(group.querySelector(lineSelector)!).stroke,
   head: getComputedStyle(group.querySelector('.d-edge-end [data-paint="line"]')!).fill,
 });
+
+/** The shared selection colour, read from the board rather than repeated here. */
+const inkOf = (element: Element): string => getComputedStyle(element).getPropertyValue('--dpk-ink').trim();
 
 afterEach(() => {
   document.body.replaceChildren();
@@ -70,6 +72,7 @@ describe('edge line and arrowhead colours', () => {
     await settle(element);
     const selected = read(group());
     expect(selected.line).toBe(selected.head);
+    expect(selected.line).toBe(inkOf(element));
   });
 
   it('dependency graph: line and head match, at rest and selected', async () => {
@@ -89,6 +92,7 @@ describe('edge line and arrowhead colours', () => {
     await settle(element);
     const selected = read(group());
     expect(selected.line).toBe(selected.head);
+    expect(selected.line).toBe(inkOf(element));
   });
 
   it('architecture map: line and head match, at rest and selected', async () => {
@@ -108,6 +112,7 @@ describe('edge line and arrowhead colours', () => {
     await settle(element);
     const selected = read(group());
     expect(selected.line).toBe(selected.head);
+    expect(selected.line).toBe(inkOf(element));
   });
 
   it('BPMN sequence flow: line and head match, at rest and selected', async () => {
@@ -139,7 +144,7 @@ describe('edge line and arrowhead colours', () => {
     await settle(element);
     const selected = readBpmn(group());
     expect(selected.line).toBe(selected.head);
-    expect(selected.line).toContain('#3563d9');
+    expect(selected.line).toBe(inkOf(element));
   });
 
   it('BPMN message flow: line and head match, at rest and selected', async () => {
@@ -167,7 +172,7 @@ describe('edge line and arrowhead colours', () => {
     await settle(element);
     const selected = readBpmn(group());
     expect(selected.line).toBe(selected.head);
-    expect(selected.line).toContain('#3563d9');
+    expect(selected.line).toBe(inkOf(element));
   });
 
   it('sequence diagram: line and head match, at rest and selected', async () => {
@@ -187,5 +192,6 @@ describe('edge line and arrowhead colours', () => {
     await settle(element);
     const selected = read(group(), '.sequence-message');
     expect(selected.line).toBe(selected.head);
+    expect(selected.line).toBe(inkOf(element));
   });
 });
