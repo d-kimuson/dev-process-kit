@@ -16,6 +16,7 @@ import { COMMENT_ACTION } from '../../core/action';
 import { commentBody } from '../../core/comment';
 import { ViewElement } from '../../core/element';
 import { ELEMENT_COMMENT_STATE_EVENT, type ElementCommentSurface } from '../../core/element-comment/surface';
+import { ACTION_EVENT, RELOAD_EVENT } from '../../core/events';
 import { parseHash } from '../../core/navigation';
 import { PopoverController } from '../../core/popover-controller';
 import { SelectController } from '../../core/select/controller';
@@ -531,7 +532,7 @@ export class DpkViewPrototype extends ViewElement<PrototypeState, PrototypeSurfa
       group.previewIds.includes(wrapper.getAttribute('data-preview-id') ?? ''),
     );
     const missed = wrappers.flatMap((wrapper) => {
-      const event = new CustomEvent('dpk-action', {
+      const event = new CustomEvent(ACTION_EVENT, {
         bubbles: true,
         detail: { id: action.id, screen: group.screen.id },
       });
@@ -1405,7 +1406,7 @@ export class DpkViewPrototype extends ViewElement<PrototypeState, PrototypeSurfa
         for (const form of wrapper.querySelectorAll('form')) form.reset();
         for (const dialog of wrapper.querySelectorAll('dialog')) dialog.close();
         wrapper.scrollTop = 0;
-        wrapper.dispatchEvent(new CustomEvent('dpk-reload', { bubbles: true }));
+        wrapper.dispatchEvent(new CustomEvent(RELOAD_EVENT, { bubbles: true }));
       }
       this.renderRoot.querySelector('.browser .viewport')?.scrollTo?.({ top: 0 });
       this.requestUpdate();

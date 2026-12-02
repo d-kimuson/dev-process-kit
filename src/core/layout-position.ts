@@ -1,5 +1,6 @@
 /** Where a reader dragged a diagram node, as an absolute override on top of the computed layout: reader-local, never part of the draft or the hand-off. */
 import type { LayoutPoint } from '../lib/layout/layered';
+export { LAYOUT_CHANGE_EVENT } from './events';
 
 export type PositionRef = {
   readonly board: string;
@@ -15,9 +16,6 @@ export type PositionState = {
 };
 
 export const EMPTY_POSITION_STATE: PositionState = { v: 1, overrides: [] };
-
-/** Dispatched on `window` after a reader moves a node, so other instances can react. */
-export const LAYOUT_CHANGE_EVENT = 'dpk-layout-change';
 
 const sameRef = (a: PositionRef, b: PositionRef): boolean =>
   a.board === b.board && a.diagram === b.diagram && a.node === b.node;

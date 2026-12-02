@@ -20,6 +20,7 @@
  *   - no-side-stripe:           styles in `src/**` draw no colored stripe along one edge of a box
  *   - template-dispatch:        a view template (`src/views/<name>/render/**`, `view.ts`) must not
  *                              call `dispatch`: the templates draw the view model and emit intents
+ *   - event-name-constants:     a `dpk-*` event name is written only in `src/core/events.ts`
  *
  * The architecture this encodes is the one `dev-docs/guidelines/architecture.md`
  * describes: `lib` holds dependency-free helpers, `core` owns the pipeline and
@@ -714,6 +715,66 @@ const templateDispatch = {
   },
 };
 
+/**
+ * The kit's event names live in one module, `src/core/events.ts`, which also
+ * types each event's `detail` (`src/@types/events.d.ts`). A `dpk-*` literal
+ * where an event name goes elsewhere is a name that module does not know.
+ * Tests keep their literals: they pin the documented names.
+ */
+const EVENT_NAMES_MODULE = /\/src\/core\/events\.ts$/;
+const RE_DPK_NAME = /^dpk-[a-z0-9-]+$/;
+const LISTENER_METHODS = new Set(['addEventListener', 'removeEventListener']);
+const EVENT_CONSTRUCTORS = new Set(['CustomEvent', 'Event']);
+
+const isTypeRead = (node) => node?.type === 'MemberExpression' && !node.computed && node.property?.name === 'type';
+
+/** Whether a string node sits where an event name goes. */
+const isEventNamePosition = (node) => {
+  const parent = node.parent;
+  if (!parent) return false;
+  if (parent.type === 'CallExpression' && parent.arguments[0] === node) {
+    const callee = parent.callee;
+    return callee?.type === 'MemberExpression' && !callee.computed && LISTENER_METHODS.has(callee.property?.name);
+  }
+  if (parent.type === 'NewExpression' && parent.arguments[0] === node) {
+    return parent.callee?.type === 'Identifier' && EVENT_CONSTRUCTORS.has(parent.callee.name);
+  }
+  if (parent.type === 'BinaryExpression' && ['===', '!==', '==', '!='].includes(parent.operator)) {
+    return isTypeRead(parent.left === node ? parent.right : parent.left);
+  }
+  if (parent.type === 'VariableDeclarator' && parent.init === node) {
+    return parent.id?.type === 'Identifier' && /EVENT/i.test(parent.id.name);
+  }
+  if (parent.type === 'Property' && parent.value === node && !parent.computed) {
+    const key = parent.key?.type === 'Identifier' ? parent.key.name : parent.key?.value;
+    return typeof key === 'string' && /event/i.test(key);
+  }
+  return false;
+};
+
+const eventNameConstants = {
+  create(context) {
+    const filename = normalize(context.filename ?? context.getFilename());
+    if (!/\/src\//.test(filename) || /\.test\.[cm]?[jt]sx?$/.test(filename)) return {};
+    if (EVENT_NAMES_MODULE.test(filename)) return {};
+    const check = (node, value) => {
+      if (typeof value !== 'string' || !RE_DPK_NAME.test(value) || !isEventNamePosition(node)) return;
+      context.report({
+        node,
+        message: `Name the event '${value}' with its constant from src/core/events.ts, where every dpk- event name and its detail type live.`,
+      });
+    };
+    return {
+      Literal(node) {
+        check(node, node.value);
+      },
+      TemplateLiteral(node) {
+        if (node.expressions.length === 0) check(node, node.quasis[0]?.value?.cooked);
+      },
+    };
+  },
+};
+
 const plugin = {
   meta: {
     name: 'conventions',
@@ -731,6 +792,7 @@ const plugin = {
     'no-side-stripe': noSideStripe,
     'discard-on-cancel': discardOnCancel,
     'template-dispatch': templateDispatch,
+    'event-name-constants': eventNameConstants,
   },
 };
 
@@ -749,6 +811,7 @@ export {
   noSideStripe,
   discardOnCancel,
   templateDispatch,
+  eventNameConstants,
   hasSideStripe,
   classify,
   resolveImportPath,

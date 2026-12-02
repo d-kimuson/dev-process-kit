@@ -6,6 +6,7 @@ import type { ElementActionReplay } from '../../core/replay';
 import type { CommentTargetOption, DraftAction } from '../../core/types';
 
 import { ElementActionHost } from '../../core/element-action-host';
+import { COMMENT_REQUEST_EVENT, ELEMENT_ACTION_EVENT } from '../../core/events';
 import { iconCheck, iconComment } from '../../core/icons';
 import { LocaleController } from '../../core/locale-controller';
 import { tokens } from '../../core/theme';
@@ -379,7 +380,7 @@ export class DpkChecklist extends LitElement {
   }
 
   #toggle(item: ChecklistItem, checked: boolean): void {
-    const event = new CustomEvent('dpk-element-action', {
+    const event = new CustomEvent(ELEMENT_ACTION_EVENT, {
       detail: { type: SET_CHECKED, target: this.#ref(item.id), payload: { checked } },
       bubbles: true,
       composed: true,
@@ -392,7 +393,7 @@ export class DpkChecklist extends LitElement {
 
   #requestComment(itemId: string): void {
     this.dispatchEvent(
-      new CustomEvent('dpk-comment-request', { detail: { target: this.#ref(itemId) }, bubbles: true, composed: true }),
+      new CustomEvent(COMMENT_REQUEST_EVENT, { detail: { target: this.#ref(itemId) }, bubbles: true, composed: true }),
     );
   }
 

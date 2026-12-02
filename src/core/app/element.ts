@@ -32,6 +32,7 @@ import { defaultJsonStore } from '../../lib/dom/json-store';
 import { contextMenuStyles } from '../context-menu/styles';
 import { dialogStyles } from '../dialog/styles';
 import { ViewElement } from '../element';
+import { COMMENT_TARGETS_CHANGE_EVENT, NAVIGATE_EVENT } from '../events';
 import { GRILL_ATTRIBUTE, GRILL_TARGET_TYPE, type Grill } from '../grill';
 import { lucide } from '../icons';
 import { SidebarResizeController } from '../layouts/sidebar/resize-controller';
@@ -782,8 +783,8 @@ export class AppElement extends ViewElement<AppState> {
     super.connectedCallback();
     const key = this.persistKey;
     this.#expandedPreference = key === null ? null : this.#expandedStore.read(`${key}:page-nav-expanded`);
-    this.addEventListener('dpk-comment-targets-change', this.#onPageTargetsChange);
-    this.addEventListener('dpk-navigate', this.#onPageNavigate);
+    this.addEventListener(COMMENT_TARGETS_CHANGE_EVENT, this.#onPageTargetsChange);
+    this.addEventListener(NAVIGATE_EVENT, this.#onPageNavigate);
     this.addEventListener(PAGE_STATE_EVENT, this.#onPageState);
     this.#lastPageNavigation = this.navigation;
     void this.api.ready.then(() => {
@@ -795,8 +796,8 @@ export class AppElement extends ViewElement<AppState> {
 
   override disconnectedCallback(): void {
     super.disconnectedCallback();
-    this.removeEventListener('dpk-comment-targets-change', this.#onPageTargetsChange);
-    this.removeEventListener('dpk-navigate', this.#onPageNavigate);
+    this.removeEventListener(COMMENT_TARGETS_CHANGE_EVENT, this.#onPageTargetsChange);
+    this.removeEventListener(NAVIGATE_EVENT, this.#onPageNavigate);
     this.removeEventListener(PAGE_STATE_EVENT, this.#onPageState);
     this.#cancelSwitcherClose();
   }
@@ -842,7 +843,7 @@ export class AppElement extends ViewElement<AppState> {
       const after = pageNavigation(navigation, id);
       if (sameNavigation(before, after)) continue;
       (page.content ?? page).dispatchEvent(
-        new CustomEvent('dpk-navigate', {
+        new CustomEvent(NAVIGATE_EVENT, {
           detail: { navigation: after },
           bubbles: true,
           composed: true,

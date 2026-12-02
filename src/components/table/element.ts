@@ -8,6 +8,7 @@ import type { CommentTargetOption, DraftAction } from '../../core/types';
 
 import { contextMenuMessages } from '../../core/context-menu/messages';
 import { ElementActionHost } from '../../core/element-action-host';
+import { COMMENT_REQUEST_EVENT, ELEMENT_ACTION_EVENT, TABLE_SELECT_EVENT } from '../../core/events';
 import { iconArrowDown, iconArrowUp, iconGrip, iconTrash } from '../../core/icons';
 import { LocaleController } from '../../core/locale-controller';
 import { SelectController } from '../../core/select/controller';
@@ -443,7 +444,7 @@ export class DpkTable extends LitElement {
   #selectRow(rowId: string): void {
     this.#selection = rowId;
     this.requestUpdate();
-    this.dispatchEvent(new CustomEvent('dpk-table-select', { detail: { id: rowId }, bubbles: true, composed: true }));
+    this.dispatchEvent(new CustomEvent(TABLE_SELECT_EVENT, { detail: { id: rowId }, bubbles: true, composed: true }));
   }
 
   #onRowKey(event: KeyboardEvent, rowId: string): void {
@@ -456,7 +457,7 @@ export class DpkTable extends LitElement {
 
   #requestComment(target: string): void {
     this.dispatchEvent(
-      new CustomEvent('dpk-comment-request', {
+      new CustomEvent(COMMENT_REQUEST_EVENT, {
         detail: { target },
         bubbles: true,
         composed: true,
@@ -526,7 +527,7 @@ export class DpkTable extends LitElement {
   }
 
   #dispatch(type: string, target: string, payload: unknown): boolean {
-    const event = new CustomEvent('dpk-element-action', {
+    const event = new CustomEvent(ELEMENT_ACTION_EVENT, {
       detail: { type, target, payload },
       bubbles: true,
       composed: true,

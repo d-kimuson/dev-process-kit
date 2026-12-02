@@ -3,6 +3,7 @@ import { repeat } from 'lit/directives/repeat.js';
 
 import type { CommentThreadItem } from './model';
 
+import { THREAD_COMMENT_ADD_EVENT, THREAD_COMMENT_DELETE_EVENT } from '../../core/events';
 import { iconNote, iconTrash } from '../../core/icons';
 import { LocaleController } from '../../core/locale-controller';
 import { PopoverController } from '../../core/popover-controller';
@@ -304,7 +305,7 @@ export class DpkCommentThread extends LitElement {
     const body = field?.value.trim() ?? '';
     if (!field || body === '') return;
     const accepted = !this.dispatchEvent(
-      new CustomEvent('dpk-thread-comment-add', { detail: { body }, bubbles: true, composed: true, cancelable: true }),
+      new CustomEvent(THREAD_COMMENT_ADD_EVENT, { detail: { body }, bubbles: true, composed: true, cancelable: true }),
     );
     this.#error = !accepted;
     if (accepted) field.value = '';
@@ -313,7 +314,7 @@ export class DpkCommentThread extends LitElement {
 
   #delete(id: string): void {
     this.dispatchEvent(
-      new CustomEvent('dpk-thread-comment-delete', { detail: { id }, bubbles: true, composed: true, cancelable: true }),
+      new CustomEvent(THREAD_COMMENT_DELETE_EVENT, { detail: { id }, bubbles: true, composed: true, cancelable: true }),
     );
   }
 }

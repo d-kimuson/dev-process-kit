@@ -17,6 +17,7 @@ import type { ViewApi } from '../shell/contracts';
 import type { ViewDefinition } from '../types';
 
 import { hasRole, roleOf } from '../element-role';
+import { PAGE_STATE_EVENT } from '../events';
 import { defineLayoutElements } from '../layouts/index';
 import { LocaleController } from '../locale-controller';
 import { coreMessages } from '../messages';
@@ -25,6 +26,7 @@ import { parsePanelMode } from '../panel/model';
 import { PanelOwner } from '../panel/owner';
 import { SUPPLEMENT_SLOT, supplementsOf, supplementStyles } from '../shell/supplements';
 import { appHostOf, PAGE_HOST, type PageHost } from './host';
+export { PAGE_STATE_EVENT } from '../events';
 
 export type PageContentElement = HTMLElement & {
   readonly definition: AnyDefinition;
@@ -50,8 +52,6 @@ export type PageContentState =
   | { readonly status: 'ready' }
   | { readonly status: 'empty' }
   | { readonly status: 'unavailable'; readonly tag: string };
-
-export const PAGE_STATE_EVENT = 'dpk-page-state';
 
 /**
  * An entry may register its tag after the document has loaded, so the wait does

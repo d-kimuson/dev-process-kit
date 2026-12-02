@@ -2,6 +2,7 @@ import { LitElement, css, html, type CSSResultGroup, type PropertyValues } from 
 
 import type { CommentTargetOption } from '../../core/types';
 
+import { COMMENT_SUBMIT_EVENT } from '../../core/events';
 import { LocaleController } from '../../core/locale-controller';
 import { controls, popoverSurface, tokens } from '../../core/theme';
 import { CommentPopoverController } from '../comment-composer/controller';
@@ -85,7 +86,7 @@ export class DpkCommentPopover extends LitElement {
   /** There is no board here: an enclosing template saves the comment, cancelling the event once it has. */
   #submit(target: string, body: string, quote?: string): boolean {
     return !this.dispatchEvent(
-      new CustomEvent('dpk-comment-submit', {
+      new CustomEvent(COMMENT_SUBMIT_EVENT, {
         detail: quote === undefined ? { target, body } : { target, body, quote },
         bubbles: true,
         composed: true,

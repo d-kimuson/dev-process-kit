@@ -1,6 +1,7 @@
 import { LitElement, css, html, nothing, type CSSResultGroup, type TemplateResult } from 'lit';
 
 import { scrollByWheel } from '../../../lib/dom/scroll';
+import { SIDEBAR_FOLD_EVENT } from '../../events';
 import { iconChevronLeft, iconChevronRight } from '../../icons';
 import { LocaleController } from '../../locale-controller';
 import { tokens } from '../../theme';
@@ -412,7 +413,7 @@ export class DpkInternalLayoutSidebar extends LitElement {
   #fold(pane: Pane): void {
     if (this.#arrangementOf(pane) === 'drawer') pane.fold.toggleDrawer();
     else pane.fold.toggle();
-    this.dispatchEvent(new CustomEvent('dpk-sidebar-fold', { bubbles: true, composed: true }));
+    this.dispatchEvent(new CustomEvent(SIDEBAR_FOLD_EVENT, { bubbles: true, composed: true }));
   }
 
   protected override render(): TemplateResult {

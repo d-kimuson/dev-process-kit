@@ -1,6 +1,7 @@
 import { LitElement, css, html, nothing, type CSSResultGroup, type PropertyValues } from 'lit';
 import { repeat } from 'lit/directives/repeat.js';
 
+import { COMBOBOX_CHANGE_EVENT } from '../../core/events';
 import { iconCheck, iconChevronDown, iconClose } from '../../core/icons';
 import { LocaleController } from '../../core/locale-controller';
 import { PopoverController } from '../../core/popover-controller';
@@ -652,7 +653,7 @@ export class DpkCombobox extends LitElement {
     this.#selected = next;
     this.requestUpdate();
     this.dispatchEvent(
-      new CustomEvent('dpk-combobox-change', {
+      new CustomEvent(COMBOBOX_CHANGE_EVENT, {
         detail: { value: this.multiple ? next : (next[0] ?? '') },
         bubbles: true,
         composed: true,

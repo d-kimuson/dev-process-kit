@@ -28,6 +28,12 @@ import { diagramBoardDefinition, type DiagramBoardState } from '../../core/diagr
 import { settingsRootOf } from '../../core/element';
 import { ElementActionHost } from '../../core/element-action-host';
 import { elementActionsFor, type ComponentSnapshot, type ElementActionResult } from '../../core/element-actions';
+import {
+  COMMENT_SUBMIT_EVENT,
+  DIAGRAM_SELECT_EVENT,
+  DIAGRAM_VIEW_EVENT,
+  ELEMENT_ACTION_EVENT,
+} from '../../core/events';
 import { type Locale } from '../../core/i18n';
 import { inSidePanel } from '../../core/layouts/panel/index';
 import { LocaleController } from '../../core/locale-controller';
@@ -437,7 +443,7 @@ export abstract class BoardChromeBase<D, S extends SelectionRef = GraphSelection
   ): boolean {
     const target = this.commentRef(...element);
     if (this.board !== null) return this.#dispatchBoard({ type, target, payload }).ok;
-    const event = new CustomEvent('dpk-element-action', {
+    const event = new CustomEvent(ELEMENT_ACTION_EVENT, {
       detail: { type, target, payload },
       bubbles: true,
       composed: true,
@@ -736,7 +742,7 @@ export abstract class BoardChromeBase<D, S extends SelectionRef = GraphSelection
           payload: quote === undefined ? { body } : { body, quote },
         }).ok
       : !this.dispatchEvent(
-          new CustomEvent('dpk-comment-submit', {
+          new CustomEvent(COMMENT_SUBMIT_EVENT, {
             detail: quote === undefined ? { target, body } : { target, body, quote },
             bubbles: true,
             composed: true,
@@ -768,7 +774,7 @@ export abstract class BoardChromeBase<D, S extends SelectionRef = GraphSelection
     this.#selection = selection;
     this.#panelHost?.showDetail(this, this.#detailOf(selection), intent);
     if (same) return;
-    this.dispatchEvent(new CustomEvent('dpk-diagram-select', { detail: { selection }, bubbles: true, composed: true }));
+    this.dispatchEvent(new CustomEvent(DIAGRAM_SELECT_EVENT, { detail: { selection }, bubbles: true, composed: true }));
     this.requestUpdate();
   }
 
@@ -1007,7 +1013,7 @@ export abstract class BoardCanvasChromeElement<D, S extends SelectionRef = Graph
         @dpk-canvas-change=${(event: CustomEvent<{ readonly view: ViewState }>) => {
           event.stopPropagation();
           const { view } = event.detail;
-          this.dispatchEvent(new CustomEvent('dpk-diagram-view', { detail: { view }, bubbles: true, composed: true }));
+          this.dispatchEvent(new CustomEvent(DIAGRAM_VIEW_EVENT, { detail: { view }, bubbles: true, composed: true }));
           this.onViewChange(view);
         }}
         @dpk-canvas-dismiss=${(event: Event) => {

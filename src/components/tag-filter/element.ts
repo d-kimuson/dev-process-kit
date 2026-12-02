@@ -10,6 +10,7 @@ import {
   type TagMatch,
   type TagState,
 } from '../../core/board-model';
+import { TAG_FILTER_CHANGE_EVENT } from '../../core/events';
 import { LocaleController } from '../../core/locale-controller';
 import { SelectController } from '../../core/select/controller';
 import { controls, tokens } from '../../core/theme';
@@ -294,7 +295,7 @@ export class DpkTagFilter extends LitElement {
     this.active = next.active;
     this.match = next.match;
     this.dispatchEvent(
-      new CustomEvent('dpk-tag-filter-change', {
+      new CustomEvent(TAG_FILTER_CHANGE_EVENT, {
         detail: { active: next.active, match: next.match },
         bubbles: true,
         composed: true,

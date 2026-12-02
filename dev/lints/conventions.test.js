@@ -6,6 +6,7 @@ import {
   coreContentBoundaries,
   discardOnCancel,
   elementNaming,
+  eventNameConstants,
   entrypointImports,
   libBoundaries,
   localizedText,
@@ -746,6 +747,82 @@ ruleTester.run('template-dispatch', templateDispatch, {
       code: 'const remove = () => context.dispatch(input);',
       filename: `${USM}/render/story-detail.ts`,
       errors: [{ message: /must not dispatch/ }],
+    },
+  ],
+});
+
+const EVENT_ERROR = { message: /with its constant from src\/core\/events\.ts/ };
+
+ruleTester.run('event-name-constants', eventNameConstants, {
+  valid: [
+    {
+      name: 'a listener named by its constant',
+      code: "import { TAB_CHANGE_EVENT } from '../../core/events';\nel.addEventListener(TAB_CHANGE_EVENT, onChange);",
+      filename: `${COMPONENT}/element.ts`,
+    },
+    {
+      name: 'the constants module writes the names',
+      code: "export const TAB_CHANGE_EVENT = 'dpk-tab-change';",
+      filename: '/project/src/core/events.ts',
+    },
+    {
+      name: 'a test pins the documented name',
+      code: "el.addEventListener('dpk-tab-change', onChange);",
+      filename: `${COMPONENT}/element.test.ts`,
+    },
+    {
+      name: 'a dpk- class name is not an event name',
+      code: "el.classList.add('dpk-change');",
+      filename: `${COMPONENT}/element.ts`,
+    },
+    {
+      name: "a native event name is not the kit's",
+      code: "el.addEventListener('change', onChange);",
+      filename: `${COMPONENT}/element.ts`,
+    },
+  ],
+  invalid: [
+    {
+      name: 'a listener with a literal name',
+      code: "el.addEventListener('dpk-tab-change', onChange);",
+      filename: `${COMPONENT}/element.ts`,
+      errors: [EVENT_ERROR],
+    },
+    {
+      name: 'removing a listener with a literal name',
+      code: "el.removeEventListener('dpk-tab-change', onChange);",
+      filename: `${BOARD}/element.ts`,
+      errors: [EVENT_ERROR],
+    },
+    {
+      name: 'a CustomEvent with a literal name',
+      code: "el.dispatchEvent(new CustomEvent('dpk-tab-change', { detail: { name } }));",
+      filename: '/project/src/core/element.ts',
+      errors: [EVENT_ERROR],
+    },
+    {
+      name: 'an Event with a template literal name',
+      code: 'document.dispatchEvent(new Event(`dpk-locale-change`));',
+      filename: '/project/src/core/i18n.ts',
+      errors: [EVENT_ERROR],
+    },
+    {
+      name: 'comparing an event type with a literal',
+      code: "if (event.type === 'dpk-tab-change') run();",
+      filename: `${USM}/element.ts`,
+      errors: [EVENT_ERROR],
+    },
+    {
+      name: 'an event constant defined outside the module',
+      code: "export const TAB_CHANGE_EVENT = 'dpk-tab-change';",
+      filename: `${COMPONENT}/model.ts`,
+      errors: [EVENT_ERROR],
+    },
+    {
+      name: 'an event name in an options object',
+      code: "run({ event: 'dpk-tab-change' });",
+      filename: `${COMPONENT}/model.ts`,
+      errors: [EVENT_ERROR],
     },
   ],
 });

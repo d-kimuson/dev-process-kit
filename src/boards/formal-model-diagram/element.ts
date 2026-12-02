@@ -5,6 +5,7 @@ import type { CommentTargetOption } from '../../core/types';
 
 import { defineCode } from '../../components/code/index';
 import { defineTagFilter } from '../../components/tag-filter/index';
+import { COMMENT_SUBMIT_EVENT } from '../../core/events';
 import { REVEAL_TARGET_EVENT } from '../../core/shell/reveal';
 import { ChangedSignature } from '../../core/signature';
 import { BoardChromeBase } from '../base/element';
@@ -148,7 +149,7 @@ export class DpkBoardFormalModelDiagram extends BoardChromeBase<FormalModelData,
     defineTagFilter();
     super.connectedCallback();
     this.#buildMachineJson();
-    this.addEventListener('dpk-comment-submit', this.#onNestedComment);
+    this.addEventListener(COMMENT_SUBMIT_EVENT, this.#onNestedComment);
     this.addEventListener(REVEAL_TARGET_EVENT, this.#onRevealTarget);
     document.addEventListener('pointerdown', this.#onDocumentPointerDown, true);
     document.addEventListener('keydown', this.#onDocumentKeydown, true);
@@ -160,7 +161,7 @@ export class DpkBoardFormalModelDiagram extends BoardChromeBase<FormalModelData,
 
   override disconnectedCallback(): void {
     super.disconnectedCallback();
-    this.removeEventListener('dpk-comment-submit', this.#onNestedComment);
+    this.removeEventListener(COMMENT_SUBMIT_EVENT, this.#onNestedComment);
     this.removeEventListener(REVEAL_TARGET_EVENT, this.#onRevealTarget);
     document.removeEventListener('pointerdown', this.#onDocumentPointerDown, true);
     document.removeEventListener('keydown', this.#onDocumentKeydown, true);

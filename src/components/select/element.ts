@@ -1,5 +1,6 @@
 import { LitElement, css, html, type CSSResultGroup } from 'lit';
 
+import { SELECT_CHANGE_EVENT } from '../../core/events';
 import { LocaleController } from '../../core/locale-controller';
 import { SelectController } from '../../core/select/controller';
 import { controls, tokens } from '../../core/theme';
@@ -195,6 +196,6 @@ export class DpkSelect extends LitElement {
     this.#value = value;
     this.#syncFormValue();
     this.requestUpdate();
-    this.dispatchEvent(new CustomEvent('dpk-select-change', { detail: { value }, bubbles: true, composed: true }));
+    this.dispatchEvent(new CustomEvent(SELECT_CHANGE_EVENT, { detail: { value }, bubbles: true, composed: true }));
   }
 }

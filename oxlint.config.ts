@@ -63,6 +63,7 @@ export default defineConfig({
     'conventions/no-side-stripe': 'error',
     'conventions/discard-on-cancel': 'error',
     'conventions/template-dispatch': 'error',
+    'conventions/event-name-constants': 'error',
   },
   overrides: [
     {

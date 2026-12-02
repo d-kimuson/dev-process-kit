@@ -6,6 +6,7 @@ import type { CommentTargetOption } from '../../core/types';
 
 import { contextMenuMessages } from '../../core/context-menu/messages';
 import { ElementActionHost } from '../../core/element-action-host';
+import { COMMENT_SUBMIT_EVENT } from '../../core/events';
 import { iconChevronRight } from '../../core/icons';
 import { LocaleController } from '../../core/locale-controller';
 import { PopoverController } from '../../core/popover-controller';
@@ -115,7 +116,7 @@ export class DpkFormalSpec extends LitElement {
   /** There is no board here: an enclosing template saves the comment, cancelling the event once it has. */
   #submitComment(target: string, body: string, quote?: string): boolean {
     return !this.dispatchEvent(
-      new CustomEvent('dpk-comment-submit', {
+      new CustomEvent(COMMENT_SUBMIT_EVENT, {
         detail: quote === undefined ? { target, body } : { target, body, quote },
         bubbles: true,
         composed: true,

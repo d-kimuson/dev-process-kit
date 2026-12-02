@@ -3,6 +3,7 @@ import type { ReactiveController, ReactiveControllerHost } from 'lit';
 import type { ElementActionResult } from './element-actions';
 import type { DraftAction } from './types';
 
+import { COMMENT_TARGETS_CHANGE_EVENT } from './events';
 import { replayElementActions, type ElementActionHandler, type ElementActionReplay } from './replay';
 import { ChangedSignature } from './signature';
 
@@ -74,7 +75,7 @@ export class ElementActionHost<S = unknown> implements ReactiveController {
   /** Tells the owner that its comment targets changed; a call that changes nothing dispatches nothing. */
   announce(): void {
     if (!this.#announced.accept(this.#options.targets())) return;
-    this.#host.dispatchEvent(new CustomEvent('dpk-comment-targets-change', { bubbles: true, composed: true }));
+    this.#host.dispatchEvent(new CustomEvent(COMMENT_TARGETS_CHANGE_EVENT, { bubbles: true, composed: true }));
   }
 
   /** Forgets what was last announced, so the next `announce` dispatches even when nothing changed. */

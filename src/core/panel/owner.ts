@@ -22,6 +22,7 @@ import type {
 
 import { deepActiveElement } from '../../lib/dom/focus';
 import { defaultJsonStore, memoryJsonStore, type JsonStore } from '../../lib/dom/json-store';
+import { PANEL_CHANGE_EVENT } from '../events';
 import { panelMessages } from './messages';
 import {
   componentSectionNames,
@@ -37,9 +38,8 @@ import {
   type PanelTab,
   type SheetLevel,
 } from './model';
+export { PANEL_CHANGE_EVENT } from '../events';
 
-/** Fired on the owner with `{ open, section }` when the panel opens, closes or changes section. */
-export const PANEL_CHANGE_EVENT = 'dpk-panel-change';
 export const PANEL_ACTIVE_ATTRIBUTE = 'data-dpk-panel-active';
 /** Marks the panel's own surface, apart from the main column its frame also holds. */
 export const SIDE_PANEL_ATTRIBUTE = 'data-dpk-side-panel';

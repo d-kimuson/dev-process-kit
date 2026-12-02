@@ -1,6 +1,8 @@
 import * as v from 'valibot';
 
-export const DEFAULT_RUN_EVENT = 'dpk-extend-right-click-run';
+import { EXTEND_RIGHT_CLICK_RUN_EVENT } from '../../core/events';
+
+export const DEFAULT_RUN_EVENT = EXTEND_RIGHT_CLICK_RUN_EVENT;
 
 export type ExtendRightClickItem = {
   readonly kind: 'item';

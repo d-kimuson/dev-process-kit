@@ -1,6 +1,7 @@
 import { LitElement, css, html, type CSSResultGroup, type PropertyValues } from 'lit';
 import { repeat } from 'lit/directives/repeat.js';
 
+import { TAB_CHANGE_EVENT } from '../../core/events';
 import { REVEAL_TARGET_EVENT } from '../../core/shell/reveal';
 import { tokens } from '../../core/theme';
 import { keyTarget, selectedIndex } from './model';
@@ -213,7 +214,7 @@ export class DpkTabs extends LitElement {
   #select(name: string): void {
     if (name === this.selected) return;
     this.selected = name;
-    this.dispatchEvent(new CustomEvent('dpk-tab-change', { detail: { name }, bubbles: true, composed: true }));
+    this.dispatchEvent(new CustomEvent(TAB_CHANGE_EVENT, { detail: { name }, bubbles: true, composed: true }));
   }
 
   #onKeydown = (event: KeyboardEvent): void => {
