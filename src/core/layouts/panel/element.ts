@@ -173,6 +173,8 @@ const panelStyles = css`
   .body {
     min-height: 0;
     overflow: auto;
+    /* Held for the same reason as the page column: a figure here follows its width. */
+    scrollbar-gutter: stable;
     overscroll-behavior: contain;
   }
 

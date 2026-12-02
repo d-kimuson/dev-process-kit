@@ -11,45 +11,6 @@ export const naturalCanvasHeight = (
   return Math.ceil(content.height * scale + 40);
 };
 
-export type StaticCanvasSample = { readonly width: number; readonly height: number };
-
-export type StaticCanvasState = {
-  readonly samples: readonly StaticCanvasSample[];
-  readonly settled: { readonly widths: readonly [number, number]; readonly height: number } | null;
-};
-
-export const EMPTY_STATIC_CANVAS: StaticCanvasState = { samples: [], settled: null };
-
-export type StaticCanvasResolution = { readonly state: StaticCanvasState; readonly height: number };
-
-/**
- * Ends the width/height loop a classic scrollbar causes: when the new width is the one from two syncs ago, keep the larger height of the pair.
- */
-export const resolveStaticCanvasSize = (
-  state: StaticCanvasState,
-  width: number,
-  height: number,
-): StaticCanvasResolution => {
-  const settled = state.settled;
-  if (settled !== null) {
-    if (width === settled.widths[0] || width === settled.widths[1]) {
-      return { state, height: settled.height };
-    }
-    return { state: { samples: [...state.samples, { width, height }].slice(-2), settled: null }, height };
-  }
-  const twoAgo = state.samples[state.samples.length - 2];
-  if (twoAgo !== undefined && width === twoAgo.width) {
-    const previous = state.samples[state.samples.length - 1];
-    if (previous === undefined) return { state, height };
-    const stable = Math.max(height, previous.height);
-    return {
-      state: { samples: state.samples, settled: { widths: [twoAgo.width, previous.width], height: stable } },
-      height: stable,
-    };
-  }
-  return { state: { samples: [...state.samples, { width, height }].slice(-2), settled: null }, height };
-};
-
 export type ScrollBox = {
   readonly overflowX: string;
   readonly scrollLeft: number;

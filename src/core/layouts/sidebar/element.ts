@@ -122,6 +122,9 @@ export class DpkInternalLayoutSidebar extends LitElement {
         min-width: 0;
         min-height: 0;
         overflow: auto;
+        /* Held whether or not the column overflows, so content whose height
+           follows its width cannot chase the scrollbar it summons. */
+        scrollbar-gutter: stable;
       }
 
       .main ::slotted(*) {
@@ -295,6 +298,8 @@ export class DpkInternalLayoutSidebar extends LitElement {
       .body[data-stack] {
         flex-direction: column;
         overflow: auto;
+        /* The page scrolls here instead of in .main, so the gutter moves with it. */
+        scrollbar-gutter: stable;
       }
 
       .body[data-stack] > .main {
