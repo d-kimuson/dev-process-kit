@@ -6,20 +6,8 @@ import type { BrowserEntry } from './sim';
 
 import { iconClose, iconPlus, lucide } from '../../core/icons';
 
-/**
- * The chrome of a simulated browser, drawn from what the host makes of its
- * simulation (see `sim.ts`): the tab strip, the toolbar with back / forward /
- * reload, the address bar and the profile, the new tab page, the page for an
- * address nothing answers, and a phone browser's bottom bar and tab overview.
- *
- * The host owns the window around it and the page itself: it renders
- * `renderBrowserTop`, then its page area with `renderBrowserBody` inside, then
- * `renderBrowserBottom`, in an element of class `browser` (with
- * `data-viewport="mobile"` for a phone browser and `data-loading` during a
- * reload) that adopts `browserStyles`.
- */
+/** Renders inside an element of class `browser` that adopts `browserStyles`: renderBrowserTop, the page area with renderBrowserBody in it, then renderBrowserBottom. */
 
-/** What the reader does with the browser; the host turns it into history and navigation. */
 export type BrowserCommand<P extends object> =
   | { readonly kind: 'back' }
   | { readonly kind: 'forward' }
@@ -30,35 +18,27 @@ export type BrowserCommand<P extends object> =
   | { readonly kind: 'close-tab'; readonly id: string }
   | { readonly kind: 'address'; readonly input: string }
   | { readonly kind: 'visit'; readonly page: P }
-  /** A phone browser's tab overview, which the tab count opens and closes. */
   | { readonly kind: 'switcher'; readonly open: boolean };
 
 export type BrowserTabView = {
   readonly id: string;
   readonly title: string;
-  /** The tab's address; empty on the new tab page. */
   readonly url: string;
   readonly active: boolean;
 };
 
 export type BrowserView<P extends object> = {
   readonly tabs: readonly BrowserTabView[];
-  /** What the active tab shows. */
   readonly entry: BrowserEntry<P> | undefined;
-  /** The address of the active tab; empty on the new tab page. */
   readonly url: string;
   readonly canBack: boolean;
   readonly canForward: boolean;
-  /** Who the window belongs to; absent for a guest. */
   readonly profile?: string;
 };
 
-/** A page the new tab page offers. */
 export type BrowserShortcut<P extends object> = {
   readonly title: string;
-  /** The address without its scheme, as a browser's shortcut tile shows it. */
   readonly url: string;
-  /** Where the tile links to when it is opened outside the simulation. */
   readonly href: string;
   readonly page: P;
 };
@@ -80,14 +60,10 @@ export type BrowserLabels = {
 
 export type BrowserChrome<P extends object> = {
   readonly view: BrowserView<P>;
-  /** A phone browser: the address on top, the controls and the tab count at the bottom. */
   readonly phone: boolean;
-  /** Whether a phone browser shows its tab overview over the page. */
   readonly switcher: boolean;
-  /** The pages offered on the new tab page. */
   readonly shortcuts: readonly BrowserShortcut<P>[];
   readonly labels: BrowserLabels;
-  /** Drawn at the free end of a desktop browser's tab strip, like window controls. */
   readonly extra?: TemplateResult;
   readonly send: (command: BrowserCommand<P>) => void;
 };
@@ -98,7 +74,6 @@ const iconReload = lucide(RotateCw);
 const iconLock = lucide(Lock);
 const iconGlobe = lucide(Globe);
 
-/** The tab a key moves to in the tab strip: arrows go round, Home and End go to either end. */
 const tabFor = (key: string, tabs: readonly BrowserTabView[], index: number): BrowserTabView | undefined => {
   const last = tabs.length - 1;
   if (key === 'ArrowRight') return tabs[index === last ? 0 : index + 1];
@@ -149,7 +124,6 @@ const renderTabs = <P extends object>(chrome: BrowserChrome<P>): TemplateResult 
   </div>`;
 };
 
-/** Every tab closes, the last one too: the window then stays on a new tab page. */
 const renderCloseTab = <P extends object>(chrome: BrowserChrome<P>, id: string): TemplateResult =>
   html`<button
     class="browser-tab-close"
@@ -227,12 +201,10 @@ const renderToolbar = <P extends object>(chrome: BrowserChrome<P>): TemplateResu
   </div>`;
 };
 
-/** The tab strip (not on a phone), the toolbar and the bar a reload draws. */
 export const renderBrowserTop = <P extends object>(chrome: BrowserChrome<P>): TemplateResult =>
   html`${chrome.phone ? nothing : renderTabs(chrome)} ${renderToolbar(chrome)}
     <div class="browser-progress" aria-hidden="true"></div>`;
 
-/** A phone browser keeps its controls under the page, in reach of the thumb. */
 export const renderBrowserBottom = <P extends object>(chrome: BrowserChrome<P>): TemplateResult | typeof nothing => {
   if (!chrome.phone) return nothing;
   const { view, send, labels } = chrome;
@@ -261,7 +233,6 @@ export const renderBrowserBottom = <P extends object>(chrome: BrowserChrome<P>):
   </div>`;
 };
 
-/** A phone browser's tabs: one card each, over the page, until the reader picks one. */
 const renderSwitcher = <P extends object>(chrome: BrowserChrome<P>): TemplateResult => {
   const { view, send, labels } = chrome;
   return html`<div class="browser-switcher" role="dialog" aria-label=${labels.tabs}>
@@ -310,11 +281,6 @@ const renderUnreachable = (labels: BrowserLabels, url: string): TemplateResult =
   </div>`;
 };
 
-/**
- * What the page area shows: the page for an address nothing answers, else
- * `page`, or the new tab page when there is none, under a phone browser's tab
- * overview when it is open.
- */
 export const renderBrowserBody = <P extends object>(chrome: BrowserChrome<P>, page?: unknown): TemplateResult => {
   const entry = chrome.view.entry;
   return html`${chrome.phone && chrome.switcher ? renderSwitcher(chrome) : nothing}

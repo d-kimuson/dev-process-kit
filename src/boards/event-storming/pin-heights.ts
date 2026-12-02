@@ -1,6 +1,5 @@
 import type { ReactiveController, ReactiveControllerHost } from 'lit';
 
-/** The attribute the board puts on each hotspot pin, carrying the pin's note id. */
 const PIN_ATTRIBUTE = 'data-pin';
 
 /**
@@ -19,7 +18,6 @@ export class PinHeightsController implements ReactiveController {
     host.addController(this);
   }
 
-  /** Pin note id → rendered height; a pin not measured yet is absent. */
   get heights(): ReadonlyMap<string, number> {
     return this.#heights;
   }

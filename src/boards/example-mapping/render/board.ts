@@ -18,7 +18,6 @@ import {
 import { presentStorySummary } from '../present';
 import { cardModeOf, type ExampleMappingUiMode, type MappingCardIntent } from '../ui-mode';
 
-/** The four kinds of things that move on the board. */
 export type MappingDragType = MappingCardKind;
 
 export type BoardHandlers = {
@@ -31,7 +30,6 @@ export type BoardHandlers = {
   readonly dropRule: (storyId: string, drop: Drop<'rule'>) => void;
   readonly dropExample: (ruleId: string, drop: Drop<'example'>) => void;
   readonly dropQuestion: (ruleId: string, drop: Drop<'question'>) => void;
-  /** Whether a card is the element's current selection: drives its highlight. */
   readonly isSelected: (kind: MappingCardKind, id: string) => boolean;
 };
 
@@ -41,7 +39,6 @@ export type BoardProps = {
   readonly drag: DragController<MappingDragType>;
   readonly handlers: BoardHandlers;
   readonly m: ExampleMappingMessages;
-  /** The host's own `commentRef`, so a card can be marked as a right-click comment target. */
   readonly commentRef: (kind: string, id: string) => string;
 };
 
@@ -60,7 +57,6 @@ const tiltOf = (kind: MappingCardKind, id: string): number => {
   return ((Math.abs(hash) % 5) - 2) * 0.45;
 };
 
-/** One story per section: story on top, rules side by side, and under each rule its examples, then its questions. */
 export const renderBoard = (props: BoardProps): TemplateResult => {
   const { state, handlers, m } = props;
   if (state.stories.length === 0) {
@@ -176,7 +172,6 @@ const renderStorySection = (props: BoardProps, story: MappingStory): TemplateRes
   `;
 };
 
-/** One rule and two areas under it: the examples that illustrate it, then the questions still open about it. */
 const renderRuleColumn = (props: BoardProps, rule: MappingRule): TemplateResult => {
   const { drag } = props;
   return html`
@@ -198,7 +193,6 @@ const areaOf = (m: ExampleMappingMessages, kind: AreaKind) => ({
   add: `+ ${m.kindLabel(kind)}`,
 });
 
-/** A rule's examples or questions: its own drop target, its own add button. */
 const renderArea = (props: BoardProps, ruleId: string, kind: AreaKind): TemplateResult => {
   const { state, drag, handlers, m } = props;
   const area = areaOf(m, kind);
@@ -240,9 +234,8 @@ const renderArea = (props: BoardProps, ruleId: string, kind: AreaKind): Template
 };
 
 /**
- * The card under the pointer for one drag kind. Events from inside the card's
- * shadow root retarget to the host, so `closest` finds it — but only cards of
- * the dragged kind may become the anchor.
+ * Events from inside the card's shadow root retarget to the host, so `closest`
+ * finds it — but only cards of the dragged kind may become the anchor.
  */
 const closestCard =
   (kind: MappingCardKind) =>
@@ -252,7 +245,6 @@ const closestCard =
     return { id: card.getAttribute('data-card'), element: card };
   };
 
-/** A layout box under the pointer (a story section, a rule column), identified by a data attribute. */
 const closestWith =
   (selector: string, attribute: string) =>
   (event: DragEvent): { id: string | null; element: Element } | null => {

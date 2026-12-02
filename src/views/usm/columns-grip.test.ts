@@ -68,7 +68,6 @@ describe('usm columns: the grips on the map', () => {
       'true',
       'true',
     ]);
-    // The grip itself is `<dpk-matrix>`'s own now, not drawn by USM: it lives beside the
     // slot inside the matrix's own draggable wrapper, not inside the host's `.act-head`/`.col-head`.
     for (const handle of [...groupHandles, ...stepHandles]) {
       expect(handle?.querySelector('.matrix-grip')).not.toBeNull();

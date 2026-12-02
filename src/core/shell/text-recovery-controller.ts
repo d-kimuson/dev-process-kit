@@ -1,12 +1,8 @@
 /**
- * Keeps the reader's unsent text through a reload: every text field the kit
- * renders inside the template (its own and its nested components') is watched
- * through the composed `focusin` and `input` events, so no field has to opt in.
- * The author's own markup in the light DOM (a prototype's mock form) is left
- * alone. See `text-recovery.ts` for what is kept and when it comes back.
- *
- * A button marked `data-dpk-text-discard` (a Cancel beside the field) throws
- * the text away: a click on it forgets the fields it sits with.
+ * Every text field the kit renders inside the template is watched, so no field
+ * has to opt in; the author's own markup in the light DOM is left alone. A
+ * button marked `data-dpk-text-discard` (a Cancel beside the field) forgets the
+ * text of the fields it sits with.
  */
 import type { ReactiveController, ReactiveControllerHost } from 'lit';
 
@@ -23,13 +19,11 @@ import {
 export type TextRecoveryOptions = {
   /** Read on first connect: `storage="off"` / `"memory"` keeps the text to this page load. */
   readonly persist: () => boolean;
-  /** The session record's key, read on first connect. */
   readonly storageKey: () => string;
 };
 
 type TextField = HTMLInputElement | HTMLTextAreaElement;
 
-/** Input types whose value is text the reader writes. */
 const TEXT_INPUT_TYPES = new Set(['text', 'search', 'url', 'email', 'tel']);
 
 const textFieldOf = (node: EventTarget | undefined): TextField | null => {
@@ -38,7 +32,7 @@ const textFieldOf = (node: EventTarget | undefined): TextField | null => {
   return null;
 };
 
-/** Tag names of the custom elements between `host` and `field`, or `null` when `host`'s shadow does not hold it. */
+/** `null` when `host`'s shadow does not hold `field`. */
 const hostsBetween = (host: Element, field: Element): readonly string[] | null => {
   const hosts: string[] = [];
   let root = field.getRootNode();
@@ -50,7 +44,6 @@ const hostsBetween = (host: Element, field: Element): readonly string[] | null =
   return null;
 };
 
-/** `data-dpk-text-key` of the field or its nearest ancestor, across shadow boundaries. */
 const keyOf = (field: Element): string | undefined => {
   let node: Element | null = field;
   while (node !== null) {
@@ -62,13 +55,11 @@ const keyOf = (field: Element): string | undefined => {
   return undefined;
 };
 
-/** The button a click landed on, when it throws its fields' text away. */
 const discardOf = (event: Event): Element | null =>
   event
     .composedPath()
     .find((node): node is Element => node instanceof Element && node.hasAttribute('data-dpk-text-discard')) ?? null;
 
-/** The fields among `fields` beside `button`: those in its nearest ancestor that holds any of them. */
 const fieldsBeside = (button: Element, fields: Iterable<TextField>): readonly TextField[] => {
   const candidates = [...fields];
   for (let node = button.parentElement; node !== null; node = node.parentElement) {
@@ -97,9 +88,7 @@ export class TextRecoveryController implements ReactiveController {
   readonly #options: TextRecoveryOptions;
   #store: JsonStore<UnsentTexts> | null = null;
   #key = '';
-  /** The record each field has filed its text under since it opened. */
   readonly #fields = new WeakMap<TextField, { readonly id: string; readonly base: string }>();
-  /** Fields with unsent text that are, or were lately, on screen. */
   readonly #typed = new Set<TextField>();
 
   constructor(host: ReactiveControllerHost & HTMLElement, options: TextRecoveryOptions) {
@@ -126,10 +115,9 @@ export class TextRecoveryController implements ReactiveController {
   }
 
   /**
-   * Changes entered the draft. A field whose text one of them carries (the
-   * comment a composer sent, the name an inline edit committed) has said what
-   * it had to say, so its text is forgotten. Any other field keeps its text,
-   * open or dismissed: nothing has received it yet.
+   * A field whose text a change carries (the comment a composer sent, the name
+   * an inline edit committed) has said what it had to say; any other field keeps
+   * its text, open or dismissed, since nothing has received it yet.
    */
   settle(payloads: readonly unknown[]): void {
     const sent = new Set(payloads.flatMap(stringsIn).map(normalize));
@@ -151,8 +139,8 @@ export class TextRecoveryController implements ReactiveController {
 
   #onFocusIn = (event: FocusEvent): void => {
     const field = textFieldOf(event.composedPath()[0]);
-    // A field the reader is writing in keeps the record it opened with; one
-    // that stayed on screen after its text was sent starts over from what it shows.
+    // A field the reader is writing in keeps the record it opened with; one that
+    // stayed on screen after its text was sent starts over from what it shows.
     if (field === null || this.#typed.has(field)) return;
     const hosts = hostsBetween(this.#host, field);
     if (hosts === null) return;
@@ -163,7 +151,7 @@ export class TextRecoveryController implements ReactiveController {
     const restored = textToRestore(this.#read(), id, base);
     if (restored === null) return;
     // After the component that focused the field has finished opening it, and
-    // with the caret at the end: a selected text would go with the next key.
+    // with the caret at the end: selected text would go with the next key.
     queueMicrotask(() => {
       if (field.value !== base) return;
       field.value = restored;

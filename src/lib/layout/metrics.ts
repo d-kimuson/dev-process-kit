@@ -1,26 +1,17 @@
 /**
- * A layout-complexity score: a single pure function from final, already-drawn
- * geometry (node boxes, frame boxes, routed edge polylines) to a breakdown of
- * what makes a layout hard to read, plus a weighted total.
+ * A layout-complexity score: a single pure function from final, already-drawn geometry to a breakdown of what makes
+ * a layout hard to read, plus a weighted total.
  *
- * This exists so layout quality is something to measure and drive down, not
- * something to eyeball. `scoreLayout` takes geometry only — it knows nothing
- * about ER tables, Bounded Contexts or any other domain — so it is reusable
- * for any diagram this repo lays out, and it is cheap to unit test with tiny,
- * hand-built boxes and polylines instead of a whole rendered diagram.
- *
- * Callers must pass the *actual* drawn polylines (e.g. the ER view's
- * `relationRoute` output), not the layout engine's raw ranks-and-ports route —
- * a score over anything else would not reflect what the reader sees.
+ * Callers must pass the *actual* drawn polylines (e.g. the ER view's `relationRoute` output), not the layout engine's
+ * raw ranks-and-ports route: a score over anything else would not reflect what the reader sees.
  */
 
 export type MetricBox = { readonly x: number; readonly y: number; readonly width: number; readonly height: number };
 export type MetricPoint = { readonly x: number; readonly y: number };
 /**
- * One edge's actual drawn route: an ordered polyline from one port to
- * another. `from`/`to` are the node ids it joins — named explicitly, not
- * inferred from where the polyline happens to start, so an edge is never
- * mistakenly charged for passing through its own endpoint.
+ * One edge's actual drawn route: an ordered polyline from one port to another. `from`/`to` are the node ids it
+ * joins, named rather than inferred from where the polyline starts, so an edge is never charged for passing
+ * through its own endpoint.
  */
 export type MetricEdge = {
   readonly id: string;
@@ -30,110 +21,79 @@ export type MetricEdge = {
 };
 
 export type LayoutGeometry = {
-  /** Every node (table, card, …) actually placed, keyed by id. */
   readonly nodes: readonly { readonly id: string; readonly box: MetricBox }[];
-  /** Every drawn edge. */
   readonly edges: readonly MetricEdge[];
   /**
-   * Frame boxes an edge may legitimately cross without penalty when it joins
-   * a node inside that very frame (e.g. an aggregate/BC frame around one of
-   * the edge's own endpoints). Anything else an edge's segments cross counts
-   * as a frame violation.
+   * Frame boxes an edge may legitimately cross when it joins a node inside that very frame. Anything else an
+   * edge's segments cross counts as a frame violation.
    */
   readonly frames?: readonly { readonly id: string; readonly box: MetricBox; readonly members: readonly string[] }[];
 };
 
 export type MetricBreakdown = {
-  /** Two edges' segments crossing each other. */
   readonly crossings: number;
-  /** An edge segment passing through a node box it does not start or end at: how many (node, edge) pairs, and their total length inside. */
   readonly edgeThroughNode: { readonly incidents: number; readonly length: number };
-  /** An edge crossing a frame box that contains neither of its endpoints. */
   readonly frameViolations: number;
   readonly totalEdgeLength: number;
   readonly totalBends: number;
-  /** Node/frame boxes overlapping another node/frame box they are not nested inside. Must be 0 for a valid layout. */
+  /** Must be 0 for a valid layout. */
   readonly overlaps: number;
   /**
-   * Two different edges' segments (or an edge's segment and a frame's border)
-   * running along the same line for a shared stretch: how many such pairs,
-   * and their total shared length. A reader cannot tell two lines apart where
-   * they coincide, so this is charged even where no segment technically
-   * "crosses" another.
+   * Two different edges' segments (or an edge's segment and a frame's border) running along the same line for a
+   * shared stretch: a reader cannot tell two lines apart where they coincide, so this is charged even where no
+   * segment technically "crosses" another.
    */
   readonly collinearOverlap: { readonly incidents: number; readonly length: number };
   /**
-   * An edge segment running parallel to, and within `OUTLINE_HUG_CLEARANCE`
-   * of, a node's or a frame's border for more than `MIN_HUG_OVERLAP` — drawn
-   * so close to an outline it reads as traced on top of it (#151), even when
-   * it is not exactly collinear (`collinearOverlap`, above, only fires at
-   * `COLLINEAR_EPSILON`) and even against a box the edge's own endpoint sits
-   * inside (a table hugging its *own* card's or its *own* aggregate/BC
-   * frame's border is exactly the screenshot bug this guards against — a
-   * table the edge does not join is already a harder violation,
-   * `edgeThroughNode`/`frameViolations`, above). How many (edge segment,
-   * border) pairs, and their total overlap length.
+   * An edge segment running parallel to, and within `OUTLINE_HUG_CLEARANCE` of, a node's or a frame's border for
+   * more than `MIN_HUG_OVERLAP`: drawn so close to an outline it reads as traced on top of it. A box the edge's own
+   * endpoint sits inside counts too — hugging its own card's or its own frame's border is the bug this guards
+   * against.
    */
   readonly outlineHugging: { readonly incidents: number; readonly length: number };
-  /** How far the overall bounding box's aspect ratio sits from 16:10, as `abs(ratio - 1.6)`. */
   readonly aspectDeviation: number;
-  /** Bounding box area not covered by any node, as a fraction of the bounding box (0 = fully packed). */
   readonly wastedArea: number;
 };
 
 export type MetricResult = MetricBreakdown & { readonly total: number };
 
 /**
- * Weight of each breakdown term in the combined score. Tuned so hard
- * violations dominate, cosmetics tie-break.
- *
- * `crossings` was raised from 12 to 100 (#148 round 3): at 12, a change that
- * traded a handful of crossings for a larger number of collinear-overlap
- * incidents could still lower the weighted total, even though crossings are
- * the readability complaint users actually name — exactly what happened when
- * `nudgeParallelRoutes` landed (see `dev/layout-bench/baseline.ts`). At 100,
- * one added crossing costs roughly ten times a `collinearOverlap` incident,
- * so that trade no longer pays. `dev/layout-bench.test.ts` additionally
- * ratchets each fixture's raw crossing count on its own, independent of the
- * weighted total, so this is belt-and-suspenders rather than the only guard.
+ * Weight of each breakdown term in the combined score, tuned so hard violations dominate and cosmetics tie-break.
+ * One added crossing costs roughly ten times a `collinearOverlap` incident, so trading crossings for collinear
+ * overlap does not pay: crossings are the readability complaint readers name.
  */
 export const METRIC_WEIGHTS: Readonly<Record<keyof MetricBreakdown, number>> = {
   crossings: 100,
-  edgeThroughNode: 30, // per incident; `edgeThroughNode.length` is also charged, below, at a lower per-pixel rate
+  edgeThroughNode: 30, // per incident; the length inside is charged per pixel below
   frameViolations: 20,
   totalEdgeLength: 0.01,
   totalBends: 2,
   overlaps: 10_000, // a hard invariant: any overlap must dominate every other term
   aspectDeviation: 40,
   wastedArea: 60,
-  collinearOverlap: 10, // per incident; `collinearOverlap.length` is also charged, below, at a lower per-pixel rate
-  outlineHugging: 15, // per incident; `outlineHugging.length` is also charged, below, at a lower per-pixel rate — a touch above `collinearOverlap` since a clearance-range hug is the more common, more visible case #151 reports
+  collinearOverlap: 10, // per incident; the shared length is charged per pixel below
+  outlineHugging: 15, // per incident; the hugging length is charged per pixel below
 };
-/** Per-pixel charge for an edge's total length spent inside node boxes it does not join (on top of the per-incident weight above). */
+/** Per-pixel charge for an edge's total length spent inside node boxes it does not join. */
 const EDGE_THROUGH_NODE_LENGTH_WEIGHT = 0.05;
-/** Per-pixel charge for a shared collinear run (on top of the per-incident weight above): lower than edge-through-node's, since this is a readability cost, not a hard structural violation. */
+/** Per-pixel charge for a shared collinear run. */
 const COLLINEAR_OVERLAP_LENGTH_WEIGHT = 0.04;
-/** Per-pixel charge for an outline-hugging run (on top of the per-incident weight above), same scale as `COLLINEAR_OVERLAP_LENGTH_WEIGHT`. */
+/** Per-pixel charge for an outline-hugging run, same scale as `COLLINEAR_OVERLAP_LENGTH_WEIGHT`. */
 const OUTLINE_HUG_LENGTH_WEIGHT = 0.04;
-/** How close two segments' constant coordinates must be to count as "running along the same line" — not just exactly equal, since a near-exact hug against a frame border reads the same way to an eye. */
+/** How close two segments' constant coordinates must be to count as running along the same line: not only exactly
+ * equal, since a near-exact hug against a frame border reads the same way to an eye. */
 const COLLINEAR_EPSILON = 1.5;
-/** Ignore an overlap this short or shorter: two lines merely touching at a shared port is not the readability problem this term targets. */
+/** Ignore an overlap this short or shorter: two lines merely touching at a shared port is not the readability problem
+ * this term targets. */
 const MIN_COLLINEAR_OVERLAP = 1;
 /**
- * How close a segment must run to a node's or frame's border, parallel to
- * it, to read as hugging that outline (#151) — wider than
- * `COLLINEAR_EPSILON`, since the readability problem is "drawn right next to
- * the border", not only "drawn exactly on it". The same order of magnitude
- * as `route-nudge.ts`'s `frameClearance` default (6): the clearance lane a
- * route is expected to keep from an outline it passes.
+ * How close a segment must run to a node's or frame's border, parallel to it, to read as hugging that outline: wider
+ * than `COLLINEAR_EPSILON`, since the problem is "drawn right next to the border", not only "drawn exactly on it".
  */
 export const OUTLINE_HUG_CLEARANCE = 6;
 /**
- * Ignore a hug this short or shorter: a port sits exactly on its own card's
- * border, so the short stub leaving it is technically within
- * `OUTLINE_HUG_CLEARANCE` of that border for a few px — not the "runs down
- * the side of a card" problem #151 reports. The same threshold
- * `orthogonal-router.ts`'s `MIN_HUG_LENGTH` uses for the same reason.
+ * Ignore a hug this short or shorter: a port sits exactly on its own card's border, so the short stub leaving it is
+ * technically within `OUTLINE_HUG_CLEARANCE` of that border for a few px.
  */
 export const MIN_HUG_OVERLAP = 12;
 
@@ -166,7 +126,6 @@ const segmentsCross = (a: readonly [MetricPoint, MetricPoint], b: readonly [Metr
   return x > hLeft && x < hRight && y > vTop && y < vBottom;
 };
 
-/** The length of a segment's portion that lies strictly inside `box`. */
 const segmentLengthInBox = (a: MetricPoint, b: MetricPoint, box: MetricBox): number => {
   if (a.x === b.x) {
     const x = a.x;
@@ -184,14 +143,6 @@ const segmentLengthInBox = (a: MetricPoint, b: MetricPoint, box: MetricBox): num
 
 const segmentLength = (a: MetricPoint, b: MetricPoint): number => Math.abs(a.x - b.x) + Math.abs(a.y - b.y);
 
-/**
- * The overlap length between two axis-aligned segments that run along (or
- * within `COLLINEAR_EPSILON` of) the same line — both vertical at
- * nearly the same x, or both horizontal at nearly the same y — and whose
- * ranges along that line actually overlap. Perpendicular segments, or
- * collinear segments too far apart along their shared axis to visually
- * coincide, score 0.
- */
 const collinearOverlapLength = (
   a: readonly [MetricPoint, MetricPoint],
   b: readonly [MetricPoint, MetricPoint],
@@ -217,12 +168,6 @@ const collinearOverlapLength = (
   return Math.max(0, Math.min(aRight, bRight) - Math.max(aLeft, bLeft));
 };
 
-/**
- * Like `collinearOverlapLength`, but for two segments that merely run
- * parallel within `clearance` of the same line instead of (near-)exactly on
- * it — the general form `outlineHugging` needs, since a route hugging a
- * border a few px off still reads as traced on top of it.
- */
 const nearLineOverlapLength = (
   a: readonly [MetricPoint, MetricPoint],
   b: readonly [MetricPoint, MetricPoint],
@@ -249,7 +194,6 @@ const nearLineOverlapLength = (
   return Math.max(0, Math.min(aRight, bRight) - Math.max(aLeft, bLeft));
 };
 
-/** A frame box's four border segments, each a candidate line an edge can run along instead of merely crossing. */
 const borderSegmentsOf = (box: MetricBox): readonly (readonly [MetricPoint, MetricPoint])[] => [
   [
     { x: box.x, y: box.y },
@@ -270,13 +214,8 @@ const borderSegmentsOf = (box: MetricBox): readonly (readonly [MetricPoint, Metr
 ];
 
 /**
- * Whether `points` hugs any of `boxes`' borders for more than
- * `MIN_HUG_OVERLAP` (see `outlineHugging`, the metric term this is also used
- * to compute) — exported for `view.ts`'s port-side selection (#151), which
- * only bothers searching a relation's top/bottom alternatives when its plain
- * field-row route would actually hug something; this keeps that search
- * scoped to the relations with a real readability problem instead of
- * re-weighing every edge in the batch regardless of whether it needs it.
+ * Whether `points` hugs any of `boxes`' borders for more than `MIN_HUG_OVERLAP`. Exported for `view.ts`'s port-side
+ * selection, which only searches a relation's alternative sides when its plain route would hug something.
  */
 export const routeHugsOutline = (points: readonly MetricPoint[], boxes: readonly MetricBox[]): boolean =>
   boxes.some((box) =>
@@ -285,17 +224,11 @@ export const routeHugsOutline = (points: readonly MetricPoint[], boxes: readonly
     ),
   );
 
-/** A polyline's bends: points where the direction changes: `length - 2` for a simple path with `length >= 2`, 0 otherwise. */
 const bendsOf = (points: readonly MetricPoint[]): number => Math.max(0, points.length - 2);
 
-/**
- * Scores a layout's final, already-routed geometry. Pure: no DOM, no layout
- * engine calls — everything it needs is already in `geometry`.
- */
 export const scoreLayout = (geometry: LayoutGeometry): MetricResult => {
   const edgeList = geometry.edges;
 
-  // Crossings: every pair of distinct edges, every pair of their segments.
   let crossings = 0;
   for (let i = 0; i < edgeList.length; i++) {
     const a = edgeList[i]!;
@@ -307,7 +240,6 @@ export const scoreLayout = (geometry: LayoutGeometry): MetricResult => {
     }
   }
 
-  // Collinear overlap: every pair of distinct edges' segments, plus every edge segment against every frame border.
   let collinearIncidents = 0;
   let collinearLength = 0;
   for (let i = 0; i < edgeList.length; i++) {
@@ -340,10 +272,6 @@ export const scoreLayout = (geometry: LayoutGeometry): MetricResult => {
     }
   }
 
-  // Outline hugging (#151): every edge segment against every node's and
-  // every frame's border, node or frame owning the edge or not — a route
-  // drawn right alongside its own table's or its own aggregate/BC frame's
-  // border is exactly the bug this guards against, so neither is excluded.
   let outlineHugIncidents = 0;
   let outlineHugLength = 0;
   const outlineBoxes = [...geometry.nodes.map((n) => n.box), ...(geometry.frames ?? []).map((f) => f.box)];
@@ -362,7 +290,6 @@ export const scoreLayout = (geometry: LayoutGeometry): MetricResult => {
     }
   }
 
-  // Edge-through-node: every edge against every node it does not start or end at.
   let edgeThroughNodeIncidents = 0;
   let edgeThroughNodeLength = 0;
   for (const node of geometry.nodes) {
@@ -378,7 +305,6 @@ export const scoreLayout = (geometry: LayoutGeometry): MetricResult => {
     }
   }
 
-  // Frame violations: an edge whose segments enter a frame that contains neither of its own endpoint nodes.
   let frameViolations = 0;
   for (const frame of geometry.frames ?? []) {
     const members = new Set(frame.members);
@@ -397,7 +323,6 @@ export const scoreLayout = (geometry: LayoutGeometry): MetricResult => {
     for (const [a, b] of segments(edge.points)) totalEdgeLength += segmentLength(a, b);
   }
 
-  // Overlaps: any two node boxes overlapping, or a frame overlapping another box it is not cleanly nested in/around.
   let overlaps = 0;
   const allBoxes = [
     ...geometry.nodes.map((n) => ({ kind: 'node' as const, box: n.box })),
@@ -413,7 +338,6 @@ export const scoreLayout = (geometry: LayoutGeometry): MetricResult => {
     }
   }
 
-  // Aspect ratio and wasted area, from the overall bounding box of every node.
   const left = Math.min(...geometry.nodes.map((n) => n.box.x));
   const top = Math.min(...geometry.nodes.map((n) => n.box.y));
   const right = Math.max(...geometry.nodes.map((n) => n.box.x + n.box.width));

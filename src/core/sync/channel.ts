@@ -1,7 +1,3 @@
-/**
- * A controller's end of a shared draft: the log, the session the host opened
- * for it and where the session stands. The decisions are the pure `log.ts`.
- */
 import type { DraftAction } from '../types';
 
 import {
@@ -36,7 +32,6 @@ import {
 export type SyncState = {
   readonly status: SyncStatus;
   readonly reason: string | undefined;
-  /** The reader's ops the host has not settled. */
   readonly unsent: number;
 };
 
@@ -54,7 +49,6 @@ export class SyncChannel {
   #reason: string | undefined;
   /** Updates the host hands over while it is still opening the session. */
   #early: IncomingUpdate[] | null = null;
-  /** The unsent count the last status came with. */
   #told = 0;
   /** Which session's sink may still speak; a closed one's may not. */
   #opened = 0;
@@ -96,12 +90,10 @@ export class SyncChannel {
     return isPendingAppend(this.#log, id);
   }
 
-  /** What the reader would see once `change(next, reach)` went out. */
   preview(next: readonly DraftAction[], reach: Reach): DraftAction[] {
     return visibleActions(reconcile(this.#log, next, reach).log);
   }
 
-  /** Hands the host what changed between what the reader sees and `next`. */
   change(next: readonly DraftAction[], reach: Reach): void {
     this.#apply(reconcile(this.#log, next, reach));
   }
@@ -115,14 +107,14 @@ export class SyncChannel {
     this.#apply(clearAll(this.#log, mark));
   }
 
-  /** Stops hearing from the host. What the reader changes meanwhile waits for `reopen()`. */
+  /** What the reader changes while closed waits for `reopen()`. */
   close(): void {
     this.#opened += 1;
     this.#session?.close();
     this.#session = null;
   }
 
-  /** Opens a new session after `close()`; the host answers it from the start. */
+  /** The host answers it from the start. */
   reopen(): void {
     if (this.#session === null) this.#open();
   }

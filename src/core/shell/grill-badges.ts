@@ -1,14 +1,7 @@
 /**
- * The Q badges: the page marks what a question is about with
- * `data-grill-questions="Q1 Q4"`, and the shell lays a badge for each beside
- * the mark — in the right-hand gutter for the author's own markup, on the
- * corner of a board node or of a card a view renders. Pressing one opens its
- * question.
- *
- * The badges are drawn through the shared relative portal
- * (`./badge-portal`): a badge is a child of its mark's own positioned parent,
- * so it stays on the mark through a scroll, a pan, a zoom or a maximized panel
- * instead of being measured against the viewport.
+ * A badge is a child of its mark's own positioned parent, so it stays on the
+ * mark through a scroll, a pan, a zoom or a maximized panel instead of being
+ * measured against the viewport.
  */
 import type { ReactiveControllerHost } from 'lit';
 
@@ -20,9 +13,8 @@ export type BadgeBinding = PortalBadgeBinding & {
   readonly questionId: string;
   readonly ref: string;
   /**
-   * What the badge says: the token as the mark writes it. Inside a page a
-   * mark's `Q1` names that page's `Q1@<page>`, and the badge sits in that
-   * page, so the short form is the one the reader sees in the page's text.
+   * The token as the mark writes it: inside a page, a mark's `Q1` names that
+   * page's `Q1@<page>`, and the short form is what the reader sees in its text.
    */
   readonly label: string;
   readonly title: string;
@@ -31,10 +23,8 @@ export type BadgeBinding = PortalBadgeBinding & {
 };
 
 /**
- * Where marks can be: the page's own light DOM (the author's markup), the
- * template's own shadow root (cards it renders from its data), plus the
- * shadow roots of the components inside it — a diagram component renders its
- * nodes itself, so its marks are one boundary down.
+ * A diagram component renders its nodes itself, so its marks are one shadow
+ * boundary down.
  */
 const scopesOf = (host: HTMLElement): readonly ParentNode[] => {
   const roots: ParentNode[] = [host];
@@ -50,7 +40,6 @@ export const collectBadges = (
   grill: Grill,
   answers: GrillAnswers,
   openId: string | null,
-  /** The refs a token on `mark` may name, tried in order; by default the token itself. */
   refsOf: (mark: Element, token: string) => readonly string[] = (_mark, token) => [token],
 ): readonly BadgeBinding[] => {
   if (grill.questions.length === 0) return [];
@@ -81,10 +70,8 @@ export const collectBadges = (
 };
 
 /**
- * The Q badge's own look: the same accent pill the shell always drew, now
- * carried with its badge into whichever box owns the mark. `--dpk-zoom-inverse`
- * counter-scales a badge on a zoomed-out canvas so it stays legible, anchored
- * at its top-right corner — the corner it points at its mark with.
+ * `--dpk-zoom-inverse` counter-scales a badge on a zoomed-out canvas so it stays
+ * legible, anchored at the corner it points at its mark with.
  */
 const BADGE_CSS = `
   .dpk-grill-badge {
@@ -147,15 +134,11 @@ const BADGE_CSS = `
 `;
 
 export type GrillBadgeOptions = {
-  /** Whether the page asks anything; without questions nothing is watched. */
   readonly active: () => boolean;
-  /** The marks to badge, collected by the render that draws the shell. */
   readonly bindings: () => readonly BadgeBinding[];
-  /** Pressing a badge opens its question. */
   readonly open: (questionId: string) => void;
-  /** The badge's accessible label and tooltip, in the view's language. */
   readonly labelOf: (binding: BadgeBinding) => string;
-  /** Whether the badge stands in the parent's right gutter: the author's own markup, which a corner badge would cover. */
+  /** The author's own markup takes the gutter, where a corner badge would cover its words. */
   readonly gutterOf: (target: Element) => boolean;
 };
 
@@ -166,30 +149,21 @@ const OBSERVED: MutationObserverInit = {
   attributeFilter: [GRILL_QUESTIONS_ATTRIBUTE],
 };
 
-/** The portal a Q badge lives in (`./badge-portal` names its own layer). */
 const PORTAL_CLASS = 'dpk-grill-portal';
 
 /**
- * Whether a mutation happened inside a badge portal. A badge brought up to date
- * writes its own label and attributes; the shell watching the page for marks
- * must not read that as a new mark and render again, or every update would
- * schedule the next one.
+ * A badge brought up to date writes its own label and attributes; read as a new
+ * mark, every update would schedule the next one.
  */
 const inPortal = (node: Node | null): boolean => {
   const element = node instanceof Element ? node : (node?.parentElement ?? null);
   return (element?.closest(`.${PORTAL_CLASS}`) ?? null) !== null;
 };
 
-/**
- * Keeps a badge on every mark. Bindings are collected by the render that draws
- * the shell; this re-renders when marks change, and the shared portal keeps
- * each badge where its mark is.
- */
 export class GrillBadgeController extends BadgePortalController<BadgeBinding> {
   readonly #host: ReactiveControllerHost & HTMLElement;
   readonly #options: GrillBadgeOptions;
   #observer: MutationObserver | null = null;
-  /** The marks of the host's own shadow root at the last update. */
   #ownMarks = '';
 
   constructor(host: ReactiveControllerHost & HTMLElement, options: GrillBadgeOptions) {
@@ -205,7 +179,7 @@ export class GrillBadgeController extends BadgePortalController<BadgeBinding> {
           button.type = 'button';
           button.className = 'dpk-grill-badge';
           button.dataset['badge'] = String(binding.index);
-          // The current question is read at press time: a reused badge may have been updated since.
+          // Read at press time: a reused badge may have been updated since.
           button.addEventListener('click', (event) => {
             event.preventDefault();
             event.stopPropagation();
@@ -221,8 +195,8 @@ export class GrillBadgeController extends BadgePortalController<BadgeBinding> {
           button.setAttribute('aria-pressed', String(binding.open));
           button.setAttribute('aria-label', label);
           button.title = `${binding.label} · ${binding.title}`;
-          // Only when the label changed: replacing the text node every render would
-          // be a DOM change of its own on a badge that already says the right thing.
+          // Replacing the text node every render would be a DOM change of its own on
+          // a badge that already says the right thing.
           if (button.textContent !== binding.label) button.textContent = binding.label;
         },
         gutterOf: (binding) => options.gutterOf(binding.target),
@@ -256,7 +230,6 @@ export class GrillBadgeController extends BadgePortalController<BadgeBinding> {
       this.#host.requestUpdate();
       this.refresh();
     });
-    // The light DOM and every shadow root inside it (diagram internals).
     this.#observer.observe(this.#host, OBSERVED);
     for (const element of this.#host.querySelectorAll('*')) {
       if (element.shadowRoot) this.#observer.observe(element.shadowRoot, OBSERVED);

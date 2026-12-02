@@ -5,7 +5,6 @@ import { LocaleChoiceController } from './locale-choice-controller';
 
 const STORAGE_KEY = 'dev-process-kit:locale';
 
-/** A bare host: just enough of `ReactiveControllerHost & HTMLElement` for the controller to drive. */
 const makeHost = (lang: string | null): { host: HTMLElement; requestUpdate: () => void; updateCount: number } => {
   const host = document.createElement('div');
   if (lang !== null) host.setAttribute('lang', lang);
@@ -43,7 +42,6 @@ describe('LocaleChoiceController', () => {
     first.pick('en');
     expect(localStorage.getItem(STORAGE_KEY)).toBe('"en"');
 
-    // A fresh controller over a fresh host, as a reload would produce.
     const { host: host2 } = makeHost('ja');
     const second = new LocaleChoiceController(
       host2 as never,
@@ -56,7 +54,6 @@ describe('LocaleChoiceController', () => {
   });
 
   it('an inactive (board) controller never reads, writes, or dispatches: it leaves the page pick alone', () => {
-    // A page already persisted "en".
     localStorage.setItem(STORAGE_KEY, JSON.stringify('en'));
 
     const { host } = makeHost(null);
@@ -68,16 +65,13 @@ describe('LocaleChoiceController', () => {
     const board = new LocaleChoiceController(
       host as never,
       () => true,
-      () => false, // inactive: this host is a board, not the page
+      () => false, // inactive: this host is not the page
       () => {},
     );
     board.hostConnected();
 
-    // Inactive: never read the stored preference, never touched the host's own `lang`,
-    // never dispatched the global change event the page's own pick would fire.
     expect(host.hasAttribute('lang')).toBe(false);
     expect(dispatched).toBe(0);
-    // And, critically, the page's real preference in storage is untouched.
     expect(localStorage.getItem(STORAGE_KEY)).toBe('"en"');
   });
 

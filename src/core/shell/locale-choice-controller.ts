@@ -1,15 +1,10 @@
-/**
- * The effects behind the header's language select: the reader's persisted pick,
- * and the `lang` it puts on the template so every nested element follows. The
- * decision itself is the pure `resolveLocale` / `pickedPreference`.
- */
 import type { ReactiveController, ReactiveControllerHost } from 'lit';
 
 import { defaultJsonStore, memoryJsonStore, type JsonStore } from '../../lib/dom/json-store';
 import { closestLang } from '../../lib/dom/lang';
 import { LOCALE_CHANGE_EVENT, matchLocale, parseLocale, pickedPreference, resolveLocale, type Locale } from '../i18n';
 
-/** One key for every page of the origin, like the color scheme: the pick is the reader's, not the page's. */
+/** One key for every page of the origin: the pick is the reader's, not the page's. */
 const STORAGE_KEY = 'dev-process-kit:locale';
 
 export class LocaleChoiceController implements ReactiveController {
@@ -24,14 +19,9 @@ export class LocaleChoiceController implements ReactiveController {
   #resolved: Locale | undefined;
 
   /**
-   * `persist` is read on first connect, like the color scheme's. `active` is
-   * `false` for a board: its locale is resolved through the page host instead
-   * (`ViewElement#locale`), so this controller must stay inert — never
-   * read or write the shared storage key, never stamp its own `lang`, never
-   * dispatch `dpk-locale-change` — or it races the page's own controller for
-   * the same key and can clobber a reader's real pick (see the regression
-   * this guards against). `onChange` runs whenever the resolved locale
-   * changes, before the host re-renders.
+   * `active` is `false` when the locale is resolved through the page host
+   * instead: this controller must then stay inert, or it races the page's own
+   * controller for the same storage key and can clobber the reader's pick.
    */
   constructor(
     host: ReactiveControllerHost & HTMLElement,
@@ -46,14 +36,12 @@ export class LocaleChoiceController implements ReactiveController {
     host.addController(this);
   }
 
-  /** The page's language: the host's own `lang`, else the closest one above it. */
   get authored(): Locale {
     if (this.#ownLang === undefined) return matchLocale(closestLang(this.#host));
     const parent = this.#host.parentNode;
     return matchLocale(this.#ownLang ?? (parent === null ? null : closestLang(parent)));
   }
 
-  /** Resolved on connect and on each pick; computed on the spot before the first connect. */
   get locale(): Locale {
     return this.#resolved ?? this.#resolve();
   }
@@ -82,8 +70,8 @@ export class LocaleChoiceController implements ReactiveController {
   }
 
   /**
-   * The pick lives in the host's `lang`, the attribute every nested element
-   * already resolves through; following the page again restores the author's.
+   * The pick lives in the host's `lang`; following the page again restores the
+   * author's.
    */
   #apply(): void {
     const lang = this.#preference ?? this.#ownLang ?? null;

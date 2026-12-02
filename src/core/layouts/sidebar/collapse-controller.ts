@@ -1,10 +1,7 @@
 /**
- * Whether the reader folded the sidebar away, and the persistence of that
- * choice. Kept beside the width, the same way: one key per layout.
- *
- * On a phone-width screen the sidebar is a drawer over the main column
- * instead: closed on load and never stored, so opening it there does not
- * unfold it on a wider screen.
+ * On a phone-width screen the sidebar is a drawer over the main column instead:
+ * closed on load and never stored, so opening it there does not unfold it on a
+ * wider screen.
  */
 import type { ReactiveController, ReactiveControllerHost } from 'lit';
 

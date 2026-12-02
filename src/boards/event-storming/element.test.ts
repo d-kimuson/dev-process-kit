@@ -105,7 +105,6 @@ describe('<dpk-board-event-storming>', () => {
     return element;
   };
 
-  /** Stand-in for the hosting page: accept each action, then hand the recorded draft back. */
   const acceptActions = (element: DpkBoardEventStorming): void => {
     element.addEventListener('dpk-element-action', (event) => {
       if (!(event instanceof CustomEvent)) return;
@@ -190,8 +189,6 @@ describe('<dpk-board-event-storming>', () => {
     const element = await mount({ elements: chain, links });
     const bands = [...element.renderRoot.querySelectorAll<HTMLElement>('.band')];
     expect(bands.length).toBeGreaterThan(1);
-    // The wrapped band starts level with the slice it continues from, so the
-    // connector is a straight drop rather than a line travelling back to the wall margin.
     const sliceX = (band: HTMLElement | undefined, index: number): number => {
       const left = band?.querySelectorAll<HTMLElement>('[data-slice-id]')[index]?.style.left ?? '';
       return parseFloat(band?.style.left ?? '0') + parseFloat(left);
@@ -205,7 +202,6 @@ describe('<dpk-board-event-storming>', () => {
     acceptActions(element);
     const card = q(element, 'dpk-internal-event-storming-note[data-dpk-target="element:board/note/n1"]');
     await (card as HTMLElement & { updateComplete: Promise<boolean> }).updateComplete;
-    // The name itself is the editor; the card only carries the hotspot chip and its tool rail.
     const edit = card.shadowRoot?.querySelector<HTMLElement>('dpk-inline-edit.note-name');
     expect(edit).not.toBeNull();
     expect(card.shadowRoot?.querySelector('[data-role="edit"]')).toBeNull();
@@ -218,7 +214,6 @@ describe('<dpk-board-event-storming>', () => {
       ),
     ).toEqual(['comment', 'delete']);
     await (edit as unknown as { updateComplete: Promise<boolean> }).updateComplete;
-    // The field itself is the resting display (readonly); a click on it starts editing.
     const resting = edit?.shadowRoot?.querySelector<HTMLInputElement | HTMLTextAreaElement>('.field');
     resting?.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, composed: true, cancelable: true }));
     resting?.dispatchEvent(new MouseEvent('click', { bubbles: true, composed: true }));
@@ -243,10 +238,8 @@ describe('<dpk-board-event-storming>', () => {
     expect(button.getAttribute('aria-label')).toBe(m.commentNote);
     button.click();
     await settle(element);
-    // The same composer the right-click "Review comment" item opens, over this note.
     expect(element.renderRoot.querySelector('.comment-pop')).not.toBeNull();
     expect(element.renderRoot.querySelector('.comment-target')?.textContent).toBe('E1');
-    // Asking for a comment is chrome: the note is neither selected nor edited.
     expect(element.selection).toBeNull();
     expect(q(element, '[data-dpk-target="element:board/note/n1"]').getAttribute('data-mode')).not.toBe('editing');
   });
@@ -323,7 +316,6 @@ describe('<dpk-board-event-storming>', () => {
 
   type PanelReport = { readonly detail: PanelDetail | null; readonly report: DetailReport };
 
-  /** Stand-in for the side panel's owner: records what the board hands it. */
   const withPanel = async (
     element: DpkBoardEventStorming,
   ): Promise<{ readonly reports: PanelReport[]; readonly providers: Set<Element>; detail(): PanelDetail | null }> => {
@@ -353,7 +345,6 @@ describe('<dpk-board-event-storming>', () => {
     return { reports, providers, detail: () => reports.at(-1)?.detail ?? null };
   };
 
-  /** Draws the detail the way the panel does, and returns its shadow root. */
   const renderDetail = async (detail: PanelDetail | null): Promise<ShadowRoot> => {
     if (detail === null) throw new Error('no detail');
     const root = document.createElement('div');

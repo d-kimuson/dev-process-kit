@@ -1,15 +1,8 @@
 /**
- * The page rail of `page-nav`: a column of the app's pages beside the page
- * shown, so a document of many pages can be read at a glance. It stands in for
- * the header's switcher (`switcher.ts`) wherever it is drawn, so it carries
- * what the switcher does: the page shown is renamed on its tab, each tab has a
- * "×" and a "+" under the tabs adds a page. This module is the pure half —
- * how the column renders for a given state, and which page a key moves to.
- *
- * One rendering serves both columns `page-nav` can ask for: the narrow rail of
- * icon tabs (`sidebar`) and the wider list of one row per page
- * (`sidebar-wide`). They share the markup and the keys; only the classes the
- * app styles, the wrapping of a long name and the "+"'s label differ.
+ * The rail stands in for the header's switcher, so it carries what the switcher
+ * does. One rendering serves both columns `page-nav` can ask for: they share the
+ * markup and the keys; only the classes, the wrapping of a long name and the
+ * "+"'s label differ.
  */
 import { html, nothing, type TemplateResult } from 'lit';
 
@@ -18,15 +11,13 @@ import { iconClose, iconPlus } from '../icons';
 import { PAGE_LIST_ID, type PageColumn } from './page-nav';
 import { SWITCHER_ID } from './switcher';
 
-/** One page of the rail. */
 export type RailTab = {
   readonly id: string;
   readonly label: string;
   readonly icon: () => TemplateResult;
   readonly selected: boolean;
-  /** The draft's changes and comments on this page, shown as a count on its tab. */
   readonly pending: number;
-  /** The page shown now: its name is edited in place, under its icon. */
+  /** Only the page shown has one: its name is edited in place, under its icon. */
   readonly rename?: { readonly label: string; readonly commit: (name: string) => void };
   readonly remove?: { readonly label: string; readonly activate: () => void };
 };
@@ -36,13 +27,12 @@ export type RailMessages = {
 };
 
 export type RailIntents = {
-  /** Shows the page; `focus` when a key moved there, so the focus follows the selection. */
+  /** `focus` comes from a key move, so the focus follows the selection. */
   readonly select: (id: string, options: { readonly focus: boolean }) => void;
-  /** The "+" under the tabs, which opens the list of what a page can be added from. */
   readonly add?: { readonly label: string; readonly open: boolean; readonly toggle: () => void };
 };
 
-/** The index a key moves to in a vertical tab list of `count` tabs, or `null` for a key the rail leaves alone. */
+/** `null` for a key the rail leaves alone. */
 export const railKeyTarget = (key: string, current: number, count: number): number | null => {
   const last = count - 1;
   if (key === 'ArrowDown') return Math.min(last, current + 1);

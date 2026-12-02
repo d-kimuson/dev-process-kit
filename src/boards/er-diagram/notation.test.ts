@@ -9,7 +9,7 @@ const horizontal = [
   { x: 220, y: 120 },
 ];
 
-/** A segment crossing the line at right angles (a bar), at its distance from the end. */
+/** A bar: a segment crossing the line at right angles. */
 const bars = (glyph: ErEndGlyph, end: { x: number }) =>
   glyph.segments.filter(([a, b]) => a.x === b.x).map(([a]) => Math.abs(a.x - end.x));
 
@@ -43,11 +43,9 @@ describe('er diagram crow’s foot notation', () => {
     const glyph = endGlyph(horizontal, 'end', '0..N');
     const prongs = glyph.segments.filter(([a, b]) => a.x !== b.x);
     expect(prongs).toHaveLength(3);
-    // Every prong starts from one point on the line and ends on the table edge (x = 220).
     expect(new Set(prongs.map(([a]) => `${a.x},${a.y}`)).size).toBe(1);
     expect(prongs.map(([, b]) => b.x)).toEqual([220, 220, 220]);
     expect(prongs.map(([, b]) => b.y).sort((a, b) => a - b)).toEqual([113, 120, 127]);
-    // The circle (minimum zero) sits outside the foot, on the line side.
     expect(glyph.circle?.x).toBeLessThan(prongs[0]?.[0].x ?? -Infinity);
   });
 
@@ -71,12 +69,9 @@ describe('er diagram crow’s foot notation', () => {
     expect(endGlyph(point, 'end', '1').label.anchor).toBe('end');
   });
 
-  // #151: a route can now leave a table's top or bottom edge instead of only
-  // its left/right field row (`view.ts`'s port-side selection), so the first
-  // segment touching the port can be vertical, not just horizontal. The glyph
-  // geometry below is built from the line's own direction (`inward`), not an
-  // assumption that it runs left-right, so these only need to prove that
-  // assumption actually holds rather than changing any production code.
+  // A route can leave a table's top or bottom edge, so the first segment touching
+  // the port can be vertical, not just horizontal. The glyph geometry is built from
+  // the line's own direction (`inward`), not an assumption that it runs left-right.
   const vertical = [
     { x: 80, y: 120 }, // leaves the bottom of a card
     { x: 80, y: 300 },
@@ -91,7 +86,6 @@ describe('er diagram crow’s foot notation', () => {
       expect(a.y).toBe(b.y); // perpendicular to a vertical line means constant y, varying x
       expect(a.x).not.toBe(b.x);
     }
-    // Drawn below the tip, into the line and away from the table, not sideways.
     expect(glyph.segments.every(([a]) => a.y > 120)).toBe(true);
   });
 

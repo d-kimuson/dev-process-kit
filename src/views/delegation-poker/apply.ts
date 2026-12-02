@@ -4,7 +4,6 @@ import { assertNever, parseViewAction } from '../../core/schema';
 import { delegationPokerActions } from './actions';
 import { allDelegationPokerIds, type DecisionArea, type DelegationPokerState } from './model';
 
-// Pure reducer: (state, action) => state | null. No DOM, no I/O.
 export const applyDelegationPokerAction = (
   state: DelegationPokerState,
   action: DraftAction,

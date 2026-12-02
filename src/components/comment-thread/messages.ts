@@ -1,6 +1,5 @@
 import { defineMessages } from '../../core/i18n';
 
-/** When a comment was written, to the minute. */
 const commentDate = (locale: string, at: string): string =>
   new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(at));
 

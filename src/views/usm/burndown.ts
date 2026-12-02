@@ -13,37 +13,21 @@ import {
   type UsmState,
 } from './model';
 
-/**
- * The milestone the burndown shows: the one the navigation names, else the
- * first with a due date (that is what a burndown aims at), else the first.
- */
 export const burndownMilestoneOf = (state: UsmState, nav: Readonly<Record<string, string>>): Milestone | undefined =>
   state.milestones.find((milestone) => milestone.id === nav['milestone']) ??
   state.milestones.find((milestone) => milestone.dueDate !== undefined) ??
   state.milestones[0];
 
-/**
- * How the work left is measured: what the map names, else points once it has
- * an estimate scale. Measuring by points is part of the estimates, so while
- * those are off the stories are counted.
- */
 export const measureOf = (state: UsmState): UsmMeasure => {
   if (!hasFeature(state, 'estimates')) return 'stories';
   return state.measure ?? (state.estimates.length > 0 ? 'points' : 'stories');
 };
 
-/** A status's weight: its part of a story's work. One unless the map says otherwise. */
 export const statusWeight = (status: StoryStatus): number => status.weight ?? 1;
 
 /** What the weights of the statuses before the done one add up to when they are read as parts. */
 export const WEIGHT_TOTAL = 10;
 
-/**
- * For each status, the share of a story's work still ahead of a story there.
- * Weighted, every status before the done one holds its weight's part of the
- * work (equal parts while none weighs anything); unweighted, the whole of it
- * is ahead until the story is done.
- */
 export const remainingSharesOf = (state: UsmState): readonly number[] => {
   const { statuses } = state;
   const done = doneStatusIndexOf(state);
@@ -54,18 +38,11 @@ export const remainingSharesOf = (state: UsmState): readonly number[] => {
   return statuses.map((_status, index) => sum(shares.slice(index)));
 };
 
-/** What a story not estimated yet counts as: the smallest whole size, so it is never left out of the work. */
 const UNESTIMATED_POINTS = 1;
 
-/** A story's points; one not estimated yet counts as `UNESTIMATED_POINTS`. */
 export const pointsOf = (state: UsmState, story: UserStory): number =>
   findEstimate(state, story.estimateId)?.points ?? UNESTIMATED_POINTS;
 
-/**
- * The map's totals right now, one row per milestone and status that has a
- * story: the milestones in map order and the unassigned stories last, each
- * in status order. This is what a snapshot records.
- */
 export const tallyOf = (state: UsmState): readonly TallyRow[] => {
   const rows = new Map<string, { milestoneId?: string; statusId?: string; stories: number; points: number }>();
   for (const story of state.stories) {
@@ -87,7 +64,6 @@ export const tallyOf = (state: UsmState): readonly TallyRow[] => {
   );
 };
 
-/** One point of a burndown line: a snapshot, or (without `snapshotId`) the map as it is now. */
 export type BurndownPoint = {
   readonly at: number;
   readonly value: number;
@@ -95,19 +71,11 @@ export type BurndownPoint = {
 };
 
 export type Burndown = {
-  /** The end of the milestone's due day, or `null` when it has none. */
   readonly due: number | null;
-  /** The work left: each story's amount times the share of it still ahead (see `remainingSharesOf`). */
   readonly combined: readonly BurndownPoint[];
-  /** For each status a story can reach (all but the first): how much has not reached it yet. */
   readonly byStatus: readonly { readonly status: StoryStatus; readonly points: readonly BurndownPoint[] }[];
 };
 
-/**
- * The burndown of one milestone: each snapshot in time order, then the map
- * as it stands at `now`. A snapshot counts the milestone's stories as they
- * stood then, so stories added to the slice later show as a rise.
- */
 export const burndownOf = (state: UsmState, milestoneId: string, now: number): Burndown => {
   const measure = measureOf(state);
   const moments: readonly { at: number; tally: readonly TallyRow[]; snapshotId?: string }[] = [
@@ -148,7 +116,6 @@ export const burndownOf = (state: UsmState, milestoneId: string, now: number): B
   };
 };
 
-/** The amount (stories or points) in each status, in status order, for one milestone's rows. */
 const amountsByStatus = (
   statuses: readonly StoryStatus[],
   tally: readonly TallyRow[],
@@ -170,7 +137,6 @@ export const dueAt = (dueDate: string | undefined): number | null => {
   return new Date(year, month - 1, day, 23, 59, 59).getTime();
 };
 
-/** A moment as the reader reads it: the local date and time to the minute. */
 export const momentLabel = (at: string | number): string => {
   const date = new Date(at);
   const pad = (value: number) => String(value).padStart(2, '0');

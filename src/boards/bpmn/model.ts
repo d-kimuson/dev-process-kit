@@ -13,13 +13,6 @@ import {
   ANNOTATION_WIDTH,
 } from './shapes';
 
-/**
- * Domain model of the BPMN board. The JSON child is external input, so the
- * shape is validated strictly: every id is unique across pools, lanes, nodes
- * and flows, every lane resolves, and every flow obeys the BPMN rule its kind
- * carries.
- */
-
 export type BpmnEventType = 'start' | 'intermediate' | 'end';
 export type BpmnTrigger = 'none' | 'message' | 'timer' | 'error';
 export type BpmnDirection = 'catch' | 'throw';
@@ -382,11 +375,9 @@ export const parseBpmnData = (input: unknown): BpmnData => {
   return { pools, nodes, edges };
 };
 
-/** The pool a node belongs to, or null for a lane-less artifact. */
 export const poolOf = (pools: readonly BpmnPool[], node: BpmnNode): BpmnPool | null =>
   node.pool === null ? null : (pools.find((pool) => pool.id === node.pool) ?? null);
 
-/** Whether any pool has lanes, which decides the extra lane-head column. */
 export const hasLanes = (pools: readonly BpmnPool[]): boolean => pools.some((pool) => pool.lanes.length > 0);
 
 export const eventDirection = (node: BpmnEventNode): BpmnDirection =>

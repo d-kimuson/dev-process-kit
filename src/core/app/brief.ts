@@ -1,7 +1,6 @@
 /**
- * The app's brief is the plain brief over the app's draft, with a section
- * naming the pages first: every target in it ends with `@<page>`, and the
- * agent needs to know which view or board and which base JSON each page is.
+ * Every target in the brief ends with `@<page>`, so the agent needs to know
+ * which content and base JSON each page holds.
  */
 import type { DraftAction } from '../types';
 import type { PageSpec } from './definition';
@@ -12,7 +11,6 @@ import { splitPage } from '../page/page-target';
 
 const APPLY_HEADING = '## How to apply';
 
-/** One line per page, with what the draft asks of it. */
 export const pagesSection = (pages: readonly PageSpec[], actions: readonly DraftAction[]): readonly string[] => {
   const counts = new Map<string, { changes: number; comments: number }>();
   for (const action of actions) {
@@ -46,7 +44,6 @@ export const pagesSection = (pages: readonly PageSpec[], actions: readonly Draft
   ];
 };
 
-/** Puts the pages section right before the instructions on how to apply the draft. */
 export const withPages = (brief: string, section: readonly string[]): string => {
   const index = brief.indexOf(APPLY_HEADING);
   const block = `${section.join('\n')}\n`;

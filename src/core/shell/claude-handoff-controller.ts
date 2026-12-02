@@ -1,8 +1,6 @@
 /**
- * The effects behind "Send to Claude": reaching the Claude Artifact viewer's
- * `comments` / `db` capabilities through `window.claude`, and keeping the
- * button's availability current. Outside an Artifact (or when the publisher did
- * not declare `comments`) nothing lights up and the page keeps its copy buttons.
+ * Outside an Artifact (or when the publisher did not declare `comments`) nothing
+ * lights up and the page keeps its copy buttons.
  */
 import type { ReactiveController, ReactiveControllerHost } from 'lit';
 
@@ -17,7 +15,6 @@ import {
 export type HandoffInput = {
   readonly brief: string;
   readonly draft: string;
-  /** The element the comment thread is pinned to. */
   readonly anchor: Element;
 };
 
@@ -26,8 +23,8 @@ export type ClaudeHandoff = {
   send(input: HandoffInput): Promise<HandoffOutcome>;
 };
 
-// The capability namespaces are external input: only the members used here
-// are assumed, and each is checked before the handoff is offered.
+// External input: only the members used here are assumed, each checked before
+// the handoff is offered.
 type CommentsApi = {
   anchorFor(element: Element): Promise<unknown>;
   canSendToClaude(): Promise<unknown>;
@@ -106,7 +103,6 @@ export class ClaudeHandoffController implements ReactiveController {
     host.addController(this);
   }
 
-  /** Whether to offer the button now. A snapshot: it is re-checked on focus and after each send. */
   get available(): boolean {
     return this.#available;
   }
@@ -114,7 +110,7 @@ export class ClaudeHandoffController implements ReactiveController {
   hostConnected(): void {
     this.#handoff ??= connectClaudeHandoff(this.#source());
     void this.#refresh();
-    // Watching Claude sessions come and go: re-check when the reader comes back.
+    // Claude sessions come and go: re-check when the reader comes back.
     window.addEventListener('focus', this.#refresh);
   }
 

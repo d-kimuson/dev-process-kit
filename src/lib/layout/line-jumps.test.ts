@@ -165,10 +165,7 @@ describe('jumpedPaths', () => {
 });
 
 /**
- * A route's S-curve, from `path-steps`' own corners: the crossing is where the
- * curve actually passes the level, not at the jog's own x. Kept here rather
- * than in the ER board's test because the rule is the jump pass's, not the
- * board's: whatever draws the curve, the jump reads it the same way.
+ * A route's S-curve: the crossing is where the curve actually passes the level, not at the jog's own x.
  */
 describe('jumpedPaths over a curve', () => {
   const r = LINE_JUMP_RADIUS;

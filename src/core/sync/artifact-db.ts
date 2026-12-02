@@ -1,27 +1,10 @@
-/**
- * `artifactDb`: a `Transport` over the Claude Artifact `db` capability
- * (`claude.use("db")`), so a page published as an Artifact lets several
- * viewers edit one draft together.
- *
- * The store has no transactions and no server-side sequence: writes are
- * last-writer-wins. This transport keeps one ordered log per storage key and
- * template and serialises its writes behind a lease on a head document
- * (`acquire`). Under the lease it reads the log, gives the new ops the next
- * sequence numbers and writes them back, so the log's order is the order of
- * the leases. A cursor is the sequence number of the last op, as a string.
- *
- * The log is split over chunk documents so that no document outgrows the
- * store's 256 KiB limit. Each op carries its own sequence number, so the log
- * is read by reading the chunks a small meta document names; a reader needs
- * no lease to read.
- */
+/** A `Transport` over the Claude Artifact `db` capability. The store has no transactions and no server-side sequence: writes are last-writer-wins, so this transport keeps one ordered log per storage key. */
 import * as v from 'valibot';
 
 import type { DraftAction } from '../types';
 import type { Author, Cursor, LocalOp, SyncedAction } from './protocol';
 import type { Transport } from './serve';
 
-/** A document as the store hands it over. */
 export type ArtifactDbSnapshot = {
   readonly exists: boolean;
   data(): Record<string, unknown> | undefined;
@@ -49,17 +32,7 @@ export type ArtifactDbOptions = {
   readonly resolveNames?: ArtifactDbNameResolver;
 };
 
-// --------------------------------------------------------------- doc paths
-
-/**
- * A segment may hold letters, digits and `_ - . ~ : @ +`, at most 200 bytes,
- * and a document path is at most 1000 bytes. base64url covers every input byte
- * with allowed characters, and `~` separates the two inputs because that
- * alphabet has none. The result is split over 200-character segments; an odd
- * count gets one more, so the collection path stays odd and the documents
- * below it even. Together that leaves four segments of room, about 600 bytes
- * of input; a longer pair is folded into a digest, so its path still fits.
- */
+/** base64url covers every input byte with allowed characters, and `~` separates the two inputs because that alphabet has none; the result is split to fit a path. */
 const ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
 const ROOT = 'dpk-drafts';
 const SEGMENT_CHARS = 200;
@@ -81,11 +54,7 @@ const base64Url = (value: string): string => {
   return encoded;
 };
 
-/**
- * A 128-bit digest in base64url, for a pair too long to spell out: the path
- * has a byte budget, so an injective encoding cannot cover every length. Only
- * a pair past that budget is folded, and the fold is deterministic.
- */
+/** The path has a byte budget, so only a pair past it is folded, deterministically. */
 const digest = (value: string): string => {
   const bytes = new TextEncoder().encode(value);
   const lanes = [0x811c9dc5, 0x1000193, 0x9e3779b1, 0x85ebca77];
@@ -117,8 +86,6 @@ const collectionPath = (storageKey: string, template: string): string => {
   if (segments.length % 2 === 1) segments.push(PAD);
   return [ROOT, ...segments].join('/');
 };
-
-// -------------------------------------------------------------------- log
 
 const META_ID = 'meta';
 const HEAD_ID = 'head';
@@ -246,14 +213,12 @@ const sleep = (ms: number): Promise<void> =>
     setTimeout(resolve, ms);
   });
 
-/** A store refusal that a retry cannot change, in the shape `serveDraftSync` reads. */
 const asRejection = (error: unknown): unknown => {
   const parsed = v.safeParse(dbErrorSchema, error);
   if (!parsed.success || !NON_RETRYABLE.has(parsed.output.code)) return error;
   return { retryable: false, reason: parsed.output.message };
 };
 
-/** A `Transport` over one draft log in `db`, with `self` as the author of every append. */
 export const artifactDb = (db: ArtifactDb, self: Author, options: ArtifactDbOptions): Transport => {
   const root = collectionPath(options.storageKey, options.template);
   const doc = (id: string): ArtifactDbDocument => db.doc(`${root}/${id}`);
@@ -282,7 +247,6 @@ export const artifactDb = (db: ArtifactDb, self: Author, options: ArtifactDbOpti
     return { ops: bodies.flat(), chunks: bodies, nextSeq: Math.max(current.nextSeq, high + 1) };
   };
 
-  /** Takes the lease, or gives up: another reader is writing this log. */
   const takeLease = async (): Promise<void> => {
     let delay = LEASE_FIRST_MS;
     for (let attempt = 0; attempt < LEASE_TRIES; attempt += 1) {

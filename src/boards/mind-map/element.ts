@@ -25,23 +25,12 @@ import {
 } from './model';
 import { mindMapStyles } from './styles';
 
-/** Branch colors cycle through the theme's accent tokens. */
+/** Must match the number of `.branch-N` accents in the styles. */
 const BRANCH_COLORS = 5;
 
 /** The smallest zoom the map opens at: below it a topic's label no longer reads. */
 const READABLE_SCALE = 0.6;
 
-/**
- * `<dpk-board-mind-map>` — a central topic and a tree of subtopics.
- *
- * Selecting a topic lights its path to the centre and everything beneath it.
- * Topics with subtopics fold and unfold; folding is view state, like the tag
- * filter, and never changes the comment targets.
- *
- * A selected topic offers a subtopic and a comment right below it. A new
- * subtopic is an `ADD_TOPIC` element action recorded by the hosting template
- * (it lists it with the other draft actions); the map shows it as added.
- */
 export class DpkBoardMindMap extends BoardCanvasElement<MindMapData> {
   static override styles: CSSResultGroup = [diagramStyles, mindMapStyles];
 
@@ -51,7 +40,6 @@ export class DpkBoardMindMap extends BoardCanvasElement<MindMapData> {
   /** The subtopic being typed under a topic; `failed` when no template recorded it. */
   #adding: { readonly parent: string; readonly label: string; readonly failed: boolean } | null = null;
 
-  /** Folds or unfolds a topic's subtopics. */
   toggle(id: string, collapsed?: boolean): void {
     const node = this.items().nodes.find((item) => item.id === id);
     if (node === undefined || node.children.length === 0) return;
@@ -67,7 +55,6 @@ export class DpkBoardMindMap extends BoardCanvasElement<MindMapData> {
     this.requestUpdate();
   }
 
-  /** Ids of the currently folded topics. */
   get collapsed(): readonly string[] {
     return [...this.#collapsed];
   }
@@ -119,8 +106,8 @@ export class DpkBoardMindMap extends BoardCanvasElement<MindMapData> {
   }
 
   /**
-   * Authored folding seeds the live state whenever new data arrives. Replayed
-   * element actions are not new data: they keep the reader's folding and view.
+   * Authored folding seeds the live state when new data arrives; replayed
+   * element actions keep the reader's folding and view.
    */
   protected override refreshContent(): void {
     const authored = this.authoredItems();
@@ -134,10 +121,8 @@ export class DpkBoardMindMap extends BoardCanvasElement<MindMapData> {
   }
 
   /**
-   * The central topic sits in the middle, so opening at 100% from the top-left
-   * corner would hide half the map: fit it once, then leave the reader's view
-   * alone while they fold and filter. A map too big to fit legibly opens on its
-   * centre at the readable zoom instead, with the rest a pan away.
+   * Opening at 100% from the top-left corner would hide half the map, so fit it
+   * once and then leave the reader's view alone while they fold and filter.
    */
   protected override initialView(): void {
     const viewport = this.viewport;
@@ -198,8 +183,6 @@ export class DpkBoardMindMap extends BoardCanvasElement<MindMapData> {
       ${visible.nodes.map((node) => this.#renderTopic(node, m))} ${this.#renderActions(m)}
     `;
   }
-
-  // ---------------------------------------------------------------- internals
 
   #branchClass(node: MindMapNode | undefined): string {
     if (node === undefined || node.branch < 0) return 'branch-root';
@@ -292,7 +275,6 @@ export class DpkBoardMindMap extends BoardCanvasElement<MindMapData> {
     `;
   }
 
-  /** The add-subtopic action for the selected topic, just below it. */
   #renderActions(m: ReturnType<typeof mindMapMessages>): TemplateResult | typeof nothing {
     const selection = this.selection;
     if (selection === null || selection.kind !== 'node') return nothing;

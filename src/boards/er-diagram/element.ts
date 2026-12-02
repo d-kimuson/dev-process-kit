@@ -92,51 +92,37 @@ import {
   type RelationScope,
 } from './view';
 
-// Extra room between two aggregates' bands, so their drawn frames never touch, let alone overlap: the frame
-// extends GROUP_PADDING below its bottommost table and GROUP_PADDING + GROUP_LABEL_SPACE above its topmost
-// one (the label's own space), so both sides of that gap must fit before the next band's tables begin, plus
-// a little margin so adjacent frames never touch.
-/**
- * Exported (not just an internal const) so anything that needs to run the
- * same layout off-DOM — the layout-complexity bench, in particular — uses
- * these exact tuning numbers instead of a copy that could quietly drift.
- */
+// A frame extends GROUP_PADDING below its bottommost table and GROUP_PADDING +
+// GROUP_LABEL_SPACE above its topmost one, so both sides must fit before the next
+// band's tables begin, plus a little margin so adjacent frames never touch.
+/** Exported so an off-DOM caller (the layout bench) uses these numbers instead of a copy that could drift. */
 export const LAYOUT = {
-  // Wide enough that the lane a relation runs beside a card (half of this)
-  // clears both the port's end glyph and a line jump over that lane; at the
-  // old 40 every crossing next to a card sat under a glyph and stayed plain.
-  // The extra room also lets routes take the gap between two tables, which
-  // trades a few more crossings (now jumped) for fewer hugging/parallel runs.
+  // Half of this is the lane beside a card: wide enough to clear both the port's
+  // end glyph and a line jump over that lane, and to let routes take the gap
+  // between two tables instead of hugging one.
   nodeSpacing: 64,
   layerSpacing: 136,
-  // A Bounded Context frame extends BC_PADDING on every side and another
-  // BC_LABEL_SPACE above its topmost table. The world box has to contain that
-  // frame, not just the nodes and routes, or the fit view clips the top/bottom
-  // frames (and the bottom row of cards) — the stale world size the tuned
-  // review measured. The old 32 was smaller than the frame's own top label
-  // space (76).
+  // The world box has to contain a BC frame (BC_PADDING on every side, plus
+  // BC_LABEL_SPACE above), not just the nodes and routes, or the fit view clips
+  // the top/bottom frames and the bottom row of cards.
   padding: BC_PADDING + BC_LABEL_SPACE + 4,
   groupSpacing: GROUP_PADDING * 2 + GROUP_LABEL_SPACE + 12,
-  // Same reasoning one level up: a Bounded Context's frame must clear the aggregate frames nested
-  // inside it (not just their tables), so it needs BC_PADDING's own room on top of groupSpacing.
-  // Kept at the historic minimum (not BC_GAP_*-widened): this value also drives `arrangeBoxes`'s
-  // crossing-minimising search over BC order/row-split, so inflating it would perturb which
-  // arrangement wins. `superGroupRowGap`/`superGroupColumnGap` below add the BC_GAP_* constants
-  // back in as a pure post-process instead.
+  // One level up: a BC frame must clear the aggregate frames nested in it, not
+  // just their tables. Kept at the minimum because this value also drives
+  // `arrangeBoxes`'s crossing-minimising search; the BC_GAP_* constants are added
+  // back as a post-process below.
   superGroupSpacing: BC_PADDING * 2 + BC_LABEL_SPACE + 12,
-  // Extra breathing room between *different* BCs' frames, applied by `compoundLayout` only after
-  // it has already picked the BC order/row-split from `superGroupSpacing` above — so widening these
-  // can change how far apart BCs sit, never which arrangement the crossing-minimising search chose.
-  // Two separate budgets, not one: see `view.ts`'s `BC_GAP_ROW`/`BC_GAP_COLUMN` for why stacked and
-  // side-by-side BCs tolerate very different amounts of widening before routed crossings regress.
+  // Applied by `compoundLayout` only after the BC order/row-split is chosen, so
+  // widening these never changes which arrangement wins. Two budgets, not one:
+  // see `view.ts`'s `BC_GAP_ROW`/`BC_GAP_COLUMN`.
   superGroupRowGap: BC_GAP_ROW,
   superGroupColumnGap: BC_GAP_COLUMN,
 } as const satisfies LayoutOptions;
-/** How far a relation keeps from a table it passes: the middle of the gap between two. */
+/** The middle of the gap between two tables. */
 export const LANE_MARGIN = LAYOUT.nodeSpacing / 2;
-/** How wide a relation's curve may reach: half the gap between two layers. */
+/** Half the gap between two layers. */
 const CURVE_REACH = LAYOUT.layerSpacing / 2;
-// Jumped path sets kept per route signature: a few hovers and selections back and forth reuse theirs.
+// Kept per route signature: hovers back and forth reuse theirs.
 const PATHS_CACHE_LIMIT = 16;
 
 const SYMBOLS = { same: '', added: '+', removed: '−', changed: '~' } as const;
@@ -148,30 +134,20 @@ const ICONS: Record<ColumnIcon, () => TemplateResult> = {
   nullable: iconDiamond,
 };
 
-/** The keys a row names beside its column, besides the one its icon already shows. */
 const extraKeys = (field: ErFieldDiff, icon: ColumnIcon): readonly string[] =>
   field.keys.filter((key) => !(icon === 'primary' && key === 'PK') && !(icon === 'foreign' && key === 'FK'));
 
-/** Where each table's rows sit, measured from the DOM. */
 type TableSize = {
   readonly height: number;
-  /** Vertical centre of the header: the anchor of relations whose column is not listed. */
+  /** The anchor of relations whose column is not listed. */
   readonly head: number;
-  /** Vertical centre of each listed column's first line, by column id. */
   readonly rows: Readonly<Record<string, number>>;
 };
 
-/**
- * Below this, two measurements of the same table count as "the same size":
- * absorbs sub-pixel jitter between two otherwise-identical layout passes
- * (zoom rounding, a scrollbar's width changing) without masking a real
- * change, which is at minimum a text line's height. Comfortably above
- * `#measureTables`'s own 1/64px rounding step, so that rounding alone can
- * never push two equal measurements past it.
- */
+/** Absorbs sub-pixel jitter between two layout passes (zoom rounding, a scrollbar) without masking a real change, which is at least a text line high. */
 const SIZE_CHANGE_EPSILON = 0.5;
 
-/** Whether `next` differs from `previous` by more than `epsilon` in any field. `undefined` always counts as different (a table measured for the first time). */
+/** `undefined` always counts as different (a table measured for the first time). */
 const sizesEqual = (previous: TableSize | undefined, next: TableSize, epsilon: number): boolean => {
   if (previous === undefined) return false;
   if (Math.abs(previous.height - next.height) > epsilon) return false;
@@ -185,63 +161,49 @@ const sizesEqual = (previous: TableSize | undefined, next: TableSize, epsilon: n
   });
 };
 
-/** Schema diagram with an always-on diff between the `before` and `after` snapshots. */
 export class DpkBoardErDiagram extends BoardCanvasElement<ErData> {
   static override styles: CSSResultGroup = [diagramStyles, erStyles, controlAtom];
 
   #query = '';
   #hovered: ErFocus | null = null;
   #editor: ColumnEditor | null = null;
-  /** What {@link #editor} was opened as, before any input. */
   #base: ColumnEditor | null = null;
-  /** Editors closed with Escape, by {@link editorKey}: reopening one brings its input back. */
+  /** Closed with Escape, by {@link editorKey}: reopening brings the input back. */
   #parked = new Map<string, ParkedEditor>();
-  /** The control in the table's detail to focus once a column's form closes back to it. */
+  /** Focused once a column's form closes back to it. */
   #returnTo: string | null = null;
   #sizes = new Map<string, TableSize>();
   /**
-   * Set once {@link #measureTables} has re-fitted the view after a table's
-   * first real measurement (see that method): a table's initial layout height
-   * is a row-count estimate ({@link tableHeight}), not the real rendered
-   * size, so the schema the view opens fitted to is briefly smaller than the
-   * truth. Only that first gap is worth re-opening the view for; later
-   * remeasures (a font loading, a zoom level) must leave the reader's view
-   * alone.
+   * Set once {@link #measureTables} has re-fitted after a table's first real
+   * measurement: the initial layout height is a row-count estimate
+   * ({@link tableHeight}), so the fitted schema is briefly smaller than the truth.
+   * Later remeasures must leave the reader's view alone.
    */
   #refitted = false;
   #resize: ResizeObserver | null = null;
-  /** Elements `#resize` currently watches, so `updated()` can observe only ones that are new. */
+  /** So `updated()` observes only the ones that are new. */
   #resizeTargets = new Set<Element>();
-  /** The selected edge's cardinality as picked; its value is lost once a different edge is selected. */
+  /** Lost once a different edge is selected. */
   #cardinalityEditor: CardinalityEditor | null = null;
   /**
-   * Which relations draw at rest: every one, only those inside one Bounded
-   * Context, or only those inside one aggregate (see `concealedRelations`).
-   * A concealed relation still draws while it is lit. Visual-only, like the
-   * frame toggles below: the tables and routes never move.
+   * Which relations draw at rest: every one, those inside one Bounded Context, or
+   * those inside one aggregate (see `concealedRelations`). A concealed relation
+   * still draws while it is lit. Visual-only: the tables and routes never move.
    */
   #relationScope: RelationScope = 'bounded-context';
   /**
-   * Whether the Bounded Context / aggregate frames draw at all (bottom
-   * controls bar, like `#relationScope` above) — on by default, matching the
-   * previously always-on behavior. Reader-local, in-memory only, like
-   * `#relationScope`: neither is part of the draft, and this component has no
-   * other precedent for persisting a view toggle across reloads.
+   * Reader-local and in-memory only, like `#relationScope`: part of neither the
+   * draft nor any persisted state.
    *
-   * Deliberately visual-only: hiding a frame never reruns layout or routing.
-   * The tables stay exactly where the grouped layout placed them, and
-   * `#routes` keeps avoiding the same (now undrawn) frame boundaries, so a
-   * toggle click never redoes `computePlacement` or the route search — the
-   * one thing #152/#153 made expensive on a large schema.
+   * Visual-only: hiding a frame never reruns layout or routing. `#routes` keeps
+   * avoiding the same, now undrawn, frame boundaries.
    */
   #groupByBoundedContext = true;
   #groupByAggregate = true;
-  /** `#routes`' memoised full batch result, see its own doc comment. */
   #routesCache: { readonly signature: string; readonly result: ReadonlyMap<string, readonly LayoutPoint[]> } | null =
     null;
-  /** Label placement memoised by the same signature: hovering re-renders, but never moves a line or a label. */
+  /** Hovering re-renders, but never moves a line or a label. */
   #labelsCache: { readonly signature: string; readonly result: ReadonlyMap<string, RelationLabelPlan> } | null = null;
-  /** `#paths`' memoised jumped path data, see its own doc comment. */
   #pathsCache: {
     readonly signature: string;
     readonly byDrawn: Map<string, ReadonlyMap<string, string>>;
@@ -258,7 +220,6 @@ export class DpkBoardErDiagram extends BoardCanvasElement<ErData> {
     super.willUpdate(changed);
     // A hovered table or relation that a filter removed never saw the pointer leave.
     if (this.#hovered !== null && !this.#isVisible(this.#hovered)) this.#hovered = null;
-    // The picked cardinality is kept while the same edge stays selected, gone otherwise.
     const selection = this.selection;
     if (
       this.#cardinalityEditor !== null &&
@@ -280,15 +241,10 @@ export class DpkBoardErDiagram extends BoardCanvasElement<ErData> {
   }
 
   /**
-   * Observes only `.er-table`/`.er-field` elements `#resize` is not already
-   * watching, and drops ones no longer rendered — rather than disconnecting
-   * and re-observing every one of them on every render. `observe()` always
-   * schedules an initial notification for a newly watched target, even when
-   * nothing resized, so re-observing the same stable elements on every
-   * render guaranteed another measurement pass per render regardless of
-   * whether anything actually changed (the freeze fixed in ce0ce13 started
-   * here). Lit keeps each table/field's element identity stable across
-   * renders (keyed by id), so most renders now have nothing new to observe.
+   * Observes only the `.er-table`/`.er-field` elements not watched yet, and drops
+   * ones no longer rendered: `observe()` schedules an initial notification for a
+   * newly watched target even when nothing resized, so re-observing every stable
+   * element on every render guaranteed another measurement pass per render.
    */
   #syncResizeTargets(): void {
     if (this.#resize === null) return;
@@ -317,7 +273,7 @@ export class DpkBoardErDiagram extends BoardCanvasElement<ErData> {
       const id = card.dataset['erTable'];
       const bounds = card.getBoundingClientRect();
       if (id === undefined || bounds.width === 0) continue;
-      // Undo viewport zoom; DOM geometry also accounts for fonts, wrapping and borders.
+      // Undo viewport zoom; DOM geometry accounts for fonts, wrapping and borders.
       const scale = bounds.width / card.offsetWidth;
       const round = (value: number) => Math.round(value * 64) / 64;
       const centre = (element: Element | null) => {
@@ -342,9 +298,8 @@ export class DpkBoardErDiagram extends BoardCanvasElement<ErData> {
     this.requestUpdate();
     if (this.#refitted) return;
     this.#refitted = true;
-    // Wait for the re-layout this measurement just triggered (real heights
-    // now feed `filtered()`, below) to finish, so the fit it does is against
-    // the diagram's true content size, not the pre-measurement estimate.
+    // Wait for the re-layout this measurement triggered (real heights feed
+    // `filtered()`), so the fit uses the true content size, not the estimate.
     void this.updateComplete.then(() => this.fitViewport());
   }
 
@@ -352,7 +307,7 @@ export class DpkBoardErDiagram extends BoardCanvasElement<ErData> {
     return JSON.stringify([...this.#sizes]);
   }
 
-  /** The active filter's Bounded Context tags alone, or `null` when none are active. */
+  /** `null` when no Bounded Context tag is active. */
   #bcFilter(): TagState | null {
     const active = this.tagFilter.active.filter((tag) => tag.startsWith(BC_TAG_PREFIX));
     return active.length === 0 ? null : { ...this.tagFilter, active };
@@ -361,10 +316,8 @@ export class DpkBoardErDiagram extends BoardCanvasElement<ErData> {
   protected override filtered(): ErData {
     const items = this.items();
     const bc = this.#bcFilter();
-    // Picking a Bounded Context focuses the view (`focusBounds`, below) and dims
-    // the other tables (`renderCanvas`), but a BC tag never hides a table: it
-    // plays no part in the hide/show test here, only the rest of the active tag
-    // filter (and the search box, via `matchesFilter`) does.
+    // A Bounded Context tag never hides a table: it only focuses and dims. The
+    // hide/show test looks at the rest of the tag filter (`matchesFilter`).
     const hideFilter: TagState =
       bc === null
         ? this.tagFilter
@@ -422,17 +375,15 @@ export class DpkBoardErDiagram extends BoardCanvasElement<ErData> {
   }
 
   protected override layoutOptions(): LayoutOptions {
-    // This padding is the frame room the drawing needs (BC_PADDING plus the
-    // BC label), not a blank canvas margin, so a chrome-less figure keeps it.
+    // The frame room the drawing needs (BC_PADDING plus the label), not a blank
+    // canvas margin, so a chrome-less figure keeps it.
     return LAYOUT;
   }
 
   /**
-   * One level above the aggregate grouping `group` already gives (see
-   * `parseErData`): every table's Bounded Context becomes its `superGroup`, so
-   * the layout keeps a whole BC's aggregates — and the lone tables outside any
-   * aggregate — together in one band, apart from the other BCs'. Otherwise
-   * mirrors the base `computePlacement`, which only knows about `group`.
+   * Mirrors the base `computePlacement`, one level up: every table's Bounded
+   * Context becomes its `superGroup` (see `parseErData`), so a whole BC's
+   * aggregates stay in one band.
    */
   protected override computePlacement(visible: ErData): LayoutResult {
     const { nodes, edges } = erLayoutSpec(visible);
@@ -441,11 +392,8 @@ export class DpkBoardErDiagram extends BoardCanvasElement<ErData> {
   }
 
   /**
-   * While a Bounded Context is the active tag filter, the box around its drawn
-   * frame (the same one `renderCanvas` draws from `boundedContextGroups`): the
-   * view pans/zooms to it instead of the usual fit, so the chosen BC fills the
-   * canvas. `null` once the filter clears, which restores the normal fitted
-   * view (`BoardCanvasChromeElement`'s `focusBounds` fallback).
+   * The box around the active Bounded Context's drawn frame, so the view pans and
+   * zooms to it instead of the usual fit; `null` once the filter clears.
    */
   protected override focusBounds(): ViewportBox | null {
     const bc = this.#bcFilter();
@@ -469,39 +417,32 @@ export class DpkBoardErDiagram extends BoardCanvasElement<ErData> {
   }
 
   /**
-   * Keyed on the active BC *selection*, not the computed box: the box moves by
-   * a sub-pixel whenever a card is remeasured (new font metrics, a different
-   * zoom's rounding), and re-fitting on every such nudge would re-trigger the
-   * remeasurement that moved it, looping forever. Picking (or clearing) a
-   * Bounded Context is the only change that should re-open this view.
+   * Keyed on the active BC *selection*, not the computed box: a remeasured card
+   * nudges the box, and re-fitting on that nudge would re-trigger the
+   * remeasurement that moved it, looping forever.
    */
   protected override focusKey(): string | null {
     return this.#bcFilter()?.active.join(',') ?? null;
   }
 
   /**
-   * Tables are wide and aggregates space them further apart, so the schema
-   * routinely does not fit the panel at 100%: opening there like a typical
-   * diagram would clip it top and bottom (inline) or left and right
-   * (fullscreen). Fit it instead, so the whole schema is visible on open; the
-   * zoom control still reaches 100% from there.
+   * Tables are wide and aggregates space them apart, so the schema routinely does
+   * not fit the panel at 100%: open fitted instead, so the whole schema is
+   * visible; the zoom control still reaches 100%.
    */
   protected override initialView(): void {
     this.fitViewport();
   }
 
   /**
-   * Entering or leaving fullscreen reshapes the canvas (wide-and-short inline,
-   * narrow-and-tall maximized, or the reverse): the fit {@link initialView}
-   * computed for the old shape routinely clips or shrinks the schema in the
-   * new one, so it is worth re-fitting on the toggle specifically — rather
-   * than on every window resize — which also restores a reader's prior zoom
-   * on request (the exit-fullscreen icon) fittingly rather than verbatim.
+   * Fullscreen reshapes the canvas (wide-and-short inline, narrow-and-tall
+   * maximized, or the reverse), so the fit {@link initialView} computed for the old
+   * shape clips or shrinks the schema in the new one: re-fit on the toggle only.
    */
   protected override onMaximizeChange(): void {
     const panel = this.renderRoot.querySelector<DpkDialogPanel>('dpk-dialog-panel');
-    // Wait for the panel's own update: its canvas has the new `is-maximized`
-    // size only once that lands, which `fitViewport` reads geometry from.
+    // The canvas has its new `is-maximized` size only once the panel's own update
+    // lands, and `fitViewport` reads geometry from it.
     void (panel?.updateComplete ?? Promise.resolve(true)).then(() => this.fitViewport());
   }
 
@@ -522,7 +463,7 @@ export class DpkBoardErDiagram extends BoardCanvasElement<ErData> {
     };
   }
 
-  /** Table and field names, not raw ids, so "Review comment" reads like the schema does. */
+  /** Names, not raw ids, so "Review comment" reads like the schema does. */
   protected override commentItems(): readonly CommentTargetOption[] {
     const items = this.items();
     return [
@@ -568,11 +509,8 @@ export class DpkBoardErDiagram extends BoardCanvasElement<ErData> {
   }
 
   /**
-   * Beside zoom and maximize: which relations draw at rest, and whether the
-   * Bounded Context / aggregate frames draw at all. Neither group touches
-   * placement or routing: the first only swaps which lines are concealed, the
-   * second only flips `#groupByBoundedContext` / `#groupByAggregate` (gating
-   * `renderCanvas`'s frame `<div>`s), so no table ever moves on a click here.
+   * Which relations draw at rest, and whether the frames draw at all. Neither
+   * touches placement or routing, so no table ever moves on a click here.
    */
   protected override renderControls(): TemplateResult {
     const m = erDiagramMessages(this.locale);
@@ -633,10 +571,8 @@ export class DpkBoardErDiagram extends BoardCanvasElement<ErData> {
   }
 
   /**
-   * What the pointer is on and what is selected light up the keys they reach:
-   * a table every relation it takes part in, a column row only the ones its
-   * key carries, a relation itself. No table dims; only the relations left
-   * unlit fade, so the lit lines stand out.
+   * A table lights every relation it takes part in, a column row only the ones its
+   * key carries. No table dims; only the relations left unlit fade.
    */
   #highlight(visible: ErData): ErHighlight {
     const selection = this.selection;
@@ -653,20 +589,17 @@ export class DpkBoardErDiagram extends BoardCanvasElement<ErData> {
   }
 
   /**
-   * The relations left undrawn unless lit, by `#relationScope`: a line leaving
-   * its Bounded Context (or aggregate) runs long and across frames. Independent
-   * of whether the frames draw, so hiding a frame never brings its lines back.
+   * The relations left undrawn unless lit: a line leaving its Bounded Context (or
+   * aggregate) runs long and across frames. Independent of whether the frames
+   * draw, so hiding a frame never brings its lines back.
    */
   #concealed(visible: ErData): ReadonlySet<string> {
     return concealedRelations(this.#relationScope, visible.nodes, visible.edges);
   }
 
   /**
-   * Every visible relation's path data, its level runs jumping the lines that
-   * cross them while drawn (`jumpedPaths`): those drawn at rest, plus the
-   * concealed ones `lit` brings out. Memoised per drawn set for one route
-   * signature, since a hover never moves a line; mid-drag the lines draw
-   * plain, as the labels stay put, rather than redo every crossing on each
+   * Memoised per drawn set for one route signature, since a hover never moves a
+   * line; mid-drag the lines draw plain rather than redo every crossing on each
    * pointer move.
    */
   #paths(visible: ErData, lit: ErHighlight): ReadonlyMap<string, string> {
@@ -702,30 +635,15 @@ export class DpkBoardErDiagram extends BoardCanvasElement<ErData> {
   }
 
   /**
-   * Every visible relation's route, re-routed through the gaps between the
-   * tables it passes (any two of them, in any relative position) and then
-   * pulled apart from any other route sharing its corridor, so a line never
-   * runs behind a card it does not join, nor on top of another line or a
-   * frame border.
+   * Memoised by `#routesCache`, keyed by every visible table's placed box plus
+   * the visible node/edge id sets: hovering, selecting, searching or changing the
+   * column filter never moves a table, so the render reuses the last batch instead
+   * of re-running the full pipeline.
    *
-   * Memoised by `#routesCache`, keyed by every visible table's placed box
-   * plus the visible node/edge id sets (#152): hovering, selecting,
-   * searching or changing the column filter never moves a table, so none of
-   * them change this signature, and the render reuses the last computed
-   * batch instead of re-running the full pipeline (Pass 1 + rip-up-reroute +
-   * nudge over every edge) — measured, before this cache, as the single
-   * costliest step in the live component's render path (multi-second main-
-   * thread long tasks on a 38-table/51-edge diagram, for work whose result
-   * had not actually changed).
-   *
-   * While a node or group is being dragged (`draggedNodeIds()`), the cached
-   * batch is left exactly as it was and only the edges touching a dragged
-   * table are re-routed, each with one cheap, single-edge `relationRoute`
-   * call (no batch `avoid` awareness, no rip-up, no nudge) instead of the
-   * full pipeline — so a drag tick's cost depends on how many edges touch
-   * the table being moved, not on the diagram's total edge count. The full,
-   * batch-aware route is recomputed once the drag commits, since the
-   * dragged table's final box then differs from the cached signature.
+   * While a node or group is dragged (`draggedNodeIds()`), only the edges touching
+   * a dragged table are re-routed, each with one cheap single-edge
+   * `relationRoute` call; the batch-aware route is recomputed once the drag
+   * commits.
    */
   #routes(visible: ErData): ReadonlyMap<string, readonly LayoutPoint[]> {
     const tables = visible.nodes.flatMap((node) => {
@@ -778,9 +696,8 @@ export class DpkBoardErDiagram extends BoardCanvasElement<ErData> {
     const m = erDiagramMessages(this.locale);
     const visible = this.visible;
     const lit = this.#highlight(visible);
-    // While a Bounded Context is the active filter, every table outside it (and every
-    // relation touching one) dims instead of disappearing — `filtered()` above keeps
-    // them in `visible` on purpose, so the schema's shape around the chosen BC still reads.
+    // Tables outside the chosen BC (and every relation touching one) dim instead
+    // of disappearing, so the schema's shape around it still reads.
     const bcFilter = this.#bcFilter();
     const bcDimmed = new Set(
       bcFilter === null
@@ -788,13 +705,12 @@ export class DpkBoardErDiagram extends BoardCanvasElement<ErData> {
         : visible.nodes.filter((table) => !tagStateMatches(table.tags, bcFilter)).map((table) => table.id),
     );
     const concealed = this.#concealed(visible);
-    // Lit relations paint last, over the ones they cross. Keyed, so a relation
-    // moved on top keeps its own element and the pointer stays on the line it entered.
+    // Keyed, so a relation moved on top keeps its own element and the pointer
+    // stays on the line it entered.
     const ordered = [...visible.edges].sort((a, b) => Number(lit.edges.has(a.id)) - Number(lit.edges.has(b.id)));
     const routed = this.#routes(visible);
-    // End labels are placed once for the whole batch, so two labels can avoid
-    // each other. The same function backs the offline appraisal, so a label
-    // the reader cannot read is measured, not guessed at.
+    // Placed once for the whole batch, so two labels can avoid each other; the
+    // offline appraisal uses the same function.
     const placedTables = visible.nodes.flatMap((node) => {
       const placed = this.placedNode(node.id);
       return placed === undefined ? [] : [{ id: node.id, box: placed }];
@@ -879,11 +795,9 @@ export class DpkBoardErDiagram extends BoardCanvasElement<ErData> {
         </g>
       `;
     });
-    // Hiding a frame (bottom controls bar) never touches placement: the tables
-    // underneath stay at the boxes `computePlacement` already gave them, and
-    // `#routes` keeps avoiding the same (now undrawn) frame boundaries — only
-    // which of these two arrays is non-empty changes, so toggling never reruns
-    // layout or re-routes a single relation.
+    // Toggling a frame never reruns layout: the tables stay at the boxes
+    // `computePlacement` gave them, and only which of these two arrays is
+    // non-empty changes.
     const bcGroups = this.#groupByBoundedContext
       ? boundedContextGroups(
           visible.nodes.map((table) => ({
@@ -921,9 +835,8 @@ export class DpkBoardErDiagram extends BoardCanvasElement<ErData> {
           class=${classNames('er-aggregate', this.isDraggingGroup(group.aggregate) && 'is-dragging')}
           style="left:${group.box.x}px; top:${group.box.y}px; width:${group.box.width}px; height:${group.box.height}px"
           @pointerdown=${(event: PointerEvent) => {
-            // A table always paints over the frame it belongs to, so a press on the table
-            // never reaches this handler in the current DOM order. Guard anyway: the
-            // group drag must never start on a node's own press, whatever paints where.
+            // A table paints over its own frame, so a press on it never reaches this
+            // handler; guard anyway, whatever paints where.
             if (event.composedPath().some((node) => node instanceof Element && node.matches('.d-node'))) return;
             this.onGroupDragStart(event, group.aggregate, group.tables);
           }}
@@ -940,13 +853,10 @@ export class DpkBoardErDiagram extends BoardCanvasElement<ErData> {
   }
 
   /**
-   * Crow's foot symbols with their multiplicity beside each end: the
-   * referenced table's (`parent`) where the line leaves it, the FK table's
-   * (`child`) where it arrives. `plan` is the batch placement from
-   * `labels.ts` — beside the stroke, beyond the glyph, and clear of cards,
-   * frames, other labels and other lines. It is shared with the offline
-   * appraisal, so this method never invents a position the metric cannot see.
-   * A changed value keeps its previous one, struck through.
+   * Crow's foot symbols with their multiplicity beside each end: the referenced
+   * table's (`parent`) where the line leaves it, the FK table's (`child`) where it
+   * arrives. `plan` is the batch placement from `labels.ts`, shared with the
+   * offline appraisal. A changed value keeps its previous one, struck through.
    */
   #renderEnds(
     points: readonly LayoutPoint[],
@@ -1078,7 +988,7 @@ export class DpkBoardErDiagram extends BoardCanvasElement<ErData> {
     `;
   }
 
-  /** Table-level constraints (composite UNIQUE / PK, CHECK, EXCLUDE), reviewed through the table's own comment target. */
+  /** Reviewed through the table's own comment target. */
   #renderConstraints(table: ErTableDiff, m: ErDiagramMessages): TemplateResult | typeof nothing {
     if (table.constraints.length === 0) return nothing;
     return html`<ul class="er-constraints" aria-label=${m.tableConstraintsLabel}>
@@ -1095,8 +1005,8 @@ export class DpkBoardErDiagram extends BoardCanvasElement<ErData> {
   #renderField(table: ErTableDiff, field: ErFieldDiff, lit: ErHighlight, m: ErDiagramMessages): TemplateResult {
     const editor = this.#editor;
     const editing = editor?.kind === 'edit' && editor.table === table.id && editor.field === field.id;
-    // Every present column may be opened: a relation's multiplicities derive from its column, so Save stays
-    // disabled for one that carries a ref (see editorVerdict), but Delete is always offered (see #deletable).
+    // Save stays disabled for a column that carries a ref (see editorVerdict), but
+    // Delete is always offered.
     const editable = this.#recordable && field.status !== 'removed';
     const matches = this.#query !== '' && field.id.toLowerCase().includes(this.#query);
     const icon = columnIcon(field);
@@ -1172,12 +1082,11 @@ export class DpkBoardErDiagram extends BoardCanvasElement<ErData> {
     return this.id !== '';
   }
 
-  /** Any present column may be deleted; one that carries relations takes them down with it (see fieldRelations). */
+  /** A column that carries relations takes them down with it (see fieldRelations). */
   #deletable(field: ErFieldDiff): boolean {
     return this.#recordable && field.status !== 'removed';
   }
 
-  /** Deletes a column from its form, back to the table's detail once the delete is recorded. */
   #deleteColumn(table: string, field: string): void {
     const recorded = this.dispatchElementAction(DELETE_FIELD, ['node', table], { field });
     if (!recorded) {
@@ -1205,16 +1114,11 @@ export class DpkBoardErDiagram extends BoardCanvasElement<ErData> {
     </div>`;
   }
 
-  // ----------------------------------------------------------------- detail
-
   protected override get providesPanelDetail(): boolean {
     return true;
   }
 
-  /**
-   * A table's detail lists its columns, and turns into a column's form while
-   * one is open; a relation's detail holds its cardinality.
-   */
+  /** A table's detail turns into a column's form while one is open; a relation's holds its cardinality. */
   protected override panelDetail(selection: GraphSelection): PanelDetail | null {
     const m = erDiagramMessages(this.locale);
     const items = this.items();
@@ -1320,7 +1224,6 @@ export class DpkBoardErDiagram extends BoardCanvasElement<ErData> {
     this.requestUpdate();
   }
 
-  /** Keeps the open editor's input for when the same editor opens again. */
   #park(): void {
     if (this.#editor === null || this.#base === null) return;
     this.#parked.set(editorKey(this.#editor), { draft: this.#editor, base: this.#base });
@@ -1329,13 +1232,11 @@ export class DpkBoardErDiagram extends BoardCanvasElement<ErData> {
   #hover(focus: ErFocus | null): void {
     if (JSON.stringify(this.#hovered) === JSON.stringify(focus)) return;
     this.#hovered = focus;
-    // Hover changes only classes on the existing nodes/edges. Re-rendering the
-    // whole template for that re-diffed ~2,800 elements per pointer move; the
-    // layout, routes and label boxes are all unchanged by a hover.
+    // Hover changes only classes: re-rendering the template for it re-diffed ~2,800
+    // elements per pointer move.
     this.#applyHighlight();
   }
 
-  /** Applies the current hover/selection highlight to the rendered DOM, without a template re-render. */
   #applyHighlight(): void {
     const lit = this.#highlight(this.visible);
     const concealed = this.#concealed(this.visible);
@@ -1363,7 +1264,7 @@ export class DpkBoardErDiagram extends BoardCanvasElement<ErData> {
     }
   }
 
-  /** Opens a column's form in the side panel; one already open elsewhere keeps its input for later. */
+  /** One already open elsewhere keeps its input for later. */
   #open(editor: ColumnEditor): void {
     this.#park();
     this.#editor = resumeEditor(this.#parked.get(editorKey(editor)), editor);
@@ -1385,10 +1286,9 @@ export class DpkBoardErDiagram extends BoardCanvasElement<ErData> {
   }
 
   /**
-   * Closes the column's form, back to its table's detail. Cancel throws the
-   * input away; Escape and the row's own trigger park it, so reopening the
-   * same form brings it back. Closed from the panel, the focus goes to the
-   * control in the table's detail that opens the same form.
+   * Back to the table's detail. Cancel throws the input away; Escape and the row's
+   * own trigger park it, so reopening brings it back. Closed from the panel, focus
+   * goes to the control in the table's detail that opens the same form.
    */
   #close(discard: boolean, fromPanel: boolean): void {
     const editor = this.#editor;

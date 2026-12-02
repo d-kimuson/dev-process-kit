@@ -75,7 +75,6 @@ describe('layout-position', () => {
     const next = pruneMissingNodes(state, 'b', 'd', new Set(['kept']));
     expect(positionOf(next, ref('b', 'd', 'gone'))).toBeNull();
     expect(positionOf(next, ref('b', 'd', 'kept'))).toEqual({ x: 2, y: 2 });
-    // Untouched: a different diagram keeps its own override even though 'gone' isn't in this diagram's node set.
     expect(positionOf(next, ref('b', 'other', 'gone'))).toEqual({ x: 3, y: 3 });
   });
 

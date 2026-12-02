@@ -15,15 +15,6 @@ import { renderComposer, type ComposerIntent } from './view';
 /** `true` once the target's owner accepted the comment; `false` reopens the composer with an error. */
 export type CommentPopoverSubmit = (target: string, body: string) => boolean;
 
-/**
- * The tooltip-like comment composer shared by every element-comment surface
- * (diagrams, `dpk-formal-spec`, `dpk-commentable`): one target open at a
- * time, anchored at whatever DOM element the caller names, with its own
- * per-target draft so unsent text survives switching targets while the host
- * stays mounted. Submission semantics (board vs. host template vs. a plain
- * `dpk-comment-submit` event) stay with each host — this controller only
- * owns the composer's open/anchor/draft state and its rendering.
- */
 export class CommentPopoverController implements ReactiveController {
   readonly #host: ReactiveControllerHost;
   readonly #popovers: PopoverController;
@@ -44,7 +35,6 @@ export class CommentPopoverController implements ReactiveController {
     return this.#target !== null;
   }
 
-  /** Opens (or re-anchors) the composer for `target`, anchored at `anchor`. */
   open(target: string, anchor: Element, label?: string): void {
     this.#target = target;
     this.#anchor = anchor;
@@ -60,16 +50,10 @@ export class CommentPopoverController implements ReactiveController {
     this.#host.requestUpdate();
   }
 
-  /** Drops the anchor so a disconnected host never re-syncs a stale popover. */
   hostDisconnected(): void {
     this.close();
   }
 
-  /**
-   * Call from the host's own `updated()`, with the `.comment-pop` surface
-   * the host's `render()` just drew (or `null` while none is open) — mirrors
-   * `PopoverController`'s own host-queries-the-DOM convention.
-   */
   sync(surface: HTMLElement | null): void {
     const opened = this.#previousTarget !== this.#target;
     this.#previousTarget = this.#target;
@@ -83,7 +67,6 @@ export class CommentPopoverController implements ReactiveController {
     if (opened) surface.querySelector('textarea')?.focus({ preventScroll: true });
   }
 
-  /** Renders the open composer, or `nothing` while none is open. */
   render(options: {
     readonly locale: Locale;
     readonly errorMessage?: string;
@@ -125,13 +108,6 @@ export class CommentPopoverController implements ReactiveController {
   }
 }
 
-/**
- * The generic "Review comment" right-click item: offered whenever the
- * resolved target (`ContextMenuRequest.target`) matches one of the host's
- * own `commentTargets`. A pure function so it needs no base class — any
- * duck-typed `ContextMenuProvider` (a custom component provider included)
- * can build its own group with it.
- */
 export const reviewCommentMenuGroup = (
   target: ActionTarget | null,
   commentTargets: readonly CommentTargetOption[],

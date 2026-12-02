@@ -57,7 +57,6 @@ describe('scrollsInside', () => {
 
 describe('naturalCanvasHeight', () => {
   it('fits the content width and adds the vertical margin when it has to shrink', () => {
-    // 800px content in a 424px canvas: scale 400/800 = 0.5, height 400 * 0.5 + 40.
     expect(naturalCanvasHeight(424, { width: 800, height: 400 }, MIN_SCALE)).toBe(240);
   });
 
@@ -78,7 +77,6 @@ describe('naturalCanvasHeight', () => {
 });
 
 describe('resolveStaticCanvasSize', () => {
-  /** A classic scrollbar's ~15px toggle: the wider width fits a taller figure. */
   const heightAt = (width: number): number => (width >= 1165 ? 248 : 212);
 
   const step = (state: StaticCanvasState, width: number) => resolveStaticCanvasSize(state, width, heightAt(width));
@@ -97,9 +95,9 @@ describe('resolveStaticCanvasSize', () => {
   });
 
   it('freezes the larger height once the width returns to its value from two syncs ago', () => {
-    let state = step(EMPTY_STATIC_CANVAS, 1180).state; // 248, no scrollbar
-    state = step(state, 1165).state; // 212, scrollbar appeared
-    const settled = step(state, 1180); // scrollbar went away again
+    let state = step(EMPTY_STATIC_CANVAS, 1180).state;
+    state = step(state, 1165).state;
+    const settled = step(state, 1180);
     expect(settled.height).toBe(248);
     expect(settled.state.settled).toEqual({ widths: [1180, 1165], height: 248 });
   });
@@ -124,7 +122,6 @@ describe('resolveStaticCanvasSize', () => {
     const wider = step(state, 800);
     expect(wider.height).toBe(212);
     expect(wider.state.settled).toBeNull();
-    // A repeat of the old pair's width is now just an ordinary sample again.
     const again = step(wider.state, 1180);
     expect(again.height).toBe(248);
     expect(again.state.settled).toBeNull();

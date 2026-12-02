@@ -97,7 +97,6 @@ new mode 100755`).files;
       ['a.txt', 'b.txt', 1, 1],
       ['c.txt', 'c.txt', 1, 1],
     ]);
-    // `--- gone` is a deleted line ("-- gone") inside the counted hunk, not a header.
     expect(files[0]?.hunks[0]?.lines.map((line) => line.text)).toEqual(['keep', '-- gone', '++ come']);
   });
 

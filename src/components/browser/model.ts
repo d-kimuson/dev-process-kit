@@ -3,16 +3,13 @@ import type { BrowserShortcut, BrowserView } from './chrome';
 import { addressKey, hostOf, parseAddress } from './address';
 import { activeTab, canGoBack, canGoForward, type BrowserEntry, type BrowserSim } from './sim';
 
-/** A page of `<dpk-browser>`: one child with a `data-url`. */
 export type BrowserSitePage = {
   readonly url: string;
   readonly title: string;
 };
 
-/** What the simulation names a page by: its address as written. */
 export type BrowserAddress = { readonly url: string };
 
-/** The page an address leads to, the query and the fragment aside. */
 export const pageAt = (
   pages: readonly BrowserSitePage[],
   input: string,
@@ -66,7 +63,6 @@ export const presentSite = (
   };
 };
 
-/** Every page of the site, as the tiles of the new tab page. */
 export const siteShortcuts = (pages: readonly BrowserSitePage[]): readonly BrowserShortcut<BrowserAddress>[] =>
   pages.map((page) => ({
     title: page.title,

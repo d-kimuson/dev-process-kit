@@ -164,10 +164,8 @@ describe('DragController', () => {
     expect(drag.item).toBeNull();
     cell.dragleave();
     expect(drag.state).toEqual({ kind: 'idle' });
-    // a milestone payload landing on a story cell is ignored
     cell.drop(dragEvent({ dataTransfer: transfer({ 'text/plain': 'milestone:mvp' }) }));
     expect(onDrop).not.toHaveBeenCalled();
-    // a bare id is read as the accepted type
     cell.drop(dragEvent({ dataTransfer: transfer({ 'text/plain': 'u1' }) }));
     expect(onDrop).toHaveBeenCalledTimes(1);
     const drop = onDrop.mock.calls[0]![0] as Drop<'story'>;

@@ -21,11 +21,8 @@ import { delegationPokerStyles } from './styles';
 type Context = ViewRenderContext<DelegationPokerState>;
 
 /**
- * `<dpk-view-delegation-poker>` — Delegation Poker (Management 3.0).
- *
- * The board is a pure renderer of the context. The element only keeps what
- * `mode="strict"` needs on top: the card waiting for confirmation, and whether
- * the reader asked not to be warned again.
+ * `<dpk-view-delegation-poker>` — the element keeps only what `mode="strict"` needs on top of the
+ * board: the card awaiting confirmation, and the reader's opt-out.
  */
 export class DpkViewDelegationPoker extends ViewElement<DelegationPokerState> {
   static override styles = [ViewElement.styles, delegationPokerStyles];

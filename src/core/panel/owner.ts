@@ -1,13 +1,3 @@
-/**
- * The side panel's state, kept by the element that owns the panel (`<dpk-page>`,
- * a standalone view or board): whether it is open, which section it shows,
- * the selected element's detail, the sections the author and the components
- * added, and the page's settings the chrome's owner hands it. The frame (`<dpk-internal-layout-panel>`) only draws it.
- *
- * Open and section are the reader's, not the draft's: they are kept in
- * `localStorage` under `dev-process-kit:panel:<key>`, or for the page load
- * only when the owner keeps no storage.
- */
 import type { ReactiveController, ReactiveControllerHost } from 'lit';
 
 import type { Locale } from '../i18n';
@@ -38,14 +28,12 @@ import {
   type SheetLevel,
 } from './model';
 
-/** Fired on the owner when the panel opens, closes or changes section: `{ open, section }`. */
+/** Fired on the owner with `{ open, section }` when the panel opens, closes or changes section. */
 export const PANEL_CHANGE_EVENT = 'dpk-panel-change';
-/** The attribute the owner sets on the author's section that is showing. */
 export const PANEL_ACTIVE_ATTRIBUTE = 'data-dpk-panel-active';
 /** Marks the panel's own surface, apart from the main column its frame also holds. */
 export const SIDE_PANEL_ATTRIBUTE = 'data-dpk-side-panel';
 
-/** Whether the element sits in a side panel, across shadow boundaries. */
 const inSidePanel = (element: Element): boolean => {
   for (let current: Element | null = element; current !== null;) {
     if (current.hasAttribute(SIDE_PANEL_ATTRIBUTE)) return true;
@@ -77,7 +65,6 @@ export type PanelOwnerOptions = {
   readonly persistKey: () => string | null;
   readonly mode: () => PanelMode;
   readonly locale: () => Locale;
-  /** The author's sections, in document order: the owner's own children. */
   readonly sections: () => readonly Element[];
 };
 
@@ -91,7 +78,6 @@ type ComponentEntry = {
   readonly name: string;
   spec: PanelSectionSpec;
 };
-/** A component's section as the frame draws it: under the name the panel lists it by. */
 export type ShownComponentSection = {
   readonly name: string;
   readonly spec: PanelSectionSpec;
@@ -100,7 +86,6 @@ type SettingsEntry = {
   readonly source: Element;
   readonly spec: PanelSettingsSpec;
 };
-/** What the next frame render focuses: the detail's heading, or the segment of the section shown. */
 export type PanelFocus = 'detail' | 'tab';
 
 export class PanelOwner implements ReactiveController, PanelHost {
@@ -110,13 +95,12 @@ export class PanelOwner implements ReactiveController, PanelHost {
   #key: string | null = null;
   /** The reader's pick, or `null` until they made one: then {@link panelOpenState} decides. */
   #open: boolean | null = null;
-  /** The section the reader (or an explicit open) chose; `null` lets the initial rule pick. */
+  /** `null` lets the initial rule pick. */
   #section: string | null = null;
   #maximized = false;
   #sheet: SheetLevel = 'half';
   #unread = false;
   #focus: PanelFocus | null = null;
-  /** What had the focus when the panel opened, for it to take back when the panel closes. */
   #returnFocus: HTMLElement | null = null;
   readonly #providers = new Set<Element>();
   #active: ActiveDetail | null = null;
@@ -171,9 +155,7 @@ export class PanelOwner implements ReactiveController, PanelHost {
     return record.attributeName === 'slot' || isSectionNode(record.target);
   }
 
-  // ------------------------------------------------------------- reading
-
-  /** Where the reader's width is kept, beside the open state; `null` for the page load only. */
+  /** `null` for the page load only. */
   get persistKey(): string | null {
     return this.#options.persistKey();
   }
@@ -182,7 +164,6 @@ export class PanelOwner implements ReactiveController, PanelHost {
     return this.#options.locale();
   }
 
-  /** Whether the owner has a panel to offer: some section to show. */
   get available(): boolean {
     return this.tabs.length > 0;
   }
@@ -234,7 +215,6 @@ export class PanelOwner implements ReactiveController, PanelHost {
     return this.#active?.detail ?? null;
   }
 
-  /** The components' sections the panel lists, under the names it lists them by. */
   get componentSections(): readonly ShownComponentSection[] {
     if (!this.#offersContent) return [];
     const names = this.#componentNames();
@@ -243,7 +223,6 @@ export class PanelOwner implements ReactiveController, PanelHost {
     );
   }
 
-  /** The components' specs under the names they were given when added. */
   #componentSpecs(): readonly PanelSectionSpec[] {
     return this.#components.map((entry) => ({ ...entry.spec, name: entry.name }));
   }
@@ -256,8 +235,7 @@ export class PanelOwner implements ReactiveController, PanelHost {
     return this.#settings?.spec ?? null;
   }
 
-  /** The author's section elements paired with the names the panel lists them under. */
-  /** Whether the panel is open on an author's section that holds `source`, as a supplement holds its board. */
+  /** As a supplement holds its board. */
   #showsSectionHolding(source: Element): boolean {
     if (!this.isOpen) return false;
     const section = this.section;
@@ -273,11 +251,7 @@ export class PanelOwner implements ReactiveController, PanelHost {
     });
   }
 
-  /**
-   * The author's section the selected element sits in (a board in a
-   * supplement), so the detail can lead back to it; `null` for an element
-   * outside the author's sections.
-   */
+  /** So the detail can lead back to it; `null` for an element outside the author's sections. */
   get detailOrigin(): PanelTab | null {
     const source = this.#active?.detail === null ? null : (this.#active?.source ?? null);
     if (source === null) return null;
@@ -307,8 +281,6 @@ export class PanelOwner implements ReactiveController, PanelHost {
     }));
   }
 
-  // ------------------------------------------------------- reader actions
-
   setOpen(open: boolean): void {
     if (open && !this.available) return;
     if (open && !this.isOpen) this.#returnFocus = deepActiveElement();
@@ -322,11 +294,7 @@ export class PanelOwner implements ReactiveController, PanelHost {
     this.#changed();
   }
 
-  /**
-   * Escape in the panel: on the detail of an element that sits in an author's
-   * section (a board in a supplement), back to that section and the element;
-   * otherwise the panel closes.
-   */
+  /** On the detail of an element in an author's section (a board in a supplement), back to that section and the element; otherwise the panel closes. */
   escape(): void {
     const detail = this.section === DETAIL_SECTION ? this.detail : null;
     const origin = detail === null ? null : this.detailOrigin;
@@ -338,11 +306,7 @@ export class PanelOwner implements ReactiveController, PanelHost {
     detail?.focus?.();
   }
 
-  /**
-   * The reader closes the panel (its close button, Escape): the focus goes
-   * back to the board's element when the detail was showing, else to what
-   * had it when the panel opened.
-   */
+  /** The focus goes back to the board's element when the detail was showing, else to what had it when the panel opened. */
   dismiss(): void {
     const detail = this.section === DETAIL_SECTION ? this.detail : null;
     const back = this.#returnFocus;
@@ -369,8 +333,6 @@ export class PanelOwner implements ReactiveController, PanelHost {
     this.#sheet = level;
     this.#changed();
   }
-
-  // ------------------------------------------------------------ PanelHost
 
   provideDetail(source: Element): () => void {
     this.#providers.add(source);
@@ -482,8 +444,6 @@ export class PanelOwner implements ReactiveController, PanelHost {
     this.setOpen(false);
   }
 
-  // ------------------------------------------------------------ internals
-
   #save(): void {
     if (this.#key === null) return;
     this.#store?.write(this.#key, {
@@ -492,7 +452,6 @@ export class PanelOwner implements ReactiveController, PanelHost {
     });
   }
 
-  /** Something the panel draws may have changed: the frame and the owner draw again. */
   #notify(): void {
     for (const listener of this.#listeners) listener();
   }
@@ -517,7 +476,6 @@ export class PanelOwner implements ReactiveController, PanelHost {
     );
   }
 
-  /** Shows the author's section the panel is on, and hides the rest. */
   #syncSections(): void {
     const open = this.isOpen;
     const section = this.section;

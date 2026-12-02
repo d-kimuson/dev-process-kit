@@ -189,7 +189,6 @@ export const dependencyStyles = css`
     stroke-width: 2.2;
   }
 
-  /* The inline arrowhead takes the line's own colour and thickens with a highlighted line. */
   .dep-edge .d-edge-end {
     stroke-width: 1.3px;
   }

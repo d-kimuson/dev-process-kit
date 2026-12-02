@@ -1,22 +1,19 @@
 export type VerticalSpan = { readonly top: number; readonly bottom: number };
 
-/** The `scrollTop` that brings `child` into `viewport` with the least movement (`block: 'nearest'`). */
 export const nearestScrollTop = (scrollTop: number, viewport: VerticalSpan, child: VerticalSpan): number => {
   if (child.top < viewport.top) return scrollTop + child.top - viewport.top;
   if (child.bottom <= viewport.bottom) return scrollTop;
   return scrollTop + Math.min(child.bottom - viewport.bottom, child.top - viewport.top);
 };
 
-/** Room kept from both ends of a scrollport, at most a quarter of it. */
 const inset = (start: number, size: number, margin: number): VerticalSpan => {
   const room = Math.min(margin, size / 4);
   return { top: start + room, bottom: start + size - room };
 };
 
 /**
- * Reveals `child` by scrolling `container` only, `margin` px clear of its edge.
- * `scrollIntoView` also scrolls every ancestor, up to a page that embeds this
- * one in an iframe.
+ * Reveals `child` by scrolling `container` only, `margin` px clear of its edge: `scrollIntoView` would also
+ * scroll every ancestor, up to a page that embeds this one in an iframe.
  */
 export const revealWithin = (container: Element, child: Element, margin = 0): void => {
   const box = container.getBoundingClientRect();
@@ -27,7 +24,6 @@ export const revealWithin = (container: Element, child: Element, margin = 0): vo
   );
 };
 
-/** {@link revealWithin} along the inline axis: a tab strip that scrolls sideways shows its selected tab. */
 export const revealInlineWithin = (container: Element, child: Element, margin = 0): void => {
   const box = container.getBoundingClientRect();
   const target = child.getBoundingClientRect();
@@ -41,7 +37,6 @@ export const revealInlineWithin = (container: Element, child: Element, margin = 
 /** One wheel "line" or "page" step, in pixels, for a `deltaMode` that is not already pixels. */
 const WHEEL_LINE_HEIGHT_PX = 16;
 
-/** `event`'s scroll delta converted to pixels, whatever its `deltaMode`. */
 export const wheelDeltaPixels = (
   event: Pick<WheelEvent, 'deltaX' | 'deltaY' | 'deltaMode'>,
   pageSize: number,
@@ -51,17 +46,12 @@ export const wheelDeltaPixels = (
 };
 
 /**
- * Scrolls `element` by `event`'s wheel delta, clamped to its range, and
- * reports whether it moved.
+ * Scrolls `element` by `event`'s wheel delta, clamped to its range, and reports whether it moved.
  *
- * Some engines fail to resolve wheel scroll-chaining when a scrollable
- * element's content reaches it through two nested shadow-root/slot
- * boundaries (content assigned into one host's slot, that host itself
- * slotted into another custom element) — the pointer sits over the
- * scrollable region, but the wheel event never scrolls it. Scrolling
- * `element` directly from its own `wheel` listener sidesteps that
- * resolution instead of depending on it, so callers should still attach
- * this to the element itself (not a distant ancestor).
+ * Some engines fail to resolve wheel scroll-chaining when a scrollable element's content reaches it
+ * through two nested shadow-root/slot boundaries — the pointer sits over the scrollable region, but the
+ * wheel event never scrolls it. Scrolling `element` from its own listener sidesteps that, so callers should
+ * attach this to the element itself, not a distant ancestor.
  */
 export const scrollByWheel = (
   element: Pick<

@@ -1,24 +1,10 @@
-/**
- * Domain model of a diff: the output of `git diff` (or `diff -u`) read into
- * files, their hunks and their lines, with both line numbers on every line.
- *
- * The parser reads the text as git prints it and nothing more: the files'
- * headers (new / deleted / renamed / mode / binary), each hunk's `@@` range,
- * and the `+` / `-` / ` ` lines it counts. Text before the first file (a
- * commit header of `git show`, a mail of `git format-patch`) is skipped.
- */
-
 export type DiffLineKind = 'context' | 'add' | 'del';
 
 export type DiffLine = {
   readonly kind: DiffLineKind;
-  /** The line without its `+` / `-` / ` ` prefix. */
   readonly text: string;
-  /** Its number in the old file; `null` for an added line. */
   readonly oldLine: number | null;
-  /** Its number in the new file; `null` for a deleted line. */
   readonly newLine: number | null;
-  /** `\ No newline at end of file` followed it. */
   readonly noNewline: boolean;
 };
 
@@ -27,7 +13,6 @@ export type DiffHunk = {
   readonly oldCount: number;
   readonly newStart: number;
   readonly newCount: number;
-  /** What git prints after the second `@@` (the enclosing function, usually). */
   readonly section: string;
   readonly lines: readonly DiffLine[];
 };
@@ -35,7 +20,6 @@ export type DiffHunk = {
 export type DiffFileStatus = 'modified' | 'added' | 'deleted' | 'renamed' | 'copied';
 
 export type DiffFile = {
-  /** The path a reader knows the file by (the new one, or the old one of a deleted file); its key. */
   readonly path: string;
   readonly oldPath: string | null;
   readonly newPath: string | null;
@@ -52,10 +36,8 @@ export type DiffData = { readonly files: readonly DiffFile[] };
 
 export const emptyDiffData = (): DiffData => ({ files: [] });
 
-/** The line ids a comment or a suggestion points at: `R<n>` on the new side, `L<n>` on the old. */
 export type LineId = `${'L' | 'R'}${number}`;
 
-/** Context and added lines are addressed on the new side, as a reviewer reads the result. */
 export const lineIdOf = (line: DiffLine): LineId =>
   line.newLine === null ? `L${line.oldLine ?? 0}` : `R${line.newLine}`;
 
@@ -69,10 +51,8 @@ type FileDraft = {
   oldMode: string | null;
   newMode: string | null;
   hunks: HunkDraft[];
-  /** Its `---` / `+++` lines were read (a `rename` line sets the paths too). */
   sawOld: boolean;
   sawNew: boolean;
-  /** Inside `GIT binary patch` data, which runs until the next file. */
   skipping: boolean;
 };
 
@@ -89,13 +69,6 @@ type HunkDraft = {
 
 const HUNK_HEADER = /^@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@ ?(.*)$/;
 
-/**
- * The text as written into a page: CRLF folded, a `<\/script` (the only way
- * to write `</script` inside a script element) read back, the blank lines
- * around it dropped, and the indentation of the HTML around it removed — a
- * diff's first line is a header and never starts with a space, so its
- * indentation is the page's.
- */
 export const normalizeDiffSource = (source: string): readonly string[] => {
   const lines = source
     .replace(/\r\n?/g, '\n')
@@ -134,7 +107,6 @@ const unquote = (quoted: string): string => {
   return new TextDecoder().decode(new Uint8Array(bytes));
 };
 
-/** One path of a `---` / `+++` / `rename` line: quoted or not, a `diff -u` timestamp cut off. */
 const readPath = (raw: string): string => {
   const text = raw.trimEnd();
   if (text.startsWith('"')) {
@@ -148,18 +120,11 @@ const readPath = (raw: string): string => {
 const stripPrefix = (path: string, prefix: 'a/' | 'b/'): string =>
   path.startsWith(prefix) ? path.slice(prefix.length) : path;
 
-/** `/dev/null` is no file at all: the file is added or deleted. */
 const sidePath = (raw: string, prefix: 'a/' | 'b/'): string | null => {
   const path = readPath(raw);
   return path === '/dev/null' ? null : stripPrefix(path, prefix);
 };
 
-/**
- * The two paths of `diff --git a/<old> b/<new>`. Unquoted paths may hold
- * spaces, so the line is ambiguous in general; it is read as the same path
- * twice when it can be (the usual case), else split at ` b/`. The `---` /
- * `+++` and `rename` lines, when there are any, say it exactly.
- */
 const headerPaths = (rest: string): readonly [string | null, string | null] => {
   if (rest.startsWith('"')) {
     const old = /^"(?:\\.|[^\\"])*"/.exec(rest)?.[0];
@@ -240,7 +205,6 @@ const readHunkHeader = (line: string, number: number): HunkDraft => {
   };
 };
 
-/** Reads one line inside a hunk; `false` when the line is not one (the hunk ended early). */
 const readHunkLine = (hunk: HunkDraft, line: string): boolean => {
   const prefix = line.charAt(0);
   // An empty line is a context line whose single space an editor trimmed away.
@@ -260,11 +224,6 @@ const markNoNewline = (hunk: HunkDraft | undefined): void => {
   if (hunk !== undefined && last !== undefined) hunk.lines[hunk.lines.length - 1] = { ...last, noNewline: true };
 };
 
-/**
- * Parses unified diff text. Throws on what it cannot read as a diff: an
- * unreadable `@@` header, a combined (merge) diff, no file at all in a
- * non-empty text, or two files under the same path.
- */
 export const parseUnifiedDiff = (source: string): DiffData => {
   const lines = normalizeDiffSource(source);
   const files: DiffFile[] = [];
@@ -305,7 +264,6 @@ export const parseUnifiedDiff = (source: string): DiffData => {
     }
     if (line.startsWith('--- ') && (lines[index + 1] ?? '').startsWith('+++ ')) {
       const open: FileDraft | null = file;
-      // A `---` after a file's hunks starts the next file of a plain `diff -u`.
       if (open === null || open.hunks.length > 0 || open.sawOld) {
         close();
         file = newFile();
@@ -343,7 +301,6 @@ export const parseUnifiedDiff = (source: string): DiffData => {
   return { files };
 };
 
-/** The extended header lines git prints between `diff --git` and the first hunk. */
 const readFileHeader = (file: FileDraft, line: string): void => {
   const value = (prefix: string): string | null => (line.startsWith(prefix) ? line.slice(prefix.length) : null);
   const added = value('new file mode ');

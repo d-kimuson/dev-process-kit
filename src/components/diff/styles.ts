@@ -2,12 +2,6 @@ import { css } from 'lit';
 
 import { controls, popoverSurface, tokens } from '../../core/theme';
 
-/**
- * Diff styling: one card per file, a table of lines below its header.
- * Additions and deletions tint their whole row (green, red) and the changed
- * words of a replaced line a shade deeper; the gutter's line actions appear
- * on hover and focus, so the code stays quiet while reading.
- */
 export const diffStyles = [
   tokens,
   controls,
@@ -29,8 +23,6 @@ export const diffStyles = [
       display: grid;
       gap: 12px;
     }
-
-    /* ----------------------------------------------------------- toolbar */
 
     .toolbar {
       display: flex;
@@ -113,8 +105,6 @@ export const diffStyles = [
       color: var(--dpk-ink-faint);
     }
 
-    /* -------------------------------------------------------------- file */
-
     .file {
       overflow: hidden;
       border: 1px solid var(--dpk-rule);
@@ -193,8 +183,6 @@ export const diffStyles = [
       color: var(--dpk-ink-faint);
       font-size: 12.5px;
     }
-
-    /* ------------------------------------------------------------- lines */
 
     .scroll {
       overflow-x: auto;
@@ -350,7 +338,6 @@ export const diffStyles = [
       color: var(--dpk-ink-faint);
     }
 
-    /* Comments and suggestions on a line, shown while the row is pointed at or focused. */
     .act {
       white-space: nowrap;
     }
@@ -399,8 +386,6 @@ export const diffStyles = [
       width: 13px;
       height: 13px;
     }
-
-    /* ------------------------------------------------------- suggestions */
 
     .extra td {
       padding: 6px 12px 8px;
@@ -529,8 +514,6 @@ export const diffStyles = [
       display: flex;
       gap: 6px;
     }
-
-    /* ----------------------------------------------------------- threads */
 
     .file-thread {
       padding: 8px 12px;

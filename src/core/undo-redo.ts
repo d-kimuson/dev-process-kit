@@ -1,17 +1,7 @@
 import type { DraftAction } from './types';
 
-/**
- * Undo/redo over the draft log.
- *
- * The draft is a plain log of what the reader did (see the ADR superseding
- * interpretive drafts): undo removes its last step, redo replays the most
- * recently undone one. A step is one entry, or every entry one batch
- * dispatched together (a bulk move, say), since the reader did that in one
- * act. Both stacks are in memory only; everything else (re-deriving state,
- * persisting, notifying) is the controller's job, not this module's.
- */
+/** Undo removes the draft log's last step, redo replays the most recently undone one; a step is one entry, or every entry one batch dispatched together. Both stacks are in memory only. */
 export type UndoRedoState = {
-  /** The steps undo took back, most recent last. */
   readonly redoStack: readonly (readonly DraftAction[])[];
   /** The ids of each batch's entries: undo takes a batch back in one step. */
   readonly batches: readonly (readonly string[])[];
@@ -24,7 +14,6 @@ export type UndoOutcome = {
   readonly state: UndoRedoState;
 };
 
-/** The ids undo takes back together with the entry `id`: its batch's, or itself alone. */
 export const stepOf = (state: UndoRedoState, id: string): readonly string[] =>
   state.batches.find((batch) => batch.includes(id)) ?? [id];
 
@@ -32,7 +21,6 @@ export const stepOf = (state: UndoRedoState, id: string): readonly string[] =>
 export const recordBatch = (state: UndoRedoState, ids: readonly string[]): UndoRedoState =>
   ids.length < 2 ? state : { ...state, batches: [...state.batches, ids] };
 
-/** Takes the step of `entry` out of `actions`: the entries removed and the state without that batch. */
 export const takeStep = (
   actions: readonly DraftAction[],
   state: UndoRedoState,

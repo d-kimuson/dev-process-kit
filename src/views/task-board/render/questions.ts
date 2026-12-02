@@ -7,11 +7,6 @@ import type { QuestionViewModel, QuestionsViewModel } from '../present';
 import { iconCheck } from '../../../core/icons';
 import { commentButton, sectionHead, type BoardHandlers } from './shared';
 
-/**
- * What the agent asks the reader. Blocking questions come first: the agent
- * waits on them. The rest it works on under an assumption, so the reader only
- * approves it or says what they expect instead — the work never stops for them.
- */
 export const renderQuestions = (
   m: TaskBoardMessages,
   vm: QuestionsViewModel,
@@ -94,7 +89,6 @@ const renderQuestion = (m: TaskBoardMessages, question: QuestionViewModel, handl
   `;
 };
 
-/** The assumption (or, on a blocking question, the recommendation) and the two ways to reply to it. */
 const renderAssumption = (
   m: TaskBoardMessages,
   question: QuestionViewModel,

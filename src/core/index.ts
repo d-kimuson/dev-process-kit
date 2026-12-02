@@ -1,10 +1,3 @@
-/**
- * Framework internals: the draft-action pipeline, persistence, navigation, the
- * template element base and the contracts templates implement.
- *
- * Nothing here knows about a template, and nothing here is a custom element —
- * the shipped elements live in `src/components` and `src/views`.
- */
 export { FRAMEWORK_VERSION } from './version';
 export { ViewElement } from './element';
 export type { ViewApi, ViewSnapshot, ShellRegions, ViewRenderContext } from './shell/contracts';

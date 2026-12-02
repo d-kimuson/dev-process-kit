@@ -103,11 +103,6 @@ describe('dependency graph data', () => {
 });
 
 describe('dependency graph drawn edges', () => {
-  /*
-   * Characterisation before the path building moves onto the shared edge
-   * primitives: the exact `d` and class list each dependency is drawn with, so
-   * the refactor cannot quietly move a line.
-   */
   it('draws each dependency the same way', async () => {
     const element = await mount();
     const drawn = [...element.renderRoot.querySelectorAll<SVGGElement>('[data-dependency]')]
@@ -170,7 +165,6 @@ describe('dependency graph drawn edges', () => {
   });
 
   it('never jumps two edges that share a source trunk', async () => {
-    // `a` leaves for `b` and `c` over one trunk; a bundled pair must not jump.
     const element = new DpkBoardDependencyGraph();
     element.data = parseDependencyData({
       modules: ['a', 'b', 'c', 'd', 'e'].map((id) => ({ id, name: id.toUpperCase() })),

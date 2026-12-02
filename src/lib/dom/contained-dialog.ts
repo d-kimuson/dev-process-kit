@@ -1,10 +1,8 @@
 /**
- * A `<dialog>` opened with `showModal()` enters the top layer: it covers the
- * whole page rather than the area it belongs to, and makes everything else in
- * the document inert. Inside a mock that is the page around the mock too, so
- * a host that shows markup it does not own opens such a dialog inside that
- * markup instead: shown non-modally and marked with `CONTAINED_DIALOG`, which
- * the host's document styles lay over its container like a modal.
+ * A `<dialog>` opened with `showModal()` enters the top layer and makes everything else in the document
+ * inert — inside a mock that is the page around the mock too — so a host that shows markup it does not own
+ * opens such a dialog inside that markup instead: non-modally, and laid over its container like a modal by
+ * the host document's styles through `CONTAINED_DIALOG`.
  */
 
 export const CONTAINED_DIALOG = 'data-dpk-modal';
@@ -23,7 +21,6 @@ const showContained = (dialog: HTMLDialogElement): void => {
   if (!dialog.open) dialog.show();
 };
 
-/** Makes this dialog's own `showModal()` open it contained. */
 export const containDialog = (dialog: HTMLDialogElement): void => {
   if (Object.hasOwn(dialog, 'showModal')) return;
   Object.defineProperty(dialog, 'showModal', {
@@ -33,9 +30,8 @@ export const containDialog = (dialog: HTMLDialogElement): void => {
 };
 
 /**
- * Turns an already modal dialog into a contained one. Its `close` event is
- * swallowed on `host`, an ancestor, so the mock does not react to a close the
- * reader never asked for.
+ * Turns an already modal dialog into a contained one, swallowing its `close` event on `host` so the mock
+ * does not react to a close the reader never asked for.
  */
 export const releaseModalDialog = (host: HTMLElement, dialog: HTMLDialogElement): void => {
   if (!isModal(dialog)) return;

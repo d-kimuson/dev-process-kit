@@ -1,6 +1,5 @@
 import { css } from 'lit';
 
-/** The code frame and token colors, shared by `dpk-code` and `dpk-code-group`. */
 export const codeStyles = css`
   :host {
     display: block;

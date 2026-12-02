@@ -6,7 +6,6 @@ describe('reorderAnchor', () => {
   const ids = ['a', 'b', 'c', 'd'];
 
   it('lets an item dropped within its own list take the hovered slot, whichever half is hovered', () => {
-    // moving down lands after the hovered item, moving up lands before it
     expect(reorderAnchor(ids, 'a', 'b', 'before')).toBe('b');
     expect(reorderAnchor(ids, 'a', 'b', 'after')).toBe('b');
     expect(reorderAnchor(ids, 'a', 'd', 'before')).toBe('d');

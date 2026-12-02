@@ -20,11 +20,9 @@ import {
 import { NarrowScreenController } from './narrow-screen-controller';
 import { SidebarResizeController } from './resize-controller';
 
-/** One side's sidebar: what it was told, the reader's width and fold, and whether it has content. */
 class Pane {
   readonly width: SidebarResizeController;
   readonly fold: SidebarCollapseController;
-  /** Whether anything is assigned to the side's slot. */
   filled = false;
 
   constructor(
@@ -40,35 +38,20 @@ class Pane {
     this.fold = new SidebarCollapseController(host, { persistKey: () => layout().persistKey });
   }
 
-  /** The width it is drawn at: the reader's (when resizable), or the layout's. */
   get drawnWidth(): number {
     return this.layout().resizable ? this.width.width : this.layout().width;
   }
 }
 
 /**
- * `<dpk-internal-layout-sidebar>` — the shell's body: a main column with an
- * optional sidebar on either side, and an optional rail at the far left.
+ * A side with nothing slotted draws nothing, not even its buttons, and the main
+ * column takes the room. `main="fill"` makes the main column a fixed box its
+ * content fills (a canvas that pans inside); by default it scrolls.
  *
- * Internal to the shell: a page gets these regions through the `sidebar` /
- * `aside` slots of its template or `<dpk-page>`, never by using this element.
- *
- * - The `left` and `right` slots are the sidebars; the default slot is the
- *   main column. A side with nothing slotted draws nothing, not even its
- *   buttons, and the main column takes the room.
- * - `.left` / `.right` say how each side behaves (`SidebarPane`): its width,
- *   whether the reader can resize or fold it, and how it stands on a phone
- *   (`drawer`, `stack` or `keep`). Folded, the button that brings it back
- *   floats near the main column's edge.
- * - The `rail` slot is a fixed column before everything else (the page's
- *   boards); it never folds and stays on a phone.
- * - `main="fill"` makes the main column a fixed box its content fills (a
- *   canvas that pans inside); by default it scrolls.
- *
- * Parts: `rail`, `sidebar`, `main`, `resizer`, `toggle`, `bar`, `scrim`.
- * Custom properties: `--dpk-sidebar-padding`, `--dpk-sidebar-padding-end`,
- * `--dpk-sidebar-background`. It publishes `--dpk-fold-clearance-left` and
- * `--dpk-fold-clearance-right` to the main column (`foldClearance`).
+ * `--dpk-sidebar-padding`, `--dpk-sidebar-padding-end` and
+ * `--dpk-sidebar-background` style it; `--dpk-fold-clearance-left` and
+ * `--dpk-fold-clearance-right` are published to the main column
+ * (`foldClearance`).
  */
 export class DpkInternalLayoutSidebar extends LitElement {
   static override styles: CSSResultGroup = [
@@ -146,7 +129,6 @@ export class DpkInternalLayoutSidebar extends LitElement {
         min-width: 0;
       }
 
-      /* A canvas: the main column does not scroll, its content fills it exactly. */
       :host([main='fill']) .main {
         overflow: hidden;
       }
@@ -156,12 +138,6 @@ export class DpkInternalLayoutSidebar extends LitElement {
         min-height: 0;
       }
 
-      /*
-       * The fold button. Expanded, it sits on the sidebar's border near the top
-       * and, like the resizer, takes no room of its own; folded, it floats over
-       * the main column near its edge, and nothing else is left where the
-       * sidebar was.
-       */
       .toggle {
         --dpk-drawer-width: min(var(--dpk-sidebar-width), calc(100% - 48px));
         position: relative;
@@ -202,7 +178,6 @@ export class DpkInternalLayoutSidebar extends LitElement {
         box-shadow: var(--dpk-focus);
       }
 
-      /* Folded: a button floating a little in from the main column's outer edge, big enough to hit. */
       .toggle[data-float] {
         position: absolute;
         top: ${FOLD_BUTTON.inset}px;
@@ -227,7 +202,6 @@ export class DpkInternalLayoutSidebar extends LitElement {
         right: ${FOLD_BUTTON.inset}px;
       }
 
-      /* An open drawer: the button rides its edge as a round one, ready to close it. */
       .toggle[data-float][data-open] {
         top: 14px;
         width: 22px;
@@ -248,16 +222,12 @@ export class DpkInternalLayoutSidebar extends LitElement {
         right: calc(var(--dpk-drawer-width) - 11px);
       }
 
-      /*
-       * The resizable edge: a hit area straddling the sidebar's border that takes
-       * no room of its own, with an accent line while hovered, focused or dragged.
-       */
+      /* A hit area straddling the sidebar's border that takes no room of its own. */
       .resizer {
         position: relative;
         z-index: 6;
         flex: none;
         width: 9px;
-        /* Centred on the sidebar's border, whichever side that is. */
         margin: 0 -5px 0 -4px;
         cursor: col-resize;
         touch-action: none;
@@ -286,7 +256,6 @@ export class DpkInternalLayoutSidebar extends LitElement {
         outline: none;
       }
 
-      /* While dragging, the cursor stays put and nothing underneath (text, preview frames) reacts. */
       .body[data-resizing] {
         cursor: col-resize;
         user-select: none;
@@ -297,9 +266,8 @@ export class DpkInternalLayoutSidebar extends LitElement {
       }
 
       /*
-       * A drawer: no room for a column beside the main one, so the floating
-       * button slides the sidebar over the main column, leaving a sliver of it
-       * to tap the drawer shut.
+       * A drawer: the floating button slides the sidebar over the main column,
+       * leaving a sliver of it to tap the drawer shut.
        */
       .sidebar[data-arrangement='drawer'] {
         position: absolute;
@@ -324,11 +292,6 @@ export class DpkInternalLayoutSidebar extends LitElement {
         background: color-mix(in srgb, var(--dpk-ink) 16%, transparent);
       }
 
-      /*
-       * Stacked: a sidebar takes the full width before (left) or after (right)
-       * the main column, and they scroll as one page. Folded, it is a bar
-       * holding the button that unfolds it.
-       */
       .body[data-stack] {
         flex-direction: column;
         overflow: auto;
@@ -374,9 +337,7 @@ export class DpkInternalLayoutSidebar extends LitElement {
     main: { type: String, reflect: true },
   };
 
-  /** How the left sidebar behaves. */
   declare left: SidebarPane;
-  /** How the right sidebar behaves. */
   declare right: SidebarPane;
   /** `scroll` (default) or `fill`. */
   declare main: string | null;
@@ -387,7 +348,6 @@ export class DpkInternalLayoutSidebar extends LitElement {
     left: new Pane(this, 'left', () => this.left),
     right: new Pane(this, 'right', () => this.right),
   };
-  /** Whether anything is assigned to the `rail` slot. */
   #railFilled = false;
   /** A fold button is re-rendered in a new place after a press; focus follows it. */
   #refocusToggle: SidebarSide | null = null;
@@ -425,20 +385,15 @@ export class DpkInternalLayoutSidebar extends LitElement {
   }
 
   /**
-   * Whether this side's sidebar is folded away right now (collapsed, or an
-   * unopened drawer); `false` for a side with nothing slotted. Lets a control
-   * outside this element (a page's rail, say) read the state its own fold
-   * button already shows.
+   * Collapsed, or an unopened drawer; `false` for a side with nothing slotted.
+   * Lets a control outside this element read the state its fold button shows.
    */
   foldedOn(side: SidebarSide): boolean {
     const pane = this.#panes[side];
     return pane.filled && this.#collapsedOf(pane);
   }
 
-  /**
-   * Folds or unfolds this side's sidebar, exactly as its own fold button
-   * would. A no-op for a side with nothing slotted.
-   */
+  /** A no-op for a side with nothing slotted. */
   toggleFold(side: SidebarSide): void {
     const pane = this.#panes[side];
     if (!pane.filled) return;
@@ -446,11 +401,8 @@ export class DpkInternalLayoutSidebar extends LitElement {
   }
 
   /**
-   * Folds or unfolds one pane, however it was asked for (this element's own
-   * button, or `toggleFold` called from outside), and tells the outside world
-   * it changed: a composed, bubbling event, since a control that mirrors this
-   * state (a page's rail, say) may sit beyond this element's own shadow root,
-   * in a host several levels up.
+   * The event is composed and bubbling, since a control that mirrors this state
+   * may sit beyond this element's own shadow root, several levels up.
    */
   #fold(pane: Pane): void {
     if (this.#arrangementOf(pane) === 'drawer') pane.fold.toggleDrawer();
@@ -484,9 +436,9 @@ export class DpkInternalLayoutSidebar extends LitElement {
   }
 
   /**
-   * What the main column tells its own content about the fold buttons floating
-   * over it: how far each reaches in from that side (`foldClearance`), inherited
-   * by the slotted content, so a template's first row clears the button.
+   * How far each folded side's button reaches into the main column
+   * (`foldClearance`), inherited by the slotted content so a template's first row
+   * clears the button.
    */
   #clearanceStyle(): string {
     return (['left', 'right'] as const)
@@ -510,13 +462,10 @@ export class DpkInternalLayoutSidebar extends LitElement {
   }
 
   /**
-   * Scrolls the sidebar by hand instead of relying on the browser's own
-   * wheel-scroll chaining. This sidebar's content reaches it through two
-   * nested shadow-root/slot boundaries (a template slots the page's content
-   * into its own `.dpk-sidebar`, which is itself slotted into this element),
-   * and at least Chromium fails to resolve wheel scrolling across that path:
-   * the pointer sits over a genuinely scrollable `.sidebar`, but the wheel
-   * event never moves it. See `scrollByWheel` for the shared, tested logic.
+   * The browser's own wheel-scroll chaining fails across the two nested
+   * shadow-root/slot boundaries this sidebar's content reaches it through: the
+   * pointer sits over a genuinely scrollable `.sidebar`, but the wheel event
+   * never moves it. See `scrollByWheel` for the shared logic.
    */
   readonly #onSidebarWheel = (event: WheelEvent): void => {
     if (event.currentTarget instanceof HTMLElement && scrollByWheel(event.currentTarget, event)) {
@@ -524,19 +473,13 @@ export class DpkInternalLayoutSidebar extends LitElement {
     }
   };
 
-  /**
-   * What sits between a sidebar and the main column: the resizable edge and
-   * the fold button on it. Folded (or as a drawer) the button floats over the
-   * main column instead; stacked, it sits in a bar of its own. A side with
-   * nothing slotted has no edge at all.
-   */
   #renderEdge(pane: Pane): TemplateResult | typeof nothing {
     if (!pane.filled) return nothing;
     const layout = pane.layout();
     const arrangement = this.#arrangementOf(pane);
     const collapsed = this.#collapsedOf(pane);
     if (arrangement === 'stack') {
-      // Stacked, the sidebar takes the full width: there is no edge to drag, only a bar to fold it from.
+      // A stacked sidebar takes the full width: there is no edge to drag, only a bar to fold it from.
       return collapsed
         ? html`<div part="bar" class="bar" data-side=${pane.side}>${this.#renderToggle(pane, collapsed)}</div>`
         : nothing;
@@ -573,7 +516,6 @@ export class DpkInternalLayoutSidebar extends LitElement {
     </button>`;
   }
 
-  /** The edge facing the main column: dragged, or focused and moved with the arrow keys. */
   #renderResizer(pane: Pane): TemplateResult {
     const m = sidebarMessages(this.#i18n.locale);
     const on = pane.width.handlers;

@@ -12,7 +12,6 @@ const area = (value = 'ab'): HTMLTextAreaElement => {
   return field;
 };
 
-/** Dispatches a keydown on the field through the handler, as a field's own listener would. */
 const keydown = (field: HTMLTextAreaElement, init: KeyboardEventInit) => {
   const event = new KeyboardEvent('keydown', { key: 'Enter', cancelable: true, ...init });
   let intent: ReturnType<typeof handleTextSubmitKey> | undefined;

@@ -1,20 +1,14 @@
+/**
+ * Geometry and text measurement shared by the BPMN model, layout and router. The text estimator only estimates: the
+ * chip that is drawn is measured by the browser, and the router keeps a margin for the difference.
+ */
 import type { BpmnNode } from './model';
 
-/** A node's text placed outside it: its lines, and the box the layout reserves. */
 export type BpmnNodeLabel = {
   readonly lines: readonly string[];
   readonly width: number;
   readonly height: number;
 };
-
-/**
- * Geometry and text measurement shared by the BPMN model, layout and router.
- *
- * The text estimator is the state diagram's (its router cannot be imported:
- * a board's pure modules may not depend on another board). It is only an
- * estimate: the chip that is drawn is measured by the browser, and the router
- * keeps a margin for the difference.
- */
 
 export const EVENT_SIZE = 36;
 export const GATEWAY_SIZE = 50;
@@ -27,10 +21,8 @@ export const TASK_MAX_LINES = 4;
 export const ANNOTATION_WIDTH = 120;
 export const ANNOTATION_FONT = 12;
 export const ANNOTATION_LINE_HEIGHT = 16;
-/** The note text's horizontal padding (bracket side and far side), plus a pixel of slack. */
 export const ANNOTATION_INSET = 32;
 
-/** Font sizes the estimates are made at. */
 export const NODE_LABEL_FONT = 12;
 export const NODE_LABEL_LINE_HEIGHT = 15;
 export const TASK_FONT = 13;
@@ -69,11 +61,6 @@ const breakToken = (token: string, maxWidth: number, font: number): string[] => 
   return pieces;
 };
 
-/**
- * Greedy wrapping that breaks between words when it can and inside a word only
- * when that word alone is wider than the line (CJK text has no spaces, so its
- * words are single characters and every break is a valid one).
- */
 export const wrapLines = (text: string, maxWidth: number, font = FLOW_LABEL_FONT, maxLines = Infinity): string[] => {
   const words = text
     .trim()
@@ -135,10 +122,8 @@ export const balancedLines = (
   return best;
 };
 
-/** Space a task type icon keeps clear of the name text at the card's left. */
 export const TASK_ICON_GUTTER = 22;
 
-/** The label lines on a task or subprocess's own box. */
 export const taskLabelLines = (name: string, task = 'none'): readonly string[] =>
   wrapLines(
     name,
@@ -147,7 +132,6 @@ export const taskLabelLines = (name: string, task = 'none'): readonly string[] =
     TASK_MAX_LINES,
   );
 
-/** A task's height: room for its name, never smaller than the rounded minimum. */
 export const taskHeight = (name: string, task = 'none'): number => {
   const lines = Math.min(TASK_MAX_LINES, taskLabelLines(name, task).length);
   return Math.max(TASK_MIN_HEIGHT, 20 + lines * TASK_LINE_HEIGHT);
@@ -161,7 +145,6 @@ export const annotationHeight = (text: string): number => {
   return Math.max(32, lines * ANNOTATION_LINE_HEIGHT + 8);
 };
 
-/** The text drawn outside an event, gateway or data object, wrapped to the width the layout reserves. */
 export const externalLabel = (node: BpmnNode): BpmnNodeLabel | null => {
   if (node.kind === 'task' || node.kind === 'subprocess' || node.kind === 'annotation') return null;
   if (node.name === null || node.name === '') return null;
@@ -176,13 +159,11 @@ export const externalLabel = (node: BpmnNode): BpmnNodeLabel | null => {
   return { lines, width, height: lines.length * NODE_LABEL_LINE_HEIGHT };
 };
 
-/** A flow label's chip width, for the column spacing and the label placer. */
 export const flowLabelSize = (label: string): { readonly width: number; readonly height: number } => ({
   width: Math.min(196, Math.ceil(textWidth(label, FLOW_LABEL_FONT)) + 16),
   height: 22,
 });
 
-/** The outline a node's ports and end points are projected onto. */
 export type BpmnShape = 'circle' | 'diamond' | 'roundRect' | 'document' | 'bracket';
 
 export const nodeShape = (node: BpmnNode): BpmnShape => {
@@ -202,9 +183,7 @@ export type OutlineBox = {
 
 const clamp = (value: number, low: number, high: number): number => Math.min(high, Math.max(low, value));
 
-/** Distance a rounded box's port stays from a corner. */
 const ROUND_INSET = 10;
-/** Width of the fold on a document's right edge, where no port may sit. */
 const DOCUMENT_FOLD = 10;
 
 /**

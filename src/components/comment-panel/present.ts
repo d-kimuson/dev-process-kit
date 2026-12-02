@@ -16,27 +16,15 @@ export type PanelInputs<S> = {
   readonly navigation: Navigation;
   readonly derivation: Derivation<S>;
   readonly issues: readonly ValidationIssue[];
-  /** The host can hand the review to Claude (inside a Claude Artifact). */
   readonly sendable?: boolean;
-  /** The language the panel renders its own text in. */
   readonly locale: Locale;
-  /** The page's text-submit key as the reader's keyboard names it, named in the editor's hint. */
   readonly submitKey: string;
-  /** The host takes edits of posted comments. */
   readonly editable?: boolean;
-  /** Which part of the draft the panel shows; both when left out. */
   readonly section?: PanelSection;
-  /** Who wrote an entry, for a draft shared between readers. */
   readonly authorOf?: (id: string) => string | undefined;
-  /** Which comments the host takes edits of; all of them when left out. */
   readonly canEdit?: (id: string) => boolean;
 };
 
-/**
- * The draft holds two kinds of request: changes the reader made on the page,
- * and review comments telling the agent what to fix. The panel can show them
- * apart; the hand-off always carries both.
- */
 export type PanelSection = 'all' | 'changes' | 'comments';
 
 export type PanelGroup = { readonly kind: 'changes' | 'comments'; readonly items: readonly PanelItem[] };
@@ -45,14 +33,11 @@ export type PanelItem = {
   readonly id: string;
   readonly title: string;
   readonly targetLabel: string;
-  /** Who wrote it, in a draft shared between readers. */
   readonly author: string | null;
   readonly tone: ActionTone;
   readonly text: { readonly kind: 'comment' | 'summary'; readonly body: string };
-  /** The line the agent receives; none for a comment, whose body is the line's substance and is shown already. */
   readonly code: string | null;
   readonly stale: StaleReason | null;
-  /** Only a comment can be rewritten; `editing` holds its unsaved text. */
   readonly edit:
     | { readonly kind: 'none' | 'available' }
     | { readonly kind: 'editing'; readonly body: string; readonly canSave: boolean; readonly hint: string };
@@ -67,10 +52,8 @@ export type PanelViewModel = {
     | { readonly kind: 'none' };
   readonly canSubmit: boolean;
   readonly section: PanelSection;
-  /** Review comments are written here, so the composer goes with them. */
   readonly composer: boolean;
   readonly groups: readonly PanelGroup[];
-  /** Hand-off acts on the whole draft, whatever the section shows. */
   readonly hasDraft: boolean;
   readonly issues: readonly string[];
   readonly send: 'hidden' | 'disabled' | 'ready';
@@ -80,7 +63,6 @@ export type PanelViewModel = {
 const labelOf = (option: CommentTargetOption): string =>
   option.group ? `${option.group} · ${option.label}` : option.label;
 
-/** No DOM or callbacks: all domain-dependent presentation ends at this boundary. */
 export const presentPanel = <S>(inputs: PanelInputs<S>, ui: PanelState): PanelViewModel => {
   const { definition, state, navigation, derivation } = inputs;
   const m = panelMessages(inputs.locale);
@@ -101,8 +83,6 @@ export const presentPanel = <S>(inputs: PanelInputs<S>, ui: PanelState): PanelVi
           };
   const stale = new Map(derivation.stale.map((entry) => [entry.action.id, entry.reason]));
   const section = inputs.section ?? 'all';
-  // Answers to the page's questions are shown with the questions; one that no
-  // longer fits them is listed here, where the reader can remove it.
   const listed = derivation.actions.filter((action) => !isAnswerAction(action) || stale.has(action.id));
   const items = listed.map((action): PanelItem & { readonly kind: PanelGroup['kind'] } => {
     const description = definition.describe(action, state, derivation.base);

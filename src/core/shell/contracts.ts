@@ -1,9 +1,3 @@
-/**
- * The element-side contracts a template and slot content see.
- *
- * `ViewElement` implements `ViewApi`; `ViewRenderContext` is the
- * read-only view handed to templates and author slot content.
- */
 import type { TemplateResult, nothing } from 'lit';
 
 import type { DraftExport } from '../controller';
@@ -28,12 +22,10 @@ export type ViewSnapshot<S> = {
   readonly comments: readonly DraftAction[];
   readonly stale: readonly StaleAction[];
   readonly issues: readonly ValidationIssue[];
-  /** The questions the page asks (`data-dpk-grill`), and the reader's answers so far. */
   readonly grill: Grill;
   readonly answers: GrillAnswers;
 };
 
-/** Read-only view handed to slot content and template components. */
 export type ViewRenderContext<S> = {
   readonly state: S;
   readonly base: S;
@@ -64,7 +56,7 @@ export type ViewApi<S> = {
   dispatch(input: ActionInput): DispatchOutcome;
   dispatchBatch(inputs: readonly ActionInput[]): BatchDispatchOutcome;
   comment(target: string | ActionTarget, body: string): DispatchOutcome;
-  /** Replaces the body of a comment already in the draft; its target and place stay. */
+  /** The comment's target and place in the draft stay. */
   editComment(id: string, body: string): DispatchOutcome;
   removeAction(id: string): void;
   clearActions(): void;
@@ -78,53 +70,38 @@ export type ViewApi<S> = {
 };
 
 /**
- * What a template draws into the shell. Every region is optional: a sidebar
- * (or the aside, or the rail) with no content, rendered or slotted by the
- * author, takes no room and draws no buttons.
+ * Every region is optional: one with no content takes no room and draws no
+ * buttons.
  */
 export type ShellRegions = {
   /**
-   * The template's own controls in the screen's header row, after the page's
-   * title; the author's `slot="header"` markup joins them. A page content that
-   * sits inside a page draws them in a bar of its own instead, since the page
-   * owns the screen's one header.
+   * A page content that sits inside a page draws them in a bar of its own
+   * instead, since the page owns the screen's one header.
    */
   readonly header?: TemplateResult | typeof nothing;
-  /** On the side `sidebarLayout` names; the author's `slot="sidebar"` content joins it. */
+  /** On the side `sidebarLayout` names. */
   readonly sidebar?: TemplateResult | typeof nothing;
   readonly sidebarHidden?: boolean;
-  /** A fixed column before everything else, that never folds (a template's own rail). */
   readonly rail?: TemplateResult | typeof nothing;
   readonly main?: TemplateResult | typeof nothing;
   readonly footer?: TemplateResult | typeof nothing;
 };
 
 /**
- * One section of the page's settings, rendered by the template that owns it.
- * `ViewElement.renderSettingsSections` returns them in reading order; the
- * settings put the kit's own `display` and `appearance` sections first, show
- * one at a time, and draw a nav of their labels only when there is more than
- * one.
- *
- * A section is rendered in the side panel's shadow root (the panel of the
- * standalone view, or of the page shown inside `<dpk-app>`), not the
- * template's own root. The template's page CSS does not reach there, so a
- * section has to be self-styled, i.e. render an element with its own shadow
- * root and its own styles (as `<dpk-internal-usm-settings-section>` does), or
- * carry no styling of its own at all.
+ * A section is rendered in the side panel's shadow root, not the template's own
+ * root, where the template's page CSS does not reach: it must be self-styled
+ * (its own shadow root and styles) or carry no styling of its own.
  */
 export type SettingsSection<S> = {
-  /** Stable within the template; `openSettings(id)` opens the settings on it. */
+  /** Stable within the template; `openSettings(id)` opens it. */
   readonly id: string;
-  /** The section's label in the settings' nav. */
   readonly label: string;
   readonly render: (context: ViewRenderContext<S>) => TemplateResult | typeof nothing;
 };
 
 /**
- * A section bound to the context of the element that rendered it, which is
- * what a host showing another element's settings reads: `<dpk-app>` draws its
- * active page content's sections, and only that content knows its own state.
+ * `<dpk-app>` draws its active page content's sections, and only that content
+ * knows its own state.
  */
 export type BoundSettingsSection = {
   readonly id: string;

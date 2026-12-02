@@ -231,11 +231,6 @@ describe('sequence diagram data', () => {
 });
 
 describe('sequence diagram drawn messages', () => {
-  /*
-   * Characterisation before the message lines move onto the shared edge
-   * primitives: the exact `d` and class list of each message, for a sample with
-   * a request, a dashed response, an async message and a self-message.
-   */
   const sample = {
     participants: [
       { id: 'ui', name: 'UI', symbol: 'UI' },
@@ -305,13 +300,10 @@ describe('sequence diagram drawn messages', () => {
     await settle(element);
     const glyph = (id: string): string | null =>
       element.renderRoot.querySelector(`[data-message="${id}"] .d-edge-end`)?.getAttribute('data-glyph') ?? null;
-    // The old `seq-async` marker had no `open`: async drew a filled head. It is
-    // now the open arrow.
     expect(glyph('note')).toBe('openArrow');
     expect(glyph('req')).toBe('arrow');
     expect(glyph('res')).toBe('arrow');
     expect(glyph('self')).toBe('arrow');
-    // The open arrow is an unpainted polyline; the filled arrow a `line` polygon.
     expect(element.renderRoot.querySelector('[data-message="note"] .d-edge-end polyline')).not.toBeNull();
     expect(element.renderRoot.querySelector('[data-message="note"] .d-edge-end [data-paint="line"]')).toBeNull();
   });
@@ -385,7 +377,6 @@ describe('dpk-board-sequence-diagram', () => {
     expect(row('m2').classList).toContain('is-selected');
     expect(flow('m2')).not.toBeNull();
     expect(flow('m2')?.getAttribute('d')).toBe(row('m2').querySelector('.sequence-message')?.getAttribute('d'));
-    // A response keeps its own dashed line; the flow overlay is another path.
     expect(row('m3').querySelector('.sequence-message')?.classList).toContain('is-response');
 
     element.select({ kind: 'participant', id: 'api' });

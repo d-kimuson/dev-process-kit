@@ -4,7 +4,6 @@ import { Marked, type Tokens } from 'marked';
  * Markdown -> HTML for text a person wrote into the page (an author's base
  * data, a reader's edit), so it is shown, never run: raw HTML comes out as
  * text, and a link or image only keeps an address that cannot run script.
- * A single line break stays a break, the way the text was typed.
  */
 
 const ESCAPES: Readonly<Record<string, string>> = {
@@ -17,7 +16,6 @@ const ESCAPES: Readonly<Record<string, string>> = {
 
 const escapeHtml = (text: string): string => text.replace(/[&<>"']/g, (char) => ESCAPES[char] ?? char);
 
-/** A relative address, a fragment, or a scheme that only navigates. */
 const SAFE_SCHEMES = new Set(['http', 'https', 'mailto']);
 
 const safeHref = (href: string): boolean => {

@@ -91,7 +91,6 @@ describe('the app view', () => {
       ],
     });
     expect(shop?.trees[0]?.root.children[0]?.children[0]?.path).toBe('/mypage/orders/42');
-    // What is not a web page stays in a list of its own.
     expect(shop?.others.map((entry) => entry.screen.title)).toEqual(['Order mail']);
   });
 
@@ -139,21 +138,17 @@ describe('<dpk-view-prototype> views', () => {
     el.api.navigate({ view: 'app' });
     await settle(el);
     expect(location.hash).toContain('view=app');
-    // The app view names a screen, nothing of the scenario.
     expect(location.hash).toContain('screen=list');
     expect(location.hash).not.toContain('step=');
     expect(root.querySelector('.view-option[aria-current="page"]')?.getAttribute('data-view')).toBe('app');
     expect(root.querySelector('.tree-row[data-current="true"] .tree-title')?.textContent).toBe('Orders');
-    // A screen has no situation: that belongs to the scenario.
     expect(root.querySelector('.situation')).toBeNull();
 
-    // A link of the mock moves around the app and stays in the app view.
     el.querySelector<HTMLAnchorElement>('[data-dpk-navigate]')!.click();
     await settle(el);
     expect(location.hash).toContain('screen=detail');
     expect(location.hash).toContain('view=app');
     expect(root.querySelector('.tree-row[data-current="true"] .tree-title')?.textContent).toBe('Order detail');
-    // The screen's description follows the list.
     expect(root.querySelector('.screen-description strong')?.textContent).toBe('order');
   });
 
@@ -220,9 +215,7 @@ describe('<dpk-view-prototype> views', () => {
       ['2', '/42', 'Order detail'],
       ['1', '/checkout/done/thanks', 'Thanks'],
     ]);
-    // A row names its whole path, since the tree only shows the end of it.
     expect(rows[2]?.querySelector('a')?.title).toBe('/mypage/orders/42');
-    // A mail is no web page: it stays in a list below the tree.
     expect(root.querySelector('.app-screens .step-name')?.textContent).toBe('Order mail');
     expect(root.querySelector('.app-group .app-group-heading')?.textContent).toBe('Outside the browser');
 

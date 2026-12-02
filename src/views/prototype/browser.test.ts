@@ -182,7 +182,6 @@ describe('the browser of the app view', () => {
     await pickDevice('iphone-se');
     expect(frame().style.getPropertyValue('--device-width')).toBe('375px');
 
-    // The pick is per class: a desktop page runs in a desktop window, and a phone page keeps the phone.
     el.api.navigate({ screen: 'top' });
     await settle(el);
     expect(await deviceValue()).toBe('laptop-13');
@@ -237,7 +236,6 @@ describe('the browser of the app view', () => {
       ['Order detail', 'true'],
     ]);
     expect(location.hash).toContain('screen=detail');
-    // A new tab starts its own history.
     expect(button(el, '.browser-back').disabled).toBe(true);
 
     el.shadowRoot!.querySelector<HTMLElement>('.browser-tab[aria-selected="false"]')!.click();
@@ -273,7 +271,6 @@ describe('the browser of the app view', () => {
     expect(tabs(el)).toEqual([['Top', 'true']]);
     expect(location.hash).toContain('screen=top');
 
-    // The last tab closes too, and the window stays on a new tab page.
     button(el, '.browser-tab .browser-tab-close').click();
     await settle(el);
     expect(tabs(el)).toEqual([[m.newTab, 'true']]);
@@ -291,9 +288,7 @@ describe('the browser of the app view', () => {
       [m.newTab, 'true'],
     ]);
     expect(root.querySelector<HTMLInputElement>('.browser-address')?.value).toBe('');
-    // The window keeps the size of the page it covers.
     expect(root.querySelector('.browser')?.getAttribute('data-viewport')).toBe('fluid');
-    // The page under the new tab page is not on screen: its markup is parked.
     expect(root.querySelector('.viewport slot[name="preview:top"]')).toBeNull();
     const shortcuts = [...root.querySelectorAll<HTMLElement>('.browser-shortcut')];
     expect(shortcuts.map((shortcut) => shortcut.querySelector('.browser-shortcut-title')?.textContent)).toEqual([
@@ -432,7 +427,6 @@ describe('maximize and demo', () => {
     expect(root.querySelector('.stage .page-head')).toBeNull();
     expect(root.querySelector('.stage .stage-bar')).toBeNull();
     expect(root.querySelector('.stage .browser')).not.toBeNull();
-    // The way out sits in the free end of the tab strip, like a window control.
     expect(root.querySelector('.browser-tabs .demo-exit')).not.toBeNull();
 
     window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
@@ -466,7 +460,6 @@ describe('maximize and demo', () => {
     expect(root.querySelector('.ui-comment-toggle')?.getAttribute('aria-pressed')).toBe('true');
     expect(root.querySelector('.ui-catcher')).not.toBeNull();
 
-    // Esc ends commenting first, and the demo only with the next one.
     window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
     await settle(el);
     expect(root.querySelector('.ui-catcher')).toBeNull();
@@ -526,7 +519,6 @@ describe('the browser of a phone', () => {
     expect(bottom).toEqual([m.browserBack, m.browserForward, m.newTab, m.browserTabs, m.browserReload]);
     expect(button(el, '.browser-tab-count').textContent?.trim()).toBe('1');
 
-    // A new tab stays phone wide.
     button(el, '.browser-bottom .browser-new-tab').click();
     await settle(el);
     expect(root.querySelector('.browser')?.getAttribute('data-viewport')).toBe('mobile');

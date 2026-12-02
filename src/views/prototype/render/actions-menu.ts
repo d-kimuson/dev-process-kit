@@ -6,7 +6,6 @@ import type { ScreenActionGroup } from '../present';
 
 import { lucide } from '../../../core/icons';
 
-/** The screens' actions on stage, whether their menu is open, and what picking one does. */
 export type ActionsMenuView = {
   readonly groups: readonly ScreenActionGroup[];
   readonly open: boolean;
@@ -17,7 +16,6 @@ export type ActionsMenuView = {
 const iconActions = lucide(WandSparkles);
 const iconChevron = lucide(ChevronDown);
 
-/** The button that opens the menu, in the stage bar or among a demo's controls. */
 export const renderActionsToggle = (
   m: PrototypeMessages,
   view: ActionsMenuView,
@@ -36,7 +34,6 @@ export const renderActionsToggle = (
   </button>`;
 };
 
-/** Up and down move between the items, as in a menu; Home and End go to either end. */
 const moveFocus = (event: KeyboardEvent): void => {
   const menu = event.currentTarget;
   if (!(menu instanceof HTMLElement)) return;
@@ -58,10 +55,6 @@ const moveFocus = (event: KeyboardEvent): void => {
   item.focus();
 };
 
-/**
- * The menu itself, a popover the host anchors under its button. Side by side,
- * each screen's actions sit under the screen's title.
- */
 export const renderActionsMenu = (m: PrototypeMessages, view: ActionsMenuView): TemplateResult | typeof nothing => {
   if (!view.open || view.groups.length === 0) return nothing;
   const titled = view.groups.length > 1;

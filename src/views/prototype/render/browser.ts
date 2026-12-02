@@ -11,25 +11,17 @@ import { renderBrowserBody, renderBrowserBottom, renderBrowserTop } from '../../
 import { renderDemoControls, type DemoControls } from './demo-controls';
 import { frameStyle, type FrameWindow } from './frame-size';
 
-/** What the reader does with the browser; the element turns it into history and navigation. */
 export type BrowserCommand = Chrome.BrowserCommand<BrowserPage>;
 
 export type BrowserFrame = {
   readonly view: BrowserView;
-  /** The web preview of the page on screen; absent on the new tab page or an unreachable address. */
   readonly preview?: PrototypePreview;
   readonly hasContent: boolean;
-  /** The window's size: the page's, or on a page of its own (new tab, unreachable) the page it covers. */
   readonly viewport: PrototypePreview['viewport'];
-  /** The window the browser is: a device's size, or the whole demo. */
   readonly window: FrameWindow;
-  /** The pages offered on the new tab page. */
   readonly shortcuts: readonly NewTabShortcut[];
-  /** Set for the moment a reload takes. */
   readonly loading: boolean;
-  /** Whether a phone browser shows its tab overview over the page. */
   readonly switcher: boolean;
-  /** Set only while a demo runs, so its controls sit in the window itself. */
   readonly demo?: DemoControls;
   readonly send: (command: BrowserCommand) => void;
 };
@@ -59,13 +51,6 @@ const renderPage = (preview: PrototypePreview, hasContent: boolean): TemplateRes
           </div>`
     }`;
 
-/**
- * A browser window around the app view's web pages (the chrome is the shared
- * `components/browser/chrome.ts`): tabs, a toolbar with back / forward /
- * reload, the address bar and the profile of the user the window belongs to.
- * A phone-wide window is a phone browser instead. The page itself is the
- * author's markup in its slot.
- */
 export const renderBrowser = (
   context: ViewRenderContext<PrototypeState>,
   m: PrototypeMessages,

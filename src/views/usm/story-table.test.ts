@@ -51,7 +51,6 @@ describe('usm story table', () => {
     await settle(el);
     expect(el.api.navigation).toMatchObject({ tab: 'table', step: 's1', story: 'u2' });
     expect(storyDetailOf(el)).not.toBeNull();
-    // the table only ever navigates: a row pick is never recorded as a draft action
     expect(el.api.actions).toHaveLength(0);
     document.body.innerHTML = '';
   });

@@ -7,10 +7,6 @@ import type { UsmState } from '../model';
 import { renderHighlightToggle } from './highlight';
 import { renderMapFilter, type FilterMenu } from './map-filter';
 
-/**
- * The row under the page tabs on the map: the filters on the left, the
- * highlight on the right. It sticks with the tabs while the page scrolls.
- */
 export const renderMapToolbar = (
   m: UsmMessages,
   context: ViewRenderContext<UsmState>,

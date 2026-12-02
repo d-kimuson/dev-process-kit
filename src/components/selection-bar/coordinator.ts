@@ -15,7 +15,6 @@ export const claimSelectionBar = (claim: SelectionBarClaim): void => {
   current = claim;
 };
 
-/** A no-op unless `claim` is still the current one (an already-superseded claim releasing late must not disturb it). */
 export const releaseSelectionBar = (claim: SelectionBarClaim): void => {
   if (current === claim) current = null;
 };

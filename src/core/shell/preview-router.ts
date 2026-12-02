@@ -1,12 +1,7 @@
 import { elementOf } from '../../lib/dom/element';
 /**
- * Routes author-owned light DOM into the frame slots a template rendered.
- *
- * Preview content stays in the light DOM (`slot="preview"` + `data-preview-id`);
- * this assigns each element the `preview:<id>` slot its template created. An
- * element whose template rendered no frame for it stays in the orphan bucket,
- * which is why `orphans` is exposed: the shell shows a hint instead of silently
- * dropping author markup.
+ * `orphans` is exposed so the shell can show a hint instead of silently
+ * dropping author markup no template rendered a frame for.
  */
 export type PreviewHost = {
   readonly renderRoot: HTMLElement | DocumentFragment;
@@ -22,7 +17,6 @@ export class PreviewRouter {
     this.#host = host;
   }
 
-  /** How many assigned preview elements had no matching frame slot. */
   get orphans(): number {
     return this.#orphans;
   }

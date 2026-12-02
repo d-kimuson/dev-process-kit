@@ -10,12 +10,7 @@ const isProvider = (value: unknown): value is ContextMenuProvider =>
   'getContextMenuItems' in value &&
   typeof (value as { getContextMenuItems: unknown }).getContextMenuItems === 'function';
 
-/**
- * Asks every provider along the event's composed path for its groups,
- * innermost first — `composedPath()` already returns nodes in that order, so
- * a component's own items read above its board's, which read above the
- * page's, with no extra sorting needed.
- */
+/** Innermost first: `composedPath()` already returns nodes in that order, so a component's own items read above its board's, which read above the page's. */
 export const collectContextMenuGroups = (
   path: readonly EventTarget[],
   request: ContextMenuRequest,
@@ -41,12 +36,7 @@ export const contextMenuOrigin = (path: readonly EventTarget[]): Element | null 
   return null;
 };
 
-/**
- * The nearest `data-dpk-target` / `data-dpk-comment` ancestor's target along
- * the path, innermost first — the reverse of `findTarget` in `./reveal.ts`. A
- * marked element wins over a `data-dpk-comment` button for the same target,
- * matching that file's own precedence.
- */
+/** A marked element wins over a `data-dpk-comment` button for the same target. */
 export const resolveContextMenuTarget = (path: readonly EventTarget[]): ActionTarget | null => {
   for (const node of path) {
     if (!(node instanceof Element)) continue;
@@ -70,13 +60,7 @@ export const resolveContextMenuTarget = (path: readonly EventTarget[]): ActionTa
   return null;
 };
 
-/**
- * The nearest element along the path whose own method matches `name` — the
- * duck-typed component lookup (e.g. `resetView`). An element that exposes
- * `<name>Enabled === false` says the method would have no visible effect in
- * its current mode (a static figure's "Reset view"), so the lookup passes it
- * over for the next provider.
- */
+/** An element that exposes `<name>Enabled === false` says the method would have no visible effect in its current mode, so the lookup passes it over. */
 export const findMethodProvider = <K extends string>(
   path: readonly EventTarget[],
   name: K,
@@ -91,7 +75,6 @@ export const findMethodProvider = <K extends string>(
   return null;
 };
 
-/** The nearest marked element itself along the path (for its `textContent`). */
 export const findMarkedElement = (path: readonly EventTarget[]): Element | null => {
   for (const node of path) {
     if (node instanceof Element && (node.hasAttribute(TARGET_ATTRIBUTE) || node.hasAttribute('data-dpk-comment'))) {

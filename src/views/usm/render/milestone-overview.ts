@@ -11,12 +11,6 @@ import { onCommit } from '../../../lib/dom/events';
 import { addMilestone } from '../commands';
 import { statusBar, statusIcon, statusToneStyle } from './tone';
 
-/**
- * The milestones tab: the release slices as a timeline, one node per slice on
- * a single rail, each saying when it is due, what it is for and how big it
- * is. The stories themselves stay on the map; the next slice is added at the
- * end of the rail.
- */
 export const renderMilestoneOverview = (
   m: UsmMessages,
   context: ViewRenderContext<UsmState>,
@@ -109,7 +103,6 @@ const renderMilestoneEntry = (
   `;
 };
 
-/** How far the slice has come: one bar in status colors, then a legend that names each share. */
 const renderProgress = (m: UsmMessages, card: MilestoneCard): TemplateResult => html`
   <div class="ms-breakdown">
     ${statusBar(card.progress, m.progressAria(card.progress.map((part) => `${part.name} ${part.count}`).join(', ')))}

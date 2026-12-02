@@ -1,15 +1,8 @@
-/**
- * Which draft actions the author has handled, as the change log names them:
- * `k3f9ab12:1-14,x7a2c0d9:1-10`. An action id is `<writer>:<seq>`, one writer
- * per browser counting up, so a writer's ids are a range and the set stays
- * short however long the page is kept. Pure; the controller drops what it
- * names and the brief prints the next value.
- */
+/** Which draft actions the author has handled, in the change log's format: `k3f9ab12:1-14,x7a2c0d9:1-10`. */
 
 /** Inclusive `[from, to]`, sorted and merged. */
 type Range = readonly [number, number];
 
-/** Per writer, its handled sequence numbers. */
 export type AddressedSet = ReadonlyMap<string, readonly Range[]>;
 
 export const EMPTY_ADDRESSED: AddressedSet = new Map();
@@ -17,7 +10,7 @@ export const EMPTY_ADDRESSED: AddressedSet = new Map();
 const ACTION_ID = /^([A-Za-z0-9_-]+):([1-9][0-9]*)$/;
 const ITEM = /^([A-Za-z0-9_-]+):([1-9][0-9]*)(?:-([1-9][0-9]*))?$/;
 
-/** The writer and number of an action id; `null` for an id of another form (the old UUIDs). */
+/** `null` when the id is not of the `<writer>:<seq>` form. */
 export const parseActionId = (id: string): { readonly writer: string; readonly seq: number } | null => {
   const match = ACTION_ID.exec(id);
   if (match === null) return null;
@@ -42,7 +35,7 @@ const withRanges = (set: AddressedSet, writer: string, ranges: readonly Range[])
   return next;
 };
 
-/** Reads `writer:from-to` items joined by commas; a writer may repeat. The message names the bad item. */
+/** On bad input returns the message naming the item. */
 export const parseAddressed = (text: string): AddressedSet | string => {
   let set: AddressedSet = EMPTY_ADDRESSED;
   for (const raw of text.split(',')) {

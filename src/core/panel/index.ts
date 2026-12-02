@@ -1,9 +1,3 @@
-/**
- * The side panel: the selected element's detail and the author's sections
- * beside the main column. The owner (`<dpk-page>`, a standalone view or
- * board) keeps a `PanelOwner` and draws `<dpk-internal-layout-panel>` around
- * its body; a board finds the owner with `panelHostOf`.
- */
 export { ownPanelHost, PANEL_HOST, panelHostOf } from './host';
 export type {
   DetailReport,

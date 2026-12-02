@@ -2,11 +2,7 @@ import * as v from 'valibot';
 
 import { entityIdSchema, splitPath } from '../../core/schema';
 
-/**
- * What a preview looks like: a browser window, a phone app, a received e-mail,
- * or `plain` — no device at all, for what is not a screen (a handwritten memo, a
- * FAX, a paper form), whose look the light DOM draws itself.
- */
+/** `plain` is no device at all, for what is not a screen (a memo, a FAX, a paper form), whose look the light DOM draws itself. */
 export const PREVIEW_KINDS = ['browser', 'native', 'mail', 'plain'] as const;
 export const PREVIEW_VIEWPORTS = ['mobile', 'tablet', 'desktop', 'fluid'] as const;
 export type PreviewKind = (typeof PREVIEW_KINDS)[number];
@@ -21,12 +17,7 @@ export type PreviewMail = {
   readonly date?: string;
 };
 
-/**
- * A note kept on one element of a preview as part of the prototype: a
- * decision, a caveat, a note for the team. Unlike a review comment on the
- * element, which asks the agent for a change and is gone once it is
- * answered, a note stays, shown as a badge on the element.
- */
+/** A note kept on one element as part of the prototype; unlike a review comment it stays once answered. */
 export type UiNote = {
   /** Unique across the page's notes. */
   readonly id: string;
@@ -53,17 +44,10 @@ export type PrototypePreview = {
 };
 
 /**
- * Something the reader can make a screen do in one go, e.g. fill its form
- * with sample data: each `fill` selector's fields get the value (text, the
- * option or radio of that value, or whether a box is checked), then each
- * `click` selector is clicked, and the mock hears a `dpk-action` event to do
- * whatever else it scripts. Selectors are relative to the preview's light DOM
- * element. It plays on the renditions on screen only and is not a change to
- * the prototype: nothing enters the draft.
+ * Selectors are relative to the preview's light DOM element; it plays on the renditions on screen only, and nothing enters the draft.
  */
 export type ScreenAction = {
   readonly id: string;
-  /** What the menu calls it, e.g. `Fill in a sample`. */
   readonly label: string;
   readonly description?: string;
   readonly fill?: Readonly<Record<string, string | boolean>>;
@@ -71,25 +55,17 @@ export type ScreenAction = {
 };
 
 /**
- * One page or state of the product, e.g. `Refunds`, or the cart and its empty
- * state as two screens. Its previews are renditions of the same screen
- * (mobile, desktop), so the reader switches between them with tabs. A screen
- * knows nothing of the scenarios that pass through it.
+ * Its previews are renditions of the same screen, switched with tabs; a screen knows nothing of the scenarios that pass through it.
  */
 export type PrototypeScreen = {
   readonly id: string;
-  /** Title of the page, e.g. `Users`. */
   readonly title: string;
   readonly description?: string;
   readonly previews: readonly PrototypePreview[];
-  /** What the reader can make the screen do, e.g. fill its form with sample data. */
   readonly actions: readonly ScreenAction[];
 };
 
-/**
- * One application of the product, typically per audience: the shop buyers
- * use, the admin console operators use. The app view shows one at a time.
- */
+/** One application of the product, typically per audience; the app view shows one at a time. */
 export type PrototypeApp = {
   readonly id: string;
   readonly name: string;
@@ -100,9 +76,7 @@ export type PrototypeApp = {
 };
 
 /**
- * A screen of the product shown in a step. Without `preview` the reader
- * switches between the screen's renditions with tabs; with one, the step
- * shows that rendition alone.
+ * Without `preview` the reader switches between the screen's renditions; with one, the step shows that rendition alone.
  */
 export type ScreenPane = {
   readonly screen: string;
@@ -120,9 +94,7 @@ export type StepPane = ScreenPane | MaterialPane;
 export const isScreenPane = (pane: StepPane): pane is ScreenPane => 'screen' in pane;
 
 /**
- * One moment of a user story: what the user sees, laid out as panes side by
- * side (`panes`: screens of the product, materials at hand), and what only the
- * story knows (`situation`: when and where it happens).
+ * `panes` are the screens of the product and the materials at hand, `situation` what only the story knows.
  */
 export type PrototypeStep = {
   readonly id: string;
@@ -131,8 +103,7 @@ export type PrototypeStep = {
   /** Who acts in the step, e.g. `Administrator`. Overrides the story's and activity's. */
   readonly actor?: string;
   /**
-   * What is going on around the previews, e.g. `The clerk receives a FAX from
-   * the customer`. Shown just above them.
+   * Shown just above the previews.
    */
   readonly situation?: string;
   /** What the user sees, in order; empty until someone prototypes the step. */
@@ -160,13 +131,10 @@ export type PrototypeActivity = {
 export type PrototypeState = {
   readonly title?: string;
   /**
-   * Origin used to render preview URLs, e.g. `https://app.example.com`.
    * Defaults to `https://<slugified title>.example.com`.
    */
   readonly baseUrl?: string;
-  /** The product: its applications and their screens. */
   readonly apps: readonly PrototypeApp[];
-  /** The scenarios that go through the product. */
   readonly activities: readonly PrototypeActivity[];
 };
 
@@ -193,7 +161,6 @@ export const uiNoteBodySchema = v.pipe(
   v.check((body) => body.trim() !== '', 'a note needs some text'),
 );
 
-/** When a note was written. */
 export const uiNoteAtSchema = v.pipe(v.string(), v.isoTimestamp());
 
 const uiNoteSchema = v.strictObject({
@@ -207,11 +174,7 @@ const uiNoteSchema = v.strictObject({
 
 const MAIL_NEEDS_KIND = 'a preview `mail` envelope needs `"kind": "mail"`';
 
-/**
- * A preview, shared by the base and the actions that add one, so the two
- * cannot drift. Its notes are the base's alone: an action adds them one by
- * one, on the element they are on.
- */
+/** Shared by the base and the actions that add one, so the two cannot drift; its notes are the base's alone. */
 export const previewSchema = v.pipe(
   v.strictObject(previewEntries),
   v.check((preview) => preview.mail === undefined || preview.kind === 'mail', MAIL_NEEDS_KIND),
@@ -293,11 +256,7 @@ const materialsOf = (panes: readonly StepPane[]): PrototypePreview[] =>
   panes.flatMap((pane) => (isScreenPane(pane) ? [] : [pane.material]));
 
 /**
- * Ids must be unique where they identify a path element, a destination or a
- * slot. Story and step ids are unique within their parent, as are a screen's
- * action ids; app and screen ids are global because a screen is a destination
- * of its own, and preview ids are global because they name a light DOM slot.
- * Note ids are global so a note can be deleted by its id alone.
+ * Story and step ids are unique within their parent; app, screen, preview and note ids are global, since a screen is a destination and a preview names a light DOM slot.
  */
 const findDuplicateId = (state: ParsedBase): string | null => {
   const previewIds = new Set<string>();
@@ -354,9 +313,7 @@ const findDuplicateId = (state: ParsedBase): string | null => {
 };
 
 /**
- * A screen pane must name a screen of an app, and a rendition of that screen
- * if it pins one. A step shows a screen at most once unless every pane of it
- * pins a different rendition: one preview fills one slot.
+ * One preview fills one slot, so a step shows a screen at most once unless every pane pins a different rendition.
  */
 const paneProblem = (
   renditionsOf: (screenId: string) => readonly string[] | undefined,
@@ -395,23 +352,13 @@ const findPaneProblem = (state: ParsedBase): string | null => {
   return null;
 };
 
-/** Why the panes of a step do not fit the product, or `null` when they do. */
 export const stepPaneProblem = (state: PrototypeState, step: Pick<PrototypeStep, 'id' | 'panes'>): string | null =>
   paneProblem((screenId) => findScreen(state, screenId)?.screen.previews.map((preview) => preview.id), step);
 
-/** Target type of a comment on one element of a preview's markup. */
 export const UI_TARGET = 'ui';
 
 /**
- * One element of a preview's markup, as a comment target id:
- * `<preview id>/<selector> "<text>"`, e.g. `cart-mobile/a.sm-btn "レジに進む"`.
- * The selector is relative to the preview's light DOM element and the text is
- * what the element said, so the agent can find it either way.
- *
- * In a preview that is an iframe, the selector goes on into the frame's body
- * after ` >>> `, and ` @ <url>` ends the id: the page the frame showed, as its
- * `src` would name it (`cart/:scope >>> button.pay "Pay" @ demo/index.html#/cart`).
- * The same selector on another page of the frame is another element.
+ * `<preview id>/<selector> "<text>"`; in an iframe the selector goes on into the frame's body after ` >>> `, and ` @ <url>` ends the id.
  */
 export type UiTarget = {
   readonly previewId: string;
@@ -421,9 +368,7 @@ export type UiTarget = {
 };
 
 /**
- * The form a frame's page takes in a target: without spaces, so the id still
- * ends at its last ` @ `, and without `@`, so the page qualifier an app adds
- * after it is not read off the address.
+ * Without spaces, so the id still ends at its last ` @ `, and without `@`, so the page qualifier an app adds after it is not read off the address.
  */
 export const uiTargetUrl = (url: string): string => url.replaceAll(/[\s@]/g, encodeURIComponent);
 
@@ -470,13 +415,11 @@ export type StepLocation = {
   readonly stepIndex: number;
 };
 
-/** A screen and the app it belongs to. */
 export type ScreenLocation = {
   readonly app: PrototypeApp;
   readonly screen: PrototypeScreen;
 };
 
-/** Every screen of the product, app by app, in page order. */
 export const allScreens = (state: PrototypeState): readonly ScreenLocation[] => {
   return state.apps.flatMap((app) => app.screens.map((screen) => ({ app, screen })));
 };
@@ -486,7 +429,6 @@ export const findScreen = (state: PrototypeState, id: string | undefined): Scree
   return allScreens(state).find((entry) => entry.screen.id === id);
 };
 
-/** The screens a step shows, in pane order. */
 export const stepScreens = (state: PrototypeState, step: PrototypeStep): readonly ScreenLocation[] => {
   return step.panes.flatMap((pane) => {
     const located = isScreenPane(pane) ? findScreen(state, pane.screen) : undefined;
@@ -494,7 +436,6 @@ export const stepScreens = (state: PrototypeState, step: PrototypeStep): readonl
   });
 };
 
-/** What the user has at hand in a step, in pane order. */
 export const stepMaterials = (step: PrototypeStep): readonly PrototypePreview[] => materialsOf(step.panes);
 
 export const stepShowsScreen = (step: PrototypeStep, screenId: string): boolean =>
@@ -510,7 +451,6 @@ export const storyRef = (activityId: string, storyId: string): string => {
   return `${activityId}.${storyId}`;
 };
 
-/** Accepts the canonical `activityId.storyId` path or a bare story id. */
 export const findStory = (
   state: PrototypeState,
   ref: string | undefined,
@@ -531,18 +471,13 @@ export const findStory = (
   return matches.length === 1 ? matches[0] : undefined;
 };
 
-/** The id part of a canonical ref: `a.b.c` -> `c`. */
 export const localId = (ref: string): string => {
   const index = ref.lastIndexOf('.');
   return index >= 0 ? ref.slice(index + 1) : ref;
 };
 
 /**
- * Canonical reference of a step: `onboarding.account.landing`.
- *
- * A bare step id is not enough on its own — two stories may both own a `landing`
- * step — so refs carry the path that makes them globally unambiguous, and give
- * the agent reading a draft the context of where the step lives.
+ * A bare step id is not enough on its own — two stories may both own a `landing` step — so refs carry the path.
  */
 export const stepRef = (location: StepLocation): string => {
   return `${location.activity.id}.${location.story.id}.${location.step.id}`;
@@ -552,7 +487,6 @@ export const stepRefOf = (activity: PrototypeActivity, story: PrototypeStory, st
   return `${activity.id}.${story.id}.${step.id}`;
 };
 
-/** Accepts the canonical path or a bare step id (which must be unique). */
 export const findStep = (state: PrototypeState, ref: string | undefined): StepLocation | undefined => {
   if (ref === undefined) return undefined;
   const path = splitPath(ref, 3);
@@ -570,7 +504,6 @@ export const findStep = (state: PrototypeState, ref: string | undefined): StepLo
   return matches.length === 1 ? matches[0] : undefined;
 };
 
-/** Where a preview lives: a rendition of a screen, or a material of a step. */
 export type PreviewOwner = ({ readonly kind: 'screen' } & ScreenLocation) | ({ readonly kind: 'step' } & StepLocation);
 
 /** Preview ids are global: a preview id names a light DOM slot, so the base schema rejects duplicates. */
@@ -590,17 +523,14 @@ export const findPreview = (
   return undefined;
 };
 
-/** Every preview of the page: the screens' renditions, then the steps' materials. */
 export const allPreviews = (state: PrototypeState): readonly PrototypePreview[] => [
   ...allScreens(state).flatMap((entry) => entry.screen.previews),
   ...flattenSteps(state).flatMap((location) => stepMaterials(location.step)),
 ];
 
-/** The ids the page's notes take, which a new note must not. */
 export const allUiNoteIds = (state: PrototypeState): readonly string[] =>
   allPreviews(state).flatMap((preview) => (preview.notes ?? []).map((note) => note.id));
 
-/** Depth-first list of steps, used for "next / previous" and navigation defaults. */
 export const flattenSteps = (state: PrototypeState): readonly StepLocation[] => {
   return state.activities.flatMap((activity) =>
     activity.stories.flatMap((story) =>

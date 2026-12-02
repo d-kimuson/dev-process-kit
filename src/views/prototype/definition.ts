@@ -53,19 +53,12 @@ export const prototypeHasTarget = (state: PrototypeState, target: ActionTarget):
   }
 };
 
-/**
- * Prototype template: the product as App > Screen > Preview[] (renditions),
- * and its scenarios as Activity > UserStory > Step. A step lays out panes:
- * the screens the user is on, and what only the scenario adds, the materials
- * at hand; its situation is scenario context too.
- */
 export const prototypeDefinitionFor = (locale: Locale): ViewDefinition<PrototypeState> => {
   const m = prototypeMessages(locale);
   return {
     kind: 'view',
     name: 'prototype',
     label: 'UX Prototype',
-    // Screens come from the agent's own markup; an empty board has none to show.
     addable: false,
     parseBase: parsePrototypeBase,
     emptyBase: emptyPrototypeBase,

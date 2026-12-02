@@ -20,10 +20,8 @@ const intersect = (a: Box, b: Box): Box | null => {
   return right > left && bottom > top ? { left, top, width: right - left, height: bottom - top } : null;
 };
 
-/**
- * One picture of several boxes seen through `frame` (a scrolling box): where
- * the picture is, and where each part lands in it. `null` when none shows.
- */
+/** One picture of several boxes seen through `frame` (a scrolling box): where it is, and where each part lands in
+ * it. `null` when none shows. */
 export const composeBoxes = (frame: Box, parts: readonly Box[]): ComposedBoxes | null => {
   const shown = parts.flatMap((part) => {
     const visible = intersect(frame, part);

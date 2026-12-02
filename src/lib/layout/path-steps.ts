@@ -1,17 +1,10 @@
 import type { LayoutPoint } from './layered';
 
 /**
- * Drawing a routed line as SVG path commands.
- *
- * Every board writes its own route geometry, but they all draw it the same
- * way: a polyline with its corners rounded, shortened at either end to leave
- * room for an end glyph, and finally serialised one `PathStep` at a time. This
- * module keeps those steps as data — not a string — so a later pass can read
- * the geometry it draws (line jumps, label placement) instead of re-parsing the
- * `d` attribute.
+ * Lines are drawn as `PathStep` data, not as a `d` string, so a later pass (line jumps, label placement) can read
+ * the geometry it draws instead of re-parsing the attribute.
  */
 
-/** One drawing step of a line, the way an SVG path command draws it. */
 export type PathStep =
   | { readonly kind: 'move'; readonly to: LayoutPoint }
   | { readonly kind: 'line'; readonly to: LayoutPoint }
@@ -27,9 +20,8 @@ export type PathStep =
 export type EndSide = 'start' | 'end';
 
 /**
- * Where an end sits: its `tip` (the port the glyph is drawn at) and `inward`,
- * the unit vector pointing along the line away from that port. A glyph is laid
- * out from these two, so it never has to assume the line runs left to right.
+ * Where an end sits: its `tip` (the port the glyph is drawn at) and `inward`, the unit vector pointing along the
+ * line away from that port.
  */
 export type EndFrame = { readonly tip: LayoutPoint; readonly inward: LayoutPoint };
 
@@ -53,10 +45,8 @@ const command = (step: PathStep): string => {
   }
 };
 
-/** The SVG path data that draws `steps`. */
 export const stepsData = (steps: readonly PathStep[]): string => steps.map(command).join(' ');
 
-/** A route's points as plain straight steps: one `move`, then a `line` per point. */
 export const polylineSteps = (points: readonly LayoutPoint[]): readonly PathStep[] => {
   const [first, ...rest] = points;
   if (first === undefined) return [];
@@ -64,24 +54,19 @@ export const polylineSteps = (points: readonly LayoutPoint[]): readonly PathStep
 };
 
 export type RoundedStepsOptions = {
-  /** The corner radius. A corner never takes more than half of either segment beside it. */
   readonly radius: number;
-  /** A run kept straight at the start of the route, before the first corner may bend it. */
   readonly keepStart?: number;
-  /** A run kept straight at the end of the route, before the last corner may bend it. */
   readonly keepEnd?: number;
   /** Decimal places a rounded coordinate is written to. Defaults to 2. */
   readonly precision?: number;
 };
 
 /**
- * An orthogonal route with its corners rounded, so a line reads as one path
- * turning rather than two meeting.
+ * An orthogonal route with its corners rounded, so a line reads as one path turning rather than two meeting.
  *
- * `keepStart`/`keepEnd` are the runs kept straight at either end of the route:
- * an end glyph is laid out along the port's own direction, not along the line,
- * so a corner that reached back into that run would leave the glyph hanging
- * beside the stroke. A corner too close to a port is left square instead.
+ * `keepStart`/`keepEnd` are the runs kept straight at either end of the route: an end glyph is laid out along the
+ * port's own direction, not along the line, so a corner that reached back into that run would leave the glyph
+ * hanging beside the stroke.
  */
 export const roundedSteps = (points: readonly LayoutPoint[], options: RoundedStepsOptions): readonly PathStep[] => {
   const { radius, keepStart = 0, keepEnd = 0, precision = 2 } = options;
@@ -118,14 +103,9 @@ export const roundedSteps = (points: readonly LayoutPoint[], options: RoundedSte
 };
 
 /**
- * Shortens the run at either end of `steps` by `start`/`end`, so a glyph's own
- * footprint sits at the very end of the line rather than past its last bend.
- *
- * Only a plain `line` step touching the endpoint is shortened; a curve next to
- * the endpoint (a rounded corner's `quad`, or a `cubic` S-curve) is left whole,
- * and its end stops past the glyph's run instead. When the two ends share one
- * run (a two-point line), the trims are clamped to meet at its midpoint rather
- * than cross, so the line never reverses.
+ * Shortens the run at either end of `steps` by `start`/`end`, so a glyph's own footprint sits at the very end of
+ * the line rather than past its last bend. Only a plain `line` step touching the endpoint is shortened; a curve
+ * next to it is left whole.
  */
 export const trimSteps = (steps: readonly PathStep[], start: number, end: number): readonly PathStep[] => {
   if (steps.length < 2 || (start === 0 && end === 0)) return steps;
@@ -173,10 +153,8 @@ export const trimSteps = (steps: readonly PathStep[], start: number, end: number
 };
 
 /**
- * An end of `points` as a frame: the tip, and the unit vector into the line.
- * A route with no length falls back to its port side (out to the right at the
- * start, in from the left at the end), matching the direction a glyph assumes
- * when there is nothing to measure.
+ * An end of `points` as a frame: the tip, and the unit vector into the line. A route with no length falls back to
+ * its port side (out to the right at the start, in from the left at the end).
  */
 export const endFrame = (points: readonly LayoutPoint[], side: EndSide): EndFrame => {
   const ordered = side === 'start' ? points : [...points].reverse();
@@ -195,9 +173,8 @@ const NUMBER = /[-+]?(?:\d*\.\d+|\d+\.?)(?:e[-+]?\d+)?/gi;
 const COMMAND = /[MLQCSTAHVZmlqcstahvz][^MLQCSTAHVZmlqcstahvz]*/g;
 
 /**
- * The end point of each `M`/`L`/`Q`/`C` command of a path's `d`, for tests and
- * QA that need the geometry a `d` was drawn from. An `A` (the arc a line jump
- * draws) is skipped: it bends the line without adding a vertex to reason about.
+ * The end point of each `M`/`L`/`Q`/`C` command of a path's `d`. An `A` (the arc a line jump draws) is skipped: it
+ * bends the line without adding a vertex to reason about.
  */
 export const pathDataPoints = (d: string): readonly LayoutPoint[] => {
   const out: LayoutPoint[] = [];

@@ -104,7 +104,6 @@ describe('dpk-diff', () => {
     const element = await mount(DIFF, 'pr', null);
     expect(element.view).toBe('split');
     expect(element.renderRoot.querySelectorAll('[data-path="src/total.ts"] tr.pair')).toHaveLength(3);
-    // The replaced pair: the old line on the left, its replacement on the right.
     const pair = element.renderRoot.querySelectorAll('[data-path="src/total.ts"] tr.pair')[1];
     expect([...(pair?.querySelectorAll('.code') ?? [])].map((cell) => cell.getAttribute('data-kind'))).toEqual([
       'del',
@@ -152,7 +151,6 @@ describe('dpk-diff', () => {
     expect(element.shadowRoot?.activeElement).toBe(query(element, '.composer textarea'));
     query(element, 'tr[data-line="L2"] .line-btn').click();
     await settle(element);
-    // One composer at a time; a deleted line takes a comment only.
     expect(element.renderRoot.querySelectorAll('.composer')).toHaveLength(1);
     expect(element.renderRoot.querySelectorAll('.composer [role="tab"]')).toHaveLength(0);
     expect(menu(element, LINE_R2)).toEqual(['review-comment', 'suggest-change']);

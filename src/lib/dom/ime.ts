@@ -1,11 +1,7 @@
 /**
- * Whether a key press belongs to an input method rather than to the page.
- *
- * `isComposing` alone is not enough: some engines report the key that ends a
- * composition as `keyCode` 229, and Safari on macOS delivers the Enter that
- * confirms a conversion after `compositionend`, with `isComposing` already
- * `false`. That last case is told apart by time: a key that follows the end of
- * a composition this closely is the one that ended it, not a new press.
+ * `isComposing` alone is not enough: some engines report the key that ends a composition as `keyCode` 229,
+ * and Safari on macOS delivers the Enter that confirms a conversion after `compositionend`, with
+ * `isComposing` already `false`. That last case is told apart by how closely the key follows the end.
  */
 const AFTER_COMPOSITION_MS = 100;
 

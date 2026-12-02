@@ -1,11 +1,3 @@
-/**
- * The element's public facade: the read-only snapshot, the render context handed
- * to templates and slot content, and the `ViewApi` object authors use.
- *
- * These are pure views over the element's state. The element owns the pipeline,
- * lifecycle and DOM wiring; keeping the views here means the facade can be read
- * (and tested) without reading the whole element.
- */
 import type { DraftController } from '../controller';
 import type { Derivation } from '../derive';
 import type {
@@ -25,7 +17,6 @@ import { buildAgentBrief } from '../export';
 import { targetRef } from '../target';
 import { FRAMEWORK_VERSION } from '../version';
 
-/** Everything the facade needs from the element, as plain accessors. */
 export type ViewFacadeSource<S> = {
   readonly definition: ViewDefinition<S>;
   readonly controller: () => DraftController<S>;
@@ -42,11 +33,9 @@ export type ViewFacadeSource<S> = {
   readonly navigate: (patch: NavigationPatch, options?: { replace?: boolean }) => void;
   readonly hashFor: (patch: NavigationPatch) => string;
   readonly requestComment: (target: string | ActionTarget) => void;
-  /** The brief for a snapshot; the plain brief of the definition when absent. */
   readonly brief?: (snapshot: ViewSnapshot<S>) => string;
 };
 
-/** The immutable view emitted with `dpk-change` and returned by `snapshot()`. */
 export const snapshotOf = <S>(source: ViewFacadeSource<S>): ViewSnapshot<S> => {
   const derivation = source.derivation();
   return {
@@ -62,7 +51,6 @@ export const snapshotOf = <S>(source: ViewFacadeSource<S>): ViewSnapshot<S> => {
   };
 };
 
-/** The read-only view templates render from. */
 export const renderContextOf = <S>(source: ViewFacadeSource<S>): ViewRenderContext<S> => {
   const derivation = source.derivation();
   return {
@@ -85,8 +73,8 @@ export const renderContextOf = <S>(source: ViewFacadeSource<S>): ViewRenderConte
 };
 
 /**
- * The object behind `element.api`. Getters close over `source`, so the
- * facade always reads current state instead of a stale copy.
+ * Getters close over `source`, so the facade reads current state instead of a
+ * stale copy.
  */
 export const createViewApi = <S>(source: ViewFacadeSource<S>, host: HTMLElement): ViewApi<S> => {
   const snapshot = (): ViewSnapshot<S> => snapshotOf(source);

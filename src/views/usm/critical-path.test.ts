@@ -55,21 +55,18 @@ describe('usm critical path: remaining work', () => {
   });
 
   it('weighs a story by the share of its work the statuses it still has to pass hold', () => {
-    // Todo 2 and Doing 1: two thirds of a story is done in Todo, one third in Doing.
     expect(rounded(left(base(stories, ['estimates'], 'weighted')))).toEqual(rounded([5, 5 / 3, 0, 1]));
   });
 
   it('counts each unfinished story as one while the stories are counted or estimates are off', () => {
     expect(left(base(stories, ['estimates'], 'stories'))).toEqual([1, 1, 0, 1]);
     expect(left(base(stories, []))).toEqual([1, 1, 0, 1]);
-    // the weights go with the estimates, so they are left out too
     expect(left(base(stories, [], 'weighted'))).toEqual([1, 1, 0, 1]);
   });
 });
 
 describe('usm critical path: the longest chain', () => {
   it('follows the chain of waiting stories with the most work left', () => {
-    // a → b → c is 1 + 1 + 1; a → d is 1 + 5; e stands alone with 5.
     const state = base([
       story('a', 'todo', 'S'),
       story('b', 'todo', 'S', ['a']),
@@ -113,7 +110,6 @@ describe('usm critical path: navigation', () => {
 });
 
 describe('usm critical path: on the map', () => {
-  // a → d is the longest chain; b and e wait on nothing and nobody waits on them.
   const raw = {
     features: ['estimates'],
     activities: [{ id: 'a1', name: 'A1', steps: [{ id: 's1', name: 'S1' }] }],
@@ -168,7 +164,6 @@ describe('usm critical path: on the map', () => {
   it('highlights the critical path and dims the other cards while the toggle is on', async () => {
     const el = await mount('#done=show');
     expect(highlights(el)).toEqual({ a: null, b: null, d: null, e: null });
-    // the toggle sits in the map's toolbar, beside the filters
     const toggle = () =>
       el.shadowRoot!.querySelector(
         '[data-testid="usm-map-toolbar"] [data-highlight-toggle="critical-path"]',

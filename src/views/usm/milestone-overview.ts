@@ -3,7 +3,6 @@ import { statusDistribution, type StatusSegment } from './status-view';
 
 export type MilestoneCard = {
   readonly id: string;
-  /** Position among the milestones, 1-based. */
   readonly ordinal: number;
   readonly name: string;
   /** `''` when the milestone leaves it out. */
@@ -13,16 +12,10 @@ export type MilestoneCard = {
   readonly storyCount: number;
   /** Fraction of every story on the map (0 on an empty map). */
   readonly share: number;
-  /** Backbone steps with at least one story of this milestone, of all steps. */
   readonly coverage: { readonly covered: number; readonly total: number };
-  /** How far its stories have come: their spread over the statuses; empty without statuses. */
   readonly progress: readonly StatusSegment[];
 };
 
-/**
- * The milestones tab: what each slice is for, when it is due and how big it
- * is. The stories themselves stay on the map.
- */
 export const presentMilestoneOverview = (state: UsmState): readonly MilestoneCard[] => {
   const totalStories = state.stories.length;
   const steps = flatSteps(state);

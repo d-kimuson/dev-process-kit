@@ -1,14 +1,5 @@
 import { css } from 'lit';
 
-/*
- * Table cards after Liam ERD: a quiet card with a tinted header, one compact
- * row per column (icon, name, type on the right) and thin relation curves that
- * attach to the column rows. Hovering or selecting a table, a column row or a
- * relation lights the keys it reaches — the relations, the tables at their
- * ends and the two columns each joins — in the one relational accent (blue);
- * no table dims, only the relations left unlit fade. Green, red and amber
- * stay reserved for the diff.
- */
 export const erStyles = css`
   .er-search {
     display: flex;
@@ -21,8 +12,6 @@ export const erStyles = css`
     min-height: 26px;
     font-size: 11px;
   }
-
-  /* ---- Bounded Context grouping ---- */
 
   /*
    * One padded box per Bounded Context, behind the aggregate frames and everything else: a
@@ -70,12 +59,9 @@ export const erStyles = css`
     transform: scale(clamp(1, calc(1 / var(--dpk-zoom-scale, 1)), 2.2));
   }
 
-  /* ---- Aggregate grouping ---- */
-
   /*
-   * One padded, dashed box per aggregate, behind its tables and the relation lines. Its own area still
-   * takes pointer events (grab its outline, or any gap it covers between tables, to drag every member
-   * table together); a table drawn on top of it keeps first claim on the same point, same as always.
+   * Its outline takes pointer events, so grabbing the frame or a gap between
+   * tables drags every member table together.
    */
   .er-aggregate {
     position: absolute;
@@ -86,7 +72,6 @@ export const erStyles = css`
     touch-action: none;
   }
 
-  /* While an aggregate's whole-group drag has passed the movement threshold. */
   .er-aggregate.is-dragging {
     cursor: grabbing;
   }
@@ -108,10 +93,8 @@ export const erStyles = css`
     transform: scale(clamp(1, calc(1 / var(--dpk-zoom-scale, 1)), 2.2));
   }
 
-  /* ---- Table card ---- */
-
   .er-table {
-    /* Where a row's name starts: the left padding plus the icon and its gap. */
+    /* The left padding plus the icon and its gap. */
     --er-indent: 33px;
     display: flex;
     flex-direction: column;
@@ -125,7 +108,6 @@ export const erStyles = css`
   }
 
   .er-table.has-diff {
-    /* Plus the change mark's column. */
     --er-indent: 50px;
   }
 
@@ -189,7 +171,6 @@ export const erStyles = css`
     box-shadow: inset 0 0 0 2px var(--dpk-blue);
   }
 
-  /* Stacked: the id (what the schema is read by) on top, the descriptive name under it. */
   .er-title {
     display: flex;
     flex-direction: column;
@@ -207,7 +188,7 @@ export const erStyles = css`
   }
 
   .er-name {
-    /* The id is what the schema is read by: it wraps rather than being cut. */
+    /* The id is what the schema is read by: wrap it, never cut it. */
     min-width: 0;
     overflow-wrap: anywhere;
     font-size: 13px;
@@ -231,7 +212,7 @@ export const erStyles = css`
     color: var(--dpk-ink-faint);
   }
 
-  /* A table's major structural pattern (Immutable / STI / …): an auxiliary badge, never a filter. */
+  /* An auxiliary badge, never a filter. */
   .er-pattern-badge {
     flex-shrink: 0;
     padding: 1px 6px;
@@ -289,8 +270,6 @@ export const erStyles = css`
     height: 14px;
   }
 
-  /* ---- Column rows ---- */
-
   .er-fields {
     display: flex;
     flex-direction: column;
@@ -314,9 +293,8 @@ export const erStyles = css`
   .er-field-line {
     display: grid;
     /*
-     * The name keeps a floor (long enough for a handful of glyphs either script):
-     * without it, a wide type diff squeezes an unbroken identifier down toward
-     * 0 and it wraps one character per line instead of a few.
+     * Kept wide enough for a handful of glyphs: without it a wide type diff
+     * squeezes an identifier to one character per line.
      */
     grid-template-columns: auto 16px minmax(64px, 1fr) auto auto;
     align-items: center;
@@ -333,7 +311,6 @@ export const erStyles = css`
     text-align: center;
   }
 
-  /* Without a diff the mark's column goes away, and the name starts at the icon. */
   .er-table:not(.has-diff) .er-field-mark {
     display: none;
   }
@@ -385,7 +362,6 @@ export const erStyles = css`
     vertical-align: 1px;
   }
 
-  /* A changed type breaks between its old and new value, never inside a word. */
   .er-field-type {
     display: flex;
     flex-wrap: wrap;
@@ -433,7 +409,7 @@ export const erStyles = css`
     }
   }
 
-  /* A column's own supplementary note (never diffed, like a table's own name), under its row. */
+  /* Never diffed, like a table's own name. */
   .er-field-description {
     margin: -4px 0 6px;
     padding: 0 8px 0 var(--er-indent);
@@ -443,16 +419,15 @@ export const erStyles = css`
     color: var(--dpk-ink-faint);
   }
 
-  /* A joined column: the row a lit relation lands on reads as the key it is. */
+  /* The row a lit relation lands on. */
   .er-field.is-lit {
     background: color-mix(in srgb, var(--dpk-blue) 16%, var(--dpk-paper-raised));
   }
 
   .er-field.is-lit .er-field-name {
     /*
-     * Color only: a weight change shifts a long name's own wrap points
-     * (bold glyphs are wider), so hovering or selecting would jitter the
-     * row it highlights instead of just tinting it.
+     * Color only: a weight change shifts a long name's wrap points (bold glyphs
+     * are wider), so the row would jitter instead of just tinting.
      */
     color: var(--dpk-blue);
   }
@@ -494,7 +469,6 @@ export const erStyles = css`
     box-shadow: inset 0 0 0 1px var(--dpk-blue);
   }
 
-  /* Old and new values side by side: the type in its own cell, the rest under the row. */
   .er-field del {
     color: var(--dpk-accent);
     text-decoration: line-through;
@@ -531,9 +505,6 @@ export const erStyles = css`
     font-size: 9.5px;
   }
 
-  /* ---- Table-level constraints ---- */
-
-  /* Composite UNIQUE / PK, CHECK, EXCLUDE: a compact, quiet section under the column list. */
   .er-constraints {
     display: flex;
     flex-direction: column;
@@ -551,24 +522,18 @@ export const erStyles = css`
     overflow-wrap: anywhere;
   }
 
-  /* ---- Legend ---- */
-
   /*
-   * The shared diagram legend is pinned bottom-left over the canvas. The ER
-   * fit view is left-heavy (the world is taller than it is wide), so that
-   * corner is where the bottom row of cards sits; the right side is the empty
-   * one. Keep the legend off the schema.
+   * The fit view is left-heavy, so the bottom-left is where the bottom row of
+   * cards sits; keep the legend off the schema.
    */
   .diagram-legend {
     left: auto;
     right: 12px;
   }
 
-  /* ---- Relations ---- */
-
   .er-edge {
     --er-line: color-mix(in srgb, var(--dpk-ink-faint) 75%, transparent);
-    /* The shared edge paint (src/components/diagram/edge/styles.ts) colours the line, glyphs and flow from this one property. */
+    /* The shared edge paint colours the line, glyphs and flow from this one property. */
     --d-edge-line: var(--er-line);
   }
 
@@ -593,7 +558,6 @@ export const erStyles = css`
     stroke-width: 1.25;
   }
 
-  /* While something is lit, the relations it does not reach step back. */
   .er-edge {
     transition:
       opacity 160ms ease,
@@ -618,9 +582,6 @@ export const erStyles = css`
     stroke-width: 2.25;
   }
 
-  /* Dots running from the referenced column to the FK column while lit come from the shared edge paint. */
-
-  /* Crow's foot ends take the line's colour; the "zero" circle is hollow. */
   .er-end {
     pointer-events: none;
     fill: var(--dpk-paper-sunken);
@@ -634,11 +595,8 @@ export const erStyles = css`
   }
 
   /*
-   * Multiplicities are part of the relation's meaning, not hover decoration:
-   * the reader reported that 1..N was simply absent until a pointer happened
-   * to land on the line. They stay visible at rest (settled to a slightly
-   * softer ink) and sharpen on hover/selection. The label boxes are placed
-   * beside the stroke, so showing them does not cover the line.
+   * Multiplicities are part of the relation's meaning, not hover decoration: they
+   * stay visible at rest, settled to a softer ink, and sharpen on hover.
    */
   .er-cardinality,
   .er-relation-label {
@@ -702,8 +660,6 @@ export const erStyles = css`
     border-color: var(--dpk-amber);
   }
 
-  /* ---- Bounded Context filter: dim, don't hide ---- */
-
   /*
    * Choosing a Bounded Context in the tag filter never hides the other tables (\`filtered()\` in
    * element.ts keeps them in \`visible\` on purpose): everything outside it, and every relation
@@ -730,8 +686,6 @@ export const erStyles = css`
     visibility: hidden;
     opacity: 0;
   }
-
-  /* ---- Adding and editing columns ---- */
 
   .er-add {
     border-top: 1px solid var(--dpk-rule);
@@ -772,7 +726,6 @@ export const erStyles = css`
     color: var(--dpk-ink);
   }
 
-  /* The row whose form is open in the side panel, ringed. */
   .er-field.is-editing {
     background: color-mix(in srgb, var(--dpk-blue) 9%, var(--dpk-paper-raised));
     box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--dpk-blue) 65%, transparent);
@@ -809,9 +762,8 @@ export const erStyles = css`
   }
 
   /*
-   * A chrome-less board is a static figure: its aggregate frames are drawn,
-   * not grabbed, so a touch drag that starts inside one scrolls the page and
-   * the pointer does not advertise a drag that will not happen.
+   * A chrome-less figure is static: its frames are drawn, not grabbed, so a touch
+   * drag inside one scrolls the page instead.
    */
   :host([chrome='none']) .er-aggregate {
     cursor: default;

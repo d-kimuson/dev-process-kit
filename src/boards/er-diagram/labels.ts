@@ -4,16 +4,9 @@ import type { ErRelation } from './model';
 import { endDirection } from './notation';
 
 /**
- * End-cardinality and relation-name placement, shared by the renderer and the
- * offline appraisal so the two can never measure different boxes.
- *
- * The old placement put the text on the line itself and lifted it by a fixed
- * ±7px. That happens to work for a horizontal line and does nothing for a
- * vertical one: the label sits directly on the stroke, and the start label —
- * the harder end to read — ends up no further away than the end label. This
- * module places both beside the stroke instead: beyond the crow's-foot along
- * the line, then a clear distance to one side, choosing among a handful of
- * deterministic candidates by what they would overlap.
+ * Shared by the renderer and the offline appraisal, so the two can never measure
+ * different boxes. A label goes beyond the crow's-foot along the line, then a
+ * clear distance to one side, chosen by what the candidates would overlap.
  */
 
 export type LabelBox = { readonly x: number; readonly y: number; readonly width: number; readonly height: number };
@@ -52,7 +45,6 @@ const estimatedWidth = (text: string): number => {
   return Math.ceil(width + 2);
 };
 
-/** The text that has to fit, including a changed value's struck-through previous one. */
 const widthText = (current: string, previous: string | null | undefined): string =>
   previous !== undefined && previous !== null && previous !== current ? `${previous} ${current}` : current;
 
@@ -109,10 +101,8 @@ const candidatesFor = (
   const normal = { x: -u.y, y: u.x };
   const horizontal = Math.abs(u.x) >= Math.abs(u.y);
   const width = estimatedWidth(text);
-  // Measured from the port, not from the glyph's far corner: a short port
-  // stub used to push the text past the next corner, where it read as a label
-  // for a different line. The start label sits farther out than the end label
-  // by construction, not merely by a tie-break penalty.
+  // Measured from the port, not the glyph's far corner: the start label must sit
+  // farther out than the end label by construction, not by a tie-break.
   const alongs = end === 'start' ? [14, 20, 26] : end === 'end' ? [4, 8, 12] : [14, 20, 26];
   const acrosses = [16, -16, 24, -24];
   if (extended) {
@@ -127,8 +117,8 @@ const candidatesFor = (
       let anchor: Candidate['anchor'];
       let box: LabelBox;
       if (horizontal) {
-        // Extend along the line's own direction, away from the card, instead
-        // of centring the text back over the card edge it just left.
+        // Extend along the line, away from the card, not centred back over the
+        // edge it just left.
         const right = u.x > 0;
         anchor = right ? 'start' : 'end';
         box = { x: right ? x : x - width, y: y - LABEL_HEIGHT / 2, width, height: LABEL_HEIGHT };
@@ -165,9 +155,6 @@ const scoreCandidate = (candidate: Candidate, world: LabelWorld, occupied: reado
       }
     }
   }
-  // The start label is structurally farther along the line than the end
-  // label (its along candidates start above the end's maximum), and both sit
-  // a full glyph-width to the side, so neither covers its own crow's-foot.
   if (Math.abs(candidate.across) < 14) score += 1000;
   score += candidate.along * 0.1 + Math.abs(candidate.across) * 0.5;
   return score;
@@ -211,10 +198,8 @@ const place = (
 };
 
 /**
- * Every visible relation's labels, in one deterministic pass. Relations are
- * processed by id and each relation's start/end/name in that order, so a
- * later label can avoid every earlier one but the result never depends on
- * input order or iteration order.
+ * One deterministic pass: relations by id, then each relation's start/end/name,
+ * so a later label avoids earlier ones without depending on input order.
  */
 export const relationLabelPlans = (
   relations: readonly ErRelation[],

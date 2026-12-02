@@ -1,9 +1,7 @@
 import type { LayoutResult } from './layered';
 
 /**
- * A layout mirrored across its diagonal: x and y, width and height swap. Laying
- * out with swapped sizes and transposing the result turns the left-to-right
- * layered layout into a top-to-bottom one.
+ * A layout mirrored across its diagonal, which turns the left-to-right layered layout into a top-to-bottom one.
  */
 export const transposeLayout = (layout: LayoutResult): LayoutResult => ({
   width: layout.height,

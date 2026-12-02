@@ -35,7 +35,6 @@ export type WbToolbarHandlers = {
 };
 
 export type WbSelection =
-  /** One or more items; the tools apply to every one they fit. */
   | { readonly kind: 'items'; readonly items: readonly WbItem[] }
   | { readonly kind: 'connector'; readonly connector: WbConnector };
 
@@ -44,7 +43,6 @@ export type WbToolbarProps = {
   readonly state: WhiteboardState;
   readonly viewport: Viewport;
   readonly selection: WbSelection;
-  /** The stacking moves that would change what covers what; none hides the control. */
   readonly arrange: ReadonlySet<ArrangeDirection>;
   readonly arrangeMenuOpen: boolean;
   readonly handlers: WbToolbarHandlers;
@@ -73,7 +71,6 @@ const stop = (event: Event): void => event.stopPropagation();
 
 const separator = html`<span class="wb-toolbar-sep" aria-hidden="true"></span>`;
 
-/** The one value every item shares, or `undefined` when they differ. */
 const shared = <T>(values: readonly T[]): T | undefined =>
   values.length > 0 && values.every((value) => value === values[0]) ? values[0] : undefined;
 

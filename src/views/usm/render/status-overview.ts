@@ -12,13 +12,6 @@ import { addStatus } from '../commands';
 import { STATUS_ICONS, STATUS_TONES, type StatusTone, type UsmState } from '../model';
 import { statusIcon, statusToneStyle } from './tone';
 
-/**
- * The statuses, in the settings: the statuses a story can stand in, in
- * order, each with its color and how many stories stand there. Names, colors,
- * order, icon and the status a story is done at are edited here; which status
- * a story has is set on its card.
- */
-/** The one icon menu the section may have open, and how to open or close it. */
 export type IconMenu = {
   readonly openFor: string | null;
   readonly toggle: (statusId: string) => void;
@@ -119,7 +112,6 @@ const renderStatusRow = (
   `;
 };
 
-/** Every icon a status can take, drawn in its own color; picking one sets it and closes the menu. */
 const renderIconMenu = (
   m: UsmMessages,
   context: ViewRenderContext<UsmState>,
@@ -159,7 +151,6 @@ const renderIconMenu = (
   )}
 </div>`;
 
-/** The palette as a radio group; picking another tone than `current` calls `pick`. */
 export const renderTonePicker = (
   m: UsmMessages,
   current: StatusTone,
@@ -182,9 +173,7 @@ export const renderTonePicker = (
   )}
 </span>`;
 
-/** A row of an ordered list (statuses, labels) and what its tools do. */
 export type RowTools = {
-  /** Every id of the list, in order. */
   readonly ids: readonly string[];
   readonly row: { readonly previousId: string | null; readonly nextId: string | null };
   readonly deleteLabel: string;
@@ -193,7 +182,6 @@ export type RowTools = {
   readonly remove: () => void;
 };
 
-/** Move up, move down and delete. */
 export const renderRowTools = (m: UsmMessages, tools: RowTools): TemplateResult => html`<span class="st-tools">
   <button
     class="dpk-icon-btn"
@@ -218,7 +206,6 @@ export const renderRowTools = (m: UsmMessages, tools: RowTools): TemplateResult 
   </button>
 </span>`;
 
-/** Moving up places the row right after the one two places above (or first). */
 const beforePrevious = (ids: readonly string[], previousId: string | null): string | null => {
   const index = previousId === null ? -1 : ids.indexOf(previousId);
   return index <= 0 ? null : (ids[index - 1] ?? null);

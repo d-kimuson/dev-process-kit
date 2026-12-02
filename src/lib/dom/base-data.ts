@@ -1,17 +1,10 @@
-/**
- * The `<script type="application/json">` child that components use for their
- * data, mirroring the template base-data contract: one JSON block, no envelope,
- * parsed strictly.
- */
 export type JsonChildResult<T> =
   | { readonly ok: true; readonly value: T }
   | { readonly ok: false; readonly error: string };
 
-// Mirrors `core/element.ts`'s own `BASE_SELECTOR`: a board (a diagram acting as its own board,
-// ADR 20261023_diagram-as-board) may sit beside a `data-dpk-changes` or `data-dpk-grill` script,
-// exactly as a template does, and neither is this element's own base data. The attribute names are
-// repeated here as literals (`core/changes.ts`'s `CHANGES_ATTRIBUTE`, `core/grill.ts`'s
-// `GRILL_ATTRIBUTE`) since `lib/` keeps no dependency on `core/`.
+// Mirrors `core/element.ts`'s own `BASE_SELECTOR`: a board may sit beside a `data-dpk-changes` or a
+// `data-dpk-grill` script, and neither is this element's own base data. The attribute names are literals
+// here because `lib/` keeps no dependency on `core/`.
 export const JSON_CHILD_SELECTOR = 'script[type="application/json"]:not([data-dpk-changes]):not([data-dpk-grill])';
 
 /** `null` when the element has no JSON block at all (yet). */
@@ -28,13 +21,8 @@ export const readJsonChild = <T>(host: Element, parse: (input: unknown) => T): J
 };
 
 /**
- * Reads the JSON child now, and again whenever its text changes: a parser may
- * append it later (dynamically created elements, streaming HTML), and an
- * empty or invalid block may be filled in or fixed later. Returns a disposer.
- *
- * A block that is present but invalid is reported immediately: it is an
- * authoring mistake, and silently waiting for a better one hides it. The
- * reported error goes away with the next read that parses.
+ * Reads the JSON child now, and again whenever its text changes, since a parser may append it later.
+ * A block that is present but invalid is reported at once rather than awaited.
  */
 export const observeJsonChild = <T>(
   host: Element,

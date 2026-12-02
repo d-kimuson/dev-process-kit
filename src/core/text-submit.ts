@@ -1,12 +1,6 @@
-/**
- * Which key saves a multi-line text field. One choice for the whole page: the
- * reader picks it in the settings, and every multi-line field (comment
- * boxes, notes, a multi-line inline edit) follows it. Any other Enter starts a
- * new line.
- */
+/** Which key saves a multi-line text field: one choice for the whole page, and any other Enter starts a new line. */
 export type TextSubmitKey = 'enter' | 'mod-enter' | 'shift-enter';
 
-/** Ctrl/Command+Enter: what the kit's text fields have always used. */
 export const DEFAULT_TEXT_SUBMIT_KEY: TextSubmitKey = 'mod-enter';
 
 export const TEXT_SUBMIT_KEYS: readonly TextSubmitKey[] = ['enter', 'mod-enter', 'shift-enter'];
@@ -14,18 +8,12 @@ export const TEXT_SUBMIT_KEYS: readonly TextSubmitKey[] = ['enter', 'mod-enter',
 export const parseTextSubmitKey = (value: unknown): TextSubmitKey | null =>
   value === 'enter' || value === 'mod-enter' || value === 'shift-enter' ? value : null;
 
-/**
- * Fired on `document` when the page's choice changes, so a field showing the
- * key ("⌘ + Enter to save") renders again.
- */
+/** Fired on `document` when the page's choice changes, so a field showing the key renders again. */
 export const TEXT_SUBMIT_CHANGE_EVENT = 'dpk-text-submit-change';
 
 export type TextKeyPress = Pick<KeyboardEvent, 'key' | 'shiftKey' | 'metaKey' | 'ctrlKey' | 'altKey'>;
 
-/**
- * What a key press in a multi-line field means: save, a line break, or
- * nothing of ours (any other key, or one an input method is using).
- */
+/** `none`: any other key, or one an input method is using. */
 export type TextKeyIntent = 'submit' | 'newline' | 'none';
 
 export const textKeyIntent = (event: TextKeyPress, submitKey: TextSubmitKey, composing: boolean): TextKeyIntent => {

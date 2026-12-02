@@ -1,9 +1,3 @@
-/**
- * What changed in each version of the page, as the agent appended it when it
- * regenerated the HTML, and which of those changes this reader has already
- * seen. Pure state and transitions; the shell owns the storage, the
- * toast timers, the navigation and the highlight.
- */
 import * as v from 'valibot';
 
 import type { ActionTarget, NavigationPatch } from './types';
@@ -21,7 +15,6 @@ const changeSchema = v.strictObject({
   id: v.optional(v.pipe(v.string(), v.minLength(1))),
   title: v.pipe(v.string(), v.minLength(1)),
   body: v.optional(v.string()),
-  /** The element the change is about, as a `type:id` target. */
   target: v.optional(v.pipe(v.string(), v.regex(TARGET_REF, 'target must be written "type:id"'))),
   /** Where the change is seen, in hash syntax (`view=flow&screen=cart`), when the target alone does not say. */
   navigate: v.optional(v.pipe(v.string(), v.includes('=', 'navigate must be written "key=value"'))),
@@ -30,10 +23,7 @@ const changeSchema = v.strictObject({
 const changesSchema = v.array(changeSchema);
 const revisionNameSchema = v.pipe(v.string(), v.minLength(1));
 
-/**
- * The draft actions handled so far, every round included (`k3f9ab12:1-14`):
- * readers' pages drop them. The brief prints the next value.
- */
+/** `k3f9ab12:1-14` — the draft actions handled so far, every round included. */
 const addressedSchema = v.optional(v.string());
 
 const revisionSchema = v.strictObject({
@@ -43,7 +33,7 @@ const revisionSchema = v.strictObject({
   addressed: addressedSchema,
 });
 
-/** Every version kept, oldest first: the author appends one on each regeneration. */
+/** Every version kept, oldest first. */
 const historySchema = v.strictObject({
   addressed: addressedSchema,
   revisions: v.pipe(v.array(revisionSchema), v.minLength(1, 'list at least one version')),
@@ -67,11 +57,8 @@ export type ChangeRevision = {
 };
 
 export type ChangeLog = {
-  /** The versions before this one, oldest first. */
   readonly earlier: readonly ChangeRevision[];
-  /** This version of the page. */
   readonly latest: ChangeRevision;
-  /** The draft actions the author has handled; empty when the log names none. */
   readonly addressed?: AddressedSet;
 };
 
@@ -81,7 +68,6 @@ export type ChangeLogResult =
 
 export const changeKey = (revision: string, id: string): string => JSON.stringify([revision, id]);
 
-/** Oldest first. */
 export const revisionsOf = (log: ChangeLog): readonly ChangeRevision[] => [...log.earlier, log.latest];
 
 const toRevision = (input: v.InferOutput<typeof revisionSchema>): ChangeRevision | string => {
@@ -102,7 +88,6 @@ const toRevision = (input: v.InferOutput<typeof revisionSchema>): ChangeRevision
   return { revision: input.revision, entries };
 };
 
-/** The history, or a log of one version written as `{ revision, changes }`. */
 type LogInput = v.InferOutput<typeof historySchema> | v.InferOutput<typeof revisionSchema>;
 
 export const parseChangeLog = (input: unknown): ChangeLogResult => {
@@ -126,9 +111,7 @@ export const parseChangeLog = (input: unknown): ChangeLogResult => {
   return { ok: true, log: { earlier: revisions, latest, addressed } };
 };
 
-// ---------------------------------------------------------------- seen record
-
-/** The shape kept before the change log had a history: one version's seen ids. */
+/** Readers' stored state from before versions had a history. */
 const seenRecordV1Schema = v.strictObject({
   v: v.literal(1),
   revision: v.string(),
@@ -154,12 +137,9 @@ export const parseSeenRecord = (input: unknown): SeenRecord | null => {
   return { v: 2, since: earlier.output.revision, seen: { [earlier.output.revision]: earlier.output.seen } };
 };
 
-// -------------------------------------------------------------------- notices
-
 export type NoticeState = {
   /** The versions the reader is told about: from the oldest they have not finished to this one. */
   readonly told: ReadonlySet<string>;
-  /** Keys of the changes the reader has seen. */
   readonly seen: ReadonlySet<string>;
   /** Changes announced as toasts, front first. */
   readonly toasts: readonly string[];
@@ -171,12 +151,10 @@ export type NoticeEvent =
   | { readonly kind: 'open-list' | 'close-list' }
   /** A toast went away, closed by the reader or timed out: its change stays unread behind the bell. */
   | { readonly kind: 'close-toast'; readonly key: string }
-  /** The reader went to the change from its toast or its card. */
   | { readonly kind: 'jump'; readonly key: string }
-  /** The reader is done with everything they were told about. */
   | { readonly kind: 'read-all' };
 
-/** What holds the toasts' timers: the pointer over them, or focus inside them. Either alone keeps them. */
+/** The pointer over the toasts or focus inside them; either alone holds their timers. */
 export type ToastHold = 'pointer' | 'focus';
 
 const CLOSED_LIST: NoticeState['list'] = { open: false, fresh: new Set() };
@@ -187,16 +165,9 @@ const isUnread = (state: NoticeState) => (entry: ChangeEntry) =>
 const unreadOf = (log: ChangeLog, state: NoticeState): readonly ChangeEntry[] =>
   revisionsOf(log).flatMap((revision) => revision.entries.filter(isUnread(state)));
 
-/** "Show" can take the reader somewhere; otherwise the card is all there is to see. */
 const isJumpable = (entry: ChangeEntry): boolean => entry.target !== null || entry.navigate !== null;
 
-/**
- * A first visit is told only what changed in this version: the history
- * before it is not news to someone who never saw it. A returning reader is
- * told every version since the one they left unfinished; one whose version is
- * no longer kept, every version there is. Only this version's changes toast;
- * older ones wait behind the bell.
- */
+/** A first visit is told only this version; a returning reader every version since the one they left unfinished; one whose version is no longer kept, every version there is. Only this version's changes toast. */
 export const initialNotices = (log: ChangeLog, record: SeenRecord | null): NoticeState => {
   const revisions = revisionsOf(log);
   const since = record === null ? -1 : revisions.findIndex((revision) => revision.revision === record.since);
@@ -266,16 +237,13 @@ export const seenRecordOf = (log: ChangeLog, state: NoticeState): SeenRecord => 
   return { v: 2, since: revisions[from]?.revision ?? log.latest.revision, seen: Object.fromEntries(seen) };
 };
 
-// ----------------------------------------------------------------------- jump
-
 export type Jump = {
   /** Brings the change on screen; `null` stays where the reader is. */
   readonly navigate: NavigationPatch | null;
-  /** The element to highlight once it is on screen. */
   readonly target: string | null;
 };
 
-/** Where "show me" takes the reader, or `null` when the change points nowhere in particular. */
+/** Where "show me" takes the reader, or `null` when the change points nowhere. */
 export const jumpOf = (
   entry: ChangeEntry,
   navigationFor: (target: ActionTarget) => NavigationPatch | null,
@@ -290,9 +258,6 @@ export const jumpOf = (
   return { navigate, target: entry.target };
 };
 
-// --------------------------------------------------------------- presentation
-
-/** Toasts shown at once; the rest wait their turn behind them. */
 export const VISIBLE_TOASTS = 3;
 
 export type NoticeCard = {
@@ -301,7 +266,6 @@ export type NoticeCard = {
   readonly revision: string;
   readonly title: string;
   readonly body: string | null;
-  /** "Show" can take the reader somewhere. */
   readonly jumpable: boolean;
   /** Unread when the list opened. */
   readonly fresh: boolean;
@@ -309,7 +273,6 @@ export type NoticeCard = {
 
 export type NoticeGroup = {
   readonly revision: string;
-  /** This version of the page. */
   readonly latest: boolean;
   readonly cards: readonly NoticeCard[];
 };
@@ -317,10 +280,8 @@ export type NoticeGroup = {
 export type NoticeViewModel = {
   readonly unread: number;
   readonly open: boolean;
-  /** Every version kept, newest first. */
   readonly groups: readonly NoticeGroup[];
   readonly toasts: readonly NoticeCard[];
-  /** Toasts waiting behind the visible ones. */
   readonly waiting: number;
 };
 

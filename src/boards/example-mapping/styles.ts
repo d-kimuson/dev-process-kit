@@ -1,15 +1,6 @@
 import { css } from 'lit';
 
-/**
- * Board chrome of `<dpk-board-example-mapping>`: the table the cards sit on.
- *
- * Grouping is shown by a tinted lane around a rule, and inside it a green area
- * for its examples above a red one for its questions — never by a border on
- * one side. Cards style themselves.
- */
 export const exampleMappingStyles = css`
-  /* ------------------------------------------------------------- board */
-
   .board {
     display: grid;
     gap: 22px;
@@ -36,7 +27,6 @@ export const exampleMappingStyles = css`
     outline-offset: 4px;
   }
 
-  /* The story heads the table: one wide card, with where it stands beside it. */
   .story-row {
     display: flex;
     flex-wrap: wrap;
@@ -103,9 +93,6 @@ export const exampleMappingStyles = css`
     background: var(--em-card-bg);
   }
 
-  /* ------------------------------------------------- rules and examples */
-
-  /* Rules side by side under the story; the row scrolls, never the page. */
   .rules-row {
     display: flex;
     align-items: flex-start;
@@ -158,7 +145,6 @@ export const exampleMappingStyles = css`
     opacity: 0.45;
   }
 
-  /* Examples on top, questions below: two areas, each its own drop target. */
   .card-area {
     display: grid;
     gap: 12px;
@@ -203,8 +189,6 @@ export const exampleMappingStyles = css`
     color: var(--dpk-ink-faint);
     text-align: center;
   }
-
-  /* -------------------------------------------------------- add buttons */
 
   .add-card,
   .add-rule,
@@ -256,8 +240,6 @@ export const exampleMappingStyles = css`
     transform: translateY(-1px);
   }
 
-  /* The empty state is the working canvas before anything is on it: same
-     dot-grid ground as the other templates' boards. */
   .empty {
     display: grid;
     gap: 10px;
@@ -274,10 +256,6 @@ export const exampleMappingStyles = css`
     line-height: 1.7;
   }
 
-  /* ------------------------------------------------------------- cards */
-
-  /* The sticky note itself: positioned and tilted by the board (--em-tilt,
-     --em-card-bg, --em-card-ink), painted here. */
   .em-card {
     position: relative;
     display: flex;
@@ -327,7 +305,6 @@ export const exampleMappingStyles = css`
     padding: 19px 14px 13px;
   }
 
-  /* Small, faint, top-left: readable when looked for, quiet when not. */
   .em-card .card-kind {
     position: absolute;
     top: 5px;

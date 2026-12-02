@@ -1,12 +1,4 @@
-/**
- * The reader's side of a shared draft, without I/O: the log the host
- * confirmed, the reader's own ops not settled yet, and what the reader sees.
- *
- * The host's order is the truth. The reader's own pending ops are laid on top
- * of it until the host settles them; settling is by acknowledgement (the op
- * left the host's pending list), never by looking for the op in the log —
- * an acknowledged append another reader cleared right away is never seen.
- */
+/** The host's order is the truth; the reader's own pending ops are laid on top of it until the host settles them. */
 import type { DraftAction } from '../types';
 
 import {
@@ -37,10 +29,8 @@ export type SyncLog = {
   readonly pending: readonly Pending[];
 };
 
-/** A change of the log, and the ops to hand the host for it. */
 export type SyncStep = { readonly log: SyncLog; readonly push: readonly LocalOp[] };
 
-/** What a clear covers: the cursor the reader stood on and what it saw there. */
 export type ClearMark = { readonly upTo: Cursor; readonly covers: ReadonlySet<string> };
 
 const MARK_LIMIT = 64;
@@ -55,10 +45,8 @@ export const withPending = (log: SyncLog, outbox: readonly LocalOp[]): SyncLog =
   pending: outbox.map((op) => log.pending.find((item) => sameOp(item.op, op)) ?? { op, covers: NO_COVERS }),
 });
 
-/** Whether the reader has heard from the host yet. */
 export const isConnected = (log: SyncLog): boolean => log.cursor !== undefined;
 
-/** The confirmed log with the reader's own pending ops on top. */
 export const visibleEntries = (log: SyncLog): SyncEntry[] =>
   log.pending.reduce<SyncEntry[]>(
     (entries, { op, covers }) => {
@@ -80,7 +68,6 @@ export const visibleActions = (log: SyncLog): DraftAction[] => visibleEntries(lo
 
 export const isOwnEntry = (log: SyncLog, entry: SyncEntry): boolean => entry.author?.id === log.self.id;
 
-/** Whether the action is the reader's own and the host has not confirmed it yet. */
 export const isPendingAppend = (log: SyncLog, id: string): boolean =>
   log.pending.some(({ op }) => op.kind === 'append' && op.action.id === id);
 
@@ -133,11 +120,7 @@ export const appendOwn = (log: SyncLog, action: DraftAction): SyncStep => {
   return { log: { ...log, pending: [...log.pending, { op, covers: NO_COVERS }] }, push: [op] };
 };
 
-/**
- * Takes an action back. The remove stays pending even for an append not
- * confirmed yet: that append may already be on the wire and be confirmed.
- * Another reader's action is only taken back when `others` says so.
- */
+/** The remove stays pending even for an append not confirmed yet, since that append may already be on the wire; another reader's action is only taken back when `others` says so. */
 export const retract = (log: SyncLog, id: string, options?: { readonly others?: boolean }): SyncStep => {
   const entry = visibleEntries(log).find((item) => item.action.id === id);
   if (entry === undefined) return { log, push: [] };
@@ -147,7 +130,7 @@ export const retract = (log: SyncLog, id: string, options?: { readonly others?: 
   return { log: { ...log, pending: [...pending, { op, covers: NO_COVERS }] }, push: [op] };
 };
 
-/** What clearing now would cover, `null` before the host answered. Taken when the reader is asked. */
+/** Taken when the reader is asked, not when they answer; `null` before the host answered. */
 export const clearMark = (log: SyncLog): ClearMark | null =>
   log.cursor === undefined
     ? null
@@ -176,7 +159,6 @@ export const clearAll = (log: SyncLog, mark: ClearMark | null): SyncStep => {
   };
 };
 
-/** How many of the reader's ops are waiting for the host. */
 export const pendingCount = (log: SyncLog): number => log.pending.length;
 
 /**
@@ -186,10 +168,7 @@ export const pendingCount = (log: SyncLog): number => log.pending.length;
  */
 export type Reach = 'pending' | 'own' | 'any';
 
-/**
- * Turns the draft the reader's change computed into ops: what left it is
- * taken back as far as `reach` allows, what is new is appended in order.
- */
+/** What left the draft is taken back as far as `reach` allows, what is new is appended in order. */
 export const reconcile = (log: SyncLog, next: readonly DraftAction[], reach: Reach): SyncStep => {
   const kept = new Set(next.map((action) => action.id));
   const visible = visibleEntries(log);

@@ -1,10 +1,4 @@
-/**
- * The effects of switching a page to another published version: an entry that
- * hands the page to the version the URL asks for, the listing behind the
- * version select, and the select a version without one of its own gets.
- * The decisions are the pure `version-switch.ts`
- * ([ADR](../../dev-docs/adr/20261007_reader-version-switch.md)).
- */
+/** The effects of switching a page to another published version: the delegating entry, the listing, and the select a version without one gets. */
 import { announce } from '../lib/announce';
 import { closestLang } from '../lib/dom/lang';
 import { matchLocale } from './i18n';
@@ -56,20 +50,12 @@ export type EntryStart = {
   readonly url: string;
   /** Defines the entry's custom elements. Runs only when this version runs the page. */
   readonly register: () => void;
-  /** Imports another version's entry; tests replace it. */
   readonly importModule?: (url: string) => Promise<unknown>;
 };
 
 const importFromCdn = (url: string): Promise<unknown> => import(/* @vite-ignore */ url);
 
-/**
- * What every entry does when it is evaluated. A page defines its custom
- * elements once, so the version that defines them is the version the page
- * runs: when the URL asks for another one (`?dpk-version=`), this entry imports
- * that version's same entry and defines nothing itself. When that import fails
- * (no such version, no such entry in it, offline), this version runs the page
- * after all.
- */
+/** A page defines its custom elements once, so the version that defines them is the version the page runs: an entry delegated to imports that version's entry and defines nothing. */
 export const startEntry = ({ entry, views, url, register, importModule = importFromCdn }: EntryStart): void => {
   const run = (): void => {
     register();
@@ -100,8 +86,7 @@ const switchesItself = (): boolean => {
 
 const FALLBACK_CLASS = 'dpk-version-fallback';
 
-// Light DOM, slotted into the view header of a version this one knows nothing about: its tokens apply when
-// they still exist, and the fallbacks cover them when they do not.
+// Light DOM, slotted into the view header of a version this one knows nothing about: its tokens apply where they still exist, and the fallbacks cover them where they do not.
 const FALLBACK_STYLES = `
   .${FALLBACK_CLASS} {
     flex: none;

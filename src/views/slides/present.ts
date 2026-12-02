@@ -14,26 +14,15 @@ import { targetRef } from '../../core/target';
 import { SET_SLIDE_NOTES } from './actions';
 import { findSlideIndex, type Slide, type SlidesState } from './model';
 
-/**
- * Presentation is viewing state, carried by the hash like the slide on screen:
- * `#present=1`. Nothing about it is a draft action, so entering and leaving
- * never tells the agent anything.
- */
+/** Presentation is viewing state in the hash (`#present=1`), never a draft action. */
 export const PRESENT_KEY = 'present';
 export const PRESENT_ON = '1';
 
 export const slidesPresenting = (nav: Navigation): boolean => nav[PRESENT_KEY] === PRESENT_ON;
 
-/** The navigation patch that enters or leaves presentation, keeping the slide on screen. */
 export const slidesPresentation = (presenting: boolean): NavigationPatch => ({
   [PRESENT_KEY]: presenting ? PRESENT_ON : null,
 });
-
-/**
- * The slides template's review rail and navigation. Its action vocabulary is a
- * single patch (the speaker notes), so everything else the rail describes is a
- * comment: on the deck, on a slide, or on a component element inside a slide body.
- */
 
 export const slidesTitle = (state: SlidesState): string => (state.title === '' ? 'Slides' : state.title);
 
@@ -61,8 +50,7 @@ export const describeSlidesAction = (m: SlidesMessages, action: DraftAction, sta
     case SET_SLIDE_NOTES:
       return { title: m.speakerNotes, targetLabel, tone: 'update' };
     default:
-      // A comment (the panel labels it itself) or an action from a newer base:
-      // the raw type is the only honest description of what this build cannot name.
+      // A comment (the panel labels it) or an action from a newer base: the raw type is all this build can name.
       return { title: action.type, targetLabel, tone: 'meta' };
   }
 };
@@ -89,11 +77,7 @@ export const slidesCurrentTarget = (
   return { value: targetRef({ type: 'slide', id: slide.id }), label: slideLabel(slide, index), group: m.slideGroup };
 };
 
-/**
- * Always on a slide that exists: the requested one, else the first. Presentation
- * is canonicalized with it — only `present=1` means anything, and a deck with no
- * slides has nothing to present.
- */
+/** Always lands on a slide that exists (else the first); presentation stays only when there is one to show. */
 export const resolveSlidesNavigation = (state: SlidesState, nav: Navigation): Navigation => {
   const slide = state.slides[findSlideIndex(state, nav['slide'])] ?? state.slides[0];
   const next: Record<string, string> = { ...nav };

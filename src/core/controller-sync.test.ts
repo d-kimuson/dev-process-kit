@@ -330,7 +330,6 @@ describe('DraftController shared through a host', () => {
     comment(a, 'x');
 
     expect(a.prunedCount).toBe(0);
-    // Only the browser's writer, which numbers the actions.
     expect(Object.keys(localStorage)).toEqual([ACTION_WRITER_KEY]);
   });
 });

@@ -7,26 +7,6 @@ import { controls, popoverSurface, tokens } from '../../core/theme';
 import { CommentPopoverController } from '../comment-composer/controller';
 import { commentPopoverMessages } from './messages';
 
-/**
- * `<dpk-comment-popover>` — the tooltip-like review-comment composer every
- * diagram, `dpk-formal-spec` and `dpk-commentable` already open from their
- * own right-click menu, exposed on its own so any other author markup can
- * open the same UI without building a context menu first.
- *
- * It wraps its slotted trigger (a button, an icon, anything clickable) and
- * anchors the popover at itself. Opening and closing is the `open` property
- * — settable by clicking the trigger, by the host, or by the popover itself
- * (Escape, Cancel, a successful submit) — so it composes like any other
- * piece of markup: toggle `open`, the popover follows.
- *
- * It also registers `target` as a `commentTargets` entry, the same browser-native
- * provider contract diagrams, `dpk-formal-spec` and `dpk-commentable` already use
- * (`findComponentProviders`, duck-typed on the property existing). The enclosing
- * template discovers it the same way, so `dpk-comment-submit` validates and is
- * accepted without the host hand-registering this element's target anywhere else.
- * It mirrors `target` onto its own `data-dpk-target` attribute too, the anchor
- * marker those same components use, so the review rail can find and highlight it.
- */
 export class DpkCommentPopover extends LitElement {
   static override styles: CSSResultGroup = [
     tokens,
@@ -41,8 +21,6 @@ export class DpkCommentPopover extends LitElement {
         margin: 0;
         font-size: 11px;
         color: var(--dpk-accent);
-        /* A refusal lands under the composer it belongs to, rather than
-           simply being there when the reader looks back. */
         animation: dpk-rise-in var(--dpk-dur-fast) var(--dpk-ease-out);
       }
     `,
@@ -54,11 +32,8 @@ export class DpkCommentPopover extends LitElement {
     open: { type: Boolean, reflect: true },
   };
 
-  /** Carried verbatim into `dpk-comment-submit`'s detail; this element does not interpret it. */
   declare target: string;
-  /** Shown atop the composer, e.g. what the comment is about. */
   declare label: string | null;
-  /** Whether the popover is shown. Toggled by the trigger, or settable directly. */
   declare open: boolean;
 
   readonly #i18n = new LocaleController(this);
@@ -79,18 +54,13 @@ export class DpkCommentPopover extends LitElement {
     this.open = true;
   };
 
-  /** The one target this element submits against; empty while `target` is unset. */
   get commentTargets(): readonly CommentTargetOption[] {
     if (this.target.length === 0) return [];
     return [{ value: this.target, label: this.label ?? this.target }];
   }
 
-  /** Before `render()`, so the composer it draws already reflects a just-set `open`. */
   protected override willUpdate(changed: PropertyValues<this>): void {
     if (changed.has('target')) {
-      // The same anchor attribute `dpk-commentable` and the diagrams mark their targets with
-      // (`[data-dpk-target]`), so the review rail can find and highlight this element too —
-      // here the host itself is the one thing there is to anchor on.
       if (this.target.length === 0) this.removeAttribute('data-dpk-target');
       else this.setAttribute('data-dpk-target', this.target);
     }
@@ -101,7 +71,6 @@ export class DpkCommentPopover extends LitElement {
 
   protected override updated(): void {
     this.#popover.sync(this.renderRoot.querySelector<HTMLElement>('.comment-pop'));
-    // The popover can close itself (Escape, Cancel, a successful submit); mirror that back onto `open`.
     if (this.open !== this.#popover.isOpen) this.open = this.#popover.isOpen;
   }
 
@@ -113,7 +82,6 @@ export class DpkCommentPopover extends LitElement {
       })}`;
   }
 
-  /** There is no board here: an enclosing template saves the comment, cancelling the event once it has. */
   #submit(target: string, body: string): boolean {
     return !this.dispatchEvent(
       new CustomEvent('dpk-comment-submit', {

@@ -39,15 +39,12 @@ const SOURCE_SELECTOR = 'script[type="text/x-diff"], script[type="text/plain"]';
 
 export type DiffView = 'unified' | 'split';
 
-/** A line a reader can write on: its target, and how the review rail names it. */
 type LineTarget = { readonly ref: string; readonly path: string; readonly line: DiffLine; readonly label: string };
 
 export type ComposerTab = 'comment' | 'suggest';
 
-/** The line whose composer is open under it, on which tab. */
 type Composing = LineTarget & { readonly tab: ComposerTab };
 
-/** Only a line of the new side takes a suggestion, as on GitHub. */
 const canSuggest = (line: DiffLine): boolean => line.newLine !== null;
 
 const draftKey = (ref: string, tab: ComposerTab): string => `${ref}#${tab}`;
@@ -57,16 +54,6 @@ const replyKey = (ref: string): string => `${ref}#reply`;
 const UNIFIED_COLUMNS = 4;
 const SPLIT_COLUMNS = 6;
 
-/**
- * `<dpk-diff>` — the output of `git diff`, laid out for review the way a
- * code host shows a pull request: files with their status and counts, hunks
- * with both line numbers, syntax colors, and the changed words of a replaced
- * line marked. Unified or side by side.
- *
- * Every file and every line is a comment target. A line of the new side also
- * takes a suggested change (`SUGGEST_CHANGE`), recorded as an element action
- * in the enclosing view's draft and shown under its line.
- */
 export class DpkDiff extends LitElement {
   static override styles: CSSResultGroup = diffStyles;
   static override properties = {
@@ -78,7 +65,6 @@ export class DpkDiff extends LitElement {
 
   declare heading: string | null;
   declare view: DiffView;
-  /** Used when the element has no diff script of its own. */
   declare diff: string;
 
   readonly #i18n = new LocaleController(this, () => {
@@ -99,14 +85,11 @@ export class DpkDiff extends LitElement {
   #results: readonly ElementActionResult[] = [];
   #suggestions: ReadonlyMap<string, readonly Suggestion[]> = new Map();
   #composing: Composing | null = null;
-  /** Unsent text, per line and tab. */
   #drafts: ReadonlyMap<string, string> = new Map();
-  /** The draft (line and tab) whose last submit no view recorded. */
   #unrecorded: string | null = null;
   #focus: 'text' | 'tab' | 'reply' | null = null;
   #elementComments: readonly DraftAction[] = [];
   #threads: ReadonlyMap<string, readonly DraftAction[]> = new Map();
-  /** The thread whose reply box is open. */
   #replying: string | null = null;
 
   constructor() {
@@ -149,9 +132,6 @@ export class DpkDiff extends LitElement {
     if (selector !== null) this.renderRoot.querySelector<HTMLElement>(selector)?.focus({ preventScroll: true });
   }
 
-  // ------------------------------------------------------------------- public
-
-  /** Every file and line, for the enclosing view's review rail. */
   get commentTargets(): readonly CommentTargetOption[] {
     if (!this.id) return [];
     const group = `${this.heading ?? this.#m.heading} · ${this.id}`;
@@ -167,7 +147,6 @@ export class DpkDiff extends LitElement {
     this.#replay();
   }
 
-  /** The review comments on this diff's files and lines, assigned by the enclosing view; shown as threads. */
   get elementComments(): readonly DraftAction[] {
     return this.#elementComments;
   }
@@ -187,17 +166,14 @@ export class DpkDiff extends LitElement {
     return this.#results;
   }
 
-  /** The parsed diff (read-only). */
   get files(): readonly DiffFile[] {
     return this.#data.files;
   }
 
-  /** Why the diff could not be read, or `null` (read-only). */
   get dataError(): string | null {
     return this.#dataError;
   }
 
-  /** "Review comment" on any file or line, and "Suggest change" on a line of the new side. */
   getContextMenuItems(request: ContextMenuRequest): readonly ContextMenuGroup[] | null {
     const groups: ContextMenuGroup[] = [];
     const comment = reviewCommentMenuGroup(
@@ -224,8 +200,6 @@ export class DpkDiff extends LitElement {
     }
     return groups.length === 0 ? null : groups;
   }
-
-  // ---------------------------------------------------------------- internals
 
   get #m(): DiffMessages {
     return diffMessages(this.#i18n.locale);
@@ -271,7 +245,6 @@ export class DpkDiff extends LitElement {
     this.dispatchEvent(new CustomEvent('dpk-comment-targets-change', { bubbles: true, composed: true }));
   }
 
-  /** The line a target names, when it names one. */
   #lineTarget(ref: string): LineTarget | null {
     if (!this.id) return null;
     for (const file of this.#data.files) {
@@ -285,7 +258,6 @@ export class DpkDiff extends LitElement {
     return null;
   }
 
-  /** A line's comment opens in its composer; a file's in the popover. */
   #openComment(ref: string, label: string): void {
     const line = this.#lineTarget(ref);
     if (line !== null) {
@@ -297,7 +269,6 @@ export class DpkDiff extends LitElement {
     this.#commentPopover.open(ref, anchor, label);
   }
 
-  /** There is no board here: an enclosing view saves the comment, cancelling the event once it has. */
   #submitComment(target: string, body: string): boolean {
     return !this.dispatchEvent(
       new CustomEvent('dpk-comment-submit', {
@@ -346,7 +317,6 @@ export class DpkDiff extends LitElement {
     this.requestUpdate();
   }
 
-  /** A reply is one more comment on the thread's target; the view hands it back through `elementComments`. */
   #submitReply(ref: string): void {
     const body = (this.#drafts.get(replyKey(ref)) ?? '').trim();
     if (body === '') return;
@@ -358,7 +328,6 @@ export class DpkDiff extends LitElement {
     this.#closeReply(true);
   }
 
-  /** Escape keeps what was typed for the next time the line is opened; Cancel and a recorded submit drop it. */
   #closeComposer(discard: boolean): void {
     const open = this.#composing;
     if (open === null) return;
@@ -373,7 +342,6 @@ export class DpkDiff extends LitElement {
     this.requestUpdate();
   }
 
-  /** A suggestion starts from the line as it stands; a comment from nothing. */
   #draft(open: Composing): string {
     return this.#drafts.get(draftKey(open.ref, open.tab)) ?? (open.tab === 'suggest' ? open.line.text : '');
   }
@@ -387,7 +355,6 @@ export class DpkDiff extends LitElement {
     const open = this.#composing;
     if (open === null || !this.#canSubmit(open)) return;
     const text = this.#draft(open);
-    // An accepted suggestion comes back through `elementActions`; otherwise keep the composer and its text.
     const accepted = open.tab === 'comment' ? this.#submitComment(open.ref, text.trim()) : this.#suggest(open, text);
     if (!accepted) {
       this.#unrecorded = draftKey(open.ref, open.tab);
@@ -418,8 +385,6 @@ export class DpkDiff extends LitElement {
   #setView(view: DiffView): void {
     this.view = view;
   }
-
-  // -------------------------------------------------------------------- views
 
   protected override render(): TemplateResult {
     const m = this.#m;
@@ -507,7 +472,6 @@ export class DpkDiff extends LitElement {
           : m.noContentChange;
       return html`<p class="file-note">${mode}</p>`;
     }
-    // Every line is a review unit for comments, not for Check Mode: the file is.
     return html`<div class="scroll" data-dpk-check="off">
       <table class="lines" data-view=${view}>
         ${view === 'split' ? this.#renderSplit(file) : this.#renderUnified(file)}
@@ -586,7 +550,6 @@ export class DpkDiff extends LitElement {
     </tr>`;
   }
 
-  /** The code of one line; in the split layout the cell carries the line's target. */
   #renderCode(cell: LineCell, ref?: string | null): TemplateResult {
     const sign = cell.line.kind === 'add' ? '+' : cell.line.kind === 'del' ? '-' : ' ';
     return html`<td class="code" data-kind=${cell.line.kind} data-dpk-target=${ref ?? nothing}>
@@ -610,7 +573,6 @@ export class DpkDiff extends LitElement {
     return this.#ref({ kind: 'line', path: file.path, line: cell.id });
   }
 
-  /** One "+" per line: it opens the composer, where the reader picks a comment or a suggestion. */
   #lineActions(file: DiffFile, cell: LineCell, ref: string | null): TemplateResult | typeof nothing {
     if (ref === null) return nothing;
     const label = this.#labels.get(ref) ?? file.path;
@@ -642,7 +604,6 @@ export class DpkDiff extends LitElement {
     </button>`;
   }
 
-  /** What follows a line: its comment thread, the suggestions made on it, and its composer while it is open. */
   #renderExtras(file: DiffFile, cell: LineCell, columns: number): TemplateResult | typeof nothing {
     const suggestions = cell.line.newLine === null ? [] : (this.#suggestions.get(lineKey(file.path, cell.id)) ?? []);
     const ref = this.#lineRef(file, cell);
@@ -675,7 +636,6 @@ export class DpkDiff extends LitElement {
     return html`<div class="file-thread">${this.#renderThread(ref, thread)}</div>`;
   }
 
-  /** The comments posted on one file or line, oldest first, with a box to reply below them. */
   #renderThread(ref: string, comments: readonly DraftAction[]): TemplateResult {
     const m = this.#m;
     const label = this.#labels.get(ref) ?? '';

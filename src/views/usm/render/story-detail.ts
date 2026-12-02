@@ -31,31 +31,19 @@ import { statusIcon, statusToneStyle } from './tone';
 const iconIdTitle = lucide(Tag);
 const iconCardInfo = lucide(FileText);
 
-/** The story the panel shows: the one the reader navigated to, if it still exists. */
 export const selectedStoryOf = (context: ViewRenderContext<UsmState>): UserStory | undefined => {
   return findStory(context.state, context.navigation['story']);
 };
 
-/** Copying from the detail: the detail keeps the text it last copied. */
 export type StoryCopy = {
-  /** The text the last press copied, while the buttons say so; `null` once they may have been. */
   readonly copied: string | null;
   readonly copy: (text: string) => void;
 };
 
-/**
- * The detail's "Manage …" links point at the definitions its fields read, and
- * those live in the settings: the view opens it on that section.
- */
 export type StoryManage = {
   readonly open: (section: 'labels' | 'members') => void;
 };
 
-/**
- * A story's detail, drawn in the side panel: where it sits on the map, its
- * copy buttons, and its title, status, labels, dependencies, description,
- * links and comments, each edited in place.
- */
 export const renderStoryDetail = (
   m: UsmMessages,
   context: ViewRenderContext<UsmState>,
@@ -131,7 +119,6 @@ export const renderStoryDetail = (
   </div>`;
 };
 
-/** The story's key, which a press copies so the reader can name the story to someone else. */
 const renderKeyButton = (m: UsmMessages, story: UserStory, copy: StoryCopy): TemplateResult => {
   const key = storyKey(story);
   const copied = copy.copied === key;
@@ -149,11 +136,6 @@ const renderKeyButton = (m: UsmMessages, story: UserStory, copy: StoryCopy): Tem
   </button>`;
 };
 
-/**
- * The heading's other copy buttons: the key and title people call the story by,
- * and the whole card as Markdown. Both say they copied the same way the key
- * button does — a check and "Copied" for a moment.
- */
 const renderCopyButton = (
   m: UsmMessages,
   copy: StoryCopy,
@@ -204,10 +186,6 @@ const renderStatusField = (m: UsmMessages, context: ViewRenderContext<UsmState>,
   </section>`;
 };
 
-/**
- * The estimate scale as a radio group, with "none" first: a story need not be
- * estimated. The scale itself is kept on the burndown tab.
- */
 const renderEstimateField = (
   m: UsmMessages,
   context: ViewRenderContext<UsmState>,
@@ -253,7 +231,6 @@ const renderEstimateField = (
   </section>`;
 };
 
-/** Who the story is assigned to, one member or no one; the members are kept in the settings. */
 const renderAssigneeField = (
   m: UsmMessages,
   context: ViewRenderContext<UsmState>,
@@ -302,10 +279,6 @@ const renderAssigneeField = (
   </section>`;
 };
 
-/**
- * Every label of the map as a toggle: pressing one puts it on the story or
- * takes it off. The labels themselves are kept in the settings.
- */
 const renderLabelsField = (
   m: UsmMessages,
   context: ViewRenderContext<UsmState>,
@@ -346,11 +319,7 @@ const renderLabelsField = (
   </section>`;
 };
 
-/**
- * What the story waits on and what waits on it. Either side is edited from
- * here: a story taking on a dependent is the same edge seen from its blocker.
- * The pickers offer only the stories that keep the graph free of cycles.
- */
+/** A story taking on a dependent is the same edge seen from its blocker, so either side is edited here. */
 const renderDependenciesField = (
   m: UsmMessages,
   context: ViewRenderContext<UsmState>,
@@ -486,11 +455,6 @@ const renderLinksField = (m: UsmMessages, context: ViewRenderContext<UsmState>, 
   </section>`;
 };
 
-/**
- * The comments kept on the story, oldest first, and a field to add one. They
- * are part of the map, like the description: adding or deleting one is a
- * change in the draft, which the agent writes into the base data.
- */
 const renderComments = (m: UsmMessages, context: ViewRenderContext<UsmState>, story: UserStory): TemplateResult => {
   const target = { type: 'story', id: story.id };
   return html`<section class="sp-field sp-comments">
@@ -543,7 +507,6 @@ export const storyDetailStyles = css`
   .sp-heading .sp-title {
     justify-self: stretch;
   }
-  /* The three copy buttons sit on one line, the key's chip first. */
   .sp-copy-row {
     display: flex;
     align-items: center;

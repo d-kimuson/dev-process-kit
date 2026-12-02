@@ -8,7 +8,6 @@ const host = (): { [K in keyof FrameBridgeHost]: ReturnType<typeof vi.fn> } & Fr
   return calls as never;
 };
 
-/** A frame whose page has loaded `markup`. */
 const loadedFrame = (markup: string): { frame: HTMLIFrameElement; doc: Document } => {
   const frame = document.createElement('iframe');
   document.body.append(frame);
@@ -28,7 +27,6 @@ describe('FrameBridge', () => {
     const bridge = new FrameBridge(calls);
     const { frame, doc } = loadedFrame('<button data-dpk-navigate="screen=cart">Cart</button>');
     bridge.sync([frame, document.createElement('div')]);
-    // A frame not loaded yet (still `about:blank`) is listened to once its page is in.
     expect(calls.loaded).not.toHaveBeenCalled();
     frame.dispatchEvent(new Event('load'));
     expect(calls.loaded).toHaveBeenCalledWith(frame, doc);

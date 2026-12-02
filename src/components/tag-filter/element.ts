@@ -21,19 +21,6 @@ const MATCH_LABELS: readonly (readonly [TagMatch, string])[] = [
   ['any', 'OR'],
 ];
 
-/**
- * `<dpk-tag-filter>` — a row of tag chips with Single / AND / OR
- * matching: the filter row every diagram uses.
- *
- * Give the tags as the `tags` property or a JSON child (a list, or
- * `{ "tags": [...], "active": [...], "match": "any" }`); a tag is a name or
- * `{ "tag", "count" }`. The reader's pick is view state: it is never recorded
- * in the draft. Every change fires `dpk-tag-filter-change` with
- * `{ active, match }`, and `passes(tags)` answers whether an item's tags pass.
- *
- * With no tags to filter by, the Single/AND/OR toggle has nothing to switch
- * between, so the whole row renders nothing instead of an empty bar.
- */
 export class DpkTagFilter extends LitElement {
   static override styles: CSSResultGroup = [
     tokens,
@@ -165,9 +152,7 @@ export class DpkTagFilter extends LitElement {
     match: { type: String, reflect: true },
   };
 
-  /** The tags offered, in order. */
   declare tags: readonly TagFilterOption[];
-  /** The tags picked. */
   declare active: readonly string[];
   declare match: TagMatch;
 
@@ -200,16 +185,12 @@ export class DpkTagFilter extends LitElement {
     this.#stopJsonChild = null;
   }
 
-  /** Whether an item carrying `tags` passes the filter (always, with nothing picked). */
   passes(tags: readonly string[]): boolean {
     return tagStateMatches(tags, this.#state);
   }
 
   protected override render(): unknown {
     const options = normalizeOptions(this.tags);
-    // Nothing to filter by: the Single/AND/OR toggle has no meaning without
-    // tags, and with no toggle and no tags the row itself has nothing to
-    // show, so the whole thing collapses rather than leaving an empty bar.
     if (options.length === 0) return nothing;
     const m = this.#m;
     return html`

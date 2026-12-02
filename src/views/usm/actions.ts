@@ -235,7 +235,6 @@ export const usmActions = {
   }),
 } satisfies ActionSpecs;
 
-/** The discriminated union of this template's actions. */
 export type UsmAction = ViewAction<typeof usmActions>;
 
 export const usmAction = {

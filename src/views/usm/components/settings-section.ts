@@ -1,16 +1,5 @@
 /**
- * The map's statuses, labels and members, as the page's settings show them:
- * one self-styled element per settings section.
- *
- * The settings are drawn in the side panel's shadow root, where this view's
- * own page CSS does not reach. So a section renders inside an element that
- * carries its own shadow root, its own copy of the overview CSS and its own
- * popup state: that is what makes it look and behave the same in a page's
- * panel inside `<dpk-app>` and in this view's own (see `SettingsSection` in
- * `core/shell/contracts.ts`).
- *
- * Internal to the USM view: registered by the `usm` entry, not exported from
- * `components.js` — a page's settings section is not a public component.
+ * One section of the map's settings, internal to this view: it carries its own CSS and popup state because the settings are drawn in the side panel's shadow root.
  */
 import { css, LitElement, nothing, type CSSResultGroup, type PropertyDeclarations, type TemplateResult } from 'lit';
 
@@ -30,17 +19,12 @@ import { renderStatusOverview, type IconMenu } from '../render/status-overview';
 import { statusStyles } from '../render/tone';
 import { presentStatusOverview } from '../status-overview';
 
-/** The three overviews the map's settings show, each its own section of the settings. */
 export type UsmSettingsSectionKind = 'statuses' | 'labels' | 'members';
 
 const ICON_MENU_SIZE = { width: 228, height: 116 };
 
 /**
- * The overview's own look, which used to live in the view's page CSS and is
- * re-homed here because the section is rendered outside that page's shadow
- * root. The rows wrap rather than using the page's one line of columns: the
- * panel is narrower than the page, and scrolling the panel sideways would be
- * the wrong answer.
+ * Its own copy of the overview CSS, since the section renders outside the page's shadow root; the rows wrap because the panel is narrower than the page.
  */
 export const settingsSectionStyles = css`
   :host {
@@ -166,7 +150,6 @@ export const settingsSectionStyles = css`
     box-shadow: var(--dpk-focus);
   }
 
-  /* A status's own icon opens the menu of icons. */
   .st-icon-trigger {
     display: inline-grid;
     place-items: center;
@@ -229,7 +212,6 @@ export const settingsSectionStyles = css`
     background: color-mix(in oklab, var(--usm-tone) 12%, transparent);
   }
 
-  /* A label's color, where a status shows its icon. */
   .label-swatch {
     width: 12px;
     height: 12px;
@@ -237,7 +219,6 @@ export const settingsSectionStyles = css`
     background: var(--usm-tone);
   }
 
-  /* A member's initial in their color, where a label shows its swatch. */
   .member-avatar {
     display: inline-grid;
     place-items: center;
@@ -251,7 +232,6 @@ export const settingsSectionStyles = css`
     line-height: 1;
   }
 
-  /* The tools stay at the end of whatever line the row's content ends on. */
   .st-tools {
     display: inline-flex;
     gap: 2px;
@@ -264,8 +244,6 @@ export const settingsSectionStyles = css`
     font-size: 13px;
   }
 
-  /* The same empty state the map's pages use, repeated here because a section
-     does not inherit the page's CSS (see the file header). */
   .empty {
     border: 1px dashed var(--dpk-rule-strong);
     border-radius: var(--dpk-radius-lg);
@@ -278,10 +256,7 @@ export const settingsSectionStyles = css`
 `;
 
 /**
- * One section of the map's settings. `context` is the view's render context of
- * the moment (it dispatches the section's edits into the page's draft), so the
- * element is re-pointed on every render of the host rather than growing state
- * of its own about the map.
+ * `context` is re-pointed on every render of the host, so the element grows no state of its own about the map.
  */
 export class DpkInternalUsmSettingsSection extends LitElement {
   static override styles: CSSResultGroup = [tokens, controlAtom, statusStyles, popoverSurface, settingsSectionStyles];
@@ -295,7 +270,6 @@ export class DpkInternalUsmSettingsSection extends LitElement {
   declare kind: UsmSettingsSectionKind | null;
   declare locale: Locale | null;
   declare context: ViewRenderContext<UsmState> | null;
-  /** The status whose icon menu is open: this section's own viewing state. */
   #openIcon: string | null = null;
   readonly #popovers = new PopoverController(this);
 
@@ -320,7 +294,6 @@ export class DpkInternalUsmSettingsSection extends LitElement {
     return renderStatusOverview(m, context, presentStatusOverview(state), iconMenu);
   }
 
-  /** The icon menu is a popover hung off the icon that opened it, inside this section. */
   protected override updated(): void {
     const menu = this.renderRoot.querySelector<HTMLElement>('#icon-menu');
     const trigger =

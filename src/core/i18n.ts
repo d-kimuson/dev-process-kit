@@ -1,6 +1,5 @@
 import { closestLang } from '../lib/dom/lang';
 
-/** The languages the kit renders its own text in. */
 export const LOCALES = ['en', 'ja'] as const;
 
 export type Locale = (typeof LOCALES)[number];
@@ -19,10 +18,7 @@ export const matchLocale = (tag: string | null | undefined): Locale => {
 /** The locale an element renders in: its closest `lang`, crossing shadow roots. */
 export const localeOf = (element: Element): Locale => matchLocale(closestLang(element));
 
-/**
- * Fired on `document` when a template's reader switches its language, so every
- * element renders its text again from its closest `lang`.
- */
+/** Fired on `document` when a template's reader switches its language, so every element renders its text again from its closest `lang`. */
 export const LOCALE_CHANGE_EVENT = 'dpk-locale-change';
 
 export const parseLocale = (value: unknown): Locale | null =>
@@ -31,7 +27,6 @@ export const parseLocale = (value: unknown): Locale | null =>
 export type LocaleSources = {
   /** The reader's pick from the header, or `null` when they follow the page. */
   readonly preference: Locale | null;
-  /** The closest `lang` the author wrote. */
   readonly authored: Locale;
 };
 
@@ -47,10 +42,7 @@ export type Message = string | ((...args: never[]) => string);
 /** Exact shape equality: a dictionary may neither miss nor add a key. */
 type Exactly<T, U> = U & Record<Exclude<keyof U, keyof T>, never>;
 
-/**
- * Declares a module's text in every shipped locale. English defines the keys
- * and signatures; every other locale must match them exactly.
- */
+/** English defines the keys and signatures; every other locale must match them exactly. */
 export const defineMessages = <T extends Record<string, Message>, J extends T>(catalog: {
   readonly en: T;
   readonly ja: Exactly<T, J>;

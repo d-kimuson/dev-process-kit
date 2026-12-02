@@ -1,8 +1,3 @@
-/**
- * The effects behind the change notices: reading the change log the author
- * wrote, remembering what this reader has seen, the toasts' timers and closing
- * the list when the reader clicks elsewhere.
- */
 import type { ReactiveController, ReactiveControllerHost } from 'lit';
 
 import { defaultJsonStore, memoryJsonStore, type JsonStore } from '../../lib/dom/json-store';
@@ -32,17 +27,13 @@ type ToastTimer = { handle: ReturnType<typeof setTimeout> | null; deadline: numb
 export type ChangeNoticeOptions = {
   readonly persist: () => boolean;
   readonly storageKey: () => string;
-  /** The reader's click landed on the list or the button that opens it. */
   readonly inside: (path: readonly EventTarget[]) => boolean;
-  /** Takes the reader to the change. */
   readonly show: (entry: ChangeEntry) => void;
   /**
-   * Whether this host has a shell to show the notices in. A page's content does
-   * not: its log is ignored (and reported), rather than read into a state
-   * nothing draws.
+   * A page's content has no shell: its log is ignored (and reported), rather
+   * than read into a state nothing draws.
    */
   readonly ignored?: () => boolean;
-  /** The log has just been read. */
   readonly read?: (log: ChangeLog) => void;
 };
 
@@ -64,7 +55,7 @@ export class ChangeNoticeController implements ReactiveController {
   #written = '';
   #observer: MutationObserver | null = null;
   readonly #timers = new Map<string, ToastTimer>();
-  /** Why the toasts hold still; they run again once nothing holds them. */
+  /** The reasons the toasts hold still; they run again once none holds them. */
   readonly #holds = new Set<ToastHold>();
 
   constructor(host: ReactiveControllerHost & HTMLElement, options: ChangeNoticeOptions) {
@@ -78,12 +69,11 @@ export class ChangeNoticeController implements ReactiveController {
     return this.#log && this.#state ? presentNotices(this.#log, this.#state) : null;
   }
 
-  /** The parsed change log itself, for anything else that reasons about it (Check Mode's staleness, say). */
+  /** The parsed change log, for anything else that reasons about it. */
   get log(): ChangeLog | null {
     return this.#log;
   }
 
-  /** Why the change log could not be read, for the author. */
   get error(): string | null {
     return this.#error;
   }
@@ -94,7 +84,7 @@ export class ChangeNoticeController implements ReactiveController {
     document.addEventListener('keydown', this.#onKeyDown);
   }
 
-  /** The change log may have arrived with the base data, before the observer reports it. */
+  /** The log may have arrived with the base data, before the observer reports it. */
   hostUpdate(): void {
     if (!this.#settled() && this.#read()) this.#stopWatching();
   }
@@ -152,7 +142,6 @@ export class ChangeNoticeController implements ReactiveController {
     return `${this.#options.storageKey()}:seen-changes`;
   }
 
-  /** Read once: as a valid log, or as the error that names what is wrong with it. */
   #settled(): boolean {
     return this.#log !== null || this.#error !== null || this.#ignored;
   }
@@ -180,7 +169,7 @@ export class ChangeNoticeController implements ReactiveController {
     this.#log = parsed.log;
     this.#store = this.#options.persist() ? defaultJsonStore(parseSeenRecord) : memoryJsonStore(parseSeenRecord);
     this.#state = initialNotices(parsed.log, this.#store.read(this.#key()));
-    // Written at once: the next version is told from this one on, even if the reader looks at nothing now.
+    // Written at once, so the next version is told from this one on even if the reader looks at nothing now.
     this.#remember();
     this.#syncTimers();
     this.#options.read?.(parsed.log);

@@ -1,17 +1,6 @@
 import { css } from 'lit';
 
-/**
- * The simulated browser's chrome (see `chrome.ts`), for the shadow root that
- * draws it: the root is `.browser`, its page area `.browser-page`. The pages a
- * browser draws itself (the new tab page, an unreachable address) are product
- * screens, so they stay light in a dark theme.
- */
 export const browserStyles = css`
-  /*
-   * A tab strip on a darker band, the active tab merged into the toolbar below
-   * it, round navigation buttons, a pill address bar and the profile of the
-   * user the window belongs to.
-   */
   .browser {
     display: flex;
     flex-direction: column;
@@ -57,7 +46,6 @@ export const browserStyles = css`
     background: color-mix(in srgb, var(--browser-bar) 55%, transparent);
   }
 
-  /* A thin rule between two inactive tabs, as in Chrome. */
   .browser-tab:not([aria-selected='true']) + .browser-tab:not([aria-selected='true'])::before {
     content: '';
     position: absolute;
@@ -260,7 +248,6 @@ export const browserStyles = css`
     text-overflow: ellipsis;
   }
 
-  /* The bar a reload draws under the toolbar while the page comes back. */
   .browser-progress {
     position: relative;
     height: 2px;
@@ -295,7 +282,6 @@ export const browserStyles = css`
     opacity: 0.45;
   }
 
-  /* The new tab page: the pages of the app the reader is in, as tiles. */
   .browser-newtab {
     display: grid;
     flex: 1;
@@ -413,10 +399,6 @@ export const browserStyles = css`
     color: #6b7282;
   }
 
-  /*
-   * A phone browser: the address and the avatar on top, the controls and the
-   * tab count in a bar under the page, the tabs as cards over the page.
-   */
   .browser[data-viewport='mobile'] .browser-toolbar {
     gap: 8px;
     padding: 8px 10px;

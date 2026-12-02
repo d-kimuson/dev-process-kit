@@ -1,4 +1,3 @@
-/** Clipboard access is an effect; the fallback always restores the DOM and focus. */
 export const copyText = async (text: string): Promise<boolean> => {
   try {
     if (navigator.clipboard?.writeText) {

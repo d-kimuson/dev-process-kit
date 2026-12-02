@@ -191,11 +191,9 @@ describe('prototype screen actions: element', () => {
     expect(field<HTMLInputElement>(el, 'contact-phone', '[name="order"]').value).toBe('SM-0127');
     expect(field<HTMLSelectElement>(el, 'contact-phone', '[name="topic"]').value).toBe('late');
     expect(field<HTMLInputElement>(el, 'contact-phone', '[name="agree"]').checked).toBe(true);
-    // Only what is on screen: the other rendition is left as it was.
     expect(field<HTMLInputElement>(el, 'contact-desk', '[name="order"]').value).toBe('');
     expect(heard).not.toHaveBeenCalled();
     expect(menu(el)).toBeNull();
-    // The menu goes, but the reader stays where they were.
     expect(el.shadowRoot!.activeElement).toBe(trigger(el));
     expect(warn).not.toHaveBeenCalled();
   });

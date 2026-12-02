@@ -10,11 +10,7 @@ import { criticalPathOf, highlightOf } from '../critical-path';
 
 const iconCriticalPath = lucide(Route);
 
-/**
- * The toggle that highlights the critical path on the map. It is navigation,
- * like the filters: what the reader looks at, never a change. While it is on
- * it says how many stories the path runs through.
- */
+/** Highlighting is navigation, like the filters: what the reader looks at, never a change. */
 export const renderHighlightToggle = (m: UsmMessages, context: ViewRenderContext<UsmState>): TemplateResult => {
   const on = highlightOf(context.navigation) === 'critical-path';
   const count = on ? criticalPathOf(context.state).ids.size : null;

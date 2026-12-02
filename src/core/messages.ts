@@ -3,18 +3,15 @@ import { defineMessages, type Locale } from './i18n';
 /** Each language named in itself, so a reader finds their own whatever the page shows. */
 export const LANGUAGE_NAMES: Readonly<Record<Locale, string>> = { en: 'English', ja: '日本語' };
 
-/** Text the core shell renders around every template. */
 export const coreMessages = defineMessages({
   en: {
     review: 'Review',
     reviewChanges: 'Activity log',
     reviewComments: 'Review comments',
     settings: 'Settings',
-    /** The floating menu of the page's own controls. */
     menu: 'Page menu',
     menuMove: 'Move this menu',
     menuReturn: 'Put the menu back in the header',
-    /** The settings' first (kit) section: the template's switches. */
     settingsDisplay: 'Display',
     settingsGeneral: 'General',
     settingsTheme: 'Theme',

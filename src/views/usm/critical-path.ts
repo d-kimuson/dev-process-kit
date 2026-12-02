@@ -12,11 +12,6 @@ export type Highlight = (typeof HIGHLIGHTS)[number];
 export const highlightOf = (nav: Navigation): Highlight | null =>
   HIGHLIGHTS.find((highlight) => highlight === nav['highlight']) ?? null;
 
-/**
- * The work a story has left, by the measure the burndown uses: one while the
- * stories are counted, else its points, weighed by the share of its work
- * still ahead. A story without a status stands in the first one.
- */
 export const remainingWorkOf = (state: UsmState, story: UserStory): number => {
   if (isFinished(state, story)) return 0;
   const points = measureOf(state) === 'stories' ? 1 : pointsOf(state, story);
@@ -27,23 +22,14 @@ export const remainingWorkOf = (state: UsmState, story: UserStory): number => {
   return points * (remainingSharesOf(state)[index] ?? 1);
 };
 
-/** The stories the critical path runs through and the work left along it. */
 export type CriticalPath = { readonly ids: ReadonlySet<string>; readonly work: number };
 
-/** The stories the map highlights as critical, or `null` while it highlights nothing. */
 export const highlightedStoriesOf = (state: UsmState, nav: Navigation): ReadonlySet<string> | null =>
   highlightOf(nav) === 'critical-path' ? criticalPathOf(state).ids : null;
 
 /** Weights can be fractions; sums along two paths that tie must still compare equal. */
 const EPSILON = 1e-9;
 
-/**
- * The critical path: the chain of unfinished stories, each waiting on the one
- * before, with the most work left. However many hands there are, the map is
- * not done before this chain is, so its stories are the ones to put first.
- * Every chain that ties for the longest is part of it. Finished stories no
- * longer hold anyone up, so a chain breaks where one stands.
- */
 export const criticalPathOf = (state: UsmState): CriticalPath => {
   const work = new Map(
     state.stories.map((story) => [story.id, remainingWorkOf(state, story)] as const).filter(([, left]) => left > 0),
@@ -68,7 +54,6 @@ export const criticalPathOf = (state: UsmState): CriticalPath => {
   };
 };
 
-/** The most work along any chain that starts at a story and follows `next`, the story's own work included. */
 const longestThrough = (
   work: ReadonlyMap<string, number>,
   next: ReadonlyMap<string, readonly string[]>,

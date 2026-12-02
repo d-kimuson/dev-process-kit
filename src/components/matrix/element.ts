@@ -26,28 +26,11 @@ import {
 } from './model';
 import { matrixStyles } from './styles';
 
-/** The one drag in flight inside this matrix, as a discriminated union; matrix owns this state itself, so a drag it never started (another host's) is never mistaken for one of its own kinds. */
 type InternalDrag =
   | { readonly kind: 'row'; readonly id: string }
   | { readonly kind: 'column'; readonly id: string }
   | { readonly kind: 'subColumn'; readonly columnId: string; readonly id: string };
 
-/**
- * `<dpk-matrix>` — a grid of rows and columns (optionally two-level columns,
- * for a banded group/sub-group header) whose rows, columns and sub-columns
- * can each be dragged to reorder. Every head and cell is the host's own
- * content, placed through a named slot, so it keeps the host's CSS scope and
- * markup; this element only lays the grid out and runs the drag mechanics.
- *
- * Slot names: `corner`, `corner-sub` (only read with two-level columns),
- * `row-head:<rowId>`, `col-head:<columnId>`, `sub-head:<columnId>:<subColumnId>`,
- * `cell:<rowId>:<columnId>` (a plain column) or `cell:<rowId>:<columnId>:<subColumnId>`.
- *
- * A reorder fires its event instead of moving anything itself (`rows`/`columns`
- * stay the host's own data): `dpk-matrix-reorder-row` / `-column` /
- * `-sub-column`, each cancelable, with an `after` anchor (the sibling id it
- * should land after, `null` = first).
- */
 export class DpkMatrix extends LitElement {
   static override styles = [tokens, matrixStyles];
 
@@ -69,8 +52,6 @@ export class DpkMatrix extends LitElement {
   }
 
   protected override willUpdate(changed: PropertyValues<this>): void {
-    // Dragged or hovered ids that no longer exist (the host re-rendered under
-    // the drag) drop the stale state rather than keep showing it.
     if (!changed.has('rows') && !changed.has('columns')) return;
     if (this.#dragging && !this.#dragStillExists()) {
       this.#dragging = null;
@@ -119,7 +100,6 @@ export class DpkMatrix extends LitElement {
     }
   }
 
-  /** The grip every draggable row, column and sub-column head shows, so the affordance lives with the mechanics instead of each host drawing its own; a non-draggable head gets none. */
   #renderGrip(draggable: boolean): unknown {
     if (!draggable) return '';
     return html`<span class="matrix-grip" aria-hidden="true">${iconGrip()}</span>`;
@@ -336,8 +316,6 @@ export class DpkMatrix extends LitElement {
     return placeWithin(target.getBoundingClientRect(), event.clientY);
   }
 
-  // ------------------------------------------------------------------ row
-
   #onRowDragStart(event: DragEvent, row: MatrixRow): void {
     if (row.draggable === false) return;
     this.#dragging = { kind: 'row', id: row.id };
@@ -374,8 +352,6 @@ export class DpkMatrix extends LitElement {
     this.#emit(MATRIX_REORDER_ROW_EVENT, { rowId: dragging.id, after });
   }
 
-  // --------------------------------------------------------------- column
-
   #onColumnDragStart(event: DragEvent, column: MatrixColumn): void {
     if (column.draggable === false) return;
     this.#dragging = { kind: 'column', id: column.id };
@@ -406,8 +382,6 @@ export class DpkMatrix extends LitElement {
     this.#endDrag();
     this.#emit(MATRIX_REORDER_COLUMN_EVENT, { columnId: dragging.id, after });
   }
-
-  // ----------------------------------------------------------- sub-column
 
   #onSubColumnDragStart(event: DragEvent, column: MatrixColumn, subColumnId: string): void {
     const sub = (column.subColumns ?? []).find((candidate) => candidate.id === subColumnId);
@@ -441,9 +415,6 @@ export class DpkMatrix extends LitElement {
     this.#emit(MATRIX_REORDER_SUB_COLUMN_EVENT, { columnId: column.id, subColumnId: dragging.id, after });
   }
 
-  // ------------------------------------------------------------------ cell
-
-  /** A cell is both a column's and (when it has one) a sub-column's drop anchor, as every one of its parts stands for the same slot. */
   #onCellDragOver(event: DragEvent, leaf: MatrixLeaf): void {
     const dragging = this.#dragging;
     if (!dragging) return;
@@ -479,12 +450,7 @@ export class DpkMatrix extends LitElement {
     }
   }
 
-  /**
-   * Lifts a whole column (or sub-column) as the drag image, the way a row
-   * lifts: every part matching `match` within this matrix's own scroll
-   * frame — its heads and every cell under them. The sticky heads go last
-   * so they paint over the cells scrolled under them.
-   */
+  /** Lifts a whole column as the drag image; the sticky heads go last so they paint over the cells scrolled under them. */
   #liftColumn(event: DragEvent, match: (part: Element) => boolean): void {
     const frame = this.renderRoot.querySelector('.matrix-scroll');
     if (!frame) return;

@@ -2,13 +2,6 @@ import { describe, expect, it } from 'vitest';
 
 import { controlAtom } from './controls';
 
-/**
- * `controlAtom` is pure CSS, so the only thing worth guarding at this layer is
- * that each class a control is built from is still declared in the
- * stylesheet — a cheap trip wire against a typo or an accidental deletion
- * while editing the sheet. Real rendering is verified in the browser via the
- * sample catalog (see `lp/index.html`).
- */
 describe('controlAtom', () => {
   const css = controlAtom.cssText;
 

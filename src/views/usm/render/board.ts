@@ -44,12 +44,6 @@ import {
 import { statusDistribution, statusViewOf, statusViews } from '../status-view';
 import { statusBar, statusToneStyle } from './tone';
 
-/**
- * The one kind of thing that still drags through USM's own `DragController`:
- * a story card, between cells. Rows, activity columns and step columns drag
- * through `<dpk-matrix>` instead (see `reorderMilestone`/`reorderActivity`/
- * `reorderStep` below), which owns that mechanism itself.
- */
 export type UsmDragType = 'story';
 
 /** Non-draggable trailing rows/columns and the activity view's dash placeholder; never a real id. */
@@ -59,7 +53,6 @@ const ADD_ACTIVITY_COLUMN_ID = '__add-activity__';
 const ADD_ACTIVITY_SUB_COLUMN_ID = '__add-activity-step__';
 
 export type BoardHandlers = {
-  /** A card was clicked: open its story in the panel. */
   readonly selectStory: (storyId: string) => void;
   readonly dropOnCell: (cell: CellRef, drop: Drop<'story'>) => void;
   readonly dropOnGroupCell: (activityId: string, milestoneId: string | undefined, drop: Drop<'story'>) => void;
@@ -74,7 +67,6 @@ export type BoardProps = {
   readonly context: ViewRenderContext<UsmState>;
   readonly drag: DragController<UsmDragType>;
   readonly handlers: BoardHandlers;
-  /** The stories the map highlights; `null` while it highlights nothing (the others dim while it does). */
   readonly highlighted: ReadonlySet<string> | null;
 };
 
@@ -88,7 +80,6 @@ export type MilestoneRow = {
   readonly questions?: string;
 };
 
-/** Every milestone in map order, then Unassigned. */
 export const milestoneRows = (m: UsmMessages, state: UsmState): readonly MilestoneRow[] => {
   const countOf = (id: string | undefined): number => state.stories.filter((story) => story.milestoneId === id).length;
   return [
@@ -106,20 +97,11 @@ export const milestoneRows = (m: UsmMessages, state: UsmState): readonly Milesto
 /** `<dpk-matrix>`'s row id for a milestone row: the unassigned row gets a stable sentinel, since matrix rows need a real id. */
 const matrixRowIdOf = (row: MilestoneRow): string => row.id ?? UNASSIGNED_ROW_ID;
 
-/** Every milestone row, plus the trailing "add milestone" row (not draggable, not a drop anchor). */
 const matrixRowsOf = (rows: readonly MilestoneRow[]): readonly MatrixRow[] => [
   ...rows.map((row) => ({ id: matrixRowIdOf(row), draggable: row.id !== undefined })),
   { id: ADD_MILESTONE_ROW_ID, draggable: false },
 ];
 
-/**
- * The activity view's columns: one per activity, banded over its steps (every
- * real activity always has at least one, so it always qualifies for the
- * two-level header), plus the trailing "add activity" column. That column
- * still needs one (non-draggable) sub-column of its own: with any column in
- * two-level mode, a column without sub-columns of its own would render no
- * second header row at all, misaligning it against its own body cells.
- */
 const activityMatrixColumns = (state: UsmState): readonly MatrixColumn[] => [
   ...state.activities.map((activity) => ({
     id: activity.id,
@@ -132,7 +114,6 @@ const activityMatrixColumns = (state: UsmState): readonly MatrixColumn[] => [
   },
 ];
 
-/** The group view's columns: one per activity, no sub-columns (the group view bands no steps), plus "add activity". */
 const groupMatrixColumns = (state: UsmState): readonly MatrixColumn[] => [
   ...state.activities.map((activity) => ({ id: activity.id })),
   { id: ADD_ACTIVITY_COLUMN_ID, draggable: false },
@@ -150,7 +131,6 @@ export const renderEmptyBoard = (m: UsmMessages, context: ViewRenderContext<UsmS
   `;
 };
 
-/** The map in the requested grouping (`view`), or the empty state before there is a backbone. */
 export const renderBoard = (props: BoardProps): TemplateResult => {
   const { m, context } = props;
   const columns = flatSteps(context.state);
@@ -162,7 +142,6 @@ export const usmViewOf = (context: ViewRenderContext<UsmState>): 'group' | 'acti
   return context.navigation['view'] === 'group' ? 'group' : 'activity';
 };
 
-/** Activity columns vs one column per activity group; only shown on the map tab. */
 export const renderViewTabs = (m: UsmMessages, context: ViewRenderContext<UsmState>): TemplateResult => {
   const view = usmViewOf(context);
   return html`<div class="dpk-segmented view-tabs" role="tablist" aria-label=${m.groupingLabel}>
@@ -183,12 +162,6 @@ const renderViewTab = (
   >`;
 };
 
-/**
- * One column per backbone step, activity groups banded on top. Milestone rows
- * stay identical in both views. The grid, its sticky head/lead column and
- * every drag mechanic are `<dpk-matrix>`'s; every head and cell here is this
- * template's own content, placed through a named slot.
- */
 const renderActivityView = (props: BoardProps, columns: ReturnType<typeof flatSteps>): TemplateResult => {
   const { m, context, handlers } = props;
   const { state } = context;
@@ -238,11 +211,7 @@ const renderActivityView = (props: BoardProps, columns: ReturnType<typeof flatSt
   `;
 };
 
-/**
- * One column per activity: the activity's stories are stacked by milestone
- * without the step subdivision. Dropping here keeps the dragged story's own
- * step and only changes the milestone and the position.
- */
+/** Dropping here keeps the dragged story's own step and only changes the milestone and the position. */
 const renderGroupView = (props: BoardProps): TemplateResult => {
   const { m, context, handlers } = props;
   const { state } = context;
@@ -290,18 +259,6 @@ const renderAxisCorner = (m: UsmMessages, slot: string): TemplateResult => {
   </div>`;
 };
 
-/**
- * An activity group's head: its name, whose experience it is, how far its
- * stories have come (a bar in status colors along its bottom edge) and, in the
- * group view where the steps have no columns of their own, the steps it holds.
- * Placed through its column's slot; `<dpk-matrix>` is its drag handle's and
- * its lift's owner now, the way it owns a milestone row's.
- *
- * The head carries its activity's target so a change's "Show" can point at the
- * column, and says `data-dpk-check="off"` because it is the map's axis rather
- * than a unit the reader works through: a Check Mode mark here would be pinned
- * to a header that stays on screen while the cards scroll under it.
- */
 const renderActivityHead = (props: BoardProps, activityId: string, listSteps = false): TemplateResult => {
   const { m, context } = props;
   const { state } = context;
@@ -374,12 +331,7 @@ const renderActivityHead = (props: BoardProps, activityId: string, listSteps = f
 };
 
 /**
- * A step's column head, placed through its sub-column's slot. It only moves
- * inside its own activity: `<dpk-matrix>` already confines a sub-column drag
- * to its own column, so nothing here has to guard against a cross-activity drop.
- *
- * Like the activity head it opts out of Check Mode (`data-dpk-check="off"`)
- * and keeps its target for "Show".
+ * `<dpk-matrix>` already confines a sub-column drag to its own column, so nothing here guards against a cross-activity drop; it keeps its target for "Show".
  */
 const renderStepHead = (props: BoardProps, activityId: string, step: BackboneStep): TemplateResult => {
   const { m, context } = props;
@@ -424,7 +376,6 @@ const renderAddActivityHead = (m: UsmMessages, context: ViewRenderContext<UsmSta
   </div>`;
 };
 
-/** The dash the add-activity column's lone sub-column shows under its button, where a real column shows its steps. */
 const renderAddActivitySubHead = (): TemplateResult => {
   return html`<div class="corner" slot=${subColumnHeadSlot(ADD_ACTIVITY_COLUMN_ID, ADD_ACTIVITY_SUB_COLUMN_ID)}>
     <span class="dpk-label">—</span>
@@ -441,15 +392,6 @@ const renderAddMilestoneRowHead = (m: UsmMessages, context: ViewRenderContext<Us
   </div>`;
 };
 
-/**
- * A milestone row's head (and meta), placed through the row's slot.
- * `<dpk-matrix>` is the row's drag target and its handle now; the unassigned
- * row is simply not draggable (its matrix row says so), as it always was.
- *
- * The head mirrors the row's target for "Show" and opts out of Check Mode for
- * the same reason as the column heads: it is the map's row axis, and the
- * milestone is tallied where it is listed as an item (the milestone tab).
- */
 const renderMilestoneRowHead = (props: BoardProps, row: MilestoneRow): TemplateResult => {
   const { m, context } = props;
   const milestoneId = row.id;
@@ -477,7 +419,6 @@ const renderMilestoneRowHead = (props: BoardProps, row: MilestoneRow): TemplateR
   `;
 };
 
-/** When the slice is due and how much it holds, under its name. */
 const renderRowMeta = (m: UsmMessages, row: MilestoneRow): TemplateResult => {
   return html`<div class="row-meta">
     ${row.timeframe === '' ? nothing : html`<span class="row-timeframe">${row.timeframe}</span>`}
@@ -607,10 +548,6 @@ const renderGroupCell = (
   `;
 };
 
-/**
- * A card takes its status's color; the column already says the activity.
- * `stepName` names the step where the column does not (the group view).
- */
 const renderCard = (props: BoardProps, story: UserStory, stepName: string): TemplateResult => {
   const { context, drag, handlers } = props;
   const views = statusViews(context.state);

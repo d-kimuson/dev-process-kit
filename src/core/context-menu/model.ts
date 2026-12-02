@@ -1,8 +1,3 @@
-/**
- * Pure state for the right-click menu: what is open, at which point, and
- * which entry keyboard navigation currently highlights. No DOM, no timers —
- * the controller (`./controller.ts`) is the only thing that touches those.
- */
 import type { ContextMenuEntry, ContextMenuGroup } from './types';
 
 export type ContextMenuState = {
@@ -25,7 +20,6 @@ export const CLOSED_CONTEXT_MENU: ContextMenuState = {
   activeId: null,
 };
 
-/** Opens at a point with the groups already collected; empty groups just never open. */
 export const openContextMenu = (x: number, y: number, groups: readonly ContextMenuGroup[]): ContextMenuState => ({
   open: groups.some((group) => group.entries.length > 0),
   x,
@@ -41,7 +35,6 @@ const rootEntries = (groups: readonly ContextMenuGroup[]): readonly ContextMenuE
 const findEntry = (entries: readonly ContextMenuEntry[], id: string): ContextMenuEntry | undefined =>
   entries.find((entry) => entry.id === id);
 
-/** The entries shown at the level `openPath` currently points at (the root, or a nested submenu). */
 export const entriesAtPath = (
   groups: readonly ContextMenuGroup[],
   openPath: readonly string[],
@@ -68,7 +61,6 @@ export const moveActive = (state: ContextMenuState, direction: 1 | -1): ContextM
   return next === undefined ? state : { ...state, activeId: next };
 };
 
-/** Opens a specific submenu (a click, or `ArrowRight` on it) and highlights its first entry. */
 export const openSubmenuById = (state: ContextMenuState, id: string): ContextMenuState => {
   const entry = findEntry(entriesAtPath(state.groups, state.openPath), id);
   if (entry === undefined || entry.kind !== 'submenu') return state;

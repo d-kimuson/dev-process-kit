@@ -33,7 +33,6 @@ describe('scoreLayout', () => {
   });
 
   it('counts a single crossing between two edges that cross each other', () => {
-    // An explicit X: one purely vertical edge, one purely horizontal edge, intersecting mid-way.
     const geometry: LayoutGeometry = {
       nodes: [
         { id: 'a', box: box(0, 40, 10, 10) },
@@ -418,10 +417,8 @@ describe('scoreLayout', () => {
 
   describe('outlineHugging (#151)', () => {
     it('counts an edge segment running down the side of its own node — the screenshot bug, not excluded like edgeThroughNode', () => {
-      // The relation's own field port exits table `a` on its left edge, then
-      // runs straight down, tracing `a`'s own left border for a long stretch
-      // before turning to reach `b` — exactly what the #151 report screenshot
-      // showed for `legacy_api_tokens`: a line drawn on top of its own card.
+      // The relation's own field port exits table `a` on its left edge, then runs straight down, tracing `a`'s own
+      // left border for a long stretch before turning to reach `b`.
       const geometry: LayoutGeometry = {
         nodes: [
           { id: 'a', box: box(0, 0, 160, 120) },
@@ -463,9 +460,8 @@ describe('scoreLayout', () => {
             ],
           },
         ],
-        // `a-b` joins a table inside this frame, so it is not a `frameViolations`
-        // obstacle — but a segment drawn along the frame's own bottom border
-        // is still the #151 readability problem, so it must still count here.
+        // `a-b` joins a table inside this frame, so it is no `frameViolations` obstacle — but a segment drawn along
+        // the frame's own bottom border is still a hug, so it must count here.
         frames: [{ id: 'frame', box: box(-20, -20, 420, 170), members: ['a', 'b'] }],
       };
       const result = scoreLayout(geometry);
@@ -505,9 +501,8 @@ describe('scoreLayout', () => {
             id: 'a-b',
             from: 'a',
             to: 'b',
-            // Same shape as the first test above, but the vertical run next to
-            // `a`'s left border is only 8px — too short to read as "traced on
-            // the card", so it must stay under the minimum-overlap filter.
+            // Same shape as the first test above, but the vertical run next to `a`'s left border is only 8px — too
+            // short to read as "traced on the card", so it stays under the minimum-overlap filter.
             points: [
               { x: 0, y: 60 },
               { x: 0, y: 68 },

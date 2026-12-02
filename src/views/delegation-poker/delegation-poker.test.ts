@@ -181,8 +181,6 @@ describe('delegation poker board', () => {
   });
 
   it('phrases the levels from the party names alone, defaulting to Leaders and Team', () => {
-    // Nothing about the counterpart is assumed: the view names whoever the base
-    // says the two parties are, and speaks of a delegator and a delegate only.
     const empty = parseDelegationPokerBase({});
     expect(presentBoard(m, empty, 'lax').levels[0]?.phrase).toBe('Leaders decide and tell Team');
     const ja = delegationPokerMessages('ja');

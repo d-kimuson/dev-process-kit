@@ -24,7 +24,6 @@ import {
 } from './model';
 import { nextStoryNumber } from './story-key';
 
-// Pure reducer: (state, action) => state | null. No DOM, no I/O.
 export const applyUsmAction = (state: UsmState, action: DraftAction): ApplyResult<UsmState> => {
   const typed = parseViewAction(usmActions, action);
   if (typed === null) return null;
@@ -39,7 +38,6 @@ export const applyUsmAction = (state: UsmState, action: DraftAction): ApplyResul
       };
     }
     case 'SET_ACTIVITY_ACTOR': {
-      // An empty actor removes the label rather than storing an empty one.
       const actor = typed.payload.actor.trim();
       if (!state.activities.some((activity) => activity.id === id)) return null;
       return {
@@ -172,7 +170,6 @@ export const applyUsmAction = (state: UsmState, action: DraftAction): ApplyResul
       if (!located || located.activity.id !== payload.activityId) return null;
       if (payload.milestoneId !== undefined && !findMilestone(state, payload.milestoneId)) return null;
       if (state.stories.some((story) => story.id === payload.id)) return state;
-      // The number the action carries, unless another story took it meanwhile.
       const taken = payload.number !== undefined && state.stories.some((story) => story.number === payload.number);
       const story: UserStory = {
         id: payload.id,
@@ -181,7 +178,6 @@ export const applyUsmAction = (state: UsmState, action: DraftAction): ApplyResul
         activityId: payload.activityId,
         stepId: located.step.id,
         ...(payload.milestoneId === undefined ? {} : { milestoneId: payload.milestoneId }),
-        // A new story starts at the first status, if the map has statuses.
         ...(state.statuses[0] === undefined ? {} : { statusId: state.statuses[0].id }),
       };
       return { ...state, stories: [...state.stories, story] };
@@ -326,7 +322,6 @@ export const applyUsmAction = (state: UsmState, action: DraftAction): ApplyResul
     case 'DELETE_STATUS': {
       if (!findStatus(state, id)) return null;
       const statuses = state.statuses.filter((status) => status.id !== id);
-      // Its stories fall back to the first status left; with none left the map has no statuses at all.
       const fallback = statuses[0]?.id;
       return {
         // Deleted, the done status leaves the last status left to be the done one.
@@ -532,7 +527,6 @@ const withoutBlockers = (story: UserStory, removed: ReadonlySet<string>): UserSt
   return kept.length === 0 ? rest : { ...rest, blockedBy: kept };
 };
 
-/** Drops the stories that match, and every other story stops waiting on them. */
 const withoutStories = (state: UsmState, removes: (story: UserStory) => boolean): UsmState => {
   const removed = new Set(state.stories.filter(removes).map((story) => story.id));
   return {
@@ -551,10 +545,7 @@ const withoutKey = <T extends object, K extends keyof T>(value: T, key: K): Omit
   return rest;
 };
 
-/**
- * Rewrites every snapshot's rows with `move`, adding up the rows that end up
- * counting the same milestone and status, so each pair stays one row.
- */
+/** Rows that end up counting the same milestone and status add up, so each pair stays one row. */
 const retally = (state: UsmState, move: (row: TallyRow) => TallyRow): UsmState['snapshots'] =>
   state.snapshots.map((snapshot) => {
     const rows = new Map<string, TallyRow>();
@@ -591,7 +582,6 @@ const placeStory = (state: UsmState, story: UserStory, after: string | null, sam
     }
   }
   const ordered = after === null ? [story, ...cell] : insertAfter(cell, story, after);
-  // Reinsert the ordered cell where the cell used to live (or at the end).
   const firstIndex = rest.findIndex(
     (candidate) => candidate.stepId === story.stepId && (candidate.milestoneId ?? undefined) === milestone,
   );

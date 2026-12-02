@@ -12,7 +12,6 @@ const action = (id: string): DraftAction => ({
   createdAt: '2026-01-01T00:00:00.000Z',
 });
 
-/** A `StorageLike` whose backing map can be corrupted, like a real browser store. */
 const fakeStorage = (initial?: string) => {
   const store = new Map<string, string>();
   if (initial !== undefined) store.set('k', initial);

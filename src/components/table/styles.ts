@@ -1,6 +1,5 @@
 import { css } from 'lit';
 
-/** Chrome of `<dpk-table>`: toolbar, headers, rows, cells. */
 export const tableStyles = css`
   :host {
     display: block;

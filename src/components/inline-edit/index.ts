@@ -9,21 +9,6 @@ import { elementOf } from '../../lib/dom/element';
 import { renderMarkdown } from '../../lib/markdown';
 import { inlineEditMessages } from './messages';
 
-/**
- * Small inline editor used by every template for "local edits".
- * It never mutates anything: it only emits `dpk-commit`, so the edit still
- * travels through the draft action pipeline.
- *
- * Design principle: the editable surface IS the displayed surface. Outside
- * `markdown`, the same `<textarea>` is on screen at rest and while editing —
- * only its `readonly` attribute (and the caret) change, never its box, font,
- * wrapping or position. A `.mirror`, an invisible twin of the same text laid
- * out with the exact same rules, sits underneath only so the browser (not
- * script) can size that box from real content; it is never a second,
- * differently-rendered view. `markdown` is the one case that cannot keep this
- * literally (rendered HTML vs. raw source are different content), so it swaps
- * a rendered view in for rest and the same mirrored textarea for editing.
- */
 export class DpkInlineEdit extends LitElement {
   static override styles = [
     tokens,
@@ -111,10 +96,6 @@ export class DpkInlineEdit extends LitElement {
         opacity: 1;
       }
 
-      /* Resting: a plain, readonly textbox. cursor: text (above) and the
-         click-to-edit title are the only hover affordance — an earlier
-         hover ring/tint was removed as jarring on a box that does nothing
-         until clicked. */
       .field[readonly] {
         background: transparent;
       }
@@ -260,28 +241,12 @@ export class DpkInlineEdit extends LitElement {
     value: { type: String },
     placeholder: { type: String },
     multiline: { type: Boolean },
-    /** A wrapping field whose value stays one line: Enter commits. */
     wrap: { type: Boolean, reflect: true },
-    /**
-     * At rest, clamps to one line (or, with `wrap`/`multiline`, as many as
-     * `--dpk-inline-edit-lines`, 3 unless set); editing lifts the clamp and
-     * the box grows in place to show the rest.
-     */
     truncate: { type: Boolean, reflect: true },
-    /** Chromeless: the field looks like the text it edits. */
     seamless: { type: Boolean, reflect: true },
-    /** Shows the value as Markdown while not editing; the field edits the source. */
     markdown: { type: Boolean },
     label: { type: String },
-    /**
-     * Reflected so a host can key its own chrome on the editor's real state
-     * (a card may mark the edit on its surface instead of on a box here).
-     */
     editing: { type: Boolean, reflect: true, attribute: 'data-editing' },
-    /**
-     * Derived, not authored: the rest state really hides part of the value
-     * under the `truncate` clamp. Only then does the fade paint.
-     */
     clipped: { type: Boolean, reflect: true, attribute: 'data-clipped' },
   };
 
@@ -306,10 +271,6 @@ export class DpkInlineEdit extends LitElement {
   // always jumping to the end.
   #caretIntent: 'end' | 'click' = 'end';
   readonly #i18n = new LocaleController(this);
-  /**
-   * Re-measures the clamp when the box changes size: a wider box holds more of
-   * the text, so whether anything is hidden is a function of the width.
-   */
   readonly #sizes = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(() => this.#measureClipped());
 
   override connectedCallback(): void {
@@ -338,10 +299,6 @@ export class DpkInlineEdit extends LitElement {
     this.#draft = '';
   }
 
-  /**
-   * Enter edit mode as if the reader had clicked the text. Lets a template's own
-   * "edit" affordance put the caret straight into the field.
-   */
   startEditing(): void {
     this.#caretIntent = 'end';
     this.#draft = this.value;
@@ -363,7 +320,7 @@ export class DpkInlineEdit extends LitElement {
     const root = this.renderRoot;
     const active = root instanceof ShadowRoot ? root.activeElement : document.activeElement;
     const caretIntent = this.#caretIntent;
-    this.#caretIntent = 'end'; // consumed; the next transition defaults back to end-of-text.
+    this.#caretIntent = 'end';
     if (active !== field) field.focus();
     if (caretIntent === 'end') {
       // Caret at the end, nothing selected: the first keystroke appends instead of
@@ -436,14 +393,9 @@ export class DpkInlineEdit extends LitElement {
   }
 
   #start = (event: Event): void => {
-    // A link in formatted text goes where it points; the rest of the text edits.
     if (event.composedPath().some((node) => node instanceof HTMLAnchorElement)) return;
     event.stopPropagation();
     if (this.editing) return;
-    // The markdown view (rendered HTML) is a different element than the field
-    // (raw source) it is replaced by, so a click position in the view has no
-    // corresponding offset in the source text — end-of-text is the only
-    // sensible caret here.
     this.#caretIntent = 'end';
     this.#draft = this.value;
     this.editing = true;
@@ -494,14 +446,11 @@ export class DpkInlineEdit extends LitElement {
       this.editing = false;
       return;
     }
-    // A multi-line field saves with the page's text-submit key, like every
-    // other multi-line form; any other Enter breaks the line.
     if (this.multiline) {
       if (handleTextSubmitKey(event) === 'submit') this.#commit();
       return;
     }
     if (event.key === 'Enter') {
-      // One line: Enter commits, the same as blur does.
       event.preventDefault();
       if (event.shiftKey) return;
       this.#commit();
@@ -527,7 +476,6 @@ export class DpkInlineEdit extends LitElement {
   #commit = (): void => {
     if (!this.editing) return;
     this.editing = false;
-    // A wrap field never keeps a line break: the value stays one line.
     const raw = this.wrap ? this.#draft.replace(/\r?\n/g, ' ') : this.#draft;
     const next = raw.trim();
     if (next === this.value) return;

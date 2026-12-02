@@ -64,7 +64,6 @@ describe('milestone overview', () => {
       ],
     });
     const [mvp] = presentMilestoneOverview(withStatuses);
-    // u2 left its status out, so it starts at the first one
     expect(mvp?.progress.map((part) => [part.id, part.tone, part.progress, part.count])).toEqual([
       ['idea', 'gray', 0, 1],
       ['done', 'green', 1, 2],

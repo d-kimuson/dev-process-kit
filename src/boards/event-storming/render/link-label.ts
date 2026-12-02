@@ -1,9 +1,7 @@
-/** The link label's type (9px mono, spaced): about how far one character reaches. */
 const NARROW_W = 6;
 const WIDE_W = 10;
 const ELLIPSIS = '…';
 
-/** CJK, kana, Hangul, full-width forms and emoji take about a square; the rest is mono. */
 const WIDE_RANGES: readonly (readonly [number, number])[] = [
   [0x1100, 0x115f],
   [0x2e80, 0xa4cf],

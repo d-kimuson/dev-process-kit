@@ -57,7 +57,6 @@ const query = (element: DpkFormalSpec, selector: string): HTMLElement => {
   return found;
 };
 
-/** Runs the right-click "Review comment" action for a target, a claim or a clause. */
 const reviewComment = (element: DpkFormalSpec, ref: string): void => {
   const request: ContextMenuRequest = { clientX: 0, clientY: 0, target: parseTargetRef(ref) };
   const groups = element.getContextMenuItems(request) ?? [];
@@ -65,7 +64,6 @@ const reviewComment = (element: DpkFormalSpec, ref: string): void => {
   if (entry?.kind === 'item') entry.run();
 };
 
-/** Opens every claim, as a reader clicking each one would. */
 const expandAll = async (element: DpkFormalSpec): Promise<DpkFormalSpec> => {
   for (const toggle of element.renderRoot.querySelectorAll<HTMLElement>('.claim-toggle')) toggle.click();
   await element.updateComplete;

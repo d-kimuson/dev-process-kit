@@ -70,10 +70,8 @@ describe('usm map filter', () => {
     expect(isFiltered(mapFilterOf(state, {}))).toBe(false);
     expect(shown({})).toEqual(['a', 'c']);
     expect(shown({ done: 'yes' })).toEqual(['a', 'c']);
-    // While they are out, the last status cannot be chosen either.
     expect([...mapFilterOf(state, { status: 'done' }).status]).toEqual([]);
     expect(shown({ status: 'done', done: 'show' })).toEqual(['b']);
-    // A map with a single status has no stories to leave out.
     const single = parseUsmBase({
       activities: [{ id: 'a1', name: 'A1', steps: [{ id: 's1', name: 'S1' }] }],
       statuses: [{ id: 'only', name: 'Only' }],
@@ -146,7 +144,6 @@ describe('usm map filter: the finished stories', () => {
       ) as HTMLInputElement;
     expect(checkbox().checked).toBe(false);
     expect(checkbox().closest('label')?.textContent?.replace(/\s+/g, ' ').trim()).toBe('Show Done 1');
-    // the status filter does not offer what is out of sight
     (el.shadowRoot!.querySelector('[data-filter-trigger="status"]') as HTMLButtonElement).click();
     await settle(el);
     expect(

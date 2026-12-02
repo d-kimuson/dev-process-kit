@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { HeaderHeightController } from './header-height-controller';
 
-/** A ResizeObserver the test drives by hand: jsdom/happy-dom has none that reacts to real layout. */
+/** Driven by hand: jsdom/happy-dom has no ResizeObserver that reacts to real layout. */
 class FakeResizeObserver {
   static last: FakeResizeObserver | undefined;
   readonly observed = new Set<Element>();
@@ -28,7 +28,7 @@ class FakeResizeObserver {
   }
 }
 
-/** A header element reporting a fixed rendered height, since jsdom lays nothing out for real. */
+/** jsdom lays nothing out, so it reports a fixed height. */
 const headerOf = (height: number): HTMLElement => {
   const el = document.createElement('div');
   el.getBoundingClientRect = () =>

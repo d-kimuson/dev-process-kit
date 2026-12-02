@@ -1,15 +1,4 @@
-/**
- * A non-native select: a trigger button and a listbox popover, as a
- * `ReactiveController` any Lit host can own. It carries its own open state,
- * active option and type-ahead buffer, and wires the popover and dismiss
- * behavior itself — a host only calls `render()` with the current options,
- * value and change callback on every render of its own.
- *
- * Shared by the public `dpk-select` element (`src/components/select`) and the
- * shell's own pickers (the header's language and version selects), which sit
- * in `core` and so cannot depend on `components` — the reason this logic
- * lives here instead of inside the element.
- */
+/** A non-native select: a trigger button and a listbox popover, as a `ReactiveController` any Lit host can own. */
 import {
   html,
   nothing,
@@ -50,7 +39,6 @@ export class SelectController implements ReactiveController {
   #activeIndex = -1;
   #query = '';
   #queryTimer: ReturnType<typeof setTimeout> | undefined;
-  /** The options passed to the last `render()`; read by handlers bound at render time. */
   #current: SelectRenderOptions | null = null;
 
   constructor(host: ReactiveControllerHost & LitElement) {
@@ -235,13 +223,7 @@ export class SelectController implements ReactiveController {
   }
 }
 
-/**
- * A host's own selects, one `SelectController` per key, created lazily and
- * kept for the host's lifetime — for a render function that owns more than
- * one select (a toolbar's few fields) or repeats one per row (a list's own
- * per-item picker), where each needs its stable open/active state across
- * renders but none of them is a field the host class can name ahead of time.
- */
+/** One `SelectController` per key, created lazily and kept for the host's lifetime. */
 export class SelectControllerRegistry {
   readonly #host: ReactiveControllerHost & LitElement;
   readonly #controllers = new Map<string, SelectController>();

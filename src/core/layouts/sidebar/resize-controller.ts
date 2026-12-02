@@ -1,8 +1,3 @@
-/**
- * The effects behind the sidebar's resizable edge: the pointer drag, the
- * keyboard, and the reader's persisted width. The widths themselves come from
- * the pure `draggedSidebarWidth` / `keyedSidebarWidth`.
- */
 import type { ReactiveController, ReactiveControllerHost } from 'lit';
 
 import { defaultJsonStore, memoryJsonStore, type JsonStore } from '../../../lib/dom/json-store';
@@ -17,8 +12,8 @@ import {
 } from './model';
 
 /**
- * One key per layout for every page of the origin: the width is the reader's
- * taste, but a navigation list and a right-hand rail call for different widths.
+ * The width is the reader's taste, but a navigation list and a right-hand rail
+ * call for different widths.
  */
 const storageKey = (key: string): string => `dev-process-kit:sidebar-width:${key}`;
 
@@ -39,9 +34,7 @@ export type SidebarResizeOptions = {
   /** Read on first connect: `null` keeps the width to this page load. */
   readonly persistKey: () => string | null;
   readonly side: () => SidebarSide;
-  /** The width before the reader resizes it, and the one a double-click restores. */
   readonly defaultWidth: () => number;
-  /** How narrow and wide the reader may make it; the shell's sidebars' bounds by default. */
   readonly bounds?: SidebarBounds;
 };
 
@@ -50,7 +43,6 @@ export class SidebarResizeController implements ReactiveController {
   readonly #options: SidebarResizeOptions;
   #store: JsonStore<number> | null = null;
   #key = '';
-  /** The reader's width, or `null` while the layout's default applies. */
   #preference: number | null = null;
   #drag: DragState = IDLE;
 
@@ -85,7 +77,6 @@ export class SidebarResizeController implements ReactiveController {
     return this.#drag.kind === 'dragging';
   }
 
-  /** Bound to the edge element with `@event`. */
   readonly handlers: SidebarEdgeHandlers = {
     pointerdown: (event) => {
       if (event.button !== 0) return;

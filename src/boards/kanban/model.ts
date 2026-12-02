@@ -7,20 +7,9 @@ import type { KanbanMessages } from './messages';
 import { httpUrlSchema } from '../../lib/link';
 import { elementRefSegments } from '../base/model';
 
-/**
- * Domain model of the kanban board: columns in reading order (left to right),
- * each holding its cards in priority order (top to bottom). Column and card ids
- * are unique on the board, so a card is found without knowing its column.
- *
- * Reviewers reshape the board from the page: `ADD_CARD` and `MOVE_CARD` element
- * actions are replayed over the authored board (`reduceKanbanActions`) and the
- * cards they touch are marked, so the agent can fold them into the JSON later.
- */
-
 /** A card's number, unique on the board; it is the `TASK-<number>` key people say. */
 const cardNumberSchema = v.pipe(v.number(), v.integer(), v.minValue(1));
 
-/** A card's link: a web address and an optional label to read it by (esa, Slack, a PR). */
 export type KanbanLink = {
   readonly url: string;
   readonly label: string | null;
@@ -42,7 +31,6 @@ const cardSchema = v.strictObject({
   questions: v.optional(v.string()),
 });
 
-/** Theme accents a column heading can take; named so they follow the theme. */
 export const KANBAN_COLORS = ['gray', 'blue', 'green', 'amber', 'violet', 'red'] as const;
 
 export type KanbanColor = (typeof KANBAN_COLORS)[number];
@@ -58,26 +46,22 @@ const columnSchema = v.strictObject({
 
 const boardSchema = v.strictObject({ columns: v.array(columnSchema) });
 
-/** What a draft action did to a card: `added` wins over `moved`. */
 export type KanbanCardChange = 'added' | 'moved' | null;
 
 export type KanbanCard = {
   readonly id: string;
   /**
-   * The card's number, unique on the board: people call the card by its key
-   * `TASK-<number>`. Data that leaves it out numbers the card after the
-   * highest number, in board order.
+   * People call the card by its key `TASK-<number>`. Data that leaves it out
+   * numbers the card after the highest number, in board order.
    */
   readonly number: number;
   readonly title: string;
   readonly description: string | null;
   readonly tags: readonly string[];
   readonly assignee: string | null;
-  /** Related links, in the order the card lists them. */
   readonly links: readonly KanbanLink[];
   /** Space-separated grill question ids. */
   readonly questions?: string;
-  /** Id of the column the card is in now. */
   readonly column: string;
   readonly change: KanbanCardChange;
 };
@@ -99,8 +83,6 @@ export type KanbanData = { readonly columns: readonly KanbanColumn[] };
 export type KanbanPosition = { readonly column: string; readonly before: string | null };
 
 export const emptyKanbanData = (): KanbanData => ({ columns: [] });
-
-/* ------------------------------------------------------------------ parsing */
 
 export const parseKanbanData = (input: unknown): KanbanData => {
   const parsed = v.parse(boardSchema, input);
@@ -147,20 +129,16 @@ export const parseKanbanData = (input: unknown): KanbanData => {
   return { columns };
 };
 
-/* ---------------------------------------------------------------- structure */
-
 export const findCard = (data: KanbanData, id: string): KanbanCard | undefined =>
   data.columns.flatMap((column) => column.cards).find((card) => card.id === id);
 
 export const allCards = (data: KanbanData): readonly KanbanCard[] => data.columns.flatMap((column) => column.cards);
 
-/** Every column stays, so the board keeps its shape; only non-matching cards go. */
 export const visibleKanban = (data: KanbanData, matches: ((card: KanbanCard) => boolean) | null): KanbanData =>
   matches === null
     ? data
     : { columns: data.columns.map((column) => ({ ...column, cards: column.cards.filter(matches) })) };
 
-/** Whether moving `id` to `column` before `before` would leave it where it is. */
 export const isSamePosition = (data: KanbanData, id: string, column: string, before: string | null): boolean => {
   const card = findCard(data, id);
   if (card === undefined || card.column !== column) return false;
@@ -170,16 +148,10 @@ export const isSamePosition = (data: KanbanData, id: string, column: string, bef
   return (cards[index + 1]?.id ?? null) === before;
 };
 
-/* --------------------------------------------------------------- card keys */
-
-/** The key people call a card by: `TASK-12`. */
 export const cardKey = (card: Pick<KanbanCard, 'number'>): string => `TASK-${card.number}`;
 
-/** The number a card added now takes: one after the highest on the board. */
 export const nextCardNumber = (data: KanbanData): number =>
   Math.max(0, ...allCards(data).map((card) => card.number)) + 1;
-
-/* ---------------------------------------------------------- element actions */
 
 export const ADD_CARD = 'ADD_CARD';
 export const MOVE_CARD = 'MOVE_CARD';
@@ -203,7 +175,6 @@ const moveCardPayloadSchema = v.object({
   before: v.nullable(v.pipe(v.string(), v.minLength(1))),
 });
 
-/** `<board-id>/<kind>/<id>` → the id, when the kind matches. */
 const idOfTarget = (targetId: string, kind: 'column' | 'card'): string | null => {
   const segments = elementRefSegments(targetId);
   return segments?.length === 3 && segments[1] === kind ? (segments[2] ?? null) : null;
@@ -284,10 +255,8 @@ const moveCard = (m: KanbanMessages, data: KanbanData, action: DraftAction): Ste
   };
 };
 
-/** A card edit: the next card, or `null` when the patch cannot apply. */
 type CardEdit = (card: KanbanCard) => KanbanCard | null;
 
-/** Replaces one card in place, keeping its column and its order. */
 const withCard = (data: KanbanData, next: KanbanCard): KanbanData => ({
   columns: data.columns.map((column) =>
     column.cards.some((card) => card.id === next.id)
@@ -296,7 +265,6 @@ const withCard = (data: KanbanData, next: KanbanCard): KanbanData => ({
   ),
 });
 
-/** Applies one edit to the card a target names, and reports it as applied or stale. */
 const editCard = (m: KanbanMessages, data: KanbanData, action: DraftAction, title: string, edit: CardEdit): Step => {
   const cardId = idOfTarget(action.target.id, 'card');
   const card = cardId === null ? undefined : findCard(data, cardId);
@@ -382,10 +350,6 @@ const removeCardLink = (m: KanbanMessages, data: KanbanData, action: DraftAction
   );
 };
 
-/**
- * Replays the draft's element actions over the authored board, in order.
- * Each action is reported on: applied, or why it is stale. Pure.
- */
 export const reduceKanbanActions = (
   m: KanbanMessages,
   data: KanbanData,

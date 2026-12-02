@@ -165,8 +165,6 @@ describe('architecture map data', () => {
     expect(boundaryBoxes([], data.boundaries)).toEqual([]);
   });
 
-  // Positions are hand-placed, so two boundaries' members can sit closer than
-  // the padding either rectangle would like: the rectangles must share the gap.
   const packed = parseArchitectureData({
     boundaries: [
       { id: 'edge', label: 'EDGE' },
@@ -234,11 +232,6 @@ describe('architecture map data', () => {
 });
 
 describe('architecture map drawn edges', () => {
-  /*
-   * Characterisation before `linkPath` becomes `archLinkSteps`: the exact `d`
-   * each link is drawn with, so a rewrite that returns path steps instead of a
-   * string can be proven to draw the same thing.
-   */
   it('draws each link the same way', async () => {
     const element = await mount();
     const drawn = [...element.renderRoot.querySelectorAll<SVGGElement>('[data-link]')]
@@ -271,8 +264,6 @@ describe('architecture map drawn edges', () => {
 });
 
 describe('archLinkSteps', () => {
-  // The step builder that replaced `linkPath`; `stepsData` must serialise to the
-  // exact strings the old string builder produced.
   it('draws a straight link as a plain line', () => {
     expect(
       stepsData(
@@ -324,8 +315,6 @@ describe('architecture map inline arrowheads and jumps', () => {
   });
 
   it('lifts a level link over the one crossing it, leaving the crossed link straight', async () => {
-    // Two horizontal links on one row, with a vertical link crossing both between
-    // them: the level runs jump the crossing.
     const data = parseArchitectureData({
       services: [
         { id: 'l1', name: 'L1', position: { x: 0, y: 200 } },
@@ -372,8 +361,6 @@ describe('dpk-board-architecture-map', () => {
     expect(element.renderRoot.querySelector('.diagram-stats')?.textContent).toBe(`6 ${ja.node} · 4 ${ja.edge}`);
   });
 
-  // Hand-placed cards stack vertically too: a link has to leave and enter by the
-  // sides that face each other instead of looping through the cards.
   it('routes every link between facing sides without crossing a card', async () => {
     const element = await mount();
     const cards = [...element.renderRoot.querySelectorAll<HTMLElement>('[data-service]')].map((card) => ({
@@ -409,8 +396,6 @@ describe('dpk-board-architecture-map', () => {
     expect(crossings).toEqual([]);
   });
 
-  // The elbow-only router was obstacle-blind: a link between two cards with a
-  // third card between them was drawn straight through that card.
   it('routes a link around a card that sits between its two ends', async () => {
     const data = parseArchitectureData({
       services: [
@@ -429,15 +414,11 @@ describe('dpk-board-architecture-map', () => {
     const score = scoreLayout(drawnGeometry(element, data));
     expect(score.edgeThroughNode.incidents).toBe(0);
     expect(score.collinearOverlap.incidents).toBe(0);
-    // The facing sides would take four bends around B: the link leaves and
-    // enters on one side of the row instead, and passes B in two.
     const points = routePoints(element, 'a-c');
     expect(points).toHaveLength(4);
     expect(points[0]?.y).toBe(points.at(-1)?.y);
   });
 
-  // Dropping a card onto another used to leave its links on the layout's own
-  // elbows, straight through both cards.
   it('ends a link on the edge of a pile of overlapping cards and draws none inside it', () => {
     const card = (id: string, x: number, y: number) => ({ id, x, y, ...SERVICE_SIZE, layer: 0, order: 0 });
     const nodes = [card('a', 72, 72), card('b', 492, 72), card('c', 512, 96)];
@@ -466,10 +447,6 @@ describe('dpk-board-architecture-map', () => {
     expect(moved.routes[0]!.points).toHaveLength(4);
   });
 
-  // A reader's drag goes through `applyPositionOverrides`, not through
-  // `computePlacement`. Routing only the computed layout left the dragged one
-  // on the blind elbow router: dropping a card between two linked cards put the
-  // line straight through it.
   it('re-routes links around a card the reader dragged between them', async () => {
     const data = parseArchitectureData({
       services: [
@@ -482,8 +459,6 @@ describe('dpk-board-architecture-map', () => {
     localStorage.setItem(
       currentPositionStorageKey(),
       JSON.stringify({
-        // An override is the card's absolute world position, the layout's own
-        // padding included: `b` lands exactly between `a` and `c`, in their row.
         v: 1,
         overrides: [{ board: '', diagram: 'drag-test', node: 'b', position: { x: 340, y: 40 } }],
       }),
@@ -553,7 +528,6 @@ describe('dpk-board-architecture-map', () => {
     expect(classes(element, 'payment')).toContain('is-related');
     expect(classes(element, 'gateway')).toContain('is-dimmed');
     expect(element.renderRoot.querySelector('.diagram-details')).toBeNull();
-    // The icon credit travels with the icon itself.
     expect(element.renderRoot.querySelector('[data-service="payment"] .arch-artwork')?.getAttribute('title')).toBe(
       m.artworkCredit('AWS アイコン (CC BY-ND 2.0)'),
     );

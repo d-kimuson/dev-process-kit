@@ -15,18 +15,11 @@ import {
 } from './model';
 import { storyKey } from './story-key';
 
-/** The stable id `dpk-table` renders the flat story view under. */
 export const STORY_TABLE_ID = 'usm-story-table';
 
 /** The generic table's tone palette has no `accent` entry; `accent` (brand indigo) reads closest to `violet`. */
 const toTableTone = (tone: StatusTone): TableTone => (tone === 'accent' ? 'violet' : tone);
 
-/**
- * A flat view of every story on the map, one row each, alongside the 2D
- * board: the same stories, filterable and sortable in the browser, with
- * columns for the optional features (estimates, assignees) only once the map
- * turns them on. Pure: `renderStoryTable` wires it onto `dpk-table`.
- */
 export const presentStoryTable = (m: UsmMessages, state: UsmState): TableData => {
   const columns: TableColumn[] = [
     { id: 'key', label: m.storyKeyColumn, type: 'text', sortable: true },

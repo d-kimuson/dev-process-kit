@@ -32,7 +32,6 @@ export type SequenceSelection =
   | { readonly kind: 'participant'; readonly id: string }
   | { readonly kind: 'message'; readonly id: string };
 
-/** Interaction diagram: participants on a rail, messages as numbered rows. */
 export class DpkBoardSequenceDiagram extends BoardCanvasChromeElement<SequenceDiagramData, SequenceSelection> {
   static override styles: CSSResultGroup = [diagramStyles, sequenceStyles];
 
@@ -88,8 +87,8 @@ export class DpkBoardSequenceDiagram extends BoardCanvasChromeElement<SequenceDi
   protected override onViewChange(view: ViewState): void {
     const rail = this.renderRoot.querySelector<HTMLElement>('.sequence-rail-world');
     if (rail === null) return;
-    // The rail follows the canvas's pan and zoom with where its cards sit, not
-    // their size: a scaled card would grow past the rail's height and be cut off.
+    // The rail follows the canvas's pan and zoom with where its cards sit, not their size:
+    // a scaled card would grow past the rail's height and be cut off.
     rail.style.transform = `translateX(${view.x}px)`;
     rail.style.setProperty('--sequence-scale', String(view.scale));
   }
@@ -202,13 +201,11 @@ export class DpkBoardSequenceDiagram extends BoardCanvasChromeElement<SequenceDi
     }
   }
 
-  /** The guard and what the message guarantees, which only the tooltip carries. */
   #tooltip(message: SequenceMessage, m: ReturnType<typeof sequenceDiagramMessages>): string {
     const detail = message.detail === null ? null : `${m.detailLabel(message.style)}: ${message.detail}`;
     return [message.guard, detail].filter((value) => value !== null).join('\n') || message.title;
   }
 
-  /** The data with local collapse overrides applied. */
   #viewData(): SequenceDiagramData {
     const items = this.items();
     const apply = (entries: readonly SequenceItem[]): readonly SequenceItem[] =>
@@ -349,9 +346,8 @@ export class DpkBoardSequenceDiagram extends BoardCanvasChromeElement<SequenceDi
       const from = layout.x.get(row.message.from) ?? 0;
       const to = layout.x.get(row.message.to) ?? 0;
       const self = from === to;
-      // A message is a hand-drawn line (a self-message is a square loop, not a
-      // routed bend), so the board keeps its own `sequence-message` path and only
-      // adds the inline head, placed from the same polyline.
+      // A message is a hand-drawn line (a self-message is a square loop), so the
+      // board keeps its own `sequence-message` path and only adds the inline head.
       const d = self ? `M${from} ${row.y} h42 v25 H${from}` : `M${from} ${row.y} H${to}`;
       const points: readonly LayoutPoint[] = self
         ? [
@@ -366,7 +362,7 @@ export class DpkBoardSequenceDiagram extends BoardCanvasChromeElement<SequenceDi
           ];
       const state = this.#messageState(row.message.id);
       // Async is an open head; every other style keeps a filled arrow. Selection
-      // and relation recolour the head through `--d-edge-line`, as before.
+      // and relation recolour the head through `--d-edge-line`.
       const marker = row.message.style === 'async' ? END_MARKERS.openArrow : END_MARKERS.arrow;
       const select = () => this.openSelection({ kind: 'message', id: row.message.id });
       return svg`

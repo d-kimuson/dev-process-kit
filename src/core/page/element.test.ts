@@ -75,7 +75,6 @@ describe('dpk-page content state', () => {
   });
 
   it('waits for a definition registered after the document loaded, without answering unavailable first', async () => {
-    // An entry imported by another script registers its tags after `load`.
     const tag = 'dpk-board-late-import';
     const page = mountPage('late-import', tag);
     const states: PageContentState[] = [];

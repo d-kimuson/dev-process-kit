@@ -1,15 +1,3 @@
-/**
- * A simulated browser: tabs, each with its own history, like a real one. It is
- * the reader's ephemeral UI state. The host reports every page it shows
- * (`observe`) so a visit lands in the history of the active tab; going back,
- * forward or to another tab only moves through the history here, and the host
- * then shows the entry it lands on, which counts as seen, so observing that
- * page is not a new visit.
- *
- * A page is whatever the host names its pages by (an address, a screen and a
- * preview): two pages are the same when their fields are.
- */
-
 export type BrowserEntry<P extends object> =
   | { readonly kind: 'page'; readonly page: P }
   /** The empty tab a reader opens with "+". */
@@ -20,20 +8,17 @@ export type BrowserEntry<P extends object> =
 export type BrowserTab<P extends object> = {
   readonly id: string;
   readonly history: readonly BrowserEntry<P>[];
-  /** The entry on screen in this tab. */
   readonly index: number;
 };
 
 export type BrowserSim<P extends object> = {
   readonly tabs: readonly BrowserTab<P>[];
   readonly activeId: string;
-  /** The page the host showed when last observed; `null` while it shows something outside the browser. */
   readonly seen: string | null;
   readonly nextId: number;
 };
 
 export type BrowserIntent<P extends object> =
-  /** The page on screen now, or `null` for something outside the browser (a mail, a phone app). */
   | { readonly kind: 'observe'; readonly page: P | null }
   /** The reader opens a page from the browser itself (the new tab page, the address bar). */
   | { readonly kind: 'visit'; readonly page: P }
@@ -64,7 +49,6 @@ export const startBrowser = <P extends object>(page: P): BrowserSim<P> => ({
   nextId: 2,
 });
 
-/** Never shown: `activeId` always names a tab, since every intent that removes one moves it first. */
 const NO_TAB: BrowserTab<never> = { id: '', history: [], index: 0 };
 
 export const activeTab = <P extends object>(sim: BrowserSim<P>): BrowserTab<P> =>
@@ -90,7 +74,6 @@ const updateActive = <P extends object>(
   tabs: sim.tabs.map((tab) => (tab.id === sim.activeId ? update(tab) : tab)),
 });
 
-/** A visit drops the entries ahead of the one on screen, like a browser. */
 const push = <P extends object>(sim: BrowserSim<P>, entry: BrowserEntry<P>): BrowserSim<P> =>
   updateActive(sim, (tab) => ({
     ...tab,
@@ -98,10 +81,6 @@ const push = <P extends object>(sim: BrowserSim<P>, entry: BrowserEntry<P>): Bro
     index: tab.index + 1,
   }));
 
-/**
- * The element navigates to the page a move lands on, so that page is already
- * seen; landing on an entry that is no page (a new tab) leaves the hash alone.
- */
 const landed = <P extends object>(sim: BrowserSim<P>): BrowserSim<P> => {
   const entry = activeEntry(sim);
   return entry?.kind === 'page' ? { ...sim, seen: pageKey(entry.page) } : sim;
@@ -125,7 +104,6 @@ const openTab = <P extends object>(sim: BrowserSim<P>, entry: BrowserEntry<P>, b
   });
 };
 
-/** Closing the last tab leaves a new tab page: the window of the prototype stays open. */
 const closeTab = <P extends object>(sim: BrowserSim<P>, id: string): BrowserSim<P> => {
   const at = sim.tabs.findIndex((tab) => tab.id === id);
   if (at < 0) return sim;

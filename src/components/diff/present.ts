@@ -3,15 +3,12 @@ import type { DiffMessages } from './messages';
 import { highlight, type TokenKind } from '../code/highlight';
 import { lineIdOf, type DiffData, type DiffFile, type DiffHunk, type DiffLine, type LineId } from './model';
 
-/** A run of a line's text: its syntax kind, and whether it is the part of the line that changed. */
 export type Segment = { readonly kind: TokenKind | null; readonly text: string; readonly changed: boolean };
 
-/** One line as the table shows it. */
 export type LineCell = {
   readonly line: DiffLine;
   readonly id: LineId;
   readonly segments: readonly Segment[];
-  /** A comment target sits on this cell; in the split layout a context line's left half has none. */
   readonly target: boolean;
 };
 
@@ -23,7 +20,6 @@ export type SplitRow =
   | { readonly kind: 'hunk'; readonly hunk: DiffHunk }
   | { readonly kind: 'pair'; readonly left: LineCell | null; readonly right: LineCell | null };
 
-/** Where an element comment points, before the component prefixes its own id. */
 export type DiffTarget =
   | { readonly kind: 'file'; readonly path: string }
   | { readonly kind: 'line'; readonly path: string; readonly line: LineId };
@@ -31,7 +27,6 @@ export type DiffTarget =
 export const targetSegments = (target: DiffTarget): readonly [string, ...string[]] =>
   target.kind === 'file' ? ['file', target.path] : ['line', target.path, target.line];
 
-/** The highlighter's grammar for a file, from its extension. */
 export const languageForPath = (path: string): string | null => {
   const name = path.slice(path.lastIndexOf('/') + 1);
   const dot = name.lastIndexOf('.');
@@ -40,7 +35,6 @@ export const languageForPath = (path: string): string | null => {
 
 const WORD = /[\p{L}\p{N}_$]/u;
 
-/** Moves a cut back to the start of the word it falls in, so a change reads as whole words. */
 const snapStart = (text: string, at: number): number => {
   let index = at;
   while (index > 0 && WORD.test(text.charAt(index - 1)) && WORD.test(text.charAt(index))) index -= 1;
@@ -55,12 +49,6 @@ const snapEnd = (text: string, at: number): number => {
 
 export type Range = readonly [start: number, end: number];
 
-/**
- * The part of a deleted line and of the added line that replaced it which
- * differs: whatever lies between their common start and their common end,
- * widened to whole words. `null` when the lines share too little for the
- * mark to help — then the whole line is the change.
- */
 export const changedRanges = (before: string, after: string): { before: Range; after: Range } | null => {
   if (before === after) return null;
   const limit = Math.min(before.length, after.length);
@@ -82,7 +70,6 @@ export const changedRanges = (before: string, after: string): { before: Range; a
   return { before: range(before), after: range(after) };
 };
 
-/** Splits the highlighted tokens of a line at the edges of its changed range. */
 export const segmentsOf = (text: string, language: string | null, range: Range | null): readonly Segment[] => {
   const segments: Segment[] = [];
   let offset = 0;
@@ -101,11 +88,6 @@ export const segmentsOf = (text: string, language: string | null, range: Range |
   return segments;
 };
 
-/**
- * The changed range of every line in a hunk that has a partner: in each run
- * of deletions followed by additions, the n-th deletion pairs with the n-th
- * addition, as git's own word diff reads a replaced block.
- */
 const hunkRanges = (blocks: readonly Block[]): ReadonlyMap<DiffLine, Range> => {
   const ranges = new Map<DiffLine, Range>();
   for (const block of blocks) {
@@ -122,7 +104,6 @@ const hunkRanges = (blocks: readonly Block[]): ReadonlyMap<DiffLine, Range> => {
   return ranges;
 };
 
-/** A hunk's lines as a reader takes them in: an unchanged line, or a run of deletions with the additions after it. */
 type Block =
   | { readonly kind: 'context'; readonly line: DiffLine }
   | { readonly kind: 'change'; readonly dels: DiffLine[]; readonly adds: DiffLine[] };
@@ -136,7 +117,6 @@ const blocksOf = (hunk: DiffHunk): readonly Block[] => {
       blocks.push({ kind: 'context', line });
       continue;
     }
-    // A deletion after additions starts the next replaced block.
     if (change === null || (line.kind === 'del' && change.adds.length > 0)) {
       change = { kind: 'change', dels: [], adds: [] };
       blocks.push(change);
@@ -169,11 +149,6 @@ export const unifiedRows = (file: DiffFile): readonly UnifiedRow[] => {
   });
 };
 
-/**
- * The side-by-side layout: a context line on both halves (its target on the
- * right, the new side, only), a replaced block's deletions beside its
- * additions, and a half left blank where one side has fewer lines.
- */
 export const splitRows = (file: DiffFile): readonly SplitRow[] => {
   const language = languageForPath(file.path);
   return file.hunks.flatMap((hunk): SplitRow[] => {
@@ -210,14 +185,12 @@ const snippet = (text: string): string => {
   return trimmed.length > SNIPPET ? `${trimmed.slice(0, SNIPPET - 1)}…` : trimmed;
 };
 
-/** How a reader names a line: its number on the new side, or the old number of a deleted line. */
 export const lineName = (m: DiffMessages, id: LineId): string =>
   id.startsWith('R') ? id.slice(1) : m.deletedLine(`-${id.slice(1)}`);
 
 export const lineLabel = (m: DiffMessages, path: string, line: DiffLine): string =>
   m.lineLabel(path, lineName(m, lineIdOf(line)), snippet(line.text));
 
-/** Every file and every line, as targets with the label the review rail shows. */
 export const diffTargets = (
   m: DiffMessages,
   data: DiffData,
@@ -232,7 +205,6 @@ export const diffTargets = (
     ),
   ]);
 
-/** The whole diff's totals, for the toolbar. */
 export const diffStats = (data: DiffData): { files: number; additions: number; deletions: number } => ({
   files: data.files.length,
   additions: data.files.reduce((sum, file) => sum + file.additions, 0),

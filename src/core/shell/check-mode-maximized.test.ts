@@ -1,10 +1,8 @@
 // @vitest-environment jsdom
 /**
- * Check Mode on a diagram: badges live in portals inside each table's own
- * world, so a maximized panel carries them into the top layer with it.
  * These tests drive the real view: a plain template with an ER diagram in its
- * main column, Check Mode switched on from the header, then the panel
- * maximized and restored.
+ * main column, Check Mode switched on from the header, then the panel maximized
+ * and restored.
  */
 import { afterEach, describe, expect, it } from 'vitest';
 
@@ -82,7 +80,7 @@ const frames = async (): Promise<void> => {
   await new Promise((resolve) => requestAnimationFrame(resolve));
 };
 
-/** Every badge under the view, including the portals inside the board's shadow root. */
+/** Including the portals, which are inside other shadow roots. */
 const badges = (element: DpkViewPlain): HTMLButtonElement[] => {
   const found: HTMLButtonElement[] = [];
   const visit = (root: ParentNode): void => {

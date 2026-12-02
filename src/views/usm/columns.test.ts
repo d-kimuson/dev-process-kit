@@ -122,7 +122,6 @@ describe('usm columns: on the map', () => {
       [...root.querySelectorAll(`[data-column="${activityId}"]`)]
         .filter((part) => stepId === undefined || part.getAttribute('data-column-step') === stepId)
         .map((part) => part.className);
-    // the group's head, its three step heads and their cells in the unassigned row
     expect(column('a1')).toEqual(['act-head', 'col-head', 'col-head', 'col-head', 'cell', 'cell', 'cell']);
     expect(column('a1', 's2')).toEqual(['col-head', 'cell']);
   });

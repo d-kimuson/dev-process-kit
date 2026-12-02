@@ -22,21 +22,15 @@ export type StaleAction = {
 
 export type Derivation<S> = {
   readonly base: S;
-  /** `reduce(base, draftActions, applyAction)`. */
   readonly state: S;
-  /** Everything persisted, in dispatch order. */
   readonly actions: readonly DraftAction[];
-  /** Actions that actually shaped `state`. */
   readonly applied: readonly DraftAction[];
-  /** Persisted but not applicable to the current base. */
   readonly stale: readonly StaleAction[];
   /** Patch actions the base/state already reflects — safe to drop. */
   readonly obsolete: readonly DraftAction[];
   readonly comments: readonly DraftAction[];
   readonly commentsByTarget: ReadonlyMap<string, readonly DraftAction[]>;
-  /** The questions the page asks (none without a `data-dpk-grill` block). */
   readonly grill: Grill;
-  /** The reader's answers to them, from the applied answer actions. */
   readonly answers: GrillAnswers;
 };
 
@@ -44,14 +38,7 @@ export const commentTargetKey = (target: { type: string; id: string }): string =
   return targetRef(target);
 };
 
-/**
- * Derives the visible state from the base data and the draft actions.
- * Pure: safe to run on every render and in tests without a DOM.
- *
- * Component element actions never touch `state`: their owner applies them and
- * reports the outcome in `elementResults`. Without a report the owner is gone.
- * Answers never touch `state` either: they shape `answers` against `grill`.
- */
+/** Component element actions and answers never touch `state`: their owner applies them and reports the outcome in `elementResults`, and answers shape `answers` against `grill`. */
 export const derive = <S>(
   definition: ViewDefinition<S>,
   base: S,
@@ -122,8 +109,7 @@ export const derive = <S>(
     applied.push(action);
   }
 
-  // Comments describe the final page, not the intermediate state at their
-  // position in the draft. A later deletion (or creation) must be visible here.
+  // Comments describe the final page, not the state at their position in the draft.
   for (const action of actions) {
     if (action.type !== COMMENT_ACTION) continue;
     const whole = action.target.type === PAGE_TARGET_TYPE || action.target.type === APP_TARGET_TYPE;

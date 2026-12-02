@@ -1,11 +1,7 @@
 /**
- * The effects behind the page's text-submit key (`./text-submit.ts`).
- *
- * The choice is kept on `<html data-dpk-text-submit>`, one per page: every
- * field reads it at the moment a key is pressed, so a field never holds a stale
- * copy, and every bundle loaded on the page sees the same value. The reader's
- * pick itself is persisted by the template that owns the settings
- * (`./shell/text-submit-choice-controller.ts`).
+ * The effects behind the page's text-submit key (`./text-submit.ts`). The choice lives on
+ * `<html data-dpk-text-submit>` because each entry bundles its own copy of core, so module state is not shared: every
+ * field reads the attribute when a key is pressed, and every bundle loaded on the page sees the same value.
  */
 import type { ReactiveController, ReactiveControllerHost } from 'lit';
 
@@ -34,12 +30,7 @@ export const setPageTextSubmitKey = (key: TextSubmitKey): void => {
   document.dispatchEvent(new Event(TEXT_SUBMIT_CHANGE_EVENT));
 };
 
-/**
- * The one keydown handler of a multi-line text field. It returns what the press
- * meant; on `submit` the field saves. A line break the browser would not insert
- * itself (Ctrl/Command or Alt with Enter) is inserted here, so every Enter but
- * the save key breaks the line.
- */
+/** A line break the browser would not insert itself (Ctrl/Command or Alt with Enter) is inserted here, so every Enter but the save key breaks the line. */
 export const handleTextSubmitKey = (event: KeyboardEvent): TextKeyIntent => {
   const intent = textKeyIntent(event, pageTextSubmitKey(), isImeKey(event));
   if (intent === 'submit') event.preventDefault();
@@ -60,7 +51,6 @@ const insertLineBreak = (field: HTMLTextAreaElement): void => {
   field.dispatchEvent(new InputEvent('input', { bubbles: true, composed: true, inputType: 'insertLineBreak' }));
 };
 
-/** For an element that shows the key: it renders again when the page's choice changes. */
 export class TextSubmitKeyController implements ReactiveController {
   readonly #host: ReactiveControllerHost;
 
@@ -73,7 +63,6 @@ export class TextSubmitKeyController implements ReactiveController {
     return pageTextSubmitKey();
   }
 
-  /** The key as the reader's keyboard names it ("Command + Enter", "Ctrl + Enter", …). */
   get label(): string {
     return textSubmitKeyLabel(this.key, isApplePlatform());
   }

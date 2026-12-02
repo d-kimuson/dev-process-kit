@@ -1,6 +1,5 @@
 import { css } from 'lit';
 
-/** Board chrome of `<dpk-view-usm>`: table, headers, rows, cells. Cards style themselves. */
 export const usmStyles = css`
   :host {
     --dpk-usm-accent: var(--dpk-blue);
@@ -102,9 +101,6 @@ export const usmStyles = css`
     text-wrap: balance;
   }
 
-  /* Above the content: the page tabs (map / milestones) and, on the map, the
-     unit toggle (group band vs one column per activity). */
-
   /* The board bar and the map's toolbar stay on top together while a long
      milestone list or the map scrolls under them. */
   .board-head {
@@ -142,9 +138,6 @@ export const usmStyles = css`
     overflow: hidden;
   }
 
-  /* Activity band: raised above the working canvas. A head spans its steps,
-     so its contents stay in view beside the sticky column while the map
-     scrolls sideways. */
   .act-head {
     position: relative;
     /* The head fills its column's head row, so the progress bar at its bottom
@@ -197,8 +190,6 @@ export const usmStyles = css`
     flex: 0 1 auto;
     max-width: 100%;
   }
-  /* How far the group's stories have come: a strip along the head's bottom
-     edge, as wide as the steps it spans, so it costs the band no line. */
   .act-head > .status-bar {
     position: absolute;
     left: 0;
@@ -210,7 +201,6 @@ export const usmStyles = css`
   .act-head > .status-bar .status-bar-part {
     border-radius: 0;
   }
-  /* Whose experience the activity is: a label beside the name, editable in place. */
   .act-actor {
     display: flex;
     flex: 0 1 auto;
@@ -316,8 +306,6 @@ export const usmStyles = css`
     color: var(--dpk-ink-soft);
   }
 
-  /* Cells are the working canvas: sunken, with a quiet dot lattice, so raised
-     story cards read as things placed on the board. */
   /* The padding and the sunken dot surface are \`<dpk-matrix>\`'s own now; this
      only stacks cards inside the cell it already gives us. */
   .cell {
@@ -343,7 +331,6 @@ export const usmStyles = css`
   .card-list > * {
     min-width: 0;
   }
-  /* The add button (the kit's add atom) shows on the cell's hover only. */
   .add-cell {
     margin-top: auto;
     opacity: 0;
@@ -369,11 +356,6 @@ export const usmStyles = css`
     gap: 10px;
   }
 
-  /* ------------------------------------------------------ milestones tab */
-
-  /* The release slices as a timeline, like the experience section of a
-     portfolio: when on the left, one node per slice on a single rail, what
-     and how big on the right. Nothing is boxed; the rail carries the order. */
   .ms-overview {
     --ms-node: 30px;
     --ms-when: 132px;
@@ -497,7 +479,6 @@ export const usmStyles = css`
     align-items: center;
     min-height: var(--ms-node);
   }
-  /* The label lines up with the names above; the button's padding hangs out. */
   .ms-add .dpk-btn {
     margin-left: -12px;
   }
@@ -579,7 +560,6 @@ export const usmStyles = css`
     background: var(--dpk-blue);
   }
 
-  /* Where the slice's stories sit across the backbone, in activity tones. */
   .ms-breakdown {
     display: grid;
     gap: 10px;
@@ -611,7 +591,6 @@ export const usmStyles = css`
     font-variant-numeric: tabular-nums;
   }
 
-  /* Narrow: the date moves above the name, the rail stays on the left. */
   @media (max-width: 640px) {
     .ms-overview {
       --ms-node: 26px;
@@ -639,14 +618,6 @@ export const usmStyles = css`
     }
   }
 
-  /*
-   * The statuses, labels and members overviews are no longer styled here: they
-   * are rendered by <dpk-usm-settings-section>, which carries its own copy of
-   * that CSS in its own shadow root, because the settings are drawn
-   * in the side panel's shadow root (see that file).
-   */
-
-  /* Step picker shown after a cross-activity drop. */
   .move-dialog {
     min-width: 220px;
   }
@@ -654,10 +625,6 @@ export const usmStyles = css`
     width: 100%;
   }
 
-  /* ----------------------------------------------------------- table tab */
-
-  /* The flat view of every story: dpk-table supplies its own
-     chrome, this just gives it the page's margins. */
   .story-table {
     display: block;
     max-width: 1200px;

@@ -16,7 +16,6 @@ export type ArrangeDirection = (typeof ARRANGE_DIRECTIONS)[number];
 
 const stackOf = (state: WhiteboardState): readonly WbItem[] => state.items.filter((item) => item.kind !== 'frame');
 
-/** Moves one step up (or down) past the nearest item it overlaps, else past its neighbor. */
 const step = (stack: WbItem[], item: WbItem, selected: ReadonlySet<string>, up: boolean): WbItem[] => {
   const from = stack.indexOf(item);
   const others = (up ? stack.slice(from + 1) : stack.slice(0, from).reverse()).filter(

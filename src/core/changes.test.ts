@@ -197,7 +197,6 @@ describe('what a reader is told', () => {
     expect(seenRecordOf(log, shown)).toEqual({ v: 2, since: 'r3', seen: {} });
     const more = reduceNotices(log, shown, { kind: 'jump', key: k('r3', 'd') });
     expect(seenRecordOf(log, more)).toEqual({ v: 2, since: 'r3', seen: { r3: ['d'] } });
-    // Nothing left unread: the next version starts from this one.
     const done = reduceNotices(log, more, { kind: 'jump', key: k('r3', 'e') });
     expect(seenRecordOf(log, done)).toEqual({ v: 2, since: 'r3', seen: { r3: ['d', 'e'] } });
     const next = history(['r1', 'a', 'b'], ['r2', 'c'], ['r3', 'd', 'e'], ['r4', 'f']);
@@ -216,12 +215,10 @@ describe('reduceNotices', () => {
     const opened = reduceNotices(mixed, initialNotices(mixed, null), { kind: 'open-list' });
     expect(opened.list).toEqual({ open: true, fresh: new Set([k('r2', '0'), k('r2', '1'), k('r2', '2')]) });
     expect(opened.toasts).toEqual([]);
-    // A change with nowhere to go is all there on its card; one with a Show waits for it.
     expect(opened.seen).toEqual(new Set([k('r2', '1')]));
     expect(unreadCount(mixed, opened)).toBe(2);
     const shown = reduceNotices(mixed, opened, { kind: 'jump', key: k('r2', '0') });
     expect(unreadCount(mixed, shown)).toBe(1);
-    // Reopened, the change not shown yet is still new.
     expect(reduceNotices(mixed, shown, { kind: 'open-list' }).list.fresh).toEqual(new Set([k('r2', '2')]));
   });
 
@@ -232,7 +229,6 @@ describe('reduceNotices', () => {
     expect(opened.list).toEqual({ open: true, fresh: new Set([k('r2', 'a'), k('r2', 'c')]) });
     const closed = reduceNotices(log, opened, { kind: 'close-list' });
     expect(closed.list).toEqual({ open: false, fresh: new Set() });
-    // Changes without a Show were read on their cards, so they are not new any more.
     expect(reduceNotices(log, closed, { kind: 'open-list' }).list.fresh).toEqual(new Set());
   });
 
@@ -259,7 +255,6 @@ describe('reduceNotices', () => {
     expect(read.toasts).toEqual([]);
     expect(read.list).toEqual({ open: true, fresh: new Set() });
     expect(seenRecordOf(long, read)).toEqual({ v: 2, since: 'r2', seen: { r2: ['0', 'c'] } });
-    // From the toasts too, with the list closed.
     expect(reduceNotices(long, start, { kind: 'read-all' }).list.open).toBe(false);
   });
 });
@@ -328,7 +323,6 @@ describe('presentNotices', () => {
       ['3', true],
       ['4', true],
     ]);
-    // Older than what the reader is told about: listed, never new.
     expect(vm.groups[1]?.cards.map((card) => [card.id, card.fresh])).toEqual([['old', false]]);
     expect(vm.groups[0]?.cards[1]).toMatchObject({ title: 'b', body: 'why', jumpable: false });
   });

@@ -87,7 +87,6 @@ describe('the pages the browser shows', () => {
   it('finds the page an address leads to, ignoring the query and a trailing slash', () => {
     expect(prototypePageAt(state, 'https://shop.test/mypage/orders/', 'https://shop.test/')).toEqual(list);
     expect(prototypePageAt(state, 'shop.test', 'https://shop.test/x')).toEqual(top);
-    // A path alone stays on the site on screen.
     expect(prototypePageAt(state, '/mypage/orders', 'https://shop.test/')).toEqual(list);
     expect(prototypePageAt(state, 'https://admin.test/orders', 'https://shop.test/')).toEqual({
       screen: 'console',
@@ -116,7 +115,6 @@ describe('the browser chrome', () => {
     expect(view.entry).toEqual({ kind: 'new-tab' });
     expect(view.url).toBe('');
     expect(view.canBack).toBe(false);
-    // The profile is who the window belongs to: the user the app of the last page seen is for.
     expect(view.profile).toBe('Hanako');
   });
 

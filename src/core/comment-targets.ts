@@ -24,7 +24,6 @@ export const componentSnapshotSchema = v.object({
   ),
 });
 
-/** Direct submissions from a component-local composer use the same draft pipeline. */
 export const componentCommentSubmissionSchema = v.strictObject({
   target: v.pipe(v.string(), v.regex(/^element:.+/)),
   body: v.pipe(v.string(), v.trim(), v.minLength(1)),
@@ -33,11 +32,6 @@ export const componentCommentSubmissionSchema = v.strictObject({
 const labelOf = (target: CommentTargetOption): string =>
   target.group ? `${target.group} · ${target.label}` : target.label;
 
-/**
- * Extends a template with what its components registered: comment targets and
- * the review-list wording of their element actions. All functions still depend
- * only on the captured snapshot and domain state.
- */
 export const withComponentSnapshot = <S>(
   definition: ViewDefinition<S>,
   targets: readonly CommentTargetOption[],

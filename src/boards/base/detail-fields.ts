@@ -2,19 +2,15 @@ import { css, html, LitElement, nothing, type CSSResultGroup, type TemplateResul
 
 import { controls, tokens } from '../../core/theme';
 
-/** One fact about the selected element; a `null` or empty value is left out. */
+/** A `null` or empty `value` leaves the row out. */
 export type DetailField = { readonly label: string; readonly value: string | null };
 
-/** What a diagram's side panel shows of the selected element: read only, the facts its tooltip carries and more. */
 export type CanvasDetail = {
-  /** What kind of element it is (`State`), shown in the panel's heading. */
   readonly kind: string;
-  /** The element's name as the diagram draws it. */
   readonly name: string;
   readonly fields: readonly DetailField[];
 };
 
-/** The fields worth a row: the ones with something to say. */
 export const shownFields = (fields: readonly DetailField[]): readonly { label: string; value: string }[] =>
   fields.flatMap((field) =>
     field.value === null || field.value.trim() === '' ? [] : [{ label: field.label, value: field.value }],
@@ -54,7 +50,6 @@ const detailStyles = css`
   }
 `;
 
-/** The read-only detail a diagram hands its side panel. */
 export class DpkInternalBaseDetailFields extends LitElement {
   static override styles: CSSResultGroup = [tokens, controls, detailStyles];
 

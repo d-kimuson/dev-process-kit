@@ -112,7 +112,6 @@ describe('usm members: actions', () => {
 
   it('lists members as comment targets, and sends a stored members tab back to the map', () => {
     expect(definition.commentTargets(base, {}).filter((option) => option.group === m.memberGroup)).toHaveLength(2);
-    // the members are defined in the settings now, so the tab they used to have is gone
     expect(definition.resolveNavigation(base, { tab: 'members' })['tab']).toBeUndefined();
   });
 });

@@ -8,7 +8,6 @@ import { targetRef } from '../target';
 import { appDefinition, type PageSpec } from './definition';
 import { appMessages } from './messages';
 
-/** A page content with named items that can be renamed; enough to route through. */
 type Items = Readonly<Record<string, string>>;
 const itemsDefinition = (name: string): ViewDefinition<Items> => ({
   kind: 'view',
@@ -83,21 +82,18 @@ describe('app definition', () => {
   it('dedupes adjacent patches per page, never across pages', () => {
     const { definition } = setup([scope, domain], { scope: { pay: 'Pay' }, domain: { pay: 'Paid' } });
     const controller = new DraftController({ definition, base: definition.parseBase({}), storage: null });
-    // Same entity id, different pages: never dedupes against each other.
     controller.dispatch(rename('item:pay@scope', 'A'));
     controller.dispatch(rename('item:pay@domain', 'B'));
     expect(controller.actions.map((action) => [action.target.id, action.payload])).toEqual([
       ['pay@scope', { name: 'A' }],
       ['pay@domain', { name: 'B' }],
     ]);
-    // Same page, but another page's action sits between: not adjacent, so both stay.
     controller.dispatch(rename('item:pay@scope', 'C'));
     expect(controller.actions.map((action) => [action.target.id, action.payload])).toEqual([
       ['pay@scope', { name: 'A' }],
       ['pay@domain', { name: 'B' }],
       ['pay@scope', { name: 'C' }],
     ]);
-    // Now adjacent to its own last entry: dedupes in place, the log stays a plain log otherwise.
     controller.dispatch(rename('item:pay@scope', 'D'));
     expect(controller.actions.map((action) => [action.target.id, action.payload])).toEqual([
       ['pay@scope', { name: 'A' }],
@@ -198,7 +194,6 @@ describe('app definition', () => {
       title: 'Page added',
       targetLabel: 'Domain (event-storming)',
     });
-    // The same page twice, or a content the app does not know, cannot apply.
     controller.dispatch(add);
     controller.dispatch({
       ...add,

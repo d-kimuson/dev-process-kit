@@ -1,9 +1,3 @@
-/**
- * Only what `.dpk-settings` / `.dpk-settings-option` (the shell's existing
- * floating-menu chrome, `src/core/shell/styles.ts`) do not already cover:
- * the highlighted row a keyboard arrow lands on, the destructive tone, group
- * headings/dividers, and the one-level submenu flyout.
- */
 import { css, type CSSResultGroup } from 'lit';
 
 export const contextMenuStyles: CSSResultGroup = css`

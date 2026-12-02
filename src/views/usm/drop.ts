@@ -3,12 +3,6 @@ import type { DropPlace } from '../../lib/dom/drag';
 import { reorderAnchor } from '../../lib/reorder';
 import { findStory, storiesInActivity, storiesInCell, type UsmState } from './model';
 
-/**
- * Pure drop-position helpers: given the ordered ids of the destination, the
- * item under the pointer (`null` when dropped on empty space) and whether the
- * pointer is above (`before`), below (`after`) or on empty space (`end`),
- * return the `after` anchor of the reorder (`null` = first).
- */
 export const dropAfter = (orderedIds: readonly string[], hoveredId: string | null, place: DropPlace): string | null => {
   const last = orderedIds.at(-1) ?? null;
   if (hoveredId === null || place === 'end') return last;
@@ -35,7 +29,6 @@ export type CellRef = {
   readonly milestoneId: string | undefined;
 };
 
-/** What a drop on an exact `step × milestone` cell of the activity view dispatches. */
 export const resolveCellDrop = (
   state: UsmState,
   cell: CellRef,
@@ -56,12 +49,6 @@ export const resolveCellDrop = (
   };
 };
 
-/**
- * What an activity-view drop dispatches. A drop here cannot name a step — the
- * column is the whole activity — so the dragged story keeps its own step and
- * only changes milestone and position. Cross-activity drops are rejected
- * (`null`); those go through the step picker.
- */
 export const resolveGroupDrop = (
   state: UsmState,
   activityId: string,
@@ -85,7 +72,6 @@ export const resolveGroupDrop = (
   };
 };
 
-/** The step picker's answer: append the story to `stepId` of the target activity. */
 export const resolvePickedStepMove = (
   state: UsmState,
   storyId: string,

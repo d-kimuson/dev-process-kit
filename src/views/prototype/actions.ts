@@ -19,21 +19,14 @@ import {
 
 const noteIdSchema = v.pipe(v.string(), v.minLength(1));
 
-/**
- * One element can keep several notes, so an action on a note is told apart by
- * the note it names, not by its target alone.
- */
+/** An element can keep several notes, so an action on one is told apart by the note it names. */
 const noteDedupeKey = (action: DraftAction): string => {
   const payload = v.safeParse(v.object({ noteId: noteIdSchema }), action.payload);
   return `${action.type}|${payload.success ? payload.output.noteId : JSON.stringify(action.payload)}`;
 };
 
 /**
- * Prototype action vocabulary.
- *
- * Vocabulary stays in the template's domain language: no generic
- * `SET_FIELD` / `MOVE`. Patch actions describe the *end state*, so
- * replaying a draft is idempotent.
+ * Vocabulary stays in the template's domain language: no generic `SET_FIELD` / `MOVE`. Patch actions describe the end state, so replaying a draft is idempotent.
  */
 export const prototypeActions = {
   SET_ACTIVITY_NAME: defineAction(
@@ -102,15 +95,10 @@ export const prototypeActions = {
       id: entityIdSchema,
       name: v.pipe(v.string(), v.minLength(1)),
       description: v.exactOptional(v.string()),
-      /**
-       * What the user sees, in order: screens declared under `apps[].screens`
-       * (optionally pinned to one rendition) and materials at hand.
-       */
       panes: v.exactOptional(v.array(paneSchema)),
     }),
     { dedupeKey: entityDedupeKey },
   ),
-  /** Adds a material at the end of a step's panes; the product's screens are base data only. */
   ADD_PREVIEW: defineAction('ADD_PREVIEW', 'step', previewSchema, { dedupeKey: entityDedupeKey }),
 
   DELETE_ACTIVITY: defineAction('DELETE_ACTIVITY', 'activity', v.object({})),
@@ -118,7 +106,6 @@ export const prototypeActions = {
   DELETE_STEP: defineAction('DELETE_STEP', 'step', v.object({})),
   DELETE_PREVIEW: defineAction('DELETE_PREVIEW', 'preview', v.object({})),
 
-  /** Keeps a note on the element the `ui` target names, at the end of its preview's notes. */
   ADD_UI_NOTE: defineAction(
     'ADD_UI_NOTE',
     UI_TARGET,
@@ -139,13 +126,9 @@ export const prototypeActions = {
   }),
 } satisfies ActionSpecs;
 
-/** The discriminated union of this template's actions. */
 export type PrototypeAction = ViewAction<typeof prototypeActions>;
 
-/**
- * Ergonomic builders for template UI code. They only shape `ActionInput`;
- * validation still happens in the core pipeline.
- */
+/** They only shape `ActionInput`; validation still happens in the core pipeline. */
 export const prototypeAction = {
   setActivityName: (id: string, name: string): ActionInput => ({
     type: 'SET_ACTIVITY_NAME',

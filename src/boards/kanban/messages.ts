@@ -38,7 +38,6 @@ export const kanbanMessages = defineMessages({
     cardLinkLabelPlaceholder: 'Label (optional)',
     addLinkButton: 'Add',
     removeLinkAria: (url: string) => `Remove the link ${url}`,
-    /** The card's right-click copy items: its key (`TASK-3`), alone and with its title. */
     copyKey: 'Copy ID',
     copyKeyTitle: 'Copy ID and title',
     bulkMoveLabel: 'Move',

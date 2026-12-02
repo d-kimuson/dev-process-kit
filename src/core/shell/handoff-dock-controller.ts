@@ -1,7 +1,3 @@
-/**
- * The effects behind the floating hand-off: the clipboard, the send to Claude
- * and the timer that lets a finished outcome fade back to the button labels.
- */
 import type { ReactiveController, ReactiveControllerHost } from 'lit';
 
 import type { HandoffOutcome } from '../claude-handoff';

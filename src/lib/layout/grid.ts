@@ -10,12 +10,6 @@ export type GridItem = {
 
 export type GridOptions = { readonly columnGap: number; readonly rowGap: number };
 
-/**
- * Each item's top-left corner when it is centred in its cell. A column is as
- * wide as its widest item and a row as tall as its tallest, so the cells of
- * one column line up and the gaps between them stay equal. An empty column or
- * row in the middle keeps no width of its own.
- */
 export const gridPositions = (items: readonly GridItem[], options: GridOptions): ReadonlyMap<string, LayoutPoint> => {
   const widths = new Map<number, number>();
   const heights = new Map<number, number>();

@@ -36,7 +36,6 @@ export const taskBoardHasTarget = (state: TaskBoardState, target: ActionTarget):
   }
 };
 
-/** The task board template, describing its actions in `locale`. */
 export const taskBoardDefinitionFor = (locale: Locale): ViewDefinition<TaskBoardState> => {
   const m = taskBoardMessages(locale);
   return {

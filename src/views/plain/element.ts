@@ -5,15 +5,7 @@ import type { PlainState } from './model';
 import { ViewElement } from '../../core/element';
 import { plainDefinitionFor } from './definition';
 
-/**
- * `<dpk-view-plain>` — the shell and the review pipeline, and nothing else.
- *
- * For a page no other template fits: the author owns every region
- * (`slot="header"`, `slot="main"`, `slot="footer"`, …), and the template
- * only brings the page chrome, the review rail, persistence and the hand-off.
- * Diagram elements placed inside register their own comment targets, and
- * `sections` in the base data make prose commentable too.
- */
+/** `<dpk-view-plain>` — the author owns every region; the template adds only the chrome and the review pipeline. */
 export class DpkViewPlain extends ViewElement<PlainState> {
   protected override definitionFor(locale: Locale) {
     return plainDefinitionFor(locale);

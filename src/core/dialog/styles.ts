@@ -1,12 +1,3 @@
-/**
- * The frame both native dialogs share: the public `dpk-dialog` element and the
- * shell's confirmation. The engine's own UA sheet supplies the modal
- * centering, the backdrop and the top layer; this styles the panel and its
- * three parts (head, body, foot), and nothing of the content.
- *
- * Every box here is either the panel or a row inside it, so the rules mark a
- * state with a tint or a ring rather than a stripe (see `conventions/no-side-stripe`).
- */
 import { css } from 'lit';
 
 export const dialogStyles = css`

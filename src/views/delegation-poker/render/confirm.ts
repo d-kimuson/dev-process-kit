@@ -5,7 +5,6 @@ import type { DelegationLevel } from '../model';
 
 import { onCheckedChange } from '../../../lib/dom/events';
 
-/** A strict-mode card waiting for the reader to confirm it. */
 export type PendingPlay = {
   readonly decisionId: string;
   readonly decisionName: string;
@@ -20,10 +19,6 @@ export type ConfirmHandlers = {
   readonly cancel: () => void;
 };
 
-/**
- * The warning before a strict-mode card: once played it cannot be changed.
- * Modal over the board; Escape or the backdrop cancel.
- */
 export const renderConfirm = (
   m: DelegationPokerMessages,
   pending: PendingPlay | null,

@@ -4,12 +4,6 @@ import * as v from 'valibot';
 import { questionRefsSchema } from '../../core/grill';
 import { entityIdSchema } from '../../core/schema';
 
-/**
- * Meaning model of the example mapping template (Matt Wynne's Example Mapping):
- * one yellow story card per column, blue rule cards under it, green example
- * cards under each rule, and red question cards under each rule, below its
- * examples.
- */
 export type MappingStory = {
   readonly id: string;
   readonly name: string;
@@ -23,7 +17,6 @@ export type MappingRule = {
   readonly storyId: string;
   readonly name: string;
   readonly description?: string;
-  /** Refs of the page's questions (grill) this card is about, space-separated (`Q1 Q4`). */
   readonly questions?: string;
 };
 
@@ -36,13 +29,11 @@ export type MappingExample = {
   readonly questions?: string;
 };
 
-/** An open question about one rule: what the table could not answer yet. */
 export type MappingQuestion = {
   readonly id: string;
   readonly ruleId: string;
   readonly name: string;
   readonly description?: string;
-  /** Refs of the page's questions (grill) this card is about, space-separated (`Q1 Q4`). */
   readonly questions?: string;
 };
 
@@ -78,7 +69,6 @@ const ruleSchema = v.strictObject({
   questions: questionRefsSchema,
 });
 
-/** Examples and questions share a shape: both hang off one rule. */
 const ruleCardSchema = v.strictObject({
   id: entityIdSchema,
   ruleId: v.pipe(v.string(), v.minLength(1)),
@@ -161,7 +151,6 @@ export const findQuestion = (state: ExampleMappingState, id: string | undefined)
   return state.questions.find((question) => question.id === id);
 };
 
-/** The card a navigation key or comment target points at, whatever its kind. */
 export const findCard = (state: ExampleMappingState, id: string | undefined): MappingCard | undefined => {
   if (id === undefined) return undefined;
   const story = findStory(state, id);
@@ -201,22 +190,18 @@ export const findCard = (state: ExampleMappingState, id: string | undefined): Ma
   return undefined;
 };
 
-/** Rules of one story column, in board order. */
 export const rulesOfStory = (state: ExampleMappingState, storyId: string): readonly MappingRule[] => {
   return state.rules.filter((rule) => rule.storyId === storyId);
 };
 
-/** Examples under one rule, in board order. */
 export const examplesOfRule = (state: ExampleMappingState, ruleId: string): readonly MappingExample[] => {
   return state.examples.filter((example) => example.ruleId === ruleId);
 };
 
-/** Questions about one rule, in board order. */
 export const questionsOfRule = (state: ExampleMappingState, ruleId: string): readonly MappingQuestion[] => {
   return state.questions.filter((question) => question.ruleId === ruleId);
 };
 
-/** The story a card belongs to: itself for a story, its owner otherwise. */
 export const storyIdOfCard = (state: ExampleMappingState, id: string): string | undefined => {
   if (findStory(state, id)) return id;
   const rule = findRule(state, id);
@@ -225,7 +210,6 @@ export const storyIdOfCard = (state: ExampleMappingState, id: string): string | 
   return ruleId === undefined ? undefined : findRule(state, ruleId)?.storyId;
 };
 
-/** Every entity id, for UI-generated ids and duplicate detection. */
 export const allMappingIds = (state: ExampleMappingState): string[] => {
   return [
     ...state.stories.map((story) => story.id),
@@ -235,12 +219,10 @@ export const allMappingIds = (state: ExampleMappingState): string[] => {
   ];
 };
 
-/** The story a rule's examples and questions belong to. */
 export const storyIdOfRule = (state: ExampleMappingState, ruleId: string): string | undefined => {
   return findRule(state, ruleId)?.storyId;
 };
 
-/** The story an example belongs to, through its rule. */
 export const storyIdOfExample = (state: ExampleMappingState, exampleId: string): string | undefined => {
   const example = findExample(state, exampleId);
   return example ? storyIdOfRule(state, example.ruleId) : undefined;

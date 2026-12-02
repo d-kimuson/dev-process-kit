@@ -1,15 +1,9 @@
-/**
- * `polling`: a `Transport` over two plain requests, for a host without a push
- * channel. Pulls and pushes take turns, so an answer never overtakes another;
- * a hidden tab does not pull, and pulls at once when it is shown again.
- */
 import type { Cursor, LocalOp, RemoteUpdate } from './protocol';
 import type { Transport } from './serve';
 
 export type PollingOptions = {
   /** Default: 5000. */
   readonly intervalMs?: number;
-  /** Everything after `cursor`; a snapshot for `undefined`. */
   pull(cursor: Cursor | undefined): Promise<RemoteUpdate>;
   /**
    * See `Transport.push`; `cursor` is the last one delivered when the push

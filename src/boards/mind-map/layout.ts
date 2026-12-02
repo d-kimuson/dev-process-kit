@@ -1,22 +1,11 @@
 import type { LayoutPoint, LayoutResult, PlacedNode } from '../../lib/layout/layered';
 import type { MindMapGraph, MindMapNode } from './model';
 
-/**
- * Mind map layout: the central topic in the middle, main topics fanned out to
- * their side, and every subtree stacked so it never overlaps its siblings.
- *
- * Pure and deterministic, like the layered layout: the same visible map always
- * lands on the same coordinates. Each route runs from the parent's facing edge
- * to the child's facing edge, and the element draws it as a curve.
- */
-
 export type MindMapLayoutOptions = {
   readonly padding?: number;
 };
 
-/** Horizontal gap between a parent and its children, by the parent's depth. */
 const LEVEL_GAP: readonly number[] = [72, 52, 40];
-/** Vertical gap between sibling subtrees, by the siblings' depth. */
 const SIBLING_GAP: readonly number[] = [0, 22, 10, 8];
 
 const levelGap = (depth: number): number => LEVEL_GAP[Math.min(depth, LEVEL_GAP.length - 1)] ?? 40;
@@ -36,7 +25,6 @@ export const layoutMindMap = (visible: MindMapGraph, options: MindMapLayoutOptio
       return child === undefined ? [] : [child];
     });
 
-  /** Height a subtree needs: its own box, or its stacked children, whichever is taller. */
   const spans = new Map<string, number>();
   const stackHeight = (nodes: readonly MindMapNode[]): number =>
     nodes.reduce((sum, node, index) => sum + span(node) + (index === 0 ? 0 : siblingGap(node.depth)), 0);
@@ -50,7 +38,6 @@ export const layoutMindMap = (visible: MindMapGraph, options: MindMapLayoutOptio
 
   const boxes: Box[] = [];
 
-  /** Places `children` of `parent` beside it, centred on the parent's middle. */
   const placeChildren = (parent: Box, children: readonly MindMapNode[], side: 'left' | 'right'): void => {
     if (children.length === 0) return;
     const gap = levelGap(parent.node.depth);
@@ -116,7 +103,6 @@ export const layoutMindMap = (visible: MindMapGraph, options: MindMapLayoutOptio
   return { width: maxX - minX + padding * 2, height: maxY - minY + padding * 2, nodes, routes };
 };
 
-/** A horizontal S-curve between two points, for the branch lines. */
 export const branchPath = (points: readonly LayoutPoint[]): string => {
   const start = points[0];
   const end = points.at(-1);

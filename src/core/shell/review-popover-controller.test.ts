@@ -67,9 +67,8 @@ describe('review popover', () => {
     expect(vi.mocked(openPopover).mock.calls[0]?.[3]).toMatchObject({ placement: 'bottom-end' });
   });
 
-  // The floating menu docks at the bottom of the screen too, where the room
-  // below it is negative: that measured a zero-height window drawn as its
-  // border. It opens above the anchor instead, on the screen the anchor leaves.
+  // The menu docks at the bottom of the screen too, where the room below it is
+  // negative; the review opens above the anchor instead.
   it('opens above a menu docked at the bottom, at a usable height on the screen', () => {
     const { controller, anchor } = setup(true);
     const top = window.innerHeight - 58;

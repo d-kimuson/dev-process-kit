@@ -1,10 +1,3 @@
-/**
- * Undo/redo over the draft log, in the shell header: two icon buttons
- * (disabled when there is nothing to undo or redo) and the keyboard shortcuts
- * that drive the same thing (Cmd+Z/Ctrl+Z, Shift+Cmd+Z/Ctrl+Shift+Z/Ctrl+Y).
- * What `undo`/`redo` do is the core's (`DraftController`); this only renders
- * the buttons and recognizes the keys.
- */
 import { html, type ReactiveController, type ReactiveControllerHost, type TemplateResult } from 'lit';
 
 import type { CoreMessages } from '../messages';
@@ -45,7 +38,7 @@ export const renderUndoRedo = (
     </button>
   </div>`;
 
-/** A `<input>`/`<textarea>`/`contenteditable` so native text-editing undo keeps working. */
+/** These keep native text-editing undo working. */
 const isEditableTarget = (path: readonly EventTarget[]): boolean => {
   const target = path[0];
   if (!(target instanceof HTMLElement)) return false;
@@ -61,16 +54,13 @@ const isUndoChord = (event: KeyboardEvent): boolean => {
 const isRedoChord = (event: KeyboardEvent): boolean => {
   if (!(event.metaKey || event.ctrlKey) || event.altKey) return false;
   const key = event.key.toLowerCase();
-  // Shift+Cmd/Ctrl+Z (every platform) and Ctrl+Y (Windows/Linux convention).
+  // Ctrl+Y is the Windows/Linux redo convention.
   return (key === 'z' && event.shiftKey) || (key === 'y' && !event.shiftKey);
 };
 
 /**
- * Document-level Cmd+Z/Ctrl+Z and Shift+Cmd+Z/Ctrl+Shift+Z/Ctrl+Y, listening
- * while the host is connected. `composedPath()` finds the real target even
- * across shadow roots, so a shortcut typed while editing inside one still
- * reaches native text undo instead of this controller. An inert host (a view
- * shown as a picture, such as one in a video) takes no shortcut.
+ * `composedPath()` finds the real target even across shadow roots, so a shortcut
+ * typed while editing inside one still reaches native text undo.
  */
 export class UndoRedoKeyboardController implements ReactiveController {
   readonly #options: UndoRedoIntents;

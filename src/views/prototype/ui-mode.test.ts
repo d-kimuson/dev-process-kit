@@ -68,7 +68,6 @@ describe('UI comment targets', () => {
     expect(parseUiTargetId(uiTargetId({ previewId: 'cart', selector: 'a', url: 'demo/a b.html' }))?.url).toBe(
       'demo/a%20b.html',
     );
-    // An app qualifies the id with its page after the last `@`: the address keeps none of its own.
     expect(uiTargetId({ previewId: 'cart', selector: 'a', url: 'demo/#/u@prototype' })).toBe(
       'cart/a @ demo/#/u%40prototype',
     );
@@ -85,7 +84,6 @@ describe('UI comment targets', () => {
     expect(definition.hasTarget(state, { type: 'ui', id: 'cart/button "Pay"' })).toBe(true);
     expect(definition.hasTarget(state, { type: 'ui', id: 'gone/button "Pay"' })).toBe(false);
     expect(prototypeTargetLabel(m, state, { type: 'ui', id: 'cart/button "Pay"' })).toBe('UI · Cart › "Pay"');
-    // without text, the selector names the element; without a label, the preview id names the preview
     expect(prototypeTargetLabel(m, state, { type: 'ui', id: 'memo/div > p' })).toBe('UI · memo › div > p');
     expect(prototypeTargetLabel(m, state, { type: 'ui', id: 'gone/p' })).toBe(m.targetMissing(m.uiGroup, 'gone/p'));
   });
@@ -139,7 +137,6 @@ describe('UI comment mode', () => {
       body: '',
       as: 'note',
     });
-    // Turned on again, the mode starts with feedback.
     const again = reduceUiComment(reduceUiComment(mode, { kind: 'exit' }), { kind: 'toggle' });
     expect(again).toEqual({ kind: 'picking', as: 'feedback' });
     expect(reduceUiComment(UI_COMMENT_OFF, { kind: 'choose', as: 'note' })).toBe(UI_COMMENT_OFF);

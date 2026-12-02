@@ -4,7 +4,6 @@ import type { DelegationLevel } from '../model';
 
 import { iconComment } from '../../../core/icons';
 
-/** What the board asks the element to do. The renderers own no state. */
 export type PokerHandlers = {
   readonly play: (decisionId: string, level: DelegationLevel) => void;
   readonly agree: (decisionId: string, level: DelegationLevel) => void;
@@ -15,7 +14,6 @@ export type PokerHandlers = {
   readonly comment: (target: string) => void;
 };
 
-/** The note button, with how many notes the target already has. */
 export const commentButton = (
   target: string,
   label: string,

@@ -1,17 +1,5 @@
 import { clamp } from 'es-toolkit/math';
 
-/**
- * Pan / zoom for a diagram canvas.
- *
- * The world element is transformed imperatively (a Lit re-render must not fight
- * the gesture). Panning past the content — whether an axis overflows the
- * canvas or fits inside it — is allowed up to `PAN_SLACK_FRACTION` of the
- * viewport in every direction from where that axis rests, so the diagram is
- * generous to pan around but never dragged entirely out of sight. `fit` and
- * `reset` still land exactly on the resting position: the slack is room to
- * move away from it, not a new place to rest.
- */
-
 export type ViewState = { readonly x: number; readonly y: number; readonly scale: number };
 
 export type ViewportBounds = {
@@ -35,16 +23,15 @@ export const expandedBounds = (boxes: readonly ViewportBox[]): ViewportBounds =>
   return { x: x - width * 0.1, y: y - height * 0.1, width: width * 1.2, height: height * 1.2 };
 };
 
-/** Where the content begins inside a box grown by `expandedBounds`, along one axis. */
+/** The content's own start inside a box grown by `expandedBounds` (that 10% margin). */
 const contentStart = (start: number, size: number): number => start + size / 12;
 
 export type ViewportPoint = { readonly x: number; readonly y: number };
 
 /**
- * The world point a diagram opens on at 100%: the top of its content, and the
- * left of whatever stands within the first `height` below that. Opening on the
- * content box's own corner would show empty space when an outlier sits far down
- * the left.
+ * The world point a diagram opens on at 100%: the content's top, and the left of
+ * whatever stands within `height` below it. The content box's own corner would
+ * show empty space when an outlier sits far down the left.
  */
 export const openingCorner = (boxes: readonly ViewportBox[], height: number): ViewportPoint | null => {
   if (boxes.length === 0) return null;
@@ -53,34 +40,18 @@ export const openingCorner = (boxes: readonly ViewportBox[], height: number): Vi
   return { x: Math.min(...reached.map((box) => box.x)), y };
 };
 
-/** Gap between the canvas edge and content opened at, or pinned to, its start. */
+/** Gap in px between the canvas edge and content opened at, or pinned to, its start. */
 const START_MARGIN = 16;
 
 /**
- * Extra pan slack on an overflowing axis, as a fraction of the *viewport*
- * itself rather than of the content's own size: a diagram can be dragged
- * until content this far past the canvas edge is still showing, the same
- * amount in every direction and at every zoom level (Figma/Miro-style
- * canvas panning). At the extreme this still leaves `1 - PAN_SLACK_FRACTION`
- * of the viewport covered by content, so the diagram is never dragged
- * entirely out of sight.
- *
- * Before this, the only slack came from `expandedBounds`'s 10%-of-content
- * margin (needed there for `fit`/`reset`, not as pan slack): in world units
- * it is a fixed fraction of the *content's* size, so in screen pixels it
- * shrinks to nothing as the reader zooms out, and is tiny on an axis the
- * content is short along regardless of zoom — the "hits the upper limit
- * immediately, especially upward" report, dev-process-kit#156. The axis an
- * oversized board *fits* on (e.g. vertically, for a wide-and-short diagram)
- * had no slack at all: it was pinned to its resting offset outright,
- * regardless of how far the reader dragged — the exact axis #156 reports
- * hitting a limit on first.
+ * Pan slack as a fraction of the *viewport*, not of the content: a slack derived
+ * from the content's size shrinks to nothing as the reader zooms out.
  */
 export const PAN_SLACK_FRACTION = 0.8;
 
 /**
- * Where content that fits in the canvas sits: `center` in the middle, `start`
- * at the top-left corner (for content read from there, like a board).
+ * `start` pins content that fits to the top-left corner (content read from
+ * there, like a board); `center` centers it.
  */
 export type ViewportAlign = 'center' | 'start';
 
@@ -113,14 +84,10 @@ export const constrainView = (
 };
 
 /**
- * The view a plain wheel scroll moves to, or `null` when the scroll belongs to
- * the page instead: a vertical scroll over content that fits vertically (read
- * off the content box directly, not inferred from the view failing to move —
- * that axis now has its own pan slack, so it moves on a drag or an arrow key,
- * but a plain wheel still hands it straight to the page), or a vertical scroll
- * that has already reached the (slack-extended) edge it heads for. A
- * horizontal scroll always stays in the diagram, so it never turns into
- * history navigation.
+ * `null` hands the scroll to the page: a vertical one over content that fits
+ * vertically (read off the content box, not inferred from the view failing to
+ * move — pan slack would hide that), or one already at its edge. A horizontal
+ * scroll always stays in the diagram, so it never becomes history navigation.
  */
 export const wheelPan = (
   view: ViewState,
@@ -138,13 +105,9 @@ export const wheelPan = (
 };
 
 /**
- * The zoom factor one ctrl/meta-modified wheel event applies: a trackpad pinch
- * arrives this way, with a small `deltaY` per event. Same factor-per-pixel as
- * the whiteboard and event-storming canvases (`Math.exp(-deltaY * 0.01)`), so
- * a pinch feels identical across every diagram. Reads `deltaY` directly rather
- * than scaling it by the wheel event's line/page `unit` first: ctrl-wheel
- * always reports DOM_DELTA_PIXEL in practice, and scaling a raw line/page count
- * by a pixel-sized unit is what previously made the result swing wildly.
+ * The factor one ctrl/meta wheel event applies; a trackpad pinch arrives this
+ * way. `deltaY` is taken as pixels, unscaled by the wheel `unit`: ctrl-wheel
+ * always reports DOM_DELTA_PIXEL, and scaling it by a pixel-sized unit swings.
  */
 export const pinchZoomFactor = (deltaY: number): number => Math.exp(-deltaY * 0.01);
 
@@ -152,37 +115,29 @@ export type ViewportOptions = {
   readonly canvas: HTMLElement;
   readonly world: HTMLElement;
   /**
-   * Background click / Escape: the component clears its selection. Returning
-   * `false` says nothing was cleared, so Escape is left to whatever is around
-   * the canvas (a maximized panel restores on it).
+   * Background click or Escape. Return `false` when nothing was cleared, so
+   * Escape falls through to whatever is around the canvas.
    */
   readonly onClearSelection: () => boolean | void;
   readonly onView?: (view: ViewState) => void;
-  /** Where content that fits sits; `center` by default. */
   readonly align?: ViewportAlign;
-  /**
-   * Whether `setContent` sizes the world element to the content box (the
-   * default). A world sized by its own content measures itself instead.
-   */
+  /** `false` leaves the world sized by its own content. Default: sized to the content box. */
   readonly sizeWorld?: boolean;
   /**
-   * Whether the canvas takes gestures (the default). A non-interactive canvas
-   * is a static figure: no pan, zoom, pinch or keyboard navigation, so a wheel
-   * over it scrolls the page; only a background click (clear the selection)
-   * and `Escape` keep working.
+   * `false` makes a static figure: no pan, zoom, pinch or keyboard navigation, so
+   * a wheel scrolls the page; only a background click and `Escape` keep working.
    */
   readonly interactive?: boolean;
 };
 
 export type ViewportController = {
-  /** World-space content box; drives the pan limits and the fit. */
   setContent(bounds: ViewportBounds): void;
   apply(): void;
   fit(): void;
   fitWidth(): void;
   /** Fits one world-space box to the canvas, zooming past 100% if needed. */
   fitTo(box: ViewportBox): void;
-  /** 100% scale, anchored to `corner` (the content origin unless given): the view a diagram opens in. */
+  /** 100% scale, anchored to `corner` (the content origin unless given). */
   reset(corner?: ViewportPoint): void;
   zoom(factor: number, x?: number, y?: number): void;
   view(): ViewState;
@@ -190,15 +145,14 @@ export type ViewportController = {
 };
 
 /**
- * Anything focusable or clickable inside the canvas keeps its own gestures; the
- * canvas only pans when the gesture starts on empty space or a node card.
+ * Anything focusable or clickable keeps its own gestures; the canvas pans only
+ * when the gesture starts on empty space or a node card.
  */
 const INTERACTIVE = 'button,[role="button"],a,input,textarea,select';
 
 /**
- * The first element on the event path, up to the canvas, matching `selector`.
- * The path, not `closest`: the content may sit in other shadow trees (slotted
- * into the canvas, or inside an element of its own).
+ * The event path, not `closest`: the content may sit in other shadow trees
+ * (slotted into the canvas, or inside an element of its own).
  */
 const onPath = (event: Event, canvas: Element, selector: string): Element | null => {
   for (const node of event.composedPath()) {
@@ -223,10 +177,8 @@ export const createViewport = (options: ViewportOptions): ViewportController => 
     view = constrainView(view, area, width, height, align);
     world.style.transform = `translate(${view.x}px, ${view.y}px) scale(${view.scale})`;
     world.style.setProperty('--dpk-zoom-inverse', String(1 / view.scale));
-    // Exposed as a custom property (inherited through shadow boundaries and
-    // slots, same as any other inherited CSS value) so content drawn inside
-    // the world — e.g. a diagram's group labels — can counter-scale itself
-    // and stay legible at a small `view.scale` without a Lit re-render.
+    // A custom property (inherited across shadow boundaries) rather than a Lit
+    // property, so content inside the world can counter-scale without a re-render.
     world.style.setProperty('--dpk-zoom-scale', String(view.scale));
     onView?.(view);
   };
@@ -237,12 +189,8 @@ export const createViewport = (options: ViewportOptions): ViewportController => 
     const contentWidth = area.width / 1.2 || 1;
     const contentHeight = area.height / 1.2 || 1;
     const scale = clamp(Math.min((width - 24) / contentWidth, (height - 40) / contentHeight), MIN_SCALE, 1);
-    // Both axes fit the canvas at this scale by construction (the governing
-    // one right up to its margin, the other with room to spare), so this is
-    // exactly the resting offset `apply`'s `constrainView` would land on too —
-    // landing on it directly, rather than through the fits branch's slack,
-    // means fit() always re-centers (or re-aligns to start) rather than
-    // merely passing through wherever the view happened to be dragged to.
+    // The resting offset `constrainView` would land on, set directly: going
+    // through the fits branch's slack would leave the view wherever it was dragged.
     view = {
       scale,
       x: restOffset(align, area.x, area.width, scale, width),
@@ -252,10 +200,8 @@ export const createViewport = (options: ViewportOptions): ViewportController => 
   };
 
   /**
-   * Fits `box` to the canvas, not just the whole content: a sub-region can be
-   * zoomed past 100% (unlike `fit`, which never exceeds it) since showing one
-   * part larger is the point. Panning still clamps against the full content
-   * area afterwards, through the same `apply`.
+   * A sub-region may zoom past 100% (unlike `fit`); panning still clamps against
+   * the full content area afterwards, through the same `apply`.
    */
   const fitTo = (box: ViewportBox): void => {
     const { width, height } = size();
@@ -285,13 +231,9 @@ export const createViewport = (options: ViewportOptions): ViewportController => 
 
   const reset = (corner?: ViewportPoint): void => {
     const { width, height } = size();
-    // An explicit corner always anchors there, near the top-left, regardless
-    // of alignment or whether the content fits — it is a deliberate "open on
-    // this point" request (e.g. a focused group), not the default open view.
-    // Without one, an axis that fits lands on its exact resting offset (like
-    // `fit`, bypassing the fits branch's slack so this never opens off-center
-    // for `align: 'center'`); an axis that overflows keeps opening near the
-    // content's own top-left corner, same as before.
+    // An explicit corner is a deliberate "open on this point" request, so it
+    // anchors there whatever `align` says. Without one, a fitting axis lands on
+    // its exact resting offset rather than opening off-center.
     const axisReset = (start: number, contentSize: number, viewport: number, at: number | undefined): number =>
       at !== undefined
         ? START_MARGIN - at
@@ -360,9 +302,8 @@ export const createViewport = (options: ViewportOptions): ViewportController => 
     gesture = geometry();
     if (interactive === null) canvas.setPointerCapture(event.pointerId);
     if (event.pointerType !== 'touch' && interactive === null) {
-      // A press on the canvas or a card is a pan: without this the drag also
-      // selects every card's text it sweeps over. Cancelling the press skips the
-      // mouse default actions, focus included, so focus the canvas ourselves.
+      // A pan on the canvas or a card, else the drag selects the text it sweeps
+      // over. Cancelling the press skips its default actions, focus included.
       event.preventDefault();
       canvas.focus({ preventScroll: true });
     }
@@ -445,7 +386,6 @@ export const createViewport = (options: ViewportOptions): ViewportController => 
     event.preventDefault();
   };
 
-  /** Keep a keyboard-focused card inside the viewport. */
   const onFocusIn = (event: FocusEvent): void => {
     const target = event.target instanceof HTMLElement ? event.target : null;
     if (target === null || !event.composedPath().includes(world)) return;
@@ -471,7 +411,6 @@ export const createViewport = (options: ViewportOptions): ViewportController => 
     canvas.addEventListener('lostpointercapture', endPointer);
     canvas.addEventListener('focusin', onFocusIn);
   }
-  // A static figure still clears its selection on a background click and Escape.
   canvas.addEventListener('click', onClickCapture, true);
   canvas.addEventListener('keydown', onKeyDown);
   const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(() => apply());

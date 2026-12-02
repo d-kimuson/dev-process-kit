@@ -5,7 +5,6 @@ import { answerPayload, findQuestion, GRILL_TARGET_TYPE, isAnswerAction, questio
 import { coreMessages, type CoreMessages } from './messages';
 import { targetRef } from './target';
 
-/** The questions a page asks, in the language the shell renders. */
 export type GrillLayer = {
   readonly grill: Grill;
   readonly locale: Locale;
@@ -26,11 +25,6 @@ const summarize = (
   return { title: m.grillAnswerFree, tone: 'update', summary: m.grillQuoted(payload.text.slice(0, 120)) };
 };
 
-/**
- * Extends a template with the page's questions: they become targets a comment
- * can point at, and the review describes answers to them. Like
- * `withComponentSnapshot`, every function depends only on what it captured.
- */
 export const withGrill = <S>(definition: ViewDefinition<S>, layer: GrillLayer): ViewDefinition<S> => {
   const { grill } = layer;
   const m = coreMessages(layer.locale);

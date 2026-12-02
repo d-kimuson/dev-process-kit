@@ -2,7 +2,6 @@ import { css } from 'lit';
 
 export const architectureStyles = css`
   :host {
-    /* Links and their arrowheads share one colour, strong enough to follow across the canvas in both schemes. */
     --arch-line: var(--dpk-ink-faint);
     --arch-frame: color-mix(in srgb, var(--dpk-blue) 55%, var(--dpk-ink-faint));
     --arch-frame-external: var(--dpk-amber);
@@ -35,14 +34,12 @@ export const architectureStyles = css`
     background: color-mix(in srgb, var(--dpk-amber) 5%, transparent);
   }
 
-  /* A legend on the frame's top border: the padding inside the frame stays free for links. */
   .arch-boundary-title {
     position: absolute;
     top: -12.5px;
     left: 12.5px;
     box-sizing: border-box;
     height: 22px;
-    /* Stays inside its own boundary, eliding a long label, rather than running over its neighbours. */
     max-width: calc(100% - 25px);
     overflow: hidden;
     text-overflow: ellipsis;
@@ -185,7 +182,6 @@ export const architectureStyles = css`
     stroke-width: 2.2;
   }
 
-  /* The inline arrowhead takes the line's own colour and thickens with a highlighted line. */
   .arch-link .d-edge-end {
     stroke-width: 1.3px;
   }

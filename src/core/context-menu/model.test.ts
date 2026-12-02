@@ -62,9 +62,9 @@ describe('moveActive', () => {
 
   it('wraps around at the end', () => {
     let state = openContextMenu(0, 0, groups);
-    state = moveActive(state, 1); // a
-    state = moveActive(state, 1); // c
-    state = moveActive(state, 1); // wraps to a
+    state = moveActive(state, 1);
+    state = moveActive(state, 1);
+    state = moveActive(state, 1);
     expect(state.activeId).toBe('a');
   });
 
@@ -96,8 +96,8 @@ describe('submenu navigation', () => {
 
   it('openActiveSubmenu opens whatever is currently highlighted, if it is a submenu', () => {
     let state = openContextMenu(0, 0, groups);
-    state = moveActive(state, 1); // a
-    state = moveActive(state, 1); // more
+    state = moveActive(state, 1);
+    state = moveActive(state, 1);
     state = openActiveSubmenu(state);
     expect(state.openPath).toEqual(['more']);
     expect(state.activeId).toBe('x');

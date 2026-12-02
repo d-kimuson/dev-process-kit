@@ -1,14 +1,8 @@
-/**
- * Pure canvas geometry: the box of everything on the board, where a connector
- * leaves and enters its items, and what lies under a point. Everything here is
- * in canvas coordinates.
- */
 import type { WbConnectorRoute, WbItem, WhiteboardState } from './model';
 
 export type Point = { readonly x: number; readonly y: number };
 export type Rect = { readonly x: number; readonly y: number; readonly w: number; readonly h: number };
 
-/** The box around every item, or `null` for an empty board. */
 export const boardBounds = (items: readonly Rect[]): Rect | null => {
   if (items.length === 0) return null;
   const left = Math.min(...items.map((item) => item.x));
@@ -18,7 +12,6 @@ export const boardBounds = (items: readonly Rect[]): Rect | null => {
   return { x: left, y: top, w: right - left, h: bottom - top };
 };
 
-/** Frames are painted first, so everything else stays on top of the area it sits in. */
 export const paintOrder = (state: WhiteboardState): readonly WbItem[] => [
   ...state.items.filter((item) => item.kind === 'frame'),
   ...state.items.filter((item) => item.kind !== 'frame'),
@@ -49,11 +42,9 @@ export const centerOf = (rect: Rect): Point => ({ x: rect.x + rect.w / 2, y: rec
 export type ConnectorGeometry = {
   readonly start: Point;
   readonly end: Point;
-  /** Where the label sits: halfway along the visible stroke. */
   readonly mid: Point;
 };
 
-/** A straight stroke from outline to outline, aimed center to center. */
 export const connectorGeometry = (from: WbItem, to: WbItem): ConnectorGeometry => {
   const start = outlinePoint(from, centerOf(to));
   const end = outlinePoint(to, centerOf(from));
@@ -61,9 +52,7 @@ export const connectorGeometry = (from: WbItem, to: WbItem): ConnectorGeometry =
 };
 
 export type ConnectorPath = {
-  /** The SVG path data of the stroke. */
   readonly d: string;
-  /** Where the label sits: the middle of the stroke. */
   readonly mid: Point;
 };
 
@@ -112,7 +101,6 @@ const inside = (rect: Rect, point: Point): boolean =>
 export const grownToHold = (item: Rect, overflow: number): { w: number; h: number } | undefined =>
   overflow > 0.5 ? { w: item.w, h: Math.ceil(item.h + overflow) } : undefined;
 
-/** The frames whose area holds a point, innermost (smallest) first. */
 export const framesAt = (state: WhiteboardState, point: Point): readonly WbItem[] =>
   state.items.filter((item) => item.kind === 'frame' && inside(item, point)).sort((a, b) => a.w * a.h - b.w * b.h);
 
@@ -135,7 +123,6 @@ export const itemAt = (state: WhiteboardState, point: Point, except?: string): W
   return frame;
 };
 
-/** The box spanned by two corners, whichever way they were dragged out. */
 export const rectBetween = (a: Point, b: Point): Rect => ({
   x: Math.min(a.x, b.x),
   y: Math.min(a.y, b.y),

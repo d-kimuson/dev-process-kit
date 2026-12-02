@@ -16,24 +16,13 @@ import { BPMN_PAD_X, type BpmnBands, type BpmnPoolBand } from './layout';
 import { flowSpec } from './markers';
 import { externalLabel, flowLabelSize, nodeShape, outlinePoint } from './shapes';
 
-/**
- * The BPMN board's own edge router.
- *
- * Sequence flows stay inside their pool, message flows cross the gap between
- * two pools, and associations reach an artifact from the node it annotates.
- * Every end is projected onto its node's actual outline, every route keeps a
- * straight run under its end glyphs, and a final nudge pass pulls parallel
- * runs apart. Pure: placed boxes, bands and flows in; routes and label points
- * out, so a test can score exactly what will be drawn.
- */
-
+/** Sequence flows stay inside their pool, message flows cross the gap between two pools, and associations reach an artifact from the node it annotates. */
 const CLEAR = 14;
 const STUB = Math.max(17, 0);
 const LABEL_MARGIN = 4;
 
 type Box = { readonly x: number; readonly y: number; readonly width: number; readonly height: number };
 
-/** What the element asks the router for after the drawing: label positions live beside the layout. */
 export type BpmnRouteExtra = {
   readonly labels: ReadonlyMap<string, LayoutPoint>;
   readonly nodeLabels: ReadonlyMap<string, Box>;
@@ -100,7 +89,6 @@ const segmentHitsBox = (segment: RouteSegment, box: Box, margin = 0): boolean =>
   );
 };
 
-/** Boxes that wall a sequence flow into its own pool's lane area. */
 const poolWalls = (pool: BpmnPoolBand, width: number, contentLeft: number): Box[] => [
   { x: -1000, y: pool.y - 1000, width: width + 2000, height: 1000 },
   { x: -1000, y: pool.y + pool.height, width: width + 2000, height: 1000 },
@@ -110,7 +98,6 @@ const poolWalls = (pool: BpmnPoolBand, width: number, contentLeft: number): Box[
 
 type EndSide = PortSide;
 
-/** Which side of an end a flow uses, before ports are fanned. */
 const sideFor = (
   flow: BpmnFlow,
   end: 'from' | 'to',
@@ -170,7 +157,6 @@ const sideFor = (
   return 'right';
 };
 
-/** A port point projected onto the node's outline. */
 const projectPort = (node: BpmnNode, placed: PlacedNode, side: PortSide, point: LayoutPoint): LayoutPoint => {
   const shape = nodeShape(node);
   const along =
@@ -182,7 +168,6 @@ const projectPort = (node: BpmnNode, placed: PlacedNode, side: PortSide, point: 
   return outlinePoint(shape, placed, side, along);
 };
 
-/** The nearest x on a node's side to `wanted`, and every other candidate inward from it. */
 const sideCandidates = (placed: PlacedNode, side: PortSide, wanted: number, inset: number): readonly number[] => {
   const low = (side === 'left' || side === 'right' ? placed.y : placed.x) + inset;
   const high = (side === 'left' || side === 'right' ? placed.y + placed.height : placed.x + placed.width) - inset;
@@ -216,7 +201,6 @@ type RouteContext = {
   readonly avoid: RouteSegment[];
 };
 
-/** The pool a node or pool-end belongs to. */
 const poolBandOf = (context: RouteContext, id: string): BpmnPoolBand | null => {
   const node = context.nodeById.get(id);
   const pool = node?.pool ?? id;
@@ -385,7 +369,6 @@ type MessageGaps = {
   readonly channelFor: (gap: MessageGap) => number;
 };
 
-/** The gap(s) a message must run through, and the channel it owns in each. */
 const messageGaps = (context: RouteContext, flow: BpmnFlow): MessageGaps | null => {
   const fromPool = poolBandOf(context, flow.from);
   const toPool = poolBandOf(context, flow.to);
@@ -602,7 +585,6 @@ const routeAssociation = (context: RouteContext, flow: BpmnFlow, spec: EdgeSpec)
   return simplify([fromPort, ...middle, toPort]);
 };
 
-/** Places the text drawn outside event/gateway/dataObject boxes, below first. */
 const placeNodeLabels = (context: RouteContext, width: number, height: number): ReadonlyMap<string, Box> => {
   const placed = new Map<string, Box>();
   const nodeBoxes = [...context.placed.values()].map(boxOf);
@@ -904,10 +886,6 @@ const clearBorderHugs = (
   return routes;
 };
 
-/**
- * Replaces the placement's empty routes with BPMN's own, and records where the
- * node labels and flow labels go.
- */
 export const withBpmnRoutes = (placement: LayoutResult, data: BpmnData, bands: BpmnBands): LayoutResult => {
   const nodeById = new Map(data.nodes.map((node) => [node.id, node]));
   const placed = new Map(placement.nodes.map((node) => [node.id, node]));

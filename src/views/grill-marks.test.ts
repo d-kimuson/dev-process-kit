@@ -4,17 +4,12 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { queryAllDeep } from '../lib/dom/deep';
 import '../index';
 
-/**
- * A template that renders cards from its data lets each card name the page's
- * questions it is about (`questions`), as a diagram's nodes do: the card
- * carries `data-grill-questions`, and the shell lays a Q badge on it.
- */
+/** A template that renders cards from its data lets each card name the page's questions (`questions`), which the shell marks with a Q badge. */
 type Case = {
   readonly tag: string;
   readonly base: unknown;
-  /** Each card that names `Q1`, by a selector inside the template's shadow root. */
   readonly marked: readonly string[];
-  /** The view's own scrolling board, by a selector inside its shadow root: every badge must be laid out inside it. */
+  /** The view's own scrolling board: every badge must be laid out inside it. */
   readonly box?: string;
 };
 
@@ -36,10 +31,8 @@ const cases: readonly Case[] = [
       '.row-head[data-milestone="mvp"]',
       '[data-story="card"]',
     ],
-    // A USM mark is slotted into `<dpk-matrix>`: its head, its row lead or its
-    // cell. The matrix owns the frame the map scrolls in, so every badge stays
-    // inside it — a badge left in the main column around the map would not move
-    // with the map's horizontal scroll.
+    // A USM mark is slotted into `<dpk-matrix>`, which owns the frame the map scrolls in: a badge left
+    // in the main column around the map would not move with the map.
     box: 'dpk-matrix',
   },
   {
@@ -70,12 +63,7 @@ afterEach(() => {
   window.location.hash = '';
 });
 
-/**
- * A badge is no longer in the view's own shadow root: it lives in the portal
- * inside the box its mark moves in, which can be another component's (a matrix
- * head, its scroll frame). Anything looking for badges has to cross every open
- * shadow root down to them, the way the shell's own code does.
- */
+/** A badge lives in a portal inside the box its mark moves in, which can be another component's shadow root. */
 const acrossShadow = (element: Element, ancestor: Element): boolean => {
   let node: Element | null = element;
   while (node !== null) {
@@ -90,9 +78,7 @@ const settle = async (element: HTMLElement & { api: { ready: Promise<void> }; up
   await element.api.ready;
   for (let i = 0; i < 4; i += 1) {
     await element.updateComplete;
-    // Two frames: the component a view slots its marks into renders its own
-    // scroll frame a microtask after the view hands them over, and the badges
-    // settle into it on the frame after that (`badge-portal`'s settle pass).
+    // Two frames: the slotting component renders its own scroll frame a microtask later, and the badges settle after that.
     await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve(null))));
     await new Promise((resolve) => setTimeout(resolve, 0));
   }
@@ -116,45 +102,35 @@ describe.each(cases)('$tag cards name the questions they are about', ({ tag, bas
     expect(root.querySelectorAll('[data-grill-questions]')).toHaveLength(marked.length);
     const badges = queryAllDeep(element, '.dpk-grill-badge') as HTMLButtonElement[];
     expect(badges.map((badge) => badge.textContent)).toEqual(marked.map(() => 'Q1'));
-    // Every badge is in a portal inside the box its own mark moves in, so a
-    // scroll of that box carries it: never a layer of the page's own.
+    // A badge sits inside the box its own mark moves in, so that box's scroll carries it.
     for (const badge of badges) {
       const portal = badge.closest('.dpk-grill-portal');
       expect(portal).not.toBeNull();
       expect(portal?.parentElement).not.toBe(document.body);
       expect(acrossShadow(portal!, element)).toBe(true);
     }
-    // A view that lays its cards out in a scrolling board: every badge is
-    // inside that board (its heads, its cells, its scroll frame), not in the
-    // main column around it, which the scroll passes under.
+    // Every badge of a scrolling board is inside that board, never in the main column the scroll passes under.
     const board = box === undefined ? null : root.querySelector(box);
     expect(box === undefined || board !== null).toBe(true);
     const inBoard = board === null ? [] : badges;
     expect(inBoard.every((badge) => acrossShadow(badge, board!))).toBe(true);
-    // The main column is not a portal parent: a badge put there stays put
-    // while the map scrolls sideways under it.
+    // The main column is not a portal parent: a badge put there would stay put while the map scrolls.
     const main = root.querySelector('.dpk-main-body');
     const portsParent = badges.map((badge) => badge.closest('.dpk-grill-portal')?.parentElement ?? null);
     expect(portsParent.every((parent) => parent !== main)).toBe(true);
     expect(main?.hasAttribute('data-dpk-badge-gutter') ?? false).toBe(false);
     expect(root.querySelector('[data-dpk-badge-gutter]')).toBeNull();
-    // A badge is a child of its mark's own box, so the sidebar's marks keep
-    // theirs in the sidebar and the main column's in the main column.
     const sidebar = root.querySelector('.dpk-sidebar');
     const inSidebar = (child: Element): boolean => (sidebar === null ? false : acrossShadow(child, sidebar));
     const marks = [...root.querySelectorAll('[data-grill-questions]')];
     expect(badges.filter(inSidebar)).toHaveLength(marks.filter(inSidebar).length);
-    // Nothing disappears: one badge per mark, on the mark's own element.
     expect(queryAllDeep(element, '[data-dpk-badge-gutter]').length).toBe(0);
   });
 });
 
 /**
- * A board renders its own nodes — a table, a state, a module — so its marks sit
- * a shadow boundary below the view's, and the badge goes on the node's corner
- * (a table's top-right) instead of the page's gutter. An ER table's `questions`
- * is what puts a Q badge on the card at all; without it the diagram carries no
- * annotation, however many questions the page asks.
+ * A board renders its own nodes a shadow boundary below the view's, so the badge goes on the node's
+ * corner (a table's top-right) instead of the page's gutter.
  */
 describe('a board node names the questions it is about', () => {
   const boardGrill = {
@@ -210,11 +186,8 @@ describe('a board node names the questions it is about', () => {
     expect(root.querySelector('[data-er-table="orders"]')?.hasAttribute('data-grill-questions')).toBe(false);
 
     const badges = queryAllDeep(view, '.dpk-grill-badge') as HTMLElement[];
-    // One badge per ref named, wherever its own portal sits in the canvas.
     expect(badges.map((badge) => badge.textContent).sort()).toEqual(['Q1', 'Q2']);
-    // Each badge lives in a portal inside the board's own canvas, which is where
-    // the table it points at is: a board node's badge is on its corner, never in
-    // the page's gutter column.
+    // Each badge lives in a portal inside the board's own canvas, where the node it points at is.
     for (const badge of badges) expect(root.contains(badge.closest('.dpk-grill-portal'))).toBe(true);
     expect(queryAllDeep(view, '[data-dpk-badge-gutter]')).toEqual([]);
   });

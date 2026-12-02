@@ -22,18 +22,14 @@ export const plainHasTarget = (state: PlainState, target: ActionTarget): boolean
   }
 };
 
-/**
- * No actions: the page is the author's markup, and the only draft a reader
- * produces is comments. `apply` therefore never has anything to apply.
- */
+/** No actions: the page is the author's markup, so a reader only leaves comments. */
 export const plainDefinitionFor = (locale: Locale): ViewDefinition<PlainState> => {
   const m = plainMessages(locale);
   return {
     kind: 'view',
     name: 'plain',
     label: 'Plain',
-    // Content comes from the author's own markup (`slot="main"` etc.); an empty board added
-    // through the page's "+" menu has no markup and nothing to show.
+    // No markup of its own: an added page would have nothing to show.
     addable: false,
     parseBase: parsePlainBase,
     emptyBase: emptyPlainBase,
