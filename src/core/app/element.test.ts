@@ -517,6 +517,38 @@ describe('<dpk-page>', () => {
     expect(shownPage(page)).toBe('Page 3');
   });
 
+  it('hands the focus back to the “+” when the add popover closes from inside', async () => {
+    const { page, settle } = await mount();
+    const add = addButton(page);
+    add.click();
+    await page.updateComplete;
+    const rows = Array.from(
+      page.renderRoot.querySelectorAll<HTMLElement>(`#${SWITCHER_ID} button.dpk-page-switcher-option`),
+    );
+    expect(deepActiveElement()).toBe(rows[0]);
+    // Escape closes it, and the keyboard reader stays on the button they opened.
+    rows[0]?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
+    await page.updateComplete;
+    expect(popover(page)).toBeNull();
+    expect(deepActiveElement()).toBe(add);
+    // Picking a row does the same, and adds the page the row names.
+    add.click();
+    await page.updateComplete;
+    page.renderRoot.querySelector<HTMLElement>('[data-key="content:view:usm"]')?.click();
+    await settle();
+    expect(deepActiveElement()).toBe(add);
+    expect(page.api.state.layout.map((entry) => entry.content)).toContain('usm');
+    // A press outside is the reader moving on: it takes the focus where they went.
+    add.click();
+    await page.updateComplete;
+    const elsewhere = page.querySelector<HTMLElement>('dpk-page');
+    elsewhere?.focus();
+    document.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
+    await page.updateComplete;
+    expect(popover(page)).toBeNull();
+    expect(deepActiveElement()).not.toBe(add);
+  });
+
   it('moves between the add popover’s rows with the arrow keys, wrapping at either end', async () => {
     const { page } = await mount();
     addButton(page).click();

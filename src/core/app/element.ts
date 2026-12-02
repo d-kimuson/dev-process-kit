@@ -1375,7 +1375,8 @@ export class AppElement extends ViewElement<AppState> {
       current: false,
       kind: 'action' as const,
       activate: () => {
-        this.#closeSwitcher();
+        // Back to the "+" first: the row is about to be replaced by the page it adds.
+        this.#closeSwitcher(true);
         void this.#onAddContent(content);
       },
     }));
@@ -1393,8 +1394,19 @@ export class AppElement extends ViewElement<AppState> {
     return Array.from(this.renderRoot.querySelectorAll<HTMLElement>(`#${SWITCHER_ID} button.dpk-page-switcher-option`));
   }
 
-  /** The arrows move between the popover's rows, wrapping at either end, as the context menu does. */
+  /**
+   * The arrows move between the popover's rows, wrapping at either end, as the
+   * context menu does; Escape closes it and gives the focus back. Handling
+   * Escape here rather than in the dismiss controller is what makes the return
+   * possible: the controller cannot tell which key closed the layer, and a
+   * press outside must leave the focus where the reader put it.
+   */
   #onSwitcherKeyDown = (event: KeyboardEvent): void => {
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      this.#closeSwitcher(true);
+      return;
+    }
     const rows = this.#switcherRowsInOrder();
     const index = rows.indexOf(deepActiveElement() ?? document.body);
     const next = switcherRowAfterArrow(event.key, index, rows.length);
@@ -1420,11 +1432,18 @@ export class AppElement extends ViewElement<AppState> {
     this.#switcherCloseTimer = undefined;
   }
 
-  #closeSwitcher(): void {
+  /**
+   * Closes the popover. `restoreFocus` when the reader closed it from inside —
+   * Escape, or a row they picked — hands the focus back to the "+" that opened
+   * it, as the settings dialog returns it to its gear; a press outside leaves
+   * the focus where the reader put it.
+   */
+  #closeSwitcher(restoreFocus = false): void {
     this.#cancelSwitcherClose();
     if (!this.#switcherOpen) return;
     this.#switcherOpen = false;
     this.requestUpdate();
+    if (restoreFocus) this.renderRoot.querySelector<HTMLElement>('.dpk-page-add')?.focus();
   }
 
   /**
