@@ -167,8 +167,8 @@ export class DpkTable extends LitElement {
     const shown = groups.reduce((sum, group) => sum + group.rows.length, 0);
     const reorderable = this.#reorderable();
     return html`
-      <div class="head">
-        <span class="heading">${this.#heading}</span>
+      <div class="head" data-titled=${String(this.#titled)}>
+        ${this.#titled ? html`<span class="heading">${this.#heading}</span>` : nothing}
         <span class="count">${m.rowCount(shown, total)}</span>
       </div>
       <div class="toolbar">
@@ -234,6 +234,11 @@ export class DpkTable extends LitElement {
 
   get #heading(): string {
     return this.heading ?? this.#m.heading;
+  }
+
+  /** An empty `heading` draws no title: the place around the table already names it. */
+  get #titled(): boolean {
+    return this.heading !== '';
   }
 
   #reorderable(): boolean {

@@ -17,6 +17,11 @@ export const tableStyles = css`
     margin-bottom: 8px;
   }
 
+  /* With no title asked for, the head is the count alone, kept to the right. */
+  .head[data-titled='false'] {
+    justify-content: flex-end;
+  }
+
   .heading {
     font-weight: 650;
   }

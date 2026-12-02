@@ -31,7 +31,7 @@ A generic table of typed columns — text, number, tag, status, person. Reviewer
 </dpk-table>
 ```
 
-`heading` replaces the title shown above the toolbar; without it the title reads the kit's own name (`Table` / `テーブル`). Unlike the boards, the table takes no `subject` and is not a diagram: no maximize, no pan/zoom, no tag filter — it sits in the page's normal flow at the height its rows need. A host view can also drive it reactively by setting its `.data` property instead of authoring a JSON child (see the boards' own `.data`, `docs/boards/index.md`).
+`heading` replaces the title shown above the toolbar; without it the title reads the kit's own name (`Table` / `テーブル`), and an explicitly empty `heading` draws no title at all — the row count stays, for a host that already names the table around it. Unlike the boards, the table takes no `subject` and is not a diagram: no maximize, no pan/zoom, no tag filter — it sits in the page's normal flow at the height its rows need. A host view can also drive it reactively by setting its `.data` property instead of authoring a JSON child (see the boards' own `.data`, `docs/boards/index.md`).
 
 ## Data
 

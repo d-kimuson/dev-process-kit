@@ -108,9 +108,28 @@ export const usmMessages = defineMessages({
     // ------------------------------------------------------------ page tabs
     pageTabsLabel: 'Page',
     mapTab: 'User Story Mapping',
-    tableTab: 'Table',
+    listTab: 'List',
+    dependenciesTab: 'Dependencies',
+    tasksTab: 'Tasks',
     milestonesTab: 'Milestones',
     burndownTab: 'Burndown',
+
+    // ---------------------------------------------- dependencies (page tab)
+    dependenciesCanvas: 'Story dependencies',
+    dependencySummary: (stories: number, dependencies: number) =>
+      `${stories === 1 ? '1 story' : `${stories} stories`} · ${
+        dependencies === 1 ? '1 dependency' : `${dependencies} dependencies`
+      }`,
+    dependenciesArrowHint: 'An arrow runs from the story that must come first to the story waiting on it.',
+    dependenciesCriticalLegend: 'Critical path',
+    dependenciesFinishedLegend: 'Finished',
+    dependenciesEmptyTitle: 'No dependencies yet',
+    dependenciesEmptyBody: 'Open a story on the map and add what it waits on; the arrows appear here.',
+
+    // -------------------------------------------------- tasks (page tab)
+    tasksLaneEmpty: 'No stories',
+    tasksEmptyTitle: 'No stories yet',
+    tasksEmptyBody: 'Add stories on the map and they appear here, one column per member.',
 
     // ------------------------------------------------------ settings sections
     statusesSection: 'Statuses',
@@ -426,9 +445,25 @@ export const usmMessages = defineMessages({
 
     pageTabsLabel: 'ページ',
     mapTab: 'User Story Mapping',
-    tableTab: 'テーブル',
+    listTab: 'List',
+    dependenciesTab: '依存グラフ',
+    tasksTab: 'タスク',
     milestonesTab: 'マイルストーン',
     burndownTab: 'バーンダウン',
+
+    // ---------------------------------------------- 依存グラフ（ページのタブ）
+    dependenciesCanvas: 'ストーリーの依存関係',
+    dependencySummary: (stories: number, dependencies: number) => `${stories} ストーリー · ${dependencies} つの依存`,
+    dependenciesArrowHint: '矢印は、先に必要なストーリーから、それを待つストーリーへ。',
+    dependenciesCriticalLegend: 'クリティカルパス',
+    dependenciesFinishedLegend: '完了',
+    dependenciesEmptyTitle: '依存関係はまだありません',
+    dependenciesEmptyBody: 'マップでストーリーの詳細を開き、依存先を追加すると、ここに関係が並びます。',
+
+    // ------------------------------------------------ タスク（ページのタブ）
+    tasksLaneEmpty: 'ストーリーなし',
+    tasksEmptyTitle: 'ストーリーはまだありません',
+    tasksEmptyBody: 'マップでストーリーを追加すると、担当者ごとの列にここへ並びます。',
 
     // ------------------------------------------------------ 設定のセクション
     statusesSection: 'ステータス',

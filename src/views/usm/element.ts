@@ -11,8 +11,10 @@ import type { DetailIntent } from '../../core/panel/model';
 import type { ShellRegions, SettingsSection, ViewRenderContext } from '../../core/shell/contracts';
 import type { ActionTarget } from '../../core/types';
 
+import { cardAtom } from '../../components/atoms/card';
 import { controlAtom } from '../../components/atoms/controls';
 import { linkStyles } from '../../components/atoms/link';
+import { defineDialogPanel } from '../../components/dialog-panel/index';
 import { ViewElement } from '../../core/element';
 import { PopoverController } from '../../core/popover-controller';
 import { SelectController } from '../../core/select/controller';
@@ -30,12 +32,14 @@ import { defineInternalUsmStoryDetail } from './components/story-detail';
 import { defineUsmWeightBar } from './components/weight-bar';
 import { highlightedStoriesOf, highlightOf } from './critical-path';
 import { usmDefinitionFor } from './definition';
+import { presentDependencyGraph } from './dependency-graph';
 import { resolveCellDrop, resolveGroupDrop, resolvePickedStepMove, type CellRef } from './drop';
 import { usmMessages, type UsmMessages } from './messages';
 import { presentMilestoneOverview } from './milestone-overview';
 import { findStory, flatSteps, hasFeature, stepRefOf, type UsmState } from './model';
 import { renderBoard, type UsmDragType } from './render/board';
 import { burndownStyles, renderBurndown } from './render/burndown';
+import { renderDependencyGraph } from './render/dependencies';
 import { highlightStyles } from './render/highlight';
 import { mapFilterStyles } from './render/map-filter';
 import { mapToolbarStyles, renderMapToolbar } from './render/map-toolbar';
@@ -52,9 +56,11 @@ import {
 import { renderSettingsSection } from './render/settings-section';
 import { selectedStoryOf, type StoryManage } from './render/story-detail';
 import { renderStoryTable } from './render/story-table';
+import { renderTaskBoard } from './render/tasks';
 import { statusStyles } from './render/tone';
 import { storyKey } from './story-key';
 import { usmStyles } from './styles';
+import { presentTaskBoard } from './tasks';
 import { IDLE_MODE, type UsmUiMode } from './ui-mode';
 
 const MOVE_DIALOG_SIZE = { width: 300, height: 240 };
@@ -96,6 +102,7 @@ export class DpkViewUsm extends ViewElement<UsmState> {
   static override styles = [
     ViewElement.styles,
     controlAtom,
+    cardAtom,
     usmStyles,
     statusStyles,
     linkStyles,
@@ -306,8 +313,19 @@ export class DpkViewUsm extends ViewElement<UsmState> {
 
   #renderTab(m: UsmMessages, context: ViewRenderContext<UsmState>, tab: UsmTab): TemplateResult {
     switch (tab) {
-      case 'table':
+      case 'list':
         return renderStoryTable(m, context, (storyId) => this.#onSelectStory(storyId));
+      case 'dependencies':
+        return renderDependencyGraph(
+          m,
+          presentDependencyGraph(context.state),
+          (storyId) => this.#onSelectStory(storyId),
+          context.navigation['story'],
+        );
+      case 'tasks':
+        return renderTaskBoard(m, context, presentTaskBoard(context.state), this.#drag, (storyId) =>
+          this.#onSelectStory(storyId),
+        );
       case 'milestones':
         return renderMilestoneOverview(m, context, presentMilestoneOverview(context.state));
       case 'burndown':
@@ -445,6 +463,8 @@ export class DpkViewUsm extends ViewElement<UsmState> {
 }
 
 export const defineUsmElement = (): void => {
+  // The dependency graph sits in the kit's canvas panel, so the view carries it.
+  defineDialogPanel();
   defineUsmStoryCard();
   defineInternalUsmStoryDetail();
   defineInternalUsmSettingsSection();

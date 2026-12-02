@@ -654,7 +654,7 @@ export const usmStyles = css`
     width: 100%;
   }
 
-  /* ----------------------------------------------------------- table tab */
+  /* ------------------------------------------------------------ list tab */
 
   /* The flat view of every story: dpk-table supplies its own
      chrome, this just gives it the page's margins. */
@@ -662,5 +662,271 @@ export const usmStyles = css`
     display: block;
     max-width: 1200px;
     padding: 28px 0 40px;
+  }
+
+  /* ------------------------------------------------- dependencies tab */
+
+  /*
+   * The graph is a canvas that pans inside, so it takes the height left under
+   * the tabs instead of scrolling the page, the way the map does; the panel
+   * around it fills what is left of that height.
+   */
+  .dpk-main-body:has(> .usm-dependencies) {
+    flex: 1 1 0;
+    min-height: 0;
+    grid-template-rows: auto minmax(0, 1fr);
+    padding-bottom: 16px;
+  }
+  .usm-dependencies {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    padding-top: 12px;
+  }
+  .dep-panel {
+    --dpk-dialog-panel-height: 100%;
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    min-height: 0;
+  }
+  /* The panel's own head carries the counts and what the marks mean, not a
+     second copy of the tab's name. */
+  .dep-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 14px;
+    min-width: 0;
+  }
+  .dep-summary {
+    color: var(--dpk-ink-soft);
+    font-family: var(--dpk-mono);
+    font-size: 11.5px;
+  }
+  .dep-legend {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px;
+    color: var(--dpk-ink-soft);
+    font-size: 11.5px;
+  }
+  .dep-legend-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+  }
+  .dep-legend-item::before {
+    content: '';
+    width: 8px;
+    height: 8px;
+    border-radius: 999px;
+    background: var(--dpk-ink-faint);
+  }
+  .dep-legend-item[data-kind='critical']::before {
+    background: var(--dpk-blue);
+  }
+  .dep-legend-item[data-kind='finished']::before {
+    opacity: 0.4;
+  }
+  .dep-hint {
+    padding: 0 16px 8px;
+    color: var(--dpk-ink-soft);
+    font-size: 12px;
+  }
+  /* The lines run behind the boxes, in world pixels, and take no pointer. */
+  .dep-lines {
+    position: absolute;
+    top: 0;
+    left: 0;
+    overflow: visible;
+    pointer-events: none;
+  }
+  .dep-line {
+    fill: none;
+    stroke: var(--dpk-rule-strong);
+    stroke-width: 1.5;
+  }
+  .dep-line[data-critical='true'] {
+    stroke: var(--dpk-blue);
+    stroke-width: 2.5;
+  }
+  .dep-arrow {
+    fill: var(--dpk-ink-faint);
+  }
+  .dep-arrow[data-kind='critical'] {
+    fill: var(--dpk-blue);
+  }
+  /* A story that is finished no longer holds anyone up: it reads as background. */
+  .dep-node[data-finished='true'] {
+    opacity: 0.42;
+  }
+  .dep-node[data-finished='true']:hover,
+  .dep-node[data-finished='true']:focus-visible {
+    opacity: 0.85;
+  }
+  .dep-node[data-critical='true'] {
+    border-color: var(--dpk-blue);
+    box-shadow:
+      var(--dpk-bevel),
+      var(--dpk-shadow-sm),
+      inset 0 0 0 1px var(--dpk-blue);
+  }
+  .dep-node[aria-current='true'] {
+    background: var(--dpk-paper-inset);
+    border-color: var(--dpk-ink-soft);
+  }
+  .dep-node {
+    position: absolute;
+    display: grid;
+    gap: 3px;
+    align-content: center;
+    padding: 7px 10px;
+    border: 1px solid color-mix(in oklab, var(--usm-tone) 34%, var(--dpk-rule));
+    border-radius: var(--dpk-radius);
+    background: var(--dpk-paper-raised);
+    color: var(--dpk-ink);
+    font-family: inherit;
+    text-align: left;
+    box-shadow: var(--dpk-bevel), var(--dpk-shadow-xs);
+    cursor: pointer;
+  }
+  .dep-node:hover {
+    border-color: color-mix(in oklab, var(--usm-tone) 62%, var(--dpk-rule));
+  }
+  .dep-node:focus-visible {
+    outline: none;
+    box-shadow: var(--dpk-focus);
+  }
+  .dep-node-head {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+  }
+  .dep-node-name {
+    overflow: hidden;
+    font-size: var(--dpk-text-sm);
+    font-weight: 600;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .dep-node-meta {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+    color: var(--dpk-ink-soft);
+    font-family: var(--dpk-mono);
+    font-size: 10.5px;
+  }
+  .dep-node-key {
+    flex: none;
+  }
+  .dep-node-place {
+    overflow: hidden;
+    font-family: var(--dpk-body);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  /* The critical-path mark: one dot in the corner the arrow leaves from. */
+  .dep-node-mark {
+    position: absolute;
+    top: 7px;
+    right: 8px;
+    width: 6px;
+    height: 6px;
+    border-radius: 999px;
+    background: var(--dpk-blue);
+  }
+
+  /* -------------------------------------------------------- tasks tab */
+
+  .usm-tasks {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    min-height: 0;
+    padding: 12px 0 8px;
+  }
+  /* The lanes scroll sideways on their own — never the page — once they no
+     longer fit, the way the kanban board draws its columns. */
+  .tasks-lanes {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    max-width: 100%;
+    padding-bottom: 4px;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+  }
+  .tasks-lane {
+    display: flex;
+    flex: 1 1 232px;
+    flex-direction: column;
+    gap: 8px;
+    min-width: 232px;
+    max-width: 320px;
+    padding: 10px;
+    border: 1px solid var(--dpk-rule);
+    border-radius: var(--dpk-radius-lg);
+    background: var(--dpk-paper-sunken);
+    box-shadow: inset 0 1px 3px var(--dpk-shade-1);
+    transition:
+      border-color 120ms var(--dpk-ease),
+      background 120ms var(--dpk-ease);
+  }
+  .tasks-lane[data-drop='true'] {
+    border-color: var(--dpk-blue);
+    background: var(--dpk-paper-inset);
+  }
+  .tasks-lane-head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 0 2px;
+  }
+  .tasks-lane-member {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    min-width: 0;
+  }
+  .tasks-lane-avatar {
+    --tone: var(--usm-tone);
+  }
+  .tasks-lane-name {
+    overflow: hidden;
+    color: var(--dpk-ink);
+    font-size: 12.5px;
+    font-weight: 650;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .tasks-lane-count {
+    flex: none;
+    margin-left: auto;
+    padding: 1px 7px;
+    border-radius: 999px;
+    background: var(--dpk-paper-raised);
+    color: var(--dpk-ink-soft);
+    font-family: var(--dpk-mono);
+    font-size: 11px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    box-shadow: var(--dpk-bevel), var(--dpk-shadow-xs);
+  }
+  .tasks-cards {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-height: 44px;
+  }
+  .tasks-lane-empty {
+    margin: 0;
+    padding: 10px 2px;
+    color: var(--dpk-ink-faint);
+    font-size: 12px;
   }
 `;

@@ -110,8 +110,12 @@ const tabLabel = (m: UsmMessages, tab: UsmTab): string => {
   switch (tab) {
     case 'map':
       return m.mapTab;
-    case 'table':
-      return m.tableTab;
+    case 'list':
+      return m.listTab;
+    case 'dependencies':
+      return m.dependenciesTab;
+    case 'tasks':
+      return m.tasksTab;
     case 'milestones':
       return m.milestonesTab;
     case 'burndown':
@@ -123,7 +127,11 @@ const tabCount = (state: UsmState, tab: UsmTab): number => {
   switch (tab) {
     case 'map':
       return state.stories.length;
-    case 'table':
+    case 'list':
+      return state.stories.length;
+    case 'dependencies':
+      return state.stories.reduce((sum, story) => sum + (story.blockedBy?.length ?? 0), 0);
+    case 'tasks':
       return state.stories.length;
     case 'milestones':
       return state.milestones.length;
