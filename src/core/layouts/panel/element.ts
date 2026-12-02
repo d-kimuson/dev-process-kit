@@ -16,6 +16,10 @@
  *   that Escape itself (an IME's conversion, a list of candidates closing):
  *   it first shrinks a full sheet.
  * - `--dpk-panel-width` sets the width before the reader changes it.
+ * - An open panel on a wide screen reaches the right edge of the screen: the
+ *   column beside it keeps the room the floating menu takes
+ *   (`--dpk-panel-gutter`, published by the shell), and the menu rests along
+ *   the panel's left edge, in that gutter.
  * - The main column carries what the open panel takes of the screen, for
  *   what floats over the column (the selection bar) to keep clear of it:
  *   `--dpk-panel-inset-right` beside it, `--dpk-panel-inset-bottom` under a
@@ -29,6 +33,7 @@ import { panelMessages } from '../../panel/messages';
 import { DETAIL_SECTION, isReviewSection, PANEL_WIDTH, tabKeyTarget, type PanelTab } from '../../panel/model';
 import { SIDE_PANEL_ATTRIBUTE, type PanelOwner } from '../../panel/owner-controller';
 import { iconChevronLeft, iconClose, iconComment } from '../../render/icons';
+import { floatingMenuOwnerOf } from '../../shell/dom/menu-owner';
 import { controls, tokens } from '../../theme-styles';
 import { NarrowScreenController } from '../sidebar/narrow-screen-controller';
 import { SidebarResizeController } from '../sidebar/resize-controller';
@@ -57,6 +62,16 @@ const panelStyles = css`
     min-height: 0;
   }
 
+  /*
+   * An open panel reaches the screen's right edge, so the column beside it keeps
+   * the room the floating menu takes: the menu then floats along the panel's
+   * left edge, in that gutter, instead of over the panel. The shell publishes
+   * the width, since a page's own subtree reports no clearance of its own.
+   */
+  :host([data-open]:not([data-narrow])) .main {
+    padding-right: var(--dpk-panel-gutter, 0px);
+  }
+
   .main ::slotted(*) {
     flex: 1 1 0%;
     min-width: 0;
@@ -69,11 +84,10 @@ const panelStyles = css`
     display: grid;
     flex: none;
     /* The grip writes this; a narrow panel leaves it unused. */
-    width: calc(var(--dpk-panel-current-width) + var(--dpk-floating-menu-clearance, 0px));
+    width: var(--dpk-panel-current-width);
     grid-template-rows: auto minmax(0, 1fr);
     box-sizing: border-box;
     min-height: 0;
-    padding-right: var(--dpk-floating-menu-clearance, 0px);
     border-left: 1px solid var(--dpk-rule);
     background: var(--dpk-paper-raised);
     color: var(--dpk-ink);
@@ -429,6 +443,8 @@ export class DpkInternalLayoutPanel extends LitElement {
   #unsubscribe: (() => void) | null = null;
   #subscribed: PanelOwner | null = null;
   #focusTab: string | null = null;
+  /** The room the panel last reported: only a change is worth telling the owner about. */
+  #reportedRoom = 0;
 
   constructor() {
     super();
@@ -709,7 +725,22 @@ export class DpkInternalLayoutPanel extends LitElement {
     set('--dpk-panel-inset-right', right === null ? null : `${Math.max(0, right)}px`);
     set('--dpk-panel-inset-bottom', bottom === null ? null : `${Math.max(0, bottom)}px`);
     set('--dpk-panel-cover-visibility', cover ? 'hidden' : null);
+    this.#reportRoom(right === null ? 0 : Math.max(0, right));
   };
+
+  /**
+   * Tells the owner the room the panel takes at the right of the screen. The
+   * shell places the floating menu by that room, and the main column's gutter
+   * for it is the `--dpk-panel-gutter` the shell publishes; this element's own
+   * update does not redraw the shell, so the shell is asked to draw again when
+   * the room changed.
+   */
+  #reportRoom(room: number): void {
+    if (this.#reportedRoom === room) return;
+    this.#reportedRoom = room;
+    this.owner?.reportRoom(room);
+    floatingMenuOwnerOf(this)?.requestUpdate();
+  }
 
   protected override updated(): void {
     this.#publishInsets();

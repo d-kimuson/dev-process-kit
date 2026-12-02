@@ -16,6 +16,7 @@ export const connectInPanelOwner = (board: HTMLElement): PanelReport[] => {
     provideReview: () => () => undefined,
     close: () => undefined,
     isOpen: false,
+    room: 0,
     section: 'detail',
     tabs: [],
     subscribe: () => () => undefined,

@@ -40,6 +40,16 @@ export type MenuArea = {
   readonly height: number;
 };
 
+/**
+ * The room the menu has on a screen: the viewport, less what an open side panel
+ * keeps at the right. The menu then rests along that panel's left edge, in the
+ * gutter the main column keeps for it, rather than over the panel.
+ */
+export const menuAreaOf = (viewport: MenuArea, sidePanelRoom: number): MenuArea => ({
+  ...viewport,
+  width: Math.max(0, viewport.width - Math.max(0, sidePanelRoom)),
+});
+
 export type MenuBox = {
   readonly left: number;
   readonly top: number;
@@ -154,9 +164,9 @@ export const dockedMenuInsets = (dock: MenuDock, area: MenuArea): readonly MenuI
 /**
  * The room a menu docked at `edge` takes out of the screen's right side, as the
  * `--dpk-floating-menu-clearance` a shell publishes to its own chrome and the
- * page content: the toasts, a stage's tools and a panel's close button step
- * aside by it instead of sitting under the menu. Only a right dock takes any:
- * the other edges leave the top-right corner free.
+ * page content: the toasts, a stage's tools and the gutter a side panel's
+ * column keeps step aside by it instead of sitting under the menu. Only a right
+ * dock takes any: the other edges leave the top-right corner free.
  */
 export const menuClearanceOf = (spot: MenuSpot, width: number): number =>
   spot.dock.edge === 'right' && width > 0 ? width + FLOATING_MENU.margin : 0;

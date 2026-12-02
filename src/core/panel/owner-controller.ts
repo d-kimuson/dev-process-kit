@@ -108,6 +108,7 @@ export class PanelOwner implements ReactiveController, PanelHost {
   /** `null` lets the initial rule pick. */
   #section: string | null = null;
   #sheet: SheetLevel = 'half';
+  #room = 0;
   #unread = false;
   #focus: PanelFocus | null = null;
   #returnFocus: HTMLElement | null = null;
@@ -192,6 +193,19 @@ export class PanelOwner implements ReactiveController, PanelHost {
 
   get sheet(): SheetLevel {
     return this.#sheet;
+  }
+
+  get room(): number {
+    return this.#room;
+  }
+
+  /**
+   * The room the panel drew, told by the layout that measured it. It is not a
+   * change of the panel's own state, so nothing is saved or announced here; an
+   * element that places something by it reads the room on its next render.
+   */
+  reportRoom(room: number): void {
+    this.#room = room;
   }
 
   get unread(): boolean {

@@ -381,9 +381,15 @@ draft action.
   content (`localStorage` key `dev-process-kit:menu:<content>`) and clamped into the window on
   restore and on resize; it is the reader's own state, never part of the draft and never sent to
   the agent. While it is docked to the right edge, the shell publishes the room it takes as
-  `--dpk-floating-menu-clearance` (`0px` elsewhere): the title bar and the side panel keep a gutter
-  of that width on the right, and so does a filled main column on a screen wider than 720px, so
-  the menu does not cover them. Use the same property to keep your own right-hand controls clear of it.
+  `--dpk-floating-menu-clearance` (`0px` elsewhere): the title bar keeps a gutter of that width on
+  the right, and so does a filled main column on a screen wider than 720px, so the menu does not
+  cover them. Use the same property to keep your own right-hand controls clear of it.
+
+  An open [side panel](components/panel-section.md) reaches the right edge of the screen, so the
+  menu comes in with it and rests along the panel's left edge, at the right end of the main column:
+  the column keeps the menu's room as a gutter there, so neither the menu nor the panel covers the
+  page. Closing the panel — or docking the menu to another edge — puts the menu back at the edge of
+  the screen.
 
 A page inside `<dpk-app>` draws neither of them: the app owns the screen. Its own header controls
 sit in a bar at the top of the page instead, with no title of their own, since the app's title

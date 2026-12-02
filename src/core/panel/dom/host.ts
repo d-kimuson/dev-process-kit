@@ -54,6 +54,13 @@ export type PanelHost = {
   readonly isOpen: boolean;
   readonly section: string;
   readonly tabs: readonly PanelTab[];
+  /**
+   * The width the open panel takes from the right of the screen, as the panel
+   * drew it last: 0 while it is closed, and while a narrow screen shows it as a
+   * sheet. What floats over the column beside it (the floating menu) reads this
+   * to rest along the panel's edge rather than over it.
+   */
+  readonly room: number;
   subscribe(listener: () => void): () => void;
   /** The source's state changed: draw its detail and sections again. */
   invalidate(source: Element): void;

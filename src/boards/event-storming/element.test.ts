@@ -322,6 +322,7 @@ describe('<dpk-board-event-storming>', () => {
     const reports: PanelReport[] = [];
     const providers = new Set<Element>();
     const host: PanelHost = {
+      room: 0,
       provideDetail: (source) => {
         providers.add(source);
         return () => providers.delete(source);
