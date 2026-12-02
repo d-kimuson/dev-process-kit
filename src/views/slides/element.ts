@@ -5,18 +5,22 @@ import type { ShellRegions, ViewRenderContext } from '../../core/shell/contracts
 import type { Slide, SlidesState } from './model';
 
 import { atomStyles } from '../../components/atoms/styles';
-import { COMMENT_ACTION } from '../../core/action';
 import { ViewElement } from '../../core/element';
 import { inSidePanel } from '../../core/layouts/panel/index';
-import { slidesAction } from './actions';
 import { slidesDefinitionFor } from './definition';
-import { slideKeyStep, stepSlide, type SlideStep } from './interactions';
+import { slidesIntents, type SlidesIntents } from './intents';
+import { slideKeyStep } from './interactions';
 import { slidesMessages } from './messages';
-import { slidesPresentation, slidesPresenting } from './present';
+import { presentSlidesPage, slidesPresenting, type SlidesPageView } from './present';
 import { renderOutline } from './render/outline';
 import { renderPresentation } from './render/presenter';
 import { renderStage } from './render/stage';
 import { slidesStyles } from './styles';
+
+export type SlidesSurface = {
+  readonly vm: SlidesPageView;
+  readonly intents: SlidesIntents;
+};
 
 const TYPING_TARGET = 'input, textarea, select, [contenteditable]:not([contenteditable="false"])';
 
@@ -39,7 +43,7 @@ const isShowing = (element: Element): boolean => {
  * `<dpk-view-slides>` — the slide on screen is navigation (`#slide=<id>`), never a draft action, and
  * the speaker notes are a patch listed with the changes.
  */
-export class DpkViewSlides extends ViewElement<SlidesState> {
+export class DpkViewSlides extends ViewElement<SlidesState, SlidesSurface> {
   static override styles = [ViewElement.styles, atomStyles, slidesStyles];
 
   /** Unsent comments by slide id; replaced, never mutated. */
@@ -65,33 +69,39 @@ export class DpkViewSlides extends ViewElement<SlidesState> {
     document.removeEventListener('keydown', this.#onKeydown);
   }
 
-  protected override renderRegions(context: ViewRenderContext<SlidesState>): ShellRegions {
-    const m = slidesMessages(this.locale);
-    const presenting = slidesPresenting(context.navigation);
-    const options = {
-      canFullscreen: document.fullscreenEnabled === true,
-      draftFor: (slideId: string) => this.#drafts.get(slideId) ?? '',
-      notes: {
-        textFor: (slide: Slide) => this.#notes.get(slide.id) ?? slide.notes,
-        onDraft: (slide: Slide, text: string) => this.#setNotesDraft(slide, text),
-        onSave: (slideId: string) => this.#saveNotes(slideId),
+  protected override renderSurface(context: ViewRenderContext<SlidesState>): SlidesSurface {
+    return {
+      vm: presentSlidesPage(context.state, context.navigation, context.comments, context.commentCount, {
+        draftComments: this.#drafts,
+        draftNotes: this.#notes,
+        canFullscreen: document.fullscreenEnabled === true,
         submitKey: this.textSubmitLabel,
-      },
-      onStep: (step: SlideStep) => this.#go(step),
-      onPresent: () => this.#setPresenting(true),
-      onExit: () => this.#setPresenting(false),
-      onFullscreen: () => this.#fullscreen(),
-      onDraft: (slideId: string, body: string) => this.#setDraft(slideId, body),
-      onComment: (slideId: string) => this.#comment(slideId),
-      onDeleteComment: (commentId: string) => this.removeAction(commentId),
-      submitKey: this.textSubmitLabel,
+      }),
+      intents: this.#intents(context),
     };
+  }
+
+  protected override renderRegions({ vm, intents }: SlidesSurface): ShellRegions {
+    const m = slidesMessages(this.locale);
     return {
       // Presenting is the deck alone: no outline, no bar, no comments around it.
-      sidebar: presenting ? nothing : renderOutline(context, m),
-      sidebarHidden: presenting || context.state.slides.length === 0,
-      main: presenting ? renderPresentation(context, m, options) : renderStage(context, m, options),
+      sidebar: vm.presenting ? nothing : renderOutline(vm, m, intents),
+      sidebarHidden: vm.presenting || vm.outline.length === 0,
+      main: vm.presenting ? renderPresentation(vm, m, intents) : renderStage(vm, m, intents),
     };
+  }
+
+  #intents(context: ViewRenderContext<SlidesState>): SlidesIntents {
+    return slidesIntents(context, {
+      currentSlide: () => this.navigation['slide'],
+      draftComment: (slideId) => this.#drafts.get(slideId) ?? '',
+      draftNotes: (slide) => this.#notes.get(slide.id) ?? slide.notes,
+      setDraftComment: (slideId, body) => this.#setDraft(slideId, body),
+      setDraftNotes: (slide: Slide, text: string) => this.#setNotesDraft(slide, text),
+      clearDraftNotes: (slideId) => this.#clearNotesDraft(slideId),
+      removeAction: (id) => this.removeAction(id),
+      fullscreen: () => this.#fullscreen(),
+    });
   }
 
   protected override updated(): void {
@@ -119,16 +129,6 @@ export class DpkViewSlides extends ViewElement<SlidesState> {
     list.scrollTop = list.scrollHeight;
   }
 
-  #go(step: SlideStep): void {
-    const id = stepSlide(this.derivation.state, this.navigation['slide'], step);
-    if (id !== undefined) this.navigate({ slide: id });
-  }
-
-  #setPresenting(presenting: boolean): void {
-    // Viewing state only: the hash carries it, the draft is untouched.
-    this.navigate(slidesPresentation(presenting));
-  }
-
   #setDraft(slideId: string, body: string): void {
     const drafts = new Map(this.#drafts);
     if (body === '') drafts.delete(slideId);
@@ -137,27 +137,17 @@ export class DpkViewSlides extends ViewElement<SlidesState> {
     this.requestUpdate();
   }
 
-  #comment(slideId: string): void {
-    const body = (this.#drafts.get(slideId) ?? '').trim();
-    if (body === '') return;
-    const outcome = this.dispatch({ type: COMMENT_ACTION, target: { type: 'slide', id: slideId }, payload: { body } });
-    if (outcome.ok) this.#setDraft(slideId, '');
+  #clearNotesDraft(slideId: string): void {
+    const notes = new Map(this.#notes);
+    notes.delete(slideId);
+    this.#notes = notes;
+    this.requestUpdate();
   }
 
   #setNotesDraft(slide: Slide, text: string): void {
     const notes = new Map(this.#notes);
     if (text === slide.notes) notes.delete(slide.id);
     else notes.set(slide.id, text);
-    this.#notes = notes;
-    this.requestUpdate();
-  }
-
-  #saveNotes(slideId: string): void {
-    const text = (this.#notes.get(slideId) ?? '').trim();
-    const outcome = this.dispatch(slidesAction.setNotes(slideId, text));
-    if (!outcome.ok) return;
-    const notes = new Map(this.#notes);
-    notes.delete(slideId);
     this.#notes = notes;
     this.requestUpdate();
   }
@@ -169,6 +159,11 @@ export class DpkViewSlides extends ViewElement<SlidesState> {
     surface.requestFullscreen().catch(() => undefined);
   }
 
+  /** The keys arrive outside a render, so the intents are built here when the reader presses one. */
+  #intentsOf(): SlidesIntents {
+    return this.#intents(this.context());
+  }
+
   #onKeydown = (event: KeyboardEvent): void => {
     // Listens on `document` so a clicker's PageUp/PageDown reaches it from anywhere, and checks `hidden`
     // so a deck on a page that is not showing does not swallow the keys meant for the deck on screen.
@@ -177,13 +172,13 @@ export class DpkViewSlides extends ViewElement<SlidesState> {
       // An Escape inside the side panel closes the panel; the next one leaves presentation.
       if (!slidesPresenting(this.navigation) || inSidePanel(event) || event.isComposing) return;
       event.preventDefault();
-      this.#setPresenting(false);
+      this.#intentsOf().exit();
       return;
     }
     const step = slideKeyStep(event);
     if (step === null || event.composedPath().some(isTypingTarget)) return;
     event.preventDefault();
-    this.#go(step);
+    this.#intentsOf().step(step);
   };
 }
 

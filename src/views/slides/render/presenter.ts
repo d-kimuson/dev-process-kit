@@ -1,32 +1,22 @@
 import { html, nothing, type TemplateResult } from 'lit';
 
-import type { ViewRenderContext } from '../../../core/shell/contracts';
-import type { SlideStep } from '../interactions';
+import type { SlidesIntents } from '../intents';
 import type { SlidesMessages } from '../messages';
-import type { SlidesState } from '../model';
+import type { SlidesPageView } from '../present';
 
 import { iconClose } from '../../../core/icons';
-import { slidePosition } from '../present';
 import { renderFullscreenButton, renderParkedBodies, renderSlide, renderSlideMove } from './slide';
-
-export type PresentationOptions = {
-  /** Whether the browser lets this page go full screen on top of presentation. */
-  readonly canFullscreen: boolean;
-  readonly onStep: (step: SlideStep) => void;
-  readonly onExit: () => void;
-  readonly onFullscreen: () => void;
-};
 
 /**
  * Presentation is a surface this element owns, not the browser's full screen, so it works where
  * `requestFullscreen` is refused. The top layer comes from `popover="manual"`.
  */
 export const renderPresentation = (
-  context: ViewRenderContext<SlidesState>,
+  vm: SlidesPageView,
   m: SlidesMessages,
-  options: PresentationOptions,
+  intents: SlidesIntents,
 ): TemplateResult | typeof nothing => {
-  const position = slidePosition(context.state, context.navigation);
+  const position = vm.position;
   if (position === null) return nothing;
   const { slide, index, total } = position;
   const notes = slide.notes.trim();
@@ -48,11 +38,11 @@ export const renderPresentation = (
             hasPrevious: position.previous !== undefined,
             hasNext: position.next !== undefined,
           },
-          onStep: options.onStep,
+          onStep: intents.step,
           prefix: 'presentation',
         })}
-        ${renderFullscreenButton(m, options.canFullscreen, options.onFullscreen, 'deck-fullscreen')}
-        <button class="dpk-btn presentation-exit" type="button" @click=${options.onExit}>
+        ${renderFullscreenButton(m, vm.canFullscreen, intents.fullscreen, 'deck-fullscreen')}
+        <button class="dpk-btn presentation-exit" type="button" @click=${intents.exit}>
           ${iconClose()} ${m.exitPresentation}
         </button>
       </div>
@@ -64,7 +54,7 @@ export const renderPresentation = (
               <p class="presentation-notes-body">${notes}</p>
             </aside>`
       }
-      ${renderParkedBodies(context.state, slide.id)}
+      ${renderParkedBodies(vm.parkedIds)}
     </div>
   `;
 };
