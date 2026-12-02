@@ -69,7 +69,7 @@ Every view renders light or dark, and the reader flips it with a sun / moon togg
 3. `<html data-theme="light|dark">` on the page — how a host such as the Claude Artifact viewer passes its reader's choice down
 4. the OS preference (`prefers-color-scheme`)
 
-The app sets `color-scheme` on itself, and the color tokens switch with it, so author content that uses `var(--dpk-*)` follows without extra CSS. Hard-coded colors do not: write page CSS with the tokens, and do not paint `html` / `body` with a fixed background (leave the page ground to the view). A mockup that must stay light can set `color-scheme: light` on its own container. A component used on its own follows the page's `color-scheme` (light when the page declares none).
+The app sets `color-scheme` on itself, and the color tokens switch with it, so author content that uses `var(--dpk-*)` follows without extra CSS. Hard-coded colors do not: write page CSS with the tokens, and do not paint `html` / `body` with a fixed background (leave the page ground to the view). A mockup outside `dpk-view-prototype` that must stay light can set `color-scheme: light` on its own container — a prototype preview already forces `color-scheme: light` on its viewport ([Prototype](views/prototype.md)). A component used on its own follows the page's `color-scheme` (light when the page declares none).
 
 ## Theme
 
