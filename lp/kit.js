@@ -181,8 +181,9 @@ const showNote = (text, select) => {
 };
 
 /**
- * Imports the entries (`templates/grill.js`, `components.js`, …) of the version to load, one after another, in the
- * order separate module scripts would run, then puts the version select into the page's template header.
+ * Imports the entries (`views/plain.js`, `components.js`, …) of the version to load, one after another, in the
+ * order separate module scripts would run, then puts the version select into the header of the page's view
+ * or board.
  *
  * Resolves to the `FRAMEWORK_VERSION` of the bundle loaded (the `package.json` version it was built from, so `local`
  * names the working tree's), or `undefined` when nothing loaded.
@@ -211,21 +212,21 @@ export const loadKit = async (entries) => {
     }
   }
 
-  // The catalog has no template: its samples carry their own select.
-  const template = [...document.body.querySelectorAll('*')].find((element) =>
-    element.localName.startsWith('dpk-template-'),
+  // No view or board to hang the select on: its samples carry their own.
+  const content = [...document.body.querySelectorAll('*')].find(
+    (element) => element.localName.startsWith('dpk-view-') || element.localName.startsWith('dpk-board-'),
   );
-  if (template === undefined) {
+  if (content === undefined) {
     if (missing.length > 0) showNote(`dev-process-kit@${version ?? 'local'} has no ${missing.join(', ')}`);
     return frameworkVersion;
   }
   // The bundle renders its own version select, which sets the same parameter.
   if (missing.length === 0 && window.devProcessKit?.versionParam !== undefined) return frameworkVersion;
   const select = versionSelect(version);
-  const rendered = customElements.get(template.localName) !== undefined;
+  const rendered = customElements.get(content.localName) !== undefined;
   if (rendered) {
     select.slot = 'header';
-    template.append(select);
+    content.append(select);
   }
   if (missing.length > 0) {
     showNote(`dev-process-kit@${version ?? 'local'} has no ${missing.join(', ')}`, rendered ? undefined : select);

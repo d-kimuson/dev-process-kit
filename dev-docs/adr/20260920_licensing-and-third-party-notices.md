@@ -40,9 +40,9 @@ So the notice has to be derived from the build, not from the manifest.
   (a stable, discoverable URL) and to `<tree>/dev-process-kit@<version>/LICENSE` (so a
   mirrored release directory is self-contained).
 - **Allow only permissive licenses in the bundle.** MIT, BSD-3-Clause, ISC, 0BSD,
-  Unlicense and Apache-2.0. `scripts/check-public.ts` parses the generated notice and
-  fails the build on anything else, so a dependency changing its license is caught by
-  the build rather than by review.
+  Unlicense and Apache-2.0. `vite.config.ts` fails the build on a bundled license outside
+  that list, so a dependency changing its license is caught by the build rather than by
+  review.
 - **Generate the notice from the module graph at build time.** `build.license` in
   `vite.config.ts` makes Vite emit `<tree>/dev-process-kit@<version>/THIRD_PARTY_LICENSES.md`
   from the Rollup module graph. No extra dependency and no second source of truth: the
@@ -56,9 +56,9 @@ So the notice has to be derived from the build, not from the manifest.
   found is emitted with a heading and no body; that is a failure, not a degradation.
 - **Apache-2.0 has one more condition.** Its section 4d also requires reproducing the
   `NOTICE` file of any work that ships one, and the generator collects license files
-  only. `scripts/check-public.ts` therefore fails when a bundled Apache-2.0 package ships
-  a `NOTICE`, so collecting it stays a deliberate pipeline change. `NOTICE` files under
-  MIT or BSD-3-Clause — `es-toolkit` ships one for the Lodash-derived parts of
+  only. A bundled Apache-2.0 package is therefore refused rather than accommodated, so
+  allowing one stays a deliberate pipeline change. `NOTICE` files under MIT or
+  BSD-3-Clause — `es-toolkit` ships one for the Lodash-derived parts of
   `es-toolkit/compat` — carry no obligation and are intentionally ignored.
 
 ## Consequences

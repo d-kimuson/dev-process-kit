@@ -30,6 +30,15 @@ Two other designs were considered and rejected:
 - The two columns are one markup, so a style written for a row can reach the rail. The rail's rules stay as they are and the wide column overrides them from its own class, so a change to one column shows up in the diff of that column alone.
 - The width is a reader's setting stored per document; a document that turns storage off keeps it only for the page load, like the side panel and the menu's spot.
 
+## Addendum (2026-12-02): the arrangement this column belongs to
+
+This record decides the page nav only. Read with the record it adds to ([20261127_opt-in-page-rail.md](20261127_opt-in-page-rail.md)) and the one before it ([20261029_fixed-header-with-floating-menu.md](20261029_fixed-header-with-floating-menu.md)), the current arrangement of the document's chrome is:
+
+- **A fixed header row across the top.** Brand, page nav, the title, the content's own header controls and the author's header slot, then the language, the theme and the settings. The row takes its height out of the screen and publishes it, so a maximized panel paints clear of it.
+- **The page nav is the row's switcher by default, or a column under the row.** `page-nav="sidebar"` draws the rail, `page-nav="sidebar-wide"` the list of rows this record adds, and under 720px the switcher takes either column's place. A document without `page-nav` gets the switcher and `page-nav="none"` draws no page nav at all.
+- **A floating menu holds the work's own controls.** Undo and redo, the review's sections, Check Mode and the changes bell are dragged by the reader and dock to the nearest edge, remembered per document. The menu hangs from an edge under the header, never over it.
+- **The page's content draws neither of them.** It contributes its controls to the header and its regions to the main column, so the chrome is drawn once per document and never per page.
+
 ## References
 
 - [20261127_opt-in-page-rail.md](20261127_opt-in-page-rail.md)

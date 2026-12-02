@@ -4,7 +4,9 @@
 
 ## Status
 
-accepted. Supersedes the guidance in [20261020_multi-board-pages.md](20261020_multi-board-pages.md) that a single template on its own is the simpler page; the rest of that decision stands. Its own guidance that the rail is a region of its own, always drawn, with its own fold toggle, is superseded by [20261023_header-board-switcher.md](20261023_header-board-switcher.md); the rest of this decision stands.
+superseded by [20261025_app-page-content-tiers.md](20261025_app-page-content-tiers.md) for its subject: the root of a document is the app, and a page is one switchable subject whose content is exactly one view or board, not a container of several boards. What stands is the page as the one form of a subject — one board is the plain case of the same markup, not a separate shape — and the rule that the layout elements stay internal rather than published for authors.
+
+It supersedes the guidance in [20261020_multi-board-pages.md](20261020_multi-board-pages.md) that a single template on its own is the simpler page; the rest of that decision stands there. Its own guidance that the rail is a region of its own, always drawn, with its own fold toggle, was superseded by [20261023_header-board-switcher.md](20261023_header-board-switcher.md).
 
 ## Context
 

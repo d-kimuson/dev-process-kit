@@ -30,10 +30,10 @@
       loads the same files from jsDelivr instead, and so does this page on GitHub
       Pages or with `?dpk-version=<version>` (`kit.js`).
 
-      Grill (the agent's questions on top of a page) is a core feature of every
-      template's shell, not a template of its own: this page is an dpk-template-plain
-      whose `data-dpk-grill` block carries the questions, the same way `diagrams.html`
-      is a plain page that happens to hold diagrams.
+      Grill (the agent's questions on top of a page) is a core feature of the shell,
+      not content of its own: this page is a dpk-view-plain whose `data-dpk-grill`
+      block carries the questions, the same way `diagrams.html` is a plain page that
+      happens to hold diagrams.
     -->
     <script type="module">
       import { loadKit } from './kit.js';
@@ -222,7 +222,7 @@
             }
           </script>
 
-          <!-- The main area is free author markup, as in any dpk-template-plain page. -->
+          <!-- The main area is free author markup, as in any dpk-view-plain page. -->
           <div slot="main">
             <section class="intro">
               <h2>注文のセルフキャンセル</h2>

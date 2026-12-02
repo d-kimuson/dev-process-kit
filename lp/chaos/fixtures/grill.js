@@ -1,7 +1,7 @@
 /**
  * Chaos fixtures for grill (ADR 20261016_grill-in-core): the agent's questions, now a
- * feature of every template's shell rather than a template of its own. These fixtures
- * render through `dpk-template-plain` — `chaos.js` merges this registry into `plain`'s
+ * feature of every content's shell rather than content of its own. These fixtures
+ * render through the plain view — `chaos.js` merges this registry into `plain`'s
  * (the same way `fixtures/components.js` does) — with the plain base in `base` and the
  * questions/history in `grill`, exactly as a real page splits `<script type="application/json">`
  * from `<script type="application/json" data-dpk-grill>`.

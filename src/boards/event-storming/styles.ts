@@ -13,12 +13,6 @@ export const eventStormingStyles = css`
     --dpk-dialog-panel-min-height: 260px;
   }
 
-  :host([variant='board']) .event-storming {
-    --dpk-dialog-panel-height: 100%;
-    flex: 1 1 0%;
-    min-height: 0;
-  }
-
   .board-viewport {
     position: relative;
     isolation: isolate;

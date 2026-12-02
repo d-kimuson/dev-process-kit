@@ -80,14 +80,6 @@ export type DiagramViewport = Pick<
   'apply' | 'fit' | 'fitTo' | 'fitWidth' | 'reset' | 'zoom' | 'view'
 >;
 
-/** How a diagram renders; orthogonal to the `board` attribute, which the page sets. */
-export type DiagramVariant = 'embedded' | 'board';
-
-const VARIANT_CONVERTER = {
-  fromAttribute: (value: string | null): DiagramVariant => (value === 'board' ? 'board' : 'embedded'),
-  toAttribute: (value: DiagramVariant): string => value,
-};
-
 /** `full` draws the board's shell; `none` draws only the figure, for a diagram embedded in prose. */
 export type BoardChrome = 'full' | 'none';
 
@@ -110,7 +102,6 @@ export abstract class BoardChromeBase<D, S extends SelectionRef = GraphSelection
     id: { type: String, reflect: true },
     heading: { type: String },
     subject: { type: String },
-    variant: { type: String, reflect: true, converter: VARIANT_CONVERTER },
     chrome: { type: String, reflect: true, converter: CHROME_CONVERTER },
   };
 
@@ -118,7 +109,6 @@ export abstract class BoardChromeBase<D, S extends SelectionRef = GraphSelection
   declare data: D | null;
   declare heading: string | null;
   declare subject: string | null;
-  declare variant: DiagramVariant;
   /** `none` strips the frame, header, tag filter and control menu; ignored while this board is a page's content. */
   declare chrome: BoardChrome;
 
@@ -148,7 +138,6 @@ export abstract class BoardChromeBase<D, S extends SelectionRef = GraphSelection
     this.data = null;
     this.heading = null;
     this.subject = null;
-    this.variant = VARIANT_CONVERTER.fromAttribute(this.getAttribute('variant'));
     this.chrome = CHROME_CONVERTER.fromAttribute(this.getAttribute('chrome'));
   }
 

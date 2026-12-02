@@ -8,7 +8,7 @@ Review comments are requests to the agent ("fix this here"): they live in the dr
 
 ## Rendering contract
 
-Action rows are rendered by the template's `describe()` / `serialize()`, and the target choices by `commentTargets()` / `currentTarget()`. `describe()` must not throw when the target has disappeared — stale actions are rendered too, with a `target-missing` / `constraint-violated` / `unsupported-action-type` badge. These hooks are framework internals, not part of the page contract; their signatures are in the repository's developer guide (`dev-docs/guidelines/architecture.md`).
+Action rows are rendered by the template's `describe()` / `serialize()`, and the target choices by `commentTargets()` / `currentTarget()`. `describe()` must not throw when the target has disappeared — stale actions are rendered too, with a `target-missing` / `constraint-violated` / `unsupported-action-type` badge. These hooks are framework internals, not part of the page contract.
 
 ## Composer
 
@@ -50,7 +50,7 @@ The panel is a normal custom element, but it expects a derivation, not a state: 
 
 | Property (attribute: false)                            | Type                                                   | Purpose                                                                             |
 | ------------------------------------------------------ | ------------------------------------------------------ | ----------------------------------------------------------------------------------- |
-| `definition`                                           | `TemplateDefinition`                                   | `describe` / `serialize` / `commentTargets`                                         |
+| `definition`                                           | `ViewDefinition`                                       | `describe` / `serialize` / `commentTargets`                                         |
 | `state`                                                | derived state                                          | passed to `describe`                                                                |
 | `navigation`                                           | `Navigation`                                           | passed to `commentTargets`                                                          |
 | `derivation`                                           | `Derivation`                                           | the draft, comments, stale list                                                     |

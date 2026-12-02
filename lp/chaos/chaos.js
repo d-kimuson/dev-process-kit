@@ -33,13 +33,10 @@
 import { loadKit } from '../kit.js';
 
 /**
- * Whiteboard, Event Storming and Example Mapping are diagrams, not templates
- * (ADR 20261023_diagram-as-board): no `dpk-template-<name>` tag or
- * `templates/<name>.js` entry exists for them any more — each is its own
- * board (`<dpk-${name}>`, unhosted here — `board` left unset, the way
- * `lp/<name>.html` hosts it under `<dpk-page>` with `board`/`variant`
- * set instead), bundled only in `components.js`. This harness still renders
- * one per fixture, same as any template, so they stay listed in `TEMPLATES`.
+ * Whiteboard, Event Storming and Example Mapping are diagrams, not views
+ * (ADR 20261023_diagram-as-board): each is its own board, shipped in
+ * `components.js` rather than in an entry of its own. This harness still renders
+ * one per fixture, same as any view, so they stay listed in `TEMPLATES`.
  */
 const DIAGRAM_BOARDS = new Set(['whiteboard', 'event-storming', 'example-mapping', 'bpmn']);
 
@@ -57,7 +54,6 @@ export const TEMPLATES = [
   'bpmn',
 ];
 
-/** `dpk-<name>` for a diagram-as-board, `dpk-template-<name>` for an actual template. */
 const tagFor = (template) =>
   template === 'bpmn'
     ? 'dpk-board-bpmn'
@@ -201,7 +197,7 @@ const toTargetObject = (target) => {
  * Wraps a fixture's plain domain target (the vocabulary its own `actions.ts`/`apply.ts` uses,
  * e.g. `{type:'element', id:'n1'}`) into the component-element-action envelope a diagram-as-board
  * (ADR 20261023_diagram-as-board) actually accepts through `.api` when unhosted: its own
- * `TemplateDefinition` (`diagramBoardDefinition`) registers no actions of its own, so every
+ * `ViewDefinition` (`diagramBoardDefinition`) registers no actions of its own, so every
  * mutation must read as `{type:'element', id:'<providerId>/<domainType>/<domainId>'}` — the same
  * shape `ElementChromeBase#dispatchElementAction`/`commentRef` build, and the one its own
  * `reduce.ts#nativeTargetOf` unwraps back into the plain domain target before replaying it. The
