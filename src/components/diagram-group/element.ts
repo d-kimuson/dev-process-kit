@@ -1,5 +1,7 @@
 import { LitElement, css, html, type CSSResultGroup } from 'lit';
 
+import { watchShortenedLabels } from '../../core/tooltip/watch';
+
 /**
  * `<dpk-diagram-group>` — gathers the `dpk-diagram-node`s inside it into one
  * framed group of the enclosing `dpk-diagram`. It takes no box of its own: the
@@ -11,6 +13,21 @@ export class DpkDiagramGroup extends LitElement {
       display: contents;
     }
   `;
+
+  /** Releases the label tooltips this group listens for; see `watchShortenedLabels`. */
+  #stopLabels: (() => void) | null = null;
+
+  override connectedCallback(): void {
+    super.connectedCallback();
+    this.#stopLabels?.();
+    this.#stopLabels = watchShortenedLabels(this);
+  }
+
+  override disconnectedCallback(): void {
+    super.disconnectedCallback();
+    this.#stopLabels?.();
+    this.#stopLabels = null;
+  }
 
   protected override render(): unknown {
     return html`<slot></slot>`;

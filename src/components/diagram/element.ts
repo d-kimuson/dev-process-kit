@@ -6,6 +6,7 @@ import type { CommentTargetOption } from '../../core/types';
 import { contextMenuMessages } from '../../core/context-menu/messages';
 import { LocaleController } from '../../core/locale-controller';
 import { controls, popoverSurface, tokens } from '../../core/theme';
+import { watchShortenedLabels } from '../../core/tooltip/watch';
 import { CommentPopoverController, reviewCommentMenuGroup } from '../comment-composer/controller';
 import { edgeBody, lineStyleClass } from './edge/render';
 import { edgeStyles } from './edge/styles';
@@ -86,6 +87,8 @@ export class DpkDiagram extends LitElement {
   #targetSignature = '';
   #frame = 0;
   #width = 0;
+  /** Releases the label tooltips this figure listens for; see `watchShortenedLabels`. */
+  #stopLabels: (() => void) | null = null;
 
   constructor() {
     super();
@@ -106,6 +109,8 @@ export class DpkDiagram extends LitElement {
     this.#resize.observe(this);
     this.addEventListener('click', this.#onClick);
     this.addEventListener('keydown', this.#onKeydown);
+    this.#stopLabels?.();
+    this.#stopLabels = watchShortenedLabels(this);
     void Promise.all([NODE, EDGE, GROUP].map((tag) => customElements.whenDefined(tag))).then(() => this.#collect());
     this.#collect();
   }
@@ -117,6 +122,8 @@ export class DpkDiagram extends LitElement {
     cancelAnimationFrame(this.#frame);
     this.removeEventListener('click', this.#onClick);
     this.removeEventListener('keydown', this.#onKeydown);
+    this.#stopLabels?.();
+    this.#stopLabels = null;
   }
 
   get commentTargets(): readonly CommentTargetOption[] {

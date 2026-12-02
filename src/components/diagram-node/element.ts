@@ -1,6 +1,7 @@
 import { LitElement, css, html, nothing, svg, type CSSResultGroup } from 'lit';
 
 import { tokens } from '../../core/theme';
+import { watchShortenedLabels } from '../../core/tooltip/watch';
 
 /** The outline of a shape the box border cannot draw, in a 100 by 100 box stretched to the node. */
 const OUTLINES: Readonly<Record<string, ReturnType<typeof svg>>> = {
@@ -165,10 +166,21 @@ export class DpkDiagramNode extends LitElement {
     this.shape = null;
   }
 
+  /** Releases the label tooltips this node listens for; see `watchShortenedLabels`. */
+  #stopLabels: (() => void) | null = null;
+
   override connectedCallback(): void {
     super.connectedCallback();
+    this.#stopLabels?.();
+    this.#stopLabels = watchShortenedLabels(this);
     if (!this.hasAttribute('tabindex')) this.tabIndex = 0;
     if (!this.hasAttribute('role')) this.setAttribute('role', 'button');
+  }
+
+  override disconnectedCallback(): void {
+    super.disconnectedCallback();
+    this.#stopLabels?.();
+    this.#stopLabels = null;
   }
 
   protected override render(): unknown {

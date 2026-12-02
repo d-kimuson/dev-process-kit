@@ -40,6 +40,7 @@ import { defaultStorageKey } from '../../core/persistence';
 import { createViewApi, snapshotOf, type ViewFacadeSource } from '../../core/shell/api';
 import { requestDraftSync } from '../../core/sync/request';
 import { toTarget } from '../../core/target';
+import { watchShortenedLabels } from '../../core/tooltip/watch';
 import { observeJsonChild } from '../../lib/dom/base-data';
 import {
   applyPositionOverrides,
@@ -175,6 +176,8 @@ export abstract class BoardChromeBase<D, S extends SelectionRef = GraphSelection
   /** The sections this board added to the panel, by the name the board gave each, in its order. */
   readonly #sections = new Map<string, PanelSectionHandle>();
   #stopJsonChild: (() => void) | null = null;
+  /** Releases the label tooltips this board listens for; see `watchShortenedLabels`. */
+  #stopLabels: (() => void) | null = null;
   #targetSignature = '';
   readonly #commentPopover = new CommentPopoverController(this);
   readonly #i18n = new LocaleController(this, () => {
@@ -206,6 +209,8 @@ export abstract class BoardChromeBase<D, S extends SelectionRef = GraphSelection
     defineTagFilter();
     super.connectedCallback();
     this.#targetSignature = '';
+    this.#stopLabels?.();
+    this.#stopLabels = watchShortenedLabels(this);
     this.requestUpdate();
     this.#stopJsonChild = observeJsonChild(
       this,
@@ -223,6 +228,8 @@ export abstract class BoardChromeBase<D, S extends SelectionRef = GraphSelection
 
   override disconnectedCallback(): void {
     super.disconnectedCallback();
+    this.#stopLabels?.();
+    this.#stopLabels = null;
     this.#stopJsonChild?.();
     this.#stopJsonChild = null;
     this.#withdrawDetail?.();
