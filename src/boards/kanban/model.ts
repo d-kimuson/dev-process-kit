@@ -117,7 +117,29 @@ export type KanbanData = {
 /** Where a card goes: before `before` in `column`, or at its end when `before` is `null`. */
 export type KanbanPosition = { readonly column: string; readonly before: string | null };
 
-export const emptyKanbanData = (): KanbanData => ({ columns: [], members: [] });
+/**
+ * A board a reader starts from empty: the three columns of a plain flow, so
+ * there is a place to put a card. The board has no way to add a column, so a
+ * board with none would be a dead end.
+ */
+export const emptyKanbanData = (m: KanbanMessages): KanbanData => ({
+  columns: [
+    defaultColumn('todo', m.emptyColumnTodo, 'gray', false),
+    defaultColumn('doing', m.emptyColumnDoing, 'blue', false),
+    defaultColumn('done', m.emptyColumnDone, 'green', true),
+  ],
+  members: [],
+});
+
+const defaultColumn = (id: string, label: string, color: KanbanColor, done: boolean): KanbanColumn => ({
+  id,
+  label,
+  description: null,
+  color,
+  limit: null,
+  done,
+  cards: [],
+});
 
 export const parseKanbanData = (input: unknown): KanbanData => {
   const parsed = v.parse(boardSchema, input);

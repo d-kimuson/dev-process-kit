@@ -24,6 +24,9 @@ export const kanbanMessages = defineMessages({
   en: {
     heading: 'Kanban',
     empty: 'No columns.',
+    emptyColumnTodo: 'To do',
+    emptyColumnDoing: 'In progress',
+    emptyColumnDone: 'Done',
     cards: 'Card',
     notRecorded: 'Could not record it. Place this inside a dpk-view-* element.',
     wipLimit: (limit: number) => `WIP limit ${limit}`,
@@ -107,6 +110,9 @@ export const kanbanMessages = defineMessages({
   ja: {
     heading: 'カンバン',
     empty: '列がありません。',
+    emptyColumnTodo: 'ToDo',
+    emptyColumnDoing: '作業中',
+    emptyColumnDone: '完了',
     cards: 'カード',
     notRecorded: '記録できませんでした（dpk-view-* 要素の中に置いてください）。',
     wipLimit: (limit: number) => `WIP 上限 ${limit}`,

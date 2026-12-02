@@ -202,6 +202,27 @@ describe('<dpk-board-kanban>', () => {
     expect(panel?.contextMenuActions.resetView?.enabled).toBe(false);
   });
 
+  it('starts a board with no data from the columns a reader can fill', async () => {
+    const element = document.createElement('dpk-board-kanban');
+    if (!(element instanceof DpkBoardKanban)) throw new Error('did not upgrade');
+    element.id = 'board';
+    document.body.append(element);
+    await settle(element);
+
+    const labels = [...element.renderRoot.querySelectorAll('.kanban-column-label')].map((label) =>
+      label.textContent?.trim(),
+    );
+    expect(labels).toEqual([m.emptyColumnTodo, m.emptyColumnDoing, m.emptyColumnDone]);
+    // One "+ Card" per column, so the board a reader starts from empty is not a dead end.
+    expect(element.renderRoot.querySelectorAll('.kanban-add-button')).toHaveLength(3);
+    expect(element.renderRoot.querySelector('.kanban-empty')).toBeNull();
+
+    // The card being typed stays open across renders, as it does on an authored board.
+    (element.renderRoot.querySelector('.kanban-add-button') as HTMLElement).click();
+    await settle(element);
+    expect(element.renderRoot.querySelector('.kanban-add input')).not.toBeNull();
+  });
+
   it('shows a card’s links, opening them without opening the card', async () => {
     const element = await mount();
     const panel = await withPanel(element);

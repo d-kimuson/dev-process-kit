@@ -8,6 +8,7 @@ import {
   cardKey,
   DELETE_MEMBER,
   dependencyChoices,
+  emptyKanbanData,
   findCard,
   isCardFinished,
   isSamePosition,
@@ -62,6 +63,23 @@ const action = (id: string, type: string, target: string, payload: unknown) => (
 });
 
 describe('kanban data', () => {
+  it('starts an empty board from the three columns the board has no other way to add', () => {
+    const board = emptyKanbanData(m);
+    expect(board.columns.map((column) => [column.id, column.label, column.done])).toEqual([
+      ['todo', 'To do', false],
+      ['doing', 'In progress', false],
+      ['done', 'Done', true],
+    ]);
+    expect(board.columns.flatMap((column) => column.cards)).toEqual([]);
+    // The board a reader starts from empty is a plain flow ending in the done column.
+    expect(board.columns.filter((column) => column.done)).toHaveLength(1);
+    expect(emptyKanbanData(kanbanMessages('ja')).columns.map((column) => column.label)).toEqual([
+      'ToDo',
+      '作業中',
+      '完了',
+    ]);
+  });
+
   it('keeps the authored columns and card order, and knows where each card lives', () => {
     const board = data();
     expect(cardIds(board)).toEqual({ todo: ['login', 'api', 'mail'], doing: ['stock'], done: [] });
