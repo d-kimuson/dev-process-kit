@@ -5,6 +5,7 @@ import type {
   MatrixReorderRowDetail,
   MatrixReorderSubColumnDetail,
 } from '../../components/matrix';
+import type { ContextMenuGroup, ContextMenuRequest } from '../../core/context-menu/types';
 import type { Locale } from '../../core/i18n';
 import type { PanelDetail } from '../../core/panel/host';
 import type { DetailIntent } from '../../core/panel/model';
@@ -59,6 +60,8 @@ import { renderStoryTable } from './render/story-table';
 import { renderTaskBoard } from './render/tasks';
 import { statusStyles } from './render/tone';
 import { storyKey } from './story-key';
+import { storyMenuGroup } from './story-menu';
+import { storyOfRowTarget } from './story-table';
 import { usmStyles } from './styles';
 import { presentTaskBoard } from './tasks';
 import { IDLE_MODE, type UsmUiMode } from './ui-mode';
@@ -359,6 +362,18 @@ export class DpkViewUsm extends ViewElement<UsmState> {
     if (!story) return;
     context.navigate({ step: story.stepId, story: story.id });
     this.openPanelDetail();
+  }
+
+  /**
+   * The story's own items on a row of the list tab, the same three the story's
+   * card offers on the map. A row's comment target belongs to `dpk-table`, which
+   * contributes the kit's comment item itself; this adds nothing for a card,
+   * whose own element already offers these items.
+   */
+  getContextMenuItems(request: ContextMenuRequest): readonly ContextMenuGroup[] | null {
+    const state = this.derivation.state;
+    const story = storyOfRowTarget(state, request.target);
+    return story === undefined ? null : [storyMenuGroup(usmMessages(this.locale), state, story)];
   }
 
   protected override get providesPanelDetail(): boolean {

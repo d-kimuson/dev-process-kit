@@ -1,11 +1,16 @@
 // @vitest-environment jsdom
 // happy-dom parses a template's lone `<tbody>` unlike a browser, and Lit then
 // reports duplicate attribute bindings, so the flat table is checked here.
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import type { ContextMenuGroup } from '../../core/context-menu/types';
 import type { DpkViewUsm } from './element';
 
-import { DpkTable } from '../../components/table';
+import { DpkTable, rowTarget } from '../../components/table';
+import { buildCommonContextMenuGroup } from '../../core/context-menu/common-actions';
+import { contextMenuMessages } from '../../core/context-menu/messages';
+import { collectContextMenuGroups } from '../../core/context-menu/provider';
+import { parseTargetRef } from '../../core/target';
 import '../../index';
 import { settleDetail, storyDetailOf } from './testing';
 
@@ -46,6 +51,15 @@ const rowOf = (table: DpkTable, id: string): HTMLElement => {
   return row;
 };
 
+/** The groups a right-click on a row collects, innermost provider first, as the shell does. */
+const rowMenuGroups = (el: DpkViewUsm, table: DpkTable, row: HTMLElement, id: string): readonly ContextMenuGroup[] =>
+  collectContextMenuGroups([row, table, el], {
+    clientX: 0,
+    clientY: 0,
+    target: parseTargetRef(rowTarget('usm-story-table', id)),
+    origin: row,
+  });
+
 describe('usm story table', () => {
   beforeEach(() => {
     window.location.hash = '';
@@ -83,5 +97,53 @@ describe('usm story table', () => {
     await settle(el);
     expect(el.navigation).toMatchObject({ tab: 'list' });
     expect(el.shadowRoot!.querySelector('[data-testid="usm-table"]')).not.toBeNull();
+  });
+
+  it('offers a row the story card’s own items beside the kit’s review comment', async () => {
+    const writeText = vi.fn(async (_text: string) => {});
+    Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText } });
+    const el = mount('#tab=list');
+    await settle(el);
+    const table = tableOf(el);
+    await table.updateComplete;
+    const groups = rowMenuGroups(el, table, rowOf(table, 'u2'), 'u2');
+    expect(groups.flatMap((group) => group.entries).map((entry) => entry.id)).toEqual([
+      'review-comment',
+      'copy-story-id',
+      'copy-story-id-title',
+      'copy-story-info',
+    ]);
+    for (const entry of groups.flatMap((group) => group.entries)) {
+      if (entry.kind === 'item' && entry.id.startsWith('copy-')) entry.run();
+    }
+    expect(writeText.mock.calls.map(([text]) => text)).toEqual([
+      'STORY-2',
+      'STORY-2 U2',
+      expect.stringContaining('U2'),
+    ]);
+  });
+
+  it('names the comment item the same on a card and on a row', async () => {
+    const el = mount('#tab=list');
+    await settle(el);
+    const table = tableOf(el);
+    await table.updateComplete;
+    const messages = contextMenuMessages('en');
+    // a card is not a comment target provider: the shell offers its own item for the story
+    const common = buildCommonContextMenuGroup({
+      host: el,
+      state: el.derivation.state,
+      target: { type: 'story', id: 'u2' },
+      targetElement: null,
+      resetViewElement: null,
+      messages,
+    });
+    const cardLabel = common?.entries.find((entry) => entry.id === 'feedback')?.label;
+    // a row is dpk-table's own comment target, so the table offers the item
+    const rowLabel = rowMenuGroups(el, table, rowOf(table, 'u2'), 'u2')
+      .flatMap((group) => group.entries)
+      .find((entry) => entry.id === 'review-comment')?.label;
+    expect(cardLabel).toBe(messages.feedback);
+    expect(rowLabel).toBe(cardLabel);
   });
 });

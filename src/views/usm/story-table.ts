@@ -1,6 +1,9 @@
 import type { TableColumn, TableData, TableRow, TableTone } from '../../components/table/index';
+import type { ActionTarget } from '../../core/types';
 import type { UsmMessages } from './messages';
 
+import { rowTarget } from '../../components/table';
+import { targetRef } from '../../core/target';
 import {
   assigneeOf,
   findEstimate,
@@ -12,11 +15,22 @@ import {
   stepRefOf,
   type StatusTone,
   type UsmState,
+  type UserStory,
 } from './model';
 import { storyKey } from './story-key';
 
 /** The stable id `dpk-table` renders the flat story view under. */
 export const STORY_TABLE_ID = 'usm-story-table';
+
+/**
+ * The story whose row a right-click names: rows are `dpk-table`'s comment
+ * targets, not the map's own, so the list tab hands a row the story's items by
+ * matching its target against the rows it drew.
+ */
+export const storyOfRowTarget = (state: UsmState, target: ActionTarget | null): UserStory | undefined => {
+  if (target === null || target.type !== 'element') return undefined;
+  return state.stories.find((story) => rowTarget(STORY_TABLE_ID, story.id) === targetRef(target));
+};
 
 /** The generic table's tone palette has no `accent` entry; `accent` (brand indigo) reads closest to `violet`. */
 const toTableTone = (tone: StatusTone): TableTone => (tone === 'accent' ? 'violet' : tone);

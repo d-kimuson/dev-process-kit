@@ -10,7 +10,6 @@ import { iconComment, iconNote, lucide } from '../../../core/icons';
 import { LocaleController } from '../../../core/locale-controller';
 import { initialOf } from '../../../core/members';
 import { controls } from '../../../core/theme';
-import { copyText } from '../../../lib/dom/clipboard';
 import { describeLink } from '../../../lib/link-label';
 import { renderMarkdown } from '../../../lib/markdown';
 import { usmMessages, type UsmMessages } from '../messages';
@@ -25,8 +24,8 @@ import {
 } from '../model';
 import { statusIcon, statusStyles, statusToneStyle } from '../render/tone';
 import { statusViewOf, type StatusView } from '../status-view';
-import { storyIdTitle, storyInfoMarkdown } from '../story-copy';
 import { storyKey } from '../story-key';
+import { storyMenuGroup } from '../story-menu';
 
 const iconBlocks = lucide(Network);
 const iconWaits = lucide(Lock);
@@ -219,28 +218,7 @@ export class DpkInternalUsmStoryCard extends LitElement {
   getContextMenuItems(_request: ContextMenuRequest): readonly ContextMenuGroup[] | null {
     const story = this.story;
     if (!story) return null;
-    const m = usmMessages(this.#i18n.locale);
-    const key = storyKey(story);
-    return [
-      {
-        id: 'usm-story-card',
-        entries: [
-          { kind: 'item', id: 'copy-story-id', label: m.copyId, run: () => void copyText(key) },
-          {
-            kind: 'item',
-            id: 'copy-story-id-title',
-            label: m.copyIdTitle,
-            run: () => void copyText(storyIdTitle(story)),
-          },
-          {
-            kind: 'item',
-            id: 'copy-story-info',
-            label: m.copyStoryInfo,
-            run: () => void copyText(storyInfoMarkdown(m, this.map, story)),
-          },
-        ],
-      },
-    ];
+    return [storyMenuGroup(usmMessages(this.#i18n.locale), this.map, story)];
   }
 
   protected override render(): TemplateResult | typeof nothing {
