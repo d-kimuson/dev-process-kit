@@ -21,10 +21,10 @@ The title, the floating menu, the review and the hand-off are the app's ([page.m
 }
 ```
 
-| Field        | Required | Meaning                                                   |
-| ------------ | -------- | --------------------------------------------------------- |
-| `title`      | no       | Title of the view. Defaults to `Plain`.                   |
-| `sections[]` | no       | `{ id, title }` — parts of your prose that take comments. |
+| Field        | Required | Meaning                                                                                                        |
+| ------------ | -------- | -------------------------------------------------------------------------------------------------------------- |
+| `title`      | no       | Shown in the title bar outside `<dpk-app>` (not drawn inside an app or on `<dpk-plain>`). Defaults to `Plain`. |
+| `sections[]` | no       | `{ id, title }` — parts of your prose that take comments.                                                      |
 
 Section ids follow the common id rule (letters, digits, `_`, `-`); a duplicate id or an unknown key is an error. A minimal document is `{}`.
 

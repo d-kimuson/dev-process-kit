@@ -45,7 +45,7 @@ Coordinates are canvas units (1 unit = 1 CSS px at 100 % zoom). `x` / `y` are th
 
 | Field                             | Required         | Notes                                                                                                                                 |
 | --------------------------------- | ---------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
-| `title`                           | no               | ページのヘッダーに表示される。既定は `Whiteboard`                                                                                     |
+| `title`                           | no               | 画面には描かれない（単体でも出ない）。レビューと brief でのボード名（`page:whiteboard`）に使われる。既定は `Whiteboard`               |
 | `items[].id`                      | yes              | `[A-Za-z0-9_-]+`。items と connectors で一意（同じ id 空間）                                                                          |
 | `items[].kind`                    | yes              | `sticky` / `text` / `shape` / `frame`                                                                                                 |
 | `items[].x` / `y`                 | yes              | 左上の座標（canvas 単位）                                                                                                             |

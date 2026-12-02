@@ -107,6 +107,8 @@ Each view entry registers that view, `<dpk-app>`, `<dpk-page>`, `dpk-comment-pan
 </dpk-app>
 ```
 
+Inside `<dpk-app>`, a view's base `title` is not drawn on screen — the app's own `title` names the document in the sidebar, and `<dpk-page label>` names the page ([page.md](page.md#titles-and-labels)).
+
 Set `lang` on `<html>` and on the root (`<dpk-app>` or `<dpk-plain>`), never on an inner `<dpk-page>` or content element; the kit ships `en` and `ja` and falls back to `en` ([shell.md#language](shell.md#language)).
 
 ## Page height
