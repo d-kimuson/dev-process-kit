@@ -28,7 +28,7 @@ import { layeredLayout } from '../../src/lib/layout/layered';
  * regression still shows up in it, because it is still real work. Wall-clock
  * remains the fallback where the runtime does not expose it (a browser).
  */
-const now = (): number => {
+export const cpuNow = (): number => {
   const usage = process.threadCpuUsage?.();
   return usage === undefined ? performance.now() : (usage.user + usage.system) / 1000;
 };
@@ -59,9 +59,9 @@ export type GeometryResult = {
 /** Runs the real layout + routing pipeline for `data` and returns the drawn geometry, plus how long each phase took. */
 export const geometryOf = (data: ErData): GeometryResult => {
   const { nodes, edges } = erLayoutSpec(data);
-  const layoutStart = now();
+  const layoutStart = cpuNow();
   const result = layeredLayout(nodes, edges, LAYOUT);
-  const layoutMs = now() - layoutStart;
+  const layoutMs = cpuNow() - layoutStart;
 
   const placedById = new Map(result.nodes.map((node) => [node.id, node]));
   const tables = data.nodes.flatMap((table) => {
@@ -88,9 +88,9 @@ export const geometryOf = (data: ErData): GeometryResult => {
   const frames = [...aggregateFrames, ...bcFrames];
 
   const routeById = new Map(result.routes.map((route) => [route.id, route.points]));
-  const routingStart = now();
+  const routingStart = cpuNow();
   const routedById = relationRoutes(data.edges, routeById, tables, LANE_MARGIN, frames);
-  const routingMs = now() - routingStart;
+  const routingMs = cpuNow() - routingStart;
   const metricEdges = data.edges.map((relation) => ({
     id: relation.id,
     from: relation.from,

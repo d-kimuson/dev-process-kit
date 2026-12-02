@@ -16,10 +16,12 @@ import { geometryOf } from './layout-bench/geometry';
 import { FIXTURES, runBench } from './layout-bench/run';
 
 /**
- * Regression ratchet for ER layout quality: fails if any fixture's
+ * Regression ratchet for layout quality: fails if any fixture's
  * layout-complexity score (`src/lib/layout/metrics.ts`'s `scoreLayout`)
- * exceeds the recorded baseline. The baseline only ever ratchets down — see
- * `dev/layout-bench/baseline.ts` for how to update it.
+ * exceeds the recorded baseline. The corpus is the ER diagram's sample schemas
+ * plus the diagrams the other boards route themselves (see
+ * `dev/layout-bench/fixtures/boards.ts`). The baseline only ever ratchets down —
+ * see `dev/layout-bench/baseline.ts` for how to update it.
  *
  * A small relative tolerance absorbs floating-point noise across machines/CI
  * without masking a real regression.

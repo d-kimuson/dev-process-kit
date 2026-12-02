@@ -6,6 +6,8 @@
  */
 import { parseErData } from '../../src/boards/er-diagram/model';
 import { scoreLayout, type MetricResult } from '../../src/lib/layout/metrics';
+import { boardGeometryOf, type BoardGeometryResult } from './boards';
+import { BOARD_FIXTURES } from './fixtures/boards';
 import { erComplexFixtureAfter, erComplexFixtureBefore } from './fixtures/er-complex';
 import { erLongNamesFixtureAfter } from './fixtures/er-long-names';
 import { orderSchemaFixtureAfter } from './fixtures/order-schema';
@@ -44,7 +46,7 @@ export const FIXTURES: readonly BenchFixture[] = [
 
 export type BenchRow = MetricResult & {
   readonly name: string;
-  readonly tableCount: number;
+  readonly nodeCount: number;
   readonly edgeCount: number;
   readonly layoutMs: number;
   readonly routingMs: number;
@@ -53,29 +55,49 @@ export type BenchRow = MetricResult & {
 /** How many times each fixture is laid out and routed; the fastest pass is reported. */
 const TIMING_PASSES = 3;
 
-/** Parses, lays out and scores every fixture in `FIXTURES`. Deterministic: same input, same numbers, every run. */
-export const runBench = (): readonly BenchRow[] =>
+/** The quickest of a few passes: JIT warm-up and GC only ever make a pass slower. */
+const fastest = (
+  once: () => { geometry: Parameters<typeof scoreLayout>[0]; layoutMs: number; routingMs: number },
+): { geometry: Parameters<typeof scoreLayout>[0]; layoutMs: number; routingMs: number } => {
+  let best = once();
+  for (let pass = 1; pass < TIMING_PASSES; pass++) {
+    const repeat = once();
+    if (repeat.layoutMs < best.layoutMs) best = { ...best, layoutMs: repeat.layoutMs };
+    if (repeat.routingMs < best.routingMs) best = { ...best, routingMs: repeat.routingMs };
+  }
+  return best;
+};
+
+/** Parses, lays out and scores every ER fixture in `FIXTURES`. Deterministic: same input, same numbers, every run. */
+const erRows = (): readonly BenchRow[] =>
   FIXTURES.map((fixture) => {
     const data = parseErData(fixture.input);
-    const measured = geometryOf(data);
+    const measured = fastest(() => geometryOf(data));
     // A pass includes JIT warm-up and the occasional GC pause, so take the fastest
     // of a few: the least-work estimate is the one comparable to the recorded
     // ceiling. Cross-process load is already out of these numbers —
     // `geometryOf` times CPU time, not wall-clock (see `now` there).
-    let layoutMs = measured.layoutMs;
-    let routingMs = measured.routingMs;
-    for (let pass = 1; pass < TIMING_PASSES; pass++) {
-      const repeat = geometryOf(data);
-      layoutMs = Math.min(layoutMs, repeat.layoutMs);
-      routingMs = Math.min(routingMs, repeat.routingMs);
-    }
-    const score = scoreLayout(measured.geometry);
     return {
       name: fixture.name,
-      tableCount: data.nodes.length,
+      nodeCount: data.nodes.length,
       edgeCount: data.edges.length,
-      layoutMs,
-      routingMs,
-      ...score,
+      ...measured,
+      ...scoreLayout(measured.geometry),
     };
   });
+
+/** The same pipeline for the boards that route their own edges. */
+const boardRows = (): readonly BenchRow[] =>
+  BOARD_FIXTURES.map((fixture) => {
+    const measured = fastest((): BoardGeometryResult => boardGeometryOf(fixture));
+    return {
+      name: fixture.name,
+      nodeCount: measured.geometry.nodes.length,
+      edgeCount: measured.geometry.edges.length,
+      ...measured,
+      ...scoreLayout(measured.geometry),
+    };
+  });
+
+/** Every fixture: the ER corpus, then the boards' own routers. */
+export const runBench = (): readonly BenchRow[] => [...erRows(), ...boardRows()];
