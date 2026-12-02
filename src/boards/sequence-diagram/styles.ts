@@ -127,12 +127,12 @@ export const sequenceStyles = css`
     stroke-dasharray: 4 4;
   }
 
-  .sequence-message-row {
+  :where(.sequence-message-row) {
     /* The shared edge paint colours the inline head from this one property; the message path sets it below. */
     --d-edge-line: var(--sequence-hue, var(--dpk-ink-faint));
   }
 
-  .sequence-message-row.is-response {
+  :where(.sequence-message-row.is-response) {
     --d-edge-line: color-mix(in srgb, var(--sequence-hue, var(--dpk-ink-faint)) 55%, var(--dpk-ink-faint));
   }
 
@@ -149,10 +149,6 @@ export const sequenceStyles = css`
 
   .sequence-message-row.is-related .sequence-message {
     stroke-width: 2.4;
-  }
-
-  .sequence-message-row.is-selected {
-    --d-edge-line: var(--dpk-ink);
   }
 
   .sequence-message-row.is-selected .sequence-message {
@@ -285,7 +281,7 @@ export const sequenceStyles = css`
     font-weight: 650;
   }
 
-  .sequence-message-row.is-toned {
+  :where(.sequence-message-row.is-toned) {
     --d-edge-line: var(--sequence-tone);
   }
 
