@@ -285,6 +285,60 @@ describe('dpk-board-formal-model-diagram', () => {
     expect(opacity(element, 'loans')).toBe('1');
   });
 
+  it('marks the fields a locked action reads and writes, and the invariants its writes can break', async () => {
+    const element = await mount();
+    query(element, '[data-action="lend"]').click();
+    await settle(element);
+    const status = query(element, '.qc-field[data-field-row="books.status"]');
+    expect(status.classList.contains('is-r')).toBe(true);
+    expect(status.getAttribute('title')).toBe('R: status == Available');
+    expect(text(element, '[data-gw="books.status"]')).toBe('R');
+    expect(text(element, '[data-gw="loans"]')).toBe('W');
+    expect(query(element, '[data-gw="loans"]').classList.contains('is-w')).toBe(true);
+    expect(query(element, '.qc-card[data-model="loans"]').classList.contains('is-related')).toBe(true);
+    expect(query(element, '[data-unchanged="books"]').classList.contains('is-on')).toBe(false);
+    expect(query(element, '[data-action="lend"]').classList.contains('is-locked')).toBe(true);
+    expect(query(element, '.qc-cross-card[data-inv="loan-exists"]').classList.contains('is-inv-hit')).toBe(true);
+  });
+
+  it('marks a picked field, the invariants that read it, and the actions that touch its model', async () => {
+    const element = await mount();
+    query(element, '.qc-inv[data-inv="one-status"]').click();
+    await settle(element);
+    const invariant = query(element, '.qc-inv[data-inv="one-status"]');
+    expect(invariant.classList.contains('is-active')).toBe(true);
+    expect(invariant.getAttribute('aria-pressed')).toBe('true');
+    expect(query(element, '.qc-field[data-field-row="books.status"]').classList.contains('is-inv-ref')).toBe(true);
+    expect(query(element, '[data-action="shelve"]').classList.contains('is-erd-hit')).toBe(true);
+
+    query(element, '.qc-field[data-field-row="books.status"]').click();
+    await settle(element);
+    const field = query(element, '.qc-field[data-field-row="books.status"]');
+    expect(field.classList.contains('is-field-active')).toBe(true);
+    expect(field.getAttribute('aria-pressed')).toBe('true');
+    expect(invariant.hasAttribute('aria-pressed')).toBe(false);
+    expect(field.getAttribute('title')).toBe('貸出の状態');
+  });
+
+  it('marks what the search finds and fades the rest', async () => {
+    const element = await mount();
+    const input = query(element, '.qc-search input') as HTMLInputElement;
+    input.value = 'bookid';
+    input.dispatchEvent(new Event('input'));
+    await new Promise((resolve) => setTimeout(resolve, 150));
+    await settle(element);
+    expect(query(element, '.qc-card[data-model="loans"]').classList.contains('is-search-hit')).toBe(true);
+    expect(query(element, '.qc-field[data-field-row="loans.bookId"]').classList.contains('is-search-hit')).toBe(true);
+    expect(query(element, '[data-action="lend"]').classList.contains('is-search')).toBe(true);
+    expect(query(element, '.qc-cross-card[data-inv="loan-exists"]').style.opacity).toBe('0.3');
+  });
+
+  it('spells out a sum-typed field under its row', async () => {
+    const element = await mount();
+    const tags = [...element.renderRoot.querySelectorAll('.qc-card[data-model="books"] .qc-field-sum .qc-enum-tag')];
+    expect(tags.map((tag) => tag.textContent)).toEqual(['Available', 'OnLoan']);
+  });
+
   it('opens the action detail with its reads and writes', async () => {
     const element = await mount();
     query(element, '[data-action-detail="lend"]').click();

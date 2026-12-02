@@ -1,92 +1,36 @@
-import { html, svg, nothing, type CSSResultGroup, type TemplateResult } from 'lit';
+import { nothing, type CSSResultGroup, type TemplateResult } from 'lit';
 
 import type { CommentTargetOption } from '../../core/types';
-import type { Box } from '../../lib/layout/box';
-import type { LayoutPoint, LayoutResult } from '../../lib/layout/layered';
+import type { LayoutResult } from '../../lib/layout/layered';
 import type { CanvasDetail } from '../base/detail-fields';
 
-import { END_MARKERS, edgeBody, type EdgeEndView } from '../../components/diagram/edge';
-import { jumpedPaths } from '../../lib/layout/line-jumps';
-import { endFrame, stepsData, type PathStep } from '../../lib/layout/path-steps';
 import { BoardCanvasElement } from '../base/element';
 import { EMPTY_REACH, reach, type DiagramSelection, type GraphSelection, type Reach } from '../base/model';
 import { diagramStyles } from '../base/styles';
 import { openingCorner } from '../base/viewport';
-import { LINK_CHIP, boundaryTitleBox, linkChipWidth, placeLinkLabels, rateLinkLabels } from './labels';
+import { boundaryTitleBox, rateLinkLabels } from './labels';
 import { architectureMapMessages } from './messages';
 import {
   boundaryBoxes,
   emptyArchitectureData,
   parseArchitectureData,
   type ArchitectureData,
-  type ArchitectureService,
   type BoundaryBox,
 } from './model';
-import { LANE, withFacingRoutes, type RoutedLinks } from './route';
+import {
+  presentCanvas,
+  presentDetail,
+  presentLinkPaths,
+  presentToolbar,
+  type ArchCanvasView,
+  type ArchPathCache,
+} from './present';
+import { renderCanvas, renderToolbar, type ArchHandlers } from './render/canvas';
+import { withFacingRoutes, type RoutedLinks } from './route';
 import { architectureStyles } from './styles';
 
 /** Room around the cards: a boundary frame, its title, and two lanes for links going round it. */
 const MAP_PADDING = 72;
-
-/**
- * A jump keeps clear of each end glyph's reach. A link keeps a straight run in
- * front of its arrowhead anyway, so this never disturbs a drawn glyph.
- */
-const JUMP_CLEARANCE = END_MARKERS.arrow.reach;
-
-/** Length of an arrowhead along its link. */
-const ARROW_LENGTH = 11;
-
-/**
- * Every bend rounded, and the run into the arrowhead kept straight for the
- * head's whole length. A corner takes at most half of the shorter run beside
- * it, so the lane-sized runs always fit.
- */
-export const archLinkSteps = (points: readonly LayoutPoint[]): readonly PathStep[] => {
-  const radius = LANE / 2;
-  const steps: PathStep[] = [];
-  points.forEach((point, index) => {
-    const before = points[index - 1];
-    const after = points[index + 1];
-    if (before === undefined) {
-      steps.push({ kind: 'move', to: point });
-      return;
-    }
-    if (after === undefined) {
-      steps.push({ kind: 'line', to: point });
-      return;
-    }
-    const enter = Math.min(radius, (Math.abs(point.x - before.x) + Math.abs(point.y - before.y)) / 2);
-    const ahead = Math.abs(after.x - point.x) + Math.abs(after.y - point.y);
-    const leave = Math.min(radius, index === points.length - 2 ? Math.max(0, ahead - ARROW_LENGTH) : ahead / 2);
-    const enterAt = {
-      x: point.x - Math.sign(point.x - before.x) * enter,
-      y: point.y - Math.sign(point.y - before.y) * enter,
-    };
-    const leaveAt = {
-      x: point.x + Math.sign(after.x - point.x) * leave,
-      y: point.y + Math.sign(after.y - point.y) * leave,
-    };
-    steps.push({ kind: 'line', to: enterAt }, { kind: 'quad', control: point, to: leaveAt });
-  });
-  return steps;
-};
-
-/** The tile's text for a service with neither artwork nor a symbol. */
-const monogram = (name: string): string => {
-  const words = name
-    .trim()
-    .split(/[\s\-_/・]+/u)
-    .filter((word) => word !== '');
-  const glyph = (word: string | undefined): string => {
-    const point = word?.codePointAt(0);
-    return point === undefined ? '' : String.fromCodePoint(point);
-  };
-  const first = glyph(words[0]);
-  if ((first.codePointAt(0) ?? 0) >= 0x2e80) return first;
-  const second = glyph(words[1]);
-  return `${first}${/^[A-Za-z0-9]$/u.test(second) ? second : ''}`.toUpperCase();
-};
 
 export class DpkBoardArchitectureMap extends BoardCanvasElement<ArchitectureData> {
   protected boardName(): string {
@@ -96,8 +40,8 @@ export class DpkBoardArchitectureMap extends BoardCanvasElement<ArchitectureData
   static override styles: CSSResultGroup = [diagramStyles, architectureStyles];
 
   #showBoundaries = true;
-  /** Jumped paths keyed by route signature; a hover or a selection reuses them. */
-  #paths: { readonly signature: string; readonly byId: ReadonlyMap<string, string> } | null = null;
+  /** Jumped paths keyed by route signature; a selection reuses them. */
+  #paths: ArchPathCache | null = null;
 
   protected override parseData(input: unknown): ArchitectureData {
     return parseArchitectureData(input);
@@ -161,13 +105,6 @@ export class DpkBoardArchitectureMap extends BoardCanvasElement<ArchitectureData
     return withFacingRoutes(placement, visible.edges, { frames, ...(labels.size === 0 ? {} : { rate }) });
   }
 
-  #cardBoxes(): readonly Box[] {
-    return this.visible.nodes.flatMap((node) => {
-      const placed = this.placedNode(node.id);
-      return placed ? [{ x: placed.x, y: placed.y, width: placed.width, height: placed.height }] : [];
-    });
-  }
-
   protected override isEmpty(): boolean {
     return this.visible.nodes.length === 0;
   }
@@ -221,22 +158,20 @@ export class DpkBoardArchitectureMap extends BoardCanvasElement<ArchitectureData
   }
 
   protected override renderToolbarActions(): TemplateResult {
-    const m = architectureMapMessages(this.locale);
-    return html`
-      <button
-        type="button"
-        class="dpk-btn dpk-btn--ghost arch-toggle"
-        data-toggle="boundaries"
-        aria-pressed=${this.#showBoundaries ? 'true' : 'false'}
-        @click=${() => {
-          this.#showBoundaries = !this.#showBoundaries;
-          this.requestUpdate();
-        }}
-      >
-        ${m.boundaries}
-      </button>
-    `;
+    return renderToolbar(presentToolbar(architectureMapMessages(this.locale), this.#showBoundaries), this.#handlers);
   }
+
+  readonly #handlers: ArchHandlers = {
+    edges: (content) => this.renderEdges(content),
+    toggleBoundaries: () => {
+      this.#showBoundaries = !this.#showBoundaries;
+      this.requestUpdate();
+    },
+    openNode: (id) => this.openSelection({ kind: 'node', id }),
+    openEdge: (id) => this.openSelection({ kind: 'edge', id }),
+    nodeDragStart: (event, id) => this.onNodeDragStart(event, id),
+    consumeDragClick: () => this.consumeDragClick(),
+  };
 
   #boundaryBoxes(): readonly BoundaryBox[] {
     const placed = this.visible.nodes.flatMap((node) => {
@@ -246,186 +181,41 @@ export class DpkBoardArchitectureMap extends BoardCanvasElement<ArchitectureData
     return boundaryBoxes(placed, this.items().boundaries);
   }
 
-  /**
-   * The jump pass needs no bundle: no link shares a trunk with another here.
-   * Memoised by route signature, so a hover or a selection reuses its own
-   * paths; mid-drag the lines draw plain.
-   */
-  #drawn(): ReadonlyMap<string, { readonly d: string; readonly end: EdgeEndView | null }> {
-    const lines = new Map<string, readonly PathStep[]>();
-    const ends = new Map<string, EdgeEndView>();
-    for (const link of this.visible.edges) {
-      const route = this.routeOf(link.id);
-      lines.set(link.id, archLinkSteps(route));
-      if (route.length >= 2)
-        ends.set(link.id, { side: 'end', marker: END_MARKERS.arrow, frame: endFrame(route, 'end') });
-    }
-    const assemble = (
-      data: ReadonlyMap<string, string>,
-    ): Map<string, { readonly d: string; readonly end: EdgeEndView | null }> =>
-      new Map([...data].map(([id, d]) => [id, { d, end: ends.get(id) ?? null }] as const));
-    if (this.draggedNodeIds().size > 0) {
-      return assemble(new Map([...lines].map(([id, steps]) => [id, stepsData(steps)] as const)));
-    }
-    const signature = [...lines].map(([id, steps]) => `${id}:${stepsData(steps)}`).join('|');
-    if (this.#paths?.signature === signature) return assemble(this.#paths.byId);
-    const jumped = jumpedPaths(lines, new Set(lines.keys()), { clearance: JUMP_CLEARANCE });
-    this.#paths = { signature, byId: jumped };
-    return assemble(jumped);
-  }
-
   protected override get providesPanelDetail(): boolean {
     return true;
   }
 
   protected override detailFields(selection: GraphSelection): CanvasDetail | null {
-    const m = architectureMapMessages(this.locale);
-    const items = this.items();
-    const name = (id: string) => items.nodes.find((node) => node.id === id)?.name ?? id;
-    if (selection.kind === 'node') {
-      const service = items.nodes.find((candidate) => candidate.id === selection.id);
-      if (service === undefined) return null;
-      const boundary = items.boundaries.find((candidate) => candidate.id === service.boundary);
-      return {
-        kind: m.node,
-        name: service.name,
-        fields: [
-          { label: m.detailDescription, value: service.description },
-          { label: m.detailBoundary, value: boundary?.label ?? null },
-        ],
-      };
-    }
-    const link = items.edges.find((candidate) => candidate.id === selection.id);
-    if (link === undefined) return null;
-    return {
-      kind: m.edge,
-      name: link.label ?? m.edgeLabel(name(link.from), name(link.to)),
-      fields: [
-        { label: m.detailFrom, value: name(link.from) },
-        { label: m.detailTo, value: name(link.to) },
-      ],
-    };
+    return presentDetail(this.items(), selection, architectureMapMessages(this.locale));
   }
 
   protected override renderCanvas(): TemplateResult {
-    const m = architectureMapMessages(this.locale);
-    const visible = this.visible;
-    const name = (id: string) => visible.nodes.find((node) => node.id === id)?.name ?? id;
-    const boundaries = this.#boundaryBoxes();
-    const routes = visible.edges.map((link) => ({ id: link.id, label: link.label, points: this.routeOf(link.id) }));
-    const chips = placeLinkLabels(
-      routes.flatMap((route) => (route.label === null ? [] : [{ ...route, label: route.label }])),
-      {
-        cards: this.#cardBoxes(),
-        titles: boundaries.map((box) => boundaryTitleBox(box, box.boundary.label)),
-        frames: boundaries,
-        routes,
-      },
-    );
-    const drawn = this.#drawn();
-    const edges = visible.edges.map((link) => {
-      const state = this.edgeState(link.id);
-      const body = drawn.get(link.id);
-      const select = () => this.openSelection({ kind: 'edge', id: link.id });
-      return svg`
-        <g
-          class=${this.elementClass(state, 'd-edge', 'arch-link', (state.related || state.selected) && 'is-flowing')}
-          data-link=${link.id}
-          data-dpk-target=${this.commentRef('edge', link.id)}
-          data-dpk-check="off"
-        >
-          <title>${link.label ?? link.id}</title>
-          ${edgeBody({
-            d: body?.d ?? '',
-            ends: body?.end === null || body?.end === undefined ? [] : [body.end],
-            flow: true,
-            hit: { label: m.edgeLabel(name(link.from), name(link.to)), onSelect: select },
-          })}
-        </g>
-      `;
-    });
-    return html`
-      ${
-        this.#showBoundaries
-          ? boundaries.map(
-              (box) => html`<div
-                class=${`arch-boundary ${box.boundary.kind === 'external' ? 'is-external' : ''}`}
-                data-boundary=${box.boundary.id}
-                style="left:${box.x}px; top:${box.y}px; width:${box.width}px; height:${box.height}px"
-              >
-                <span class="arch-boundary-title">${box.boundary.label}</span>
-              </div>`,
-            )
-          : nothing
-      }
-      ${this.renderEdges(edges)}
-      ${visible.edges.map((link) => {
-        const chip = chips.get(link.id);
-        if (chip === undefined || link.label === null) return nothing;
-        const shortened = chip.height === LINK_CHIP.height && chip.width < linkChipWidth(link.label);
-        return html`<button
-          type="button"
-          class=${this.elementClass(this.edgeState(link.id), 'arch-link-chip')}
-          ?data-wrapped=${chip.height > LINK_CHIP.height}
-          ?data-shortened=${shortened}
-          data-dpk-full-text=${shortened ? link.label : nothing}
-          title=${link.label}
-          data-link-label=${link.id}
-          tabindex="-1"
-          aria-hidden="true"
-          style="left:${chip.x}px; top:${chip.y}px; width:${chip.width}px; height:${chip.height}px"
-          @click=${() => this.openSelection({ kind: 'edge', id: link.id })}
-        >
-          <span>${link.label}</span>
-        </button>`;
-      })}
-      ${visible.nodes.map((service) => this.#renderService(service, m))}
-    `;
+    return renderCanvas(this.#canvasView(), this.#handlers);
   }
 
-  #renderService(
-    service: ArchitectureService,
-    m: ReturnType<typeof architectureMapMessages>,
-  ): TemplateResult | typeof nothing {
-    const placed = this.placedNode(service.id);
-    if (!placed) return nothing;
-    const state = this.nodeState(service.id);
-    return html`
-      <button
-        type="button"
-        class=${this.elementClass(
-          state,
-          'd-node',
-          'arch-service',
-          service.description === null && 'is-brief',
-          this.isDraggingNode(service.id) && 'is-dragging',
-        )}
-        data-service=${service.id}
-        data-grill-questions=${this.questionsOf(service)}
-        data-dpk-target=${this.commentRef('node', service.id)}
-        style="left:${placed.x}px; top:${placed.y}px; width:${service.width}px; height:${service.height}px"
-        aria-pressed=${state.selected ? 'true' : 'false'}
-        title=${service.description ?? service.name}
-        @pointerdown=${(event: PointerEvent) => this.onNodeDragStart(event, service.id)}
-        @click=${() => {
-          if (!this.consumeDragClick()) this.openSelection({ kind: 'node', id: service.id });
-        }}
-      >
-        ${
-          service.artwork === null
-            ? html`<span class="arch-symbol" aria-hidden="true">${service.symbol ?? monogram(service.name)}</span>`
-            : html`<img
-                class="arch-artwork"
-                src=${service.artwork.src}
-                alt=${service.artwork.alt}
-                title=${service.artwork.license === null ? nothing : m.artworkCredit(service.artwork.license)}
-              />`
-        }
-        <span class="arch-body">
-          <span class="arch-name">${service.name}</span>
-          ${service.description === null ? nothing : html`<span class="arch-description">${service.description}</span>`}
-        </span>
-      </button>
-    `;
+  #canvasView(): ArchCanvasView {
+    const items = this.items();
+    const visible = this.visible;
+    const data: ArchitectureData = { ...items, nodes: visible.nodes, edges: visible.edges };
+    const routes = new Map(visible.edges.map((link) => [link.id, this.routeOf(link.id)] as const));
+    const paths = presentLinkPaths({ routes, dragging: this.draggedNodeIds().size > 0, cache: this.#paths });
+    this.#paths = paths.cache;
+    return presentCanvas({
+      data,
+      boundaries: this.#boundaryBoxes(),
+      routes,
+      drawn: paths.drawn,
+      showBoundaries: this.#showBoundaries,
+      placed: (id) => this.placedNode(id),
+      nodeState: (id) => this.nodeState(id),
+      edgeState: (id) => this.edgeState(id),
+      isDragging: (id) => this.isDraggingNode(id),
+      commentRef: (kind, id) => this.commentRef(kind, id),
+      questionsOf: (item) => {
+        const questions = this.questionsOf(item);
+        return questions === nothing ? null : questions;
+      },
+      m: architectureMapMessages(this.locale),
+    });
   }
 }

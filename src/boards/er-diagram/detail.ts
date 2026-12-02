@@ -22,7 +22,7 @@ import {
   type CardinalityEditor,
   type ColumnEditor,
   type ColumnIcon,
-} from './view';
+} from './present';
 
 export type ErDetailView =
   | {

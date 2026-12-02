@@ -1,7 +1,7 @@
 import { clamp } from 'es-toolkit/math';
 
 import type { FormalModelMessages } from './messages';
-import type { Action, FormalModelData, Invariant, Machine, Model, Step, TypeDef } from './model';
+import type { Action, Field, FormalModelData, Invariant, Machine, Model, Step, TypeDef } from './model';
 
 import { tagStateMatches, type TagState } from '../../core/board-model';
 
@@ -417,3 +417,510 @@ export const targetsOf = (data: FormalModelData, m: FormalModelMessages): readon
   ...data.machines.map((machine) => ({ kind: 'machine' as const, segments: [machine.id], label: machine.name })),
   ...(data.code === null ? [] : [{ kind: 'code' as const, segments: [], label: m.paneCode }]),
 ];
+
+/* ------------------------------------------------------------------- picks */
+
+/** A picked canvas element: a model card, a field row or an invariant. */
+export type Erd = { readonly type: 'model' | 'field' | 'inv'; readonly id: string };
+
+/** The pick a `data-erd` value names (`model:books`, `field:books.status`, `inv:one-status`). */
+export const parseErd = (value: string | undefined): Erd | null => {
+  if (value === undefined) return null;
+  const at = value.indexOf(':');
+  const type = value.slice(0, at);
+  return type === 'model' || type === 'field' || type === 'inv' ? { type, id: value.slice(at + 1) } : null;
+};
+
+export const sameErd = (a: Erd | null, b: Erd | null): boolean =>
+  a !== null && b !== null && a.type === b.type && a.id === b.id;
+
+/** The models a pick reaches: the card itself, the field's model, or the models an invariant names. */
+export const erdModels = (data: FormalModelData, erd: Erd | null): ReadonlySet<string> | null => {
+  if (erd === null) return null;
+  if (erd.type === 'model') return new Set([erd.id]);
+  if (erd.type === 'field') return new Set([erd.id.split('.')[0] ?? erd.id]);
+  const invariant = data.invariants.find((entry) => entry.id === erd.id);
+  return new Set(invariant === undefined ? [] : refModels(invariant));
+};
+
+/* ------------------------------------------------------------ view models */
+
+/** What the reader is looking at on the canvas, from the element's view state. */
+export type Highlight = {
+  /** The search, trimmed and lower-cased. */
+  readonly query: string;
+  readonly tagFilter: TagState;
+  /** The action locked or hovered in the drawer. */
+  readonly action: DerivedAction | null;
+  /** The canvas element locked or hovered. */
+  readonly erd: Erd | null;
+  /** The canvas element locked: the one drawn pressed. */
+  readonly locked: Erd | null;
+};
+
+const classNames = (...names: readonly string[]): string => names.filter(Boolean).join(' ');
+
+const isPressed = (locked: Erd | null, type: Erd['type'], id: string): boolean =>
+  locked?.type === type && locked.id === id;
+
+/** A type as written, with the enum it names spelled out after it. */
+export type TypeView = { readonly text: string; readonly enumTags: readonly string[] | null };
+
+export type SumVariantView = {
+  readonly tag: string;
+  /** A positional payload (`Partial(BookStatus)`), or `null`. */
+  readonly payload: TypeView | null;
+  /** A record payload's fields. */
+  readonly fields: readonly { readonly name: string; readonly type: TypeView }[];
+};
+
+export type SumView =
+  | { readonly kind: 'enum'; readonly tags: readonly string[] }
+  | { readonly kind: 'sum'; readonly variants: readonly SumVariantView[] };
+
+const enumTags = (sum: Sum): readonly string[] => sum.variants.map((variant) => variant.tag);
+
+const presentType = (types: readonly TypeDef[], type: string): TypeView => {
+  const nested = sumOf(types, innerType(type));
+  return { text: type, enumTags: nested?.kind === 'enum' ? enumTags(nested) : null };
+};
+
+/** A sum unfolded: an enum's tags, or each variant with its payload; `omit` drops the fields the card already lists. */
+export const presentSum = (types: readonly TypeDef[], sum: Sum, omit: ReadonlySet<string> = new Set()): SumView =>
+  sum.kind === 'enum'
+    ? { kind: 'enum', tags: enumTags(sum) }
+    : {
+        kind: 'sum',
+        variants: sum.variants.map((variant) => ({
+          tag: variant.tag,
+          payload: typeof variant.payload === 'string' ? presentType(types, variant.payload) : null,
+          fields:
+            variant.payload === null || typeof variant.payload === 'string'
+              ? []
+              : variant.payload
+                  .filter((field) => !omit.has(field.name))
+                  .map((field) => ({ name: field.name, type: presentType(types, field.type) })),
+        })),
+      };
+
+export type FieldView = {
+  /** `model.field`. */
+  readonly id: string;
+  readonly model: string;
+  readonly name: string;
+  readonly type: string;
+  readonly key: boolean;
+  readonly ref: string | null;
+  readonly className: string;
+  readonly title: string;
+  readonly pressed: boolean;
+  readonly mark: AccessKind | null;
+  readonly sum: SumView | null;
+};
+
+export type InvariantView = {
+  readonly id: string;
+  readonly title: string;
+  readonly expr: string;
+  readonly status: string;
+  readonly bound: string | null;
+  readonly className: string;
+  readonly pressed: boolean;
+};
+
+export type CrossView = InvariantView & { readonly style: string; readonly refs: readonly string[] };
+
+export type CardView = {
+  readonly id: string;
+  readonly bc: string;
+  readonly name: string;
+  readonly label: string;
+  readonly signature: string;
+  readonly className: string;
+  readonly style: string;
+  readonly pressed: boolean;
+  /** The mark on the card's head when the action touches the model as a whole. */
+  readonly head: AccessKind | null;
+  readonly variants: readonly string[] | null;
+  readonly unchanged: boolean;
+  /** The fields every variant shares. */
+  readonly fields: readonly FieldView[];
+  readonly variantFields: readonly { readonly name: string; readonly fields: readonly FieldView[] }[];
+  readonly sum: SumView | null;
+  readonly invariants: readonly InvariantView[];
+};
+
+export type FrameView = { readonly id: string; readonly label: string; readonly style: string };
+
+export type WorldView = {
+  readonly frames: readonly FrameView[];
+  readonly cards: readonly CardView[];
+  readonly bandStyle: string;
+  readonly cross: readonly CrossView[];
+};
+
+type WorldContext = {
+  readonly h: Highlight;
+  readonly labels: TagState;
+  readonly labelsOn: boolean;
+  readonly focus: ReadonlySet<string>;
+  readonly marks: ReadonlyMap<string, AnchorMark>;
+  readonly invHit: ReadonlySet<string>;
+  readonly invSearch: ReadonlyMap<string, boolean>;
+  readonly invRefs: ReadonlySet<string>;
+};
+
+const presentField = (data: FormalModelData, model: Model, field: Field, ctx: WorldContext): FieldView => {
+  const { h } = ctx;
+  const id = `${model.id}.${field.name}`;
+  const mark = ctx.marks.get(id);
+  const title =
+    mark === undefined
+      ? [field.desc, field.variants.length > 0 ? field.variants.join(' | ') : '', field.ref ? `→ ${field.ref}` : '']
+          .filter(Boolean)
+          .join('\n')
+      : [mark.guard ? `R: ${mark.guard.expr}` : '', mark.write ? `W: ${mark.write.expr}` : '']
+          .filter(Boolean)
+          .join('\n');
+  const sum = sumOf(data.types, innerType(field.type));
+  return {
+    id,
+    model: model.id,
+    name: field.name,
+    type: field.type,
+    key: field.key,
+    ref: field.ref,
+    className: classNames(
+      'qc-field',
+      mark ? `is-${mark.kind}` : '',
+      h.action === null && h.erd?.type === 'field' && h.erd.id === id ? 'is-field-active' : '',
+      h.action === null && ctx.invRefs.has(id) ? 'is-inv-ref' : '',
+      h.query !== '' && fieldMatches(field, h.query) ? 'is-search-hit' : '',
+    ),
+    title,
+    pressed: isPressed(h.locked, 'field', id),
+    mark: mark?.kind ?? null,
+    sum: sum === null ? null : presentSum(data.types, sum),
+  };
+};
+
+const invariantClass = (base: string, invariant: Invariant, ctx: WorldContext): string =>
+  classNames(
+    base,
+    ctx.invHit.has(invariant.id) ? 'is-inv-hit' : '',
+    ctx.h.action === null && ctx.h.erd?.type === 'inv' && ctx.h.erd.id === invariant.id ? 'is-active' : '',
+    ctx.h.query !== '' && ctx.invSearch.get(invariant.id) === true ? 'is-search-hit' : '',
+  );
+
+const presentInvariant = (invariant: Invariant, base: string, ctx: WorldContext): InvariantView => ({
+  id: invariant.id,
+  title: invariant.title,
+  expr: invariant.expr,
+  status: invariant.status,
+  bound: invariant.bound,
+  className: invariantClass(base, invariant, ctx),
+  pressed: isPressed(ctx.h.locked, 'inv', invariant.id),
+});
+
+const presentCard = (data: FormalModelData, model: Model, layout: WorldLayout | null, ctx: WorldContext): CardView => {
+  const { h } = ctx;
+  const position = layout?.cards.get(model.id);
+  const labelOk = !ctx.labelsOn || labelPasses(model.tags, ctx.labels);
+  const invariants = localInvariants(data, model.id);
+  const searchOk =
+    h.query === '' ||
+    modelMatches(model, h.query) ||
+    invariants.some((invariant) => ctx.invSearch.get(invariant.id) === true);
+  let dim = 1;
+  if (ctx.focus.size > 0 && !ctx.focus.has(model.bc)) dim = Math.min(dim, 0.24);
+  if (!labelOk) dim = Math.min(dim, 0.15);
+  if (h.action !== null && !h.action.touchedModels.has(model.id)) dim = Math.min(dim, 0.32);
+  if (h.query !== '' && !searchOk) dim = Math.min(dim, 0.3);
+  const shared = model.fields.filter((field) => field.variant === null);
+  const sum = modelSum(data.types, model);
+  return {
+    id: model.id,
+    bc: model.bc,
+    name: aggregateNameOf(model, model.id),
+    label: model.label,
+    signature: model.signature,
+    className: classNames(
+      'qc-card',
+      ctx.labelsOn && labelOk ? 'is-label-hit' : '',
+      h.query !== '' && searchOk ? 'is-search-hit' : '',
+      h.action?.touchedModels.has(model.id) === true ? 'is-related' : '',
+      h.action === null && h.erd?.type === 'model' && h.erd.id === model.id ? 'is-active' : '',
+    ),
+    style: `width:${WORLD.cardW}px;left:${position?.x ?? 0}px;top:${position?.y ?? 0}px;opacity:${dim};${labelOk ? '' : 'pointer-events:none;'}`,
+    pressed: isPressed(h.locked, 'model', model.id),
+    head: ctx.marks.get(model.id)?.kind ?? null,
+    variants: model.variants,
+    unchanged: h.action !== null && !h.action.touchedModels.has(model.id),
+    fields: shared.map((field) => presentField(data, model, field, ctx)),
+    variantFields: (model.variants ?? []).map((name) => ({
+      name,
+      fields: model.fields
+        .filter((field) => field.variant === name)
+        .map((field) => presentField(data, model, field, ctx)),
+    })),
+    sum: sum === null ? null : presentSum(data.types, sum, new Set(shared.map((field) => field.name))),
+    invariants: invariants.map((invariant) => presentInvariant(invariant, 'qc-inv', ctx)),
+  };
+};
+
+const presentCross = (data: FormalModelData, invariant: Invariant, ctx: WorldContext): CrossView => {
+  const refs = refModels(invariant);
+  const bcs = new Set(refs.map((ref) => data.models.find((model) => model.id === ref)?.bc).filter(Boolean));
+  let dim = ctx.focus.size === 0 || [...bcs].some((bc) => ctx.focus.has(bc ?? '')) ? 1 : 0.24;
+  if (ctx.labelsOn && !labelPasses(invariant.tags, ctx.labels)) dim = Math.min(dim, 0.15);
+  if (ctx.h.query !== '' && ctx.invSearch.get(invariant.id) === false) dim = Math.min(dim, 0.3);
+  return { ...presentInvariant(invariant, 'qc-cross-card', ctx), style: `opacity:${dim}`, refs };
+};
+
+/** The Model pane: the BC frames, the cards at their laid-out places, and the cross-model band. */
+export const presentWorld = (data: FormalModelData, layout: WorldLayout | null, h: Highlight): WorldView => {
+  const { bcFocus, labels } = splitTagState(h.tagFilter);
+  const focus = new Set(bcFocus);
+  const erdInv = h.erd?.type === 'inv' ? data.invariants.find((invariant) => invariant.id === h.erd?.id) : undefined;
+  const ctx: WorldContext = {
+    h,
+    labels,
+    labelsOn: labels.active.length > 0,
+    focus,
+    marks: h.action === null ? new Map<string, AnchorMark>() : anchorMarks(h.action.action),
+    invHit: new Set(h.action?.affectedInvariants.map((invariant) => invariant.id) ?? []),
+    invSearch: new Map(data.invariants.map((inv) => [inv.id, h.query === '' || invariantMatches(inv, h.query)])),
+    invRefs: new Set(erdInv?.refs ?? []),
+  };
+  return {
+    frames: data.bcs.map((bc) => {
+      const rect = layout?.frames.get(bc.id);
+      return {
+        id: bc.id,
+        label: bc.label,
+        style:
+          rect === undefined
+            ? 'left:0;top:0;width:0;height:0'
+            : `left:${rect.x}px;top:${rect.y}px;width:${rect.w}px;height:${rect.h}px;opacity:${focus.size > 0 && !focus.has(bc.id) ? '0.24' : '1'}`,
+      };
+    }),
+    cards: data.models.map((model) => presentCard(data, model, layout, ctx)),
+    bandStyle: `left:${WORLD.x0}px;top:${layout?.band.y ?? 0}px;width:${worldWidth(data.bcs.length) - WORLD.x0 * 2}px`,
+    cross: crossInvariants(data).map((invariant) => presentCross(data, invariant, ctx)),
+  };
+};
+
+/* ------------------------------------------------------------- the drawer */
+
+/** The drawer's view state: what the reader searched, filtered, locked, hovered and opened. */
+export type ActionListState = {
+  readonly query: string;
+  readonly tagFilter: TagState;
+  readonly locked: string | null;
+  readonly hovered: string | null;
+  /** The canvas element locked or hovered. */
+  readonly erd: Erd | null;
+};
+
+export type AccessChipView = {
+  readonly kind: AccessKind;
+  readonly bc: string;
+  readonly label: string;
+  readonly name: string;
+  readonly title: string;
+  readonly focused: boolean;
+};
+
+export type ActionView = {
+  readonly id: string;
+  readonly name: string;
+  readonly params: readonly string[];
+  readonly kind: string;
+  readonly summary: string;
+  readonly className: string;
+  readonly locked: boolean;
+  readonly hidden: boolean;
+  readonly chips: readonly AccessChipView[];
+};
+
+/**
+ * Each action's row. A canvas pick marks the actions that touch its models,
+ * but only while no action is locked or hovered.
+ */
+export const presentActions = (
+  data: FormalModelData,
+  derivedOf: (id: string) => DerivedAction | null,
+  state: ActionListState,
+): readonly ActionView[] => {
+  const { bcFocus, labels } = splitTagState(state.tagFilter);
+  const focus = new Set(bcFocus);
+  const reached = erdModels(data, state.locked === null && state.hovered === null ? state.erd : null);
+  const models = new Map(data.models.map((model) => [model.id, model]));
+  return data.actions.map((action) => {
+    const derived = derivedOf(action.id);
+    const locked = state.locked === action.id;
+    const touchesFocus = focus.size === 0 || [...(derived?.accessBcs ?? [])].some((bc) => focus.has(bc));
+    return {
+      id: action.id,
+      name: action.name,
+      params: actionParams(action),
+      kind: action.kind,
+      summary: action.summary,
+      className: classNames(
+        'qc-action-item',
+        focus.size > 0 && !touchesFocus ? 'is-dimmed' : '',
+        state.locked === null && state.hovered === action.id ? 'is-active' : '',
+        locked ? 'is-locked' : '',
+        state.query !== '' && actionMatches(action, state.query) ? 'is-search' : '',
+        reached !== null && derived?.access.some((entry) => reached.has(entry.id)) === true ? 'is-erd-hit' : '',
+      ),
+      locked,
+      hidden: !(labels.active.length === 0 || labelPasses(action.tags, labels)),
+      chips: (derived?.access ?? []).map((entry) => ({
+        kind: entry.kind,
+        bc: entry.bc,
+        label: accessLabel(entry.kind),
+        name: aggregateNameOf(models.get(entry.id), entry.id),
+        title: `${accessLabel(entry.kind)} · ${entry.id}`,
+        focused: focus.has(entry.bc),
+      })),
+    };
+  });
+};
+
+export type StepView = { readonly key: string; readonly label: string; readonly target: string; readonly expr: string };
+
+export type DetailSectionView = {
+  readonly label: string;
+  readonly tone: 'read' | 'write';
+  readonly steps: readonly StepView[];
+};
+
+export type ActionDetailView = {
+  readonly id: string;
+  readonly name: string;
+  readonly params: readonly string[];
+  readonly kind: string;
+  readonly summary: string;
+  readonly meta: string;
+  readonly sections: readonly DetailSectionView[];
+};
+
+const presentSteps = (steps: readonly Step[]): readonly StepView[] =>
+  steps.map((step) => ({ key: step.key, label: step.label, target: anchorOf(step), expr: step.expr }));
+
+/** The open action's detail: what it reads and what it writes, and the models it leaves alone. */
+export const presentActionDetail = (derived: DerivedAction | null, m: FormalModelMessages): ActionDetailView | null => {
+  if (derived === null) return null;
+  const { action } = derived;
+  return {
+    id: action.id,
+    name: action.name,
+    params: actionParams(action),
+    kind: action.kind,
+    summary: action.summary,
+    meta: derived.unchangedModels.length > 0 ? m.unchangedList(derived.unchangedModels.join(', ')) : m.allUpdated,
+    sections: [
+      { label: m.readSection, tone: 'read', steps: presentSteps(action.guards) },
+      { label: m.writeSection, tone: 'write', steps: presentSteps(action.writes) },
+    ],
+  };
+};
+
+/* ------------------------------------------------------- the other panes */
+
+export type ToolbarView = {
+  /** The pane switch's tabs, empty when there is only one pane. */
+  readonly panes: readonly Pane[];
+  readonly current: Pane;
+  readonly tags: readonly { readonly tag: string; readonly count: number }[];
+  readonly tagFilter: TagState;
+  readonly search: string | null;
+};
+
+/** The control row: the filter and the search only on a drawn Model pane with chrome, the pane switch always. */
+export const presentToolbar = (
+  data: FormalModelData,
+  state: {
+    readonly current: Pane;
+    readonly ready: boolean;
+    readonly chromeless: boolean;
+    readonly tagFilter: TagState;
+    readonly search: string;
+  },
+): ToolbarView => {
+  const panes = panesOf(data);
+  const model = state.current === 'model' && state.ready;
+  return {
+    panes: panes.length < 2 ? [] : panes,
+    current: state.current,
+    tags: state.chromeless || !model ? [] : tagOptions(data),
+    tagFilter: state.tagFilter,
+    search: model && !state.chromeless ? state.search : null,
+  };
+};
+
+const omitNull = (value: Readonly<Record<string, unknown>>): Record<string, unknown> =>
+  Object.fromEntries(Object.entries(value).filter(([, entry]) => entry !== null));
+
+/**
+ * The JSON child a nested state diagram reads: the shape
+ * `dpk-board-state-diagram` parses, without the optional keys left `null`
+ * (its schema rejects a `null` there).
+ */
+export const machineJson = (machine: Machine): string =>
+  JSON.stringify({
+    states: machine.states.map((state) => omitNull({ ...state })),
+    transitions: machine.transitions.map((transition) => omitNull({ ...transition })),
+  });
+
+export type MachineView = {
+  readonly id: string;
+  readonly name: string;
+  readonly derive: string | null;
+  /** The nested board's own id, or `null` when the outer board has none to prefix it with. */
+  readonly nestedId: string | null;
+  readonly json: string;
+  readonly model: string;
+  readonly initial: readonly string[];
+  readonly terminal: readonly string[];
+};
+
+export type StatesView = {
+  readonly source: string | null;
+  readonly machines: readonly MachineView[];
+  readonly stateless: readonly { readonly label: string; readonly signature: string }[];
+};
+
+/**
+ * The State-diagram pane, or `null` without a machine. Each nested board's id
+ * is the outer provider plus the machine, so the two never collide.
+ */
+export const presentStates = (
+  data: FormalModelData,
+  provider: string | null,
+  json: ReadonlyMap<string, string>,
+): StatesView | null => {
+  if (data.machines.length === 0) return null;
+  return {
+    source: data.source,
+    machines: data.machines.map((machine) => ({
+      id: machine.id,
+      name: machine.name,
+      derive: machine.derive,
+      nestedId: provider === null ? null : `${provider}__${machine.id}`,
+      json: json.get(machine.id) ?? '',
+      model: machine.model,
+      ...machineMeta(machine),
+    })),
+    stateless: statelessModels(data).map((model) => ({ label: model.label, signature: model.signature })),
+  };
+};
+
+export type CodeView = { readonly language: string; readonly filename: string; readonly text: string };
+
+/** The Code pane, or `null` without a source; the file is named after the module unless the source names it. */
+export const presentCode = (data: FormalModelData): CodeView | null =>
+  data.code === null
+    ? null
+    : { language: data.code.language, filename: data.code.filename ?? `${data.module}.qnt`, text: data.code.text };

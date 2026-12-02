@@ -1,7 +1,6 @@
-import { html, nothing, type CSSResultGroup, type TemplateResult } from 'lit';
-import { repeat } from 'lit/directives/repeat.js';
+import { nothing, type CSSResultGroup, type TemplateResult } from 'lit';
 
-import type { SelectionBarAction, SelectionBarActionDetail } from '../../components/selection-bar/index';
+import type { SelectionBarActionDetail } from '../../components/selection-bar/index';
 import type { ContextMenuGroup, ContextMenuRequest } from '../../core/context-menu/types';
 import type { PanelDetail } from '../../core/panel/host';
 import type { ElementActionStep } from '../../core/replay';
@@ -10,22 +9,20 @@ import type { ActionTarget, CommentTargetOption, DraftAction } from '../../core/
 import type { CardDetailActions } from './card-detail';
 
 import { cardAtom } from '../../components/atoms/card';
-import { linkIcon, linkStyles } from '../../components/atoms/link';
-import { defaultMemberTone, initialOf, memberToneStyle } from '../../core/members';
+import { linkStyles } from '../../components/atoms/link';
+import { defaultMemberTone } from '../../core/members';
 import { createEntityId, targetRef } from '../../core/target';
 import { copyText } from '../../lib/dom/clipboard';
-import { describeLink } from '../../lib/link-label';
 import { BoardChromeBase } from '../base/element';
-import { classNames, elementRefSegments, tagStateMatches, type ElementActionRequest } from '../base/model';
+import { elementRefSegments, tagStateMatches, type ElementActionRequest } from '../base/model';
 import { chromeStyles } from '../base/styles';
-import { allInColumn, bulkMoveActions, bulkTagActions, cardRange, tagCoverage, toggleCard } from './bulk';
+import { bulkMoveActions, bulkTagActions, tagCoverage } from './bulk';
 import { kanbanMessages } from './messages';
 import {
   ADD_CARD,
   ADD_CARD_BLOCKER,
   ADD_MEMBER,
   allCards,
-  assigneeOf,
   cardKey,
   DELETE_MEMBER,
   emptyKanbanData,
@@ -33,7 +30,6 @@ import {
   isSamePosition,
   memberRowsOf,
   MOVE_CARD,
-  openBlockersOf,
   parseKanbanData,
   REMOVE_CARD_BLOCKER,
   REORDER_MEMBER,
@@ -42,16 +38,24 @@ import {
   applyKanbanElementAction,
   visibleKanban,
   type KanbanCard,
-  type KanbanColumn,
   type KanbanData,
   type KanbanPosition,
 } from './model';
+import {
+  presentBoard,
+  presentBulk,
+  presentCardDetail,
+  presentCardRange,
+  presentSelectionBar,
+  presentTogglePick,
+  type KanbanBoardView,
+  type KanbanSelection,
+  type KanbanSource,
+} from './present';
+import { renderCardDetail, renderMembersSection, renderShell, type KanbanHandlers } from './render/board';
 import { kanbanStyles } from './styles';
 
-export type KanbanSelection = { readonly kind: 'column' | 'card'; readonly id: string };
-
-/** Links on a card before the rest collapse into a `+n` chip. */
-const MAX_CARD_LINKS = 3;
+export type { KanbanSelection };
 
 export class DpkBoardKanban extends BoardChromeBase<KanbanData, KanbanSelection> {
   protected boardName(): string {
@@ -65,7 +69,11 @@ export class DpkBoardKanban extends BoardChromeBase<KanbanData, KanbanSelection>
 
   #seededFrom: KanbanData | null = null;
   /** The card being typed into a column; `failed` when no template recorded it. */
-  #adding: { readonly column: string; readonly title: string; readonly failed: boolean } | null = null;
+  #adding: {
+    readonly column: string;
+    readonly title: string;
+    readonly failed: boolean;
+  } | null = null;
   /** The card whose last move no template recorded. */
   #moveFailed: string | null = null;
   #dragging: string | null = null;
@@ -105,8 +113,14 @@ export class DpkBoardKanban extends BoardChromeBase<KanbanData, KanbanSelection>
   protected override commentItems(): readonly CommentTargetOption[] {
     const items = this.items();
     return [
-      ...items.columns.map((column) => ({ value: this.commentRef('column', column.id), label: column.label })),
-      ...allCards(items).map((card) => ({ value: this.commentRef('card', card.id), label: card.title })),
+      ...items.columns.map((column) => ({
+        value: this.commentRef('column', column.id),
+        label: column.label,
+      })),
+      ...allCards(items).map((card) => ({
+        value: this.commentRef('card', card.id),
+        label: card.title,
+      })),
     ];
   }
 
@@ -120,7 +134,12 @@ export class DpkBoardKanban extends BoardChromeBase<KanbanData, KanbanSelection>
       {
         id: 'kanban-card',
         entries: [
-          { kind: 'item', id: 'copy-card-key', label: m.copyKey, run: () => void copyText(key) },
+          {
+            kind: 'item',
+            id: 'copy-card-key',
+            label: m.copyKey,
+            run: () => void copyText(key),
+          },
           {
             kind: 'item',
             id: 'copy-card-key-title',
@@ -170,40 +189,66 @@ export class DpkBoardKanban extends BoardChromeBase<KanbanData, KanbanSelection>
   protected override render(): TemplateResult {
     this.prepareRender();
     const m = this.chromeMessages;
-    return html`
-      <dpk-dialog-panel
-        class=${this.shellClass()}
-        chrome=${this.panelChrome()}
-        header="none"
-        ?maximizable=${this.frameControls}
-        ?resizable=${this.frameControls}
-        heading=${this.panelHeading()}
-        @dpk-maximize-change=${() => this.closeComposer()}
-      >
-        ${this.renderToolbar()}
-        ${
-          this.dataError !== null
-            ? html`<p class="kanban-notice" role="alert">${m.dataError}<br />${this.dataError}</p>`
-            : this.isEmpty()
-              ? html`<p class="kanban-empty">${this.emptyMessage()}</p>`
-              : this.#renderBoard()
-        }
-      </dpk-dialog-panel>
-      ${this.renderSelection()} ${this.#renderSelectionBar()}
-    `;
+    const empty = this.isEmpty() && this.dataError === null;
+    return renderShell(
+      {
+        shellClass: this.shellClass(),
+        chrome: this.panelChrome(),
+        frameControls: this.frameControls,
+        heading: this.panelHeading(),
+        toolbar: this.renderToolbar(),
+        dataError: this.dataError,
+        empty: empty ? this.emptyMessage() : null,
+        board: this.dataError !== null || empty ? null : this.#boardView(),
+        selectionBar: presentSelectionBar(this.items(), this.#bulk(), kanbanMessages(this.locale)),
+        selection: this.renderSelection(),
+        m,
+      },
+      this.#handlers,
+    );
   }
 
-  #renderBoard(): TemplateResult {
-    const visible = this.#visible();
-    const counts = new Map(this.items().columns.map((column) => [column.id, column.cards.length]));
-    return html`<div class="kanban-board">
-      ${repeat(
-        visible.columns,
-        (column) => column.id,
-        (column) => this.#renderColumn(column, counts.get(column.id) ?? 0),
-      )}
-    </div>`;
+  #boardView(): KanbanBoardView {
+    return presentBoard(this.#boardSource());
   }
+
+  #boardSource(): KanbanSource {
+    return {
+      data: this.items(),
+      visible: this.#visible(),
+      m: kanbanMessages(this.locale),
+      selection: this.selection,
+      picked: this.#picked,
+      dragging: this.#dragging,
+      drop: this.#drop,
+      adding: this.#adding,
+      moveFailed: this.#moveFailed,
+      commentRef: (kind, id) => this.commentRef(kind, id),
+      questionsOf: (item) => {
+        const questions = this.questionsOf(item);
+        return questions === nothing ? null : questions;
+      },
+    };
+  }
+
+  readonly #handlers: KanbanHandlers = {
+    selectColumn: (id) => this.select({ kind: 'column', id }),
+    pickCard: (event, id) => this.#pick(event, id),
+    cardKey: (event, id) => this.#onCardKey(event, id),
+    dragStart: (event, id) => this.#onDragStart(event, id),
+    dragEnd: () => this.#endDrag(),
+    dragOver: (event, column) => this.#onDragOver(event, column),
+    dragLeave: (event) => this.#onDragLeave(event),
+    drop: (event, column) => this.#onDrop(event, column),
+    startAdding: (column) => this.#startAdding(column),
+    changeAdding: (column, value) => {
+      if (this.#adding?.column === column) this.#adding = { ...this.#adding, title: value, failed: false };
+    },
+    addKey: (event, column) => this.#onAddKey(event, column),
+    bulkAction: (detail) => this.#onBulkAction(detail),
+    clearPicked: () => this.#clearPicked(),
+    closeComposer: () => this.closeComposer(),
+  };
 
   #visible(): KanbanData {
     const tags = this.tagFilter;
@@ -211,164 +256,6 @@ export class DpkBoardKanban extends BoardChromeBase<KanbanData, KanbanSelection>
       this.items(),
       tags.active.length === 0 ? null : (card: KanbanCard) => tagStateMatches(card.tags, tags),
     );
-  }
-
-  #isSelected(kind: KanbanSelection['kind'], id: string): boolean {
-    const selection = this.selection;
-    return selection !== null && selection.kind === kind && selection.id === id;
-  }
-
-  #renderColumn(column: KanbanColumn, count: number): TemplateResult {
-    const m = kanbanMessages(this.locale);
-    const over = column.limit !== null && count > column.limit;
-    const drop = this.#drop?.column === column.id ? this.#drop : null;
-    return html`
-      <section
-        class=${classNames(
-          'kanban-column',
-          over && 'is-over',
-          this.#isSelected('column', column.id) && 'is-selected',
-          drop !== null && 'is-drop-target',
-        )}
-        data-column=${column.id}
-        data-color=${column.color ?? nothing}
-        aria-label=${column.label}
-      >
-        <div class="kanban-column-head">
-          <button
-            type="button"
-            class="kanban-column-title"
-            aria-pressed=${this.#isSelected('column', column.id) ? 'true' : 'false'}
-            data-dpk-target=${this.commentRef('column', column.id)}
-            title=${column.description ?? column.label}
-            @click=${() => this.select({ kind: 'column', id: column.id })}
-          >
-            <span class="kanban-column-label">${column.label}</span>
-            <span class="kanban-count" title=${column.limit === null ? nothing : m.wipLimit(column.limit)}>
-              ${column.limit === null ? count : `${count} / ${column.limit}`}
-            </span>
-          </button>
-        </div>
-        ${column.description === null ? nothing : html`<p class="kanban-column-description">${column.description}</p>`}
-        <div
-          class="kanban-cards"
-          @dragover=${(event: DragEvent) => this.#onDragOver(event, column.id)}
-          @dragleave=${(event: DragEvent) => this.#onDragLeave(event)}
-          @drop=${(event: DragEvent) => this.#onDrop(event, column.id)}
-        >
-          ${repeat(
-            column.cards,
-            (card) => card.id,
-            (card) =>
-              html`${drop?.before === card.id ? this.#renderDropMarker() : nothing}${this.#renderCard(card, m)}`,
-          )}
-          ${drop !== null && drop.before === null ? this.#renderDropMarker() : nothing}
-        </div>
-        ${this.#renderAdd(column, m)}
-      </section>
-    `;
-  }
-
-  #renderDropMarker(): TemplateResult {
-    return html`<div class="kanban-drop-marker" aria-hidden="true"></div>`;
-  }
-
-  #renderCard(card: KanbanCard, m: ReturnType<typeof kanbanMessages>): TemplateResult {
-    const picked = this.#bulk();
-    const data = this.items();
-    const assignee = assigneeOf(data, card);
-    const openBlockers = openBlockersOf(data, card);
-    const blockerKeys = card.blockedBy.map((id) => {
-      const blocker = findCard(data, id);
-      return blocker === undefined ? id : cardKey(blocker);
-    });
-    const selected = picked.length > 0 ? picked.includes(card.id) : this.#isSelected('card', card.id);
-    return html`
-      <div class="kanban-card-slot">
-        <div
-          role="button"
-          tabindex="0"
-          draggable="true"
-          class=${classNames(
-            'dpk-card',
-            'kanban-card',
-            card.change === 'added' && 'is-added',
-            card.change === 'moved' && 'is-moved',
-          )}
-          data-state=${this.#dragging === card.id ? 'dragging' : nothing}
-          data-card=${card.id}
-          data-grill-questions=${this.questionsOf(card)}
-          data-dpk-target=${this.commentRef('card', card.id)}
-          title=${card.description ?? card.title}
-          aria-pressed=${selected ? 'true' : 'false'}
-          @click=${(event: MouseEvent) => this.#pick(event, card.id)}
-          @keydown=${(event: KeyboardEvent) => this.#onCardKey(event, card.id)}
-          @dragstart=${(event: DragEvent) => this.#onDragStart(event, card.id)}
-          @dragend=${() => this.#endDrag()}
-        >
-          <div class="dpk-card-head">
-            <div class="dpk-card-title">${card.title}</div>
-            <span class="dpk-card-key">${cardKey(card)}</span>
-          </div>
-          ${card.description === null ? nothing : html`<div class="dpk-card-text">${card.description}</div>`}
-          ${
-            card.tags.length === 0 && card.assignee === null && assignee === undefined && openBlockers === 0
-              ? nothing
-              : html`<div class="dpk-card-row kanban-card-meta">
-                  ${card.tags.map((tag) => html`<span class="dpk-pill">${tag}</span>`)}
-                  ${
-                    openBlockers === 0
-                      ? nothing
-                      : html`<span class="kanban-blocked" title=${m.blockedChipTitle(blockerKeys)}
-                          >${m.blockedChip(openBlockers)}</span
-                        >`
-                  }
-                  ${
-                    assignee !== undefined
-                      ? html`<span class="kanban-assignee" style=${memberToneStyle(assignee.tone)}
-                          ><span class="dpk-avatar" aria-hidden="true">${initialOf(assignee.name)}</span
-                          >${assignee.name}</span
-                        >`
-                      : card.assignee === null
-                        ? nothing
-                        : html`<span class="kanban-assignee" style="--tone: var(--dpk-ink-faint)"
-                            ><span class="dpk-avatar" aria-hidden="true">${initialOf(card.assignee)}</span
-                            >${card.assignee}</span
-                          >`
-                  }
-                </div>`
-          }
-          ${card.links.length === 0 ? nothing : this.#renderCardLinks(card)}
-        </div>
-        ${this.#moveFailed === card.id ? html`<p class="kanban-error" role="alert">${m.notRecorded}</p>` : nothing}
-      </div>
-    `;
-  }
-
-  #renderCardLinks(card: KanbanCard): TemplateResult {
-    const shown = card.links.slice(0, MAX_CARD_LINKS);
-    return html`<div class="dpk-card-row kanban-card-links">
-      ${shown.map((link) => {
-        const label = describeLink(link.url);
-        return html`<a
-          class="link-chip"
-          data-kind=${label.kind}
-          href=${link.url}
-          target="_blank"
-          rel="noopener noreferrer"
-          title=${link.label ?? label.title}
-          draggable="false"
-          tabindex="-1"
-          @click=${(event: Event) => event.stopPropagation()}
-          >${linkIcon(label.kind)}<span>${link.label ?? label.text}</span></a
-        >`;
-      })}
-      ${
-        card.links.length > shown.length
-          ? html`<span class="link-chip">+${card.links.length - shown.length}</span>`
-          : nothing
-      }
-    </div>`;
   }
 
   protected override get providesPanelDetail(): boolean {
@@ -386,9 +273,9 @@ export class DpkBoardKanban extends BoardChromeBase<KanbanData, KanbanSelection>
         id: 'members',
         label: m.membersSection,
         render: () =>
-          html`<dpk-internal-kanban-settings-section
-            .rows=${memberRowsOf(this.items())}
-            .messages=${{
+          renderMembersSection({
+            rows: memberRowsOf(this.items()),
+            messages: {
               nameLabel: m.memberNameLabel,
               newButton: m.newMemberButton,
               emptyTitle: m.noMembersTitle,
@@ -399,15 +286,15 @@ export class DpkBoardKanban extends BoardChromeBase<KanbanData, KanbanSelection>
               moveUpAria: m.moveUpAria,
               moveDownAria: m.moveDownAria,
               deleteAria: m.deleteMemberAria,
-            }}
-            .actions=${{
+            },
+            actions: {
               add: () => this.#addMember(),
               rename: (id: string, name: string) => this.#memberEdit(SET_MEMBER_NAME, id, { name }),
               setTone: (id: string, tone: string) => this.#memberEdit(SET_MEMBER_TONE, id, { tone }),
               reorder: (id: string, after: string | null) => this.#memberEdit(REORDER_MEMBER, id, { after }),
               remove: (id: string) => this.#memberEdit(DELETE_MEMBER, id, {}),
-            }}
-          ></dpk-internal-kanban-settings-section>`,
+            },
+          }),
       },
     ];
   }
@@ -442,6 +329,7 @@ export class DpkBoardKanban extends BoardChromeBase<KanbanData, KanbanSelection>
     const card = findCard(this.items(), selection.id);
     if (card === undefined) return null;
     const m = kanbanMessages(this.locale);
+    const view = presentCardDetail(card, this.items(), m);
     const actions: CardDetailActions = {
       edit: (type, payload) => this.#edit(type, card.id, payload),
       move: (column) => this.#move(card.id, { column, before: null }),
@@ -456,16 +344,16 @@ export class DpkBoardKanban extends BoardChromeBase<KanbanData, KanbanSelection>
       },
     };
     return {
-      key: card.id,
-      kind: m.cards,
-      title: cardKey(card),
+      key: view.key,
+      kind: view.kind,
+      title: view.title,
       render: () =>
-        html`<dpk-internal-kanban-card-detail
-          .card=${card}
-          .data=${this.items()}
-          .messages=${m}
-          .actions=${actions}
-        ></dpk-internal-kanban-card-detail>`,
+        renderCardDetail({
+          card: view.card,
+          data: view.data,
+          messages: m,
+          actions,
+        }),
       focus: () =>
         this.renderRoot
           .querySelector<HTMLElement>(`[data-card="${CSS.escape(card.id)}"]`)
@@ -478,38 +366,6 @@ export class DpkBoardKanban extends BoardChromeBase<KanbanData, KanbanSelection>
     const accepted = this.dispatchElementAction(type, ['card', id], payload);
     this.requestUpdate();
     return accepted;
-  }
-
-  #renderAdd(column: KanbanColumn, m: ReturnType<typeof kanbanMessages>): TemplateResult {
-    const adding = this.#adding?.column === column.id ? this.#adding : null;
-    return html`<div class="kanban-add">
-      ${
-        adding === null
-          ? html`<button
-              type="button"
-              class="kanban-add-button"
-              data-action="add"
-              @click=${() => this.#startAdding(column.id)}
-            >
-              ${m.addCardButton}
-            </button>`
-          : html`
-              <input
-                class="dpk-input"
-                aria-label="${m.addCardAriaLabel(column.label)}"
-                placeholder="${m.addCardPlaceholder}"
-                .value=${adding.title}
-                @input=${(event: Event) => {
-                  const input = event.currentTarget;
-                  if (input instanceof HTMLInputElement)
-                    this.#adding = { ...adding, title: input.value, failed: false };
-                }}
-                @keydown=${(event: KeyboardEvent) => this.#onAddKey(event, column.id)}
-              />
-              ${adding.failed ? html`<span class="kanban-error" role="alert">${m.notRecorded}</span>` : nothing}
-            `
-      }
-    </div>`;
   }
 
   #onCardKey(event: KeyboardEvent, id: string): void {
@@ -525,34 +381,20 @@ export class DpkBoardKanban extends BoardChromeBase<KanbanData, KanbanSelection>
   }
 
   #bulk(): readonly string[] {
-    const shown = new Set(allCards(this.#visible()).map((card) => card.id));
-    const picked = this.#picked.filter((id) => shown.has(id));
-    return picked.length < 2 ? [] : picked;
+    return presentBulk({ visible: this.#visible(), picked: this.#picked });
   }
 
   #pick(event: MouseEvent | KeyboardEvent, id: string): void {
     if (event.metaKey || event.ctrlKey) {
-      const selection = this.selection;
-      const seed =
-        this.#picked.length > 0
-          ? this.#picked
-          : selection?.kind === 'card' && selection.id !== id
-            ? [selection.id]
-            : [];
-      this.#picked = toggleCard(seed, id);
-      const [only] = this.#picked;
-      if (this.#picked.includes(id)) {
-        this.#anchor = id;
-        this.select({ kind: 'card', id });
-      } else if (this.#picked.length === 1 && only !== undefined) {
-        this.#anchor = only;
-        this.select({ kind: 'card', id: only });
-      }
+      const { picked, anchor } = presentTogglePick(this.#picked, id, this.selection);
+      this.#picked = picked;
+      if (anchor !== null) this.#anchor = anchor;
+      const [only] = picked;
+      if (picked.includes(id)) this.select({ kind: 'card', id });
+      else if (picked.length === 1 && only !== undefined) this.select({ kind: 'card', id: only });
     } else if (event.shiftKey) {
-      const selection = this.selection;
-      const anchor = this.#anchor ?? (selection?.kind === 'card' ? selection.id : id);
-      const order = allCards(this.#visible()).map((card) => card.id);
-      this.#picked = cardRange(order, anchor, id);
+      const anchor = this.#anchor ?? (this.selection?.kind === 'card' ? this.selection.id : id);
+      this.#picked = presentCardRange(this.#visible(), anchor, id);
       this.#anchor = anchor;
     } else {
       this.#picked = [];
@@ -573,47 +415,6 @@ export class DpkBoardKanban extends BoardChromeBase<KanbanData, KanbanSelection>
     const accepted = this.dispatchElementActions(actions);
     this.requestUpdate();
     return accepted;
-  }
-
-  #renderSelectionBar(): TemplateResult | typeof nothing {
-    const picked = this.#bulk();
-    if (picked.length === 0) return nothing;
-    const data = this.items();
-    const m = kanbanMessages(this.locale);
-    const cards = allCards(data).filter((card) => picked.includes(card.id));
-    const tags = [...new Set(allCards(data).flatMap((card) => card.tags))];
-    const actions: readonly SelectionBarAction[] = [
-      {
-        name: 'move',
-        label: m.bulkMoveLabel,
-        options: data.columns.map((column) => ({
-          value: column.id,
-          label: column.label,
-          disabled: allInColumn(data, picked, column.id),
-        })),
-      },
-      {
-        name: 'tag',
-        label: m.bulkTagsLabel,
-        options: tags.map((tag) => {
-          const coverage = tagCoverage(data, picked, tag);
-          const tagged = cards.filter((card) => card.tags.includes(tag)).length;
-          return {
-            value: tag,
-            label: tag,
-            checked: coverage === 'all' ? true : coverage === 'some' ? 'mixed' : false,
-            hint: `${tagged}/${cards.length}`,
-          };
-        }),
-        entry: { placeholder: m.bulkTagPlaceholder },
-      },
-    ];
-    return html`<dpk-selection-bar
-      .count=${picked.length}
-      .actions=${actions}
-      @dpk-selection-action=${(event: CustomEvent<SelectionBarActionDetail>) => this.#onBulkAction(event.detail)}
-      @dpk-selection-clear=${() => this.#clearPicked()}
-    ></dpk-selection-bar>`;
   }
 
   #onBulkAction({ action, value, entered }: SelectionBarActionDetail): void {

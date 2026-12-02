@@ -13,22 +13,24 @@ import { END_GLYPH_REACH, endGlyph } from './notation';
 import {
   columnIcon,
   concealedRelations,
-  detourRoute,
   editorVerdict,
   fieldChanges,
   fieldDetail,
   highlightOf,
+  resumeEditor,
+  typeMenu,
+  typeSuggestions,
+  type ColumnEditor,
+  type RelationScope,
+} from './present';
+import {
+  detourRoute,
   PORT_STRAIGHT,
   relationPath,
   relationRoute,
   relationRoutes,
   relationSteps,
-  resumeEditor,
   roundedPath,
-  typeMenu,
-  typeSuggestions,
-  type ColumnEditor,
-  type RelationScope,
 } from './view';
 
 const routeHitsBox = (points: readonly { readonly x: number; readonly y: number }[], box: Box): boolean =>

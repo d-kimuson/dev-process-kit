@@ -11,14 +11,25 @@ import {
   crossInvariants,
   currentPane,
   deriveAction,
+  erdModels,
   drawerKeyWidth,
   focusBox,
   innerType,
   layoutWorld,
   localInvariants,
+  machineJson,
   machineMeta,
   nextPane,
   panesOf,
+  parseErd,
+  presentActionDetail,
+  presentActions,
+  presentCode,
+  presentStates,
+  presentSum,
+  presentToolbar,
+  presentWorld,
+  sameErd,
   splitTagState,
   splitTop,
   statelessModels,
@@ -248,5 +259,189 @@ describe('comment targets', () => {
     expect(keys).toContain('write:lend/add');
     expect(keys).toContain('machine:bookStatus');
     expect(new Set(keys).size).toBe(keys.length);
+  });
+});
+
+describe('picks', () => {
+  it('reads a pick from its data-erd value', () => {
+    expect(parseErd('field:books.status')).toEqual({ type: 'field', id: 'books.status' });
+    expect(parseErd('edge:x')).toBeNull();
+    expect(parseErd(undefined)).toBeNull();
+    expect(sameErd({ type: 'inv', id: 'a' }, { type: 'inv', id: 'a' })).toBe(true);
+    expect(sameErd({ type: 'inv', id: 'a' }, null)).toBe(false);
+  });
+
+  it('reaches the card, the field’s model, or the models an invariant names', () => {
+    expect(erdModels(data, { type: 'field', id: 'books.status' })).toEqual(new Set(['books']));
+    expect(erdModels(data, { type: 'inv', id: 'loan-book' })).toEqual(new Set(['loans', 'books']));
+    expect(erdModels(data, null)).toBeNull();
+  });
+});
+
+describe('the world view', () => {
+  const lend = deriveAction(data, data.actions[0]!);
+  const idle = { query: '', tagFilter: { active: [], match: 'all' as const }, action: null, erd: null, locked: null };
+  const card = (view: ReturnType<typeof presentWorld>, id: string) => view.cards.find((entry) => entry.id === id)!;
+  const field = (view: ReturnType<typeof presentWorld>, model: string, name: string) =>
+    card(view, model).fields.find((entry) => entry.name === name)!;
+
+  it('marks the fields an action reads and writes, and the invariants it can break', () => {
+    const view = presentWorld(data, null, { ...idle, action: lend });
+    expect(field(view, 'books', 'status')).toMatchObject({ mark: 'rw', className: 'qc-field is-rw' });
+    expect(card(view, 'members').head).toBe('r');
+    expect(card(view, 'books').className).toBe('qc-card is-related');
+    expect(card(view, 'books').invariants[0]?.className).toBe('qc-inv is-inv-hit');
+    expect(view.cross.map((invariant) => invariant.className)).toEqual(['qc-cross-card is-inv-hit', 'qc-cross-card']);
+  });
+
+  it('marks a picked invariant, the fields it reads and presses only the locked pick', () => {
+    const pick = { type: 'inv' as const, id: 'loan-book' };
+    const view = presentWorld(data, null, { ...idle, erd: pick, locked: pick });
+    expect(field(view, 'loans', 'bookId').className).toBe('qc-field is-inv-ref');
+    expect(field(view, 'books', 'id').className).toBe('qc-field is-inv-ref');
+    expect(view.cross[0]).toMatchObject({
+      className: 'qc-cross-card is-active',
+      pressed: true,
+      refs: ['loans', 'books'],
+    });
+    const hovered = presentWorld(data, null, { ...idle, erd: pick });
+    expect(hovered.cross[0]?.pressed).toBe(false);
+  });
+
+  it('fades what lies outside the focused BC and what the search misses', () => {
+    const focused = presentWorld(data, null, { ...idle, tagFilter: { active: ['BC:circulation'], match: 'all' } });
+    expect(card(focused, 'books').style).toContain('opacity:0.24;');
+    expect(card(focused, 'loans').style).toContain('opacity:1;');
+    expect(focused.cross.map((invariant) => invariant.style)).toEqual(['opacity:1', 'opacity:0.24']);
+    const searched = presentWorld(data, null, { ...idle, query: 'memberid' });
+    expect(card(searched, 'members').className).toBe('qc-card is-search-hit');
+    expect(card(searched, 'books').style).toContain('opacity:0.3;');
+  });
+
+  it('places the cards and frames from the layout, and at the origin before one', () => {
+    expect(presentWorld(data, null, idle).frames[0]?.style).toBe('left:0;top:0;width:0;height:0');
+    const layout = layoutWorld(data, () => 100, 80);
+    const view = presentWorld(data, layout, idle);
+    expect(card(view, 'books').style).toBe(
+      `width:${WORLD.cardW}px;left:${WORLD.x0}px;top:${WORLD.cardTop}px;opacity:1;`,
+    );
+    expect(view.bandStyle).toBe(`left:${WORLD.x0}px;top:${layout.band.y}px;width:${worldWidth(2) - WORLD.x0 * 2}px`);
+  });
+
+  it('spells out an enum-typed field and a sum’s payloads', () => {
+    expect(field(presentWorld(data, null, idle), 'books', 'status').sum).toEqual({
+      kind: 'enum',
+      tags: ['Available', 'OnLoan'],
+    });
+    const fine = presentSum(data.types, sumOf(data.types, 'Fine')!, new Set(['loanId']));
+    expect(fine).toEqual({
+      kind: 'sum',
+      variants: [
+        { tag: 'Unpaid', payload: null, fields: [{ name: 'amount', type: { text: 'int', enumTags: null } }] },
+        { tag: 'Waived', payload: null, fields: [] },
+      ],
+    });
+  });
+});
+
+describe('the drawer view', () => {
+  const derivedOf = (id: string) => {
+    const action = data.actions.find((entry) => entry.id === id);
+    return action === undefined ? null : deriveAction(data, action);
+  };
+  const idle = {
+    query: '',
+    tagFilter: { active: [], match: 'all' as const },
+    locked: null,
+    hovered: null,
+    erd: null,
+  };
+
+  it('lists each action with its R / W chips by aggregate name', () => {
+    const [lend] = presentActions(data, derivedOf, idle);
+    expect(lend?.params).toEqual(['loanId: LoanId', 'due: Option[{ day: int, month: int }]']);
+    expect(lend?.chips.map((chip) => `${chip.label} ${chip.name}`)).toEqual(['R·W Book', 'R Member', 'W Loan']);
+    expect(lend?.className).toBe('qc-action-item');
+  });
+
+  it('marks the actions a canvas pick reaches, only while no action is in hand', () => {
+    const erd = { type: 'model' as const, id: 'members' };
+    expect(presentActions(data, derivedOf, { ...idle, erd })[0]?.className).toBe('qc-action-item is-erd-hit');
+    expect(presentActions(data, derivedOf, { ...idle, erd, hovered: 'lend' })[0]?.className).toBe(
+      'qc-action-item is-active',
+    );
+    expect(presentActions(data, derivedOf, { ...idle, locked: 'lend' })[0]).toMatchObject({
+      locked: true,
+      className: 'qc-action-item is-locked',
+    });
+  });
+
+  it('hides the actions without the picked label and dims those outside the focused BC', () => {
+    const hidden = presentActions(data, derivedOf, { ...idle, tagFilter: { active: ['蔵書'], match: 'all' } });
+    expect(hidden[0]?.hidden).toBe(true);
+    const focused = presentActions(data, derivedOf, {
+      ...idle,
+      tagFilter: { active: ['BC:circulation'], match: 'all' },
+    });
+    expect(focused[0]?.className).toBe('qc-action-item');
+    expect(focused[0]?.chips.map((chip) => chip.focused)).toEqual([false, false, true]);
+  });
+
+  it('details what an action reads and writes, and what it leaves alone', () => {
+    const m = formalModelMessages('en');
+    const detail = presentActionDetail(derivedOf('lend'), m);
+    expect(detail?.meta).toBe(m.allUpdated);
+    expect(detail?.sections.map((section) => [section.tone, section.steps.map((step) => step.target)])).toEqual([
+      ['read', ['books.status', 'members']],
+      ['write', ['books.status', 'loans']],
+    ]);
+    expect(presentActionDetail(null, m)).toBeNull();
+  });
+});
+
+describe('the toolbar and the other panes', () => {
+  const state = {
+    current: 'model' as const,
+    ready: true,
+    chromeless: false,
+    tagFilter: { active: [], match: 'all' as const },
+    search: 'x',
+  };
+
+  it('offers the filter and the search only on a drawn Model pane with chrome', () => {
+    expect(presentToolbar(data, state)).toMatchObject({ panes: ['model', 'states'], search: 'x' });
+    expect(presentToolbar(data, state).tags).toHaveLength(4);
+    expect(presentToolbar(data, { ...state, chromeless: true })).toMatchObject({ tags: [], search: null });
+    expect(presentToolbar(data, { ...state, current: 'states' })).toMatchObject({ tags: [], search: null });
+    expect(presentToolbar({ ...data, machines: [] }, state).panes).toEqual([]);
+  });
+
+  it('names each nested state diagram after the outer provider', () => {
+    const json = new Map([['bookStatus', '{}']]);
+    const view = presentStates(data, 'page', json);
+    expect(view?.machines[0]).toMatchObject({ nestedId: 'page__bookStatus', json: '{}', initial: ['貸出可能'] });
+    expect(view?.stateless).toEqual([
+      { label: 'members', signature: 'MemberId -> Member' },
+      { label: 'loans', signature: 'LoanId -> Loan' },
+    ]);
+    expect(presentStates(data, null, json)?.machines[0]?.nestedId).toBeNull();
+    expect(presentStates({ ...data, machines: [] }, 'page', json)).toBeNull();
+  });
+
+  it('hands the nested board its states and transitions without the empty keys', () => {
+    expect(JSON.parse(machineJson(data.machines[0]!))).toEqual({
+      states: [
+        { id: 'available', name: '貸出可能', kind: 'initial' },
+        { id: 'lost', name: '紛失', kind: 'terminal' },
+      ],
+      transitions: [],
+    });
+  });
+
+  it('names the source after the module unless it names itself', () => {
+    expect(presentCode(data)).toBeNull();
+    expect(presentCode({ ...data, code: { text: 'x', filename: null, language: 'quint' } })?.filename).toBe(
+      'lending.qnt',
+    );
   });
 });

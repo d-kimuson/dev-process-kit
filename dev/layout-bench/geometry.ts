@@ -12,7 +12,8 @@ import type { LayoutGeometry } from '../../src/lib/layout/metrics';
  */
 import { LANE_MARGIN, LAYOUT } from '../../src/boards/er-diagram/element';
 import { erLayoutSpec, type ErData } from '../../src/boards/er-diagram/model';
-import { aggregateGroups, boundedContextGroups, relationRoutes } from '../../src/boards/er-diagram/view';
+import { aggregateGroups, boundedContextGroups } from '../../src/boards/er-diagram/present';
+import { relationRoutes } from '../../src/boards/er-diagram/view';
 import { layeredLayout } from '../../src/lib/layout/layered';
 
 /**
