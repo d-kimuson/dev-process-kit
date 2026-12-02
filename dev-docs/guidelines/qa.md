@@ -31,7 +31,8 @@ Exercise the built bundle from the sample's separate origin. This preserves the 
 - the review accepts a comment;
 - an authored action changes the visible state;
 - draft state survives a reload;
-- navigation is canonicalized.
+- navigation is canonicalized;
+- a navigation link does what it says: the smoke script presses the first `role="tab"` link of every sample that is not the current one and fails unless it becomes the current one, so a link that moves nothing — what `hash="off"` did while rendering as usual — cannot pass as a rendered page. A sample with no such link is skipped.
 
 When adopting an API with limited browser availability, verify both the supported path and the fallback or feature-detection path in the relevant engines.
 
