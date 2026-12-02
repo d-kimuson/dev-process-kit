@@ -116,11 +116,9 @@ describe('buildCommonContextMenuGroup', () => {
       reviewCommentOffered: true,
       messages,
     });
-    // The element's own "Review comment" carries the quote; the common group keeps "Give feedback".
-    expect(group?.entries.map((e) => e.id)).toEqual(['feedback']);
-    const entry = group?.entries[0];
-    if (entry?.kind === 'item') entry.run();
-    expect(h.requestComment).toHaveBeenCalledWith('item:a', { quote: 'Pay now' });
+    // The element's own "Review comment" carries the quote, so the menu lists one item.
+    expect(group).toBeNull();
+    expect(h.requestComment).not.toHaveBeenCalled();
   });
 
   it('offers reset-view whenever a resettable element is under the pointer, even with no target', () => {

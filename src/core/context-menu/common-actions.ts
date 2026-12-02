@@ -79,7 +79,15 @@ export const buildCommonContextMenuGroup = (params: CommonActionsParams): Contex
     });
   }
 
-  if (scoped !== null && ref !== null && host.definition.hasTarget(state, scoped)) {
+  // One item per action: a component under the pointer that already offers its
+  // own "Review comment" for this target carries the quote too, so this group
+  // does not repeat it (the same reason the selection entry above defers).
+  if (
+    scoped !== null &&
+    ref !== null &&
+    params.reviewCommentOffered !== true &&
+    host.definition.hasTarget(state, scoped)
+  ) {
     entries.push({
       kind: 'item',
       id: 'feedback',
