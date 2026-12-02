@@ -81,7 +81,9 @@ export class DpkDialogPanel extends LitElement {
       .panel {
         display: flex;
         flex-direction: column;
-        height: var(--dpk-dialog-panel-height, auto);
+        /* A resized panel sets the inner height from the grip; the outer one
+           comes from outside, and a maximized panel uses neither. */
+        height: var(--dpk-dialog-panel-resized-height, var(--dpk-dialog-panel-height, auto));
         min-height: var(--dpk-dialog-panel-min-height, 0);
         border: 1px solid var(--dpk-rule);
         border-radius: var(--dpk-dialog-panel-radius, var(--dpk-radius-lg));
@@ -94,15 +96,14 @@ export class DpkDialogPanel extends LitElement {
       /*
        * Maximized: the panel covers the viewport. It is also a manual popover in
        * the top layer, so the UA popover box (fit-content, margin, border,
-       * padding) is reset here. A resized panel leaves an inline height
-       * behind, which only !important overrides.
+       * padding) is reset here.
        */
       .panel.is-maximized {
         position: fixed;
         inset: 0;
         z-index: 2147483000;
-        width: auto !important;
-        height: auto !important;
+        width: auto;
+        height: auto;
         max-width: none;
         max-height: none;
         margin: 0;
@@ -548,7 +549,7 @@ export class DpkDialogPanel extends LitElement {
         class=${maximized ? 'panel is-maximized' : 'panel'}
         part="panel"
         popover=${maximized ? 'manual' : nothing}
-        style=${height === null || !resizable ? nothing : `height: ${height}px`}
+        style=${height === null || !resizable ? nothing : `--dpk-dialog-panel-resized-height: ${height}px`}
         ?data-resizing=${resizable && this.#height.dragging}
         role=${chromeless ? 'figure' : nothing}
         aria-label=${chromeless ? (this.heading ?? nothing) : nothing}

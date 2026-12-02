@@ -250,6 +250,13 @@ export const tokens = css`
     color: var(--dpk-ink-faint);
   }
 
+  /* A floating surface is sized by the popover helper through these, so a
+     surface's own rules below can still choose a size of their own. */
+  [popover] {
+    width: var(--dpk-popover-width, fit-content);
+    max-height: var(--dpk-popover-max-height, none);
+  }
+
   /*
    * The global reduced-motion reset: every animation and transition this tree
    * declares collapses to one imperceptible frame, including the staggered

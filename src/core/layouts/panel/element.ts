@@ -68,6 +68,8 @@ const panelStyles = css`
     z-index: 20;
     display: grid;
     flex: none;
+    /* The grip writes this; a narrow panel leaves it unused. */
+    width: calc(var(--dpk-panel-current-width) + var(--dpk-floating-menu-clearance, 0px));
     grid-template-rows: auto minmax(0, 1fr);
     box-sizing: border-box;
     min-height: 0;
@@ -339,7 +341,7 @@ const panelStyles = css`
     right: 0;
     bottom: 0;
     left: 0;
-    width: auto !important;
+    width: auto;
     height: min(50dvh, 100%);
     border-top: 1px solid var(--dpk-rule-strong);
     border-left: 0;
@@ -502,7 +504,7 @@ export class DpkInternalLayoutPanel extends LitElement {
       aria-modal=${full ? 'true' : nothing}
       aria-label=${m.panel}
       data-sheet=${narrow ? owner.sheet : nothing}
-      style=${narrow ? nothing : `width: calc(${this.#width.width}px + var(--dpk-floating-menu-clearance, 0px))`}
+      style=${narrow ? nothing : `--dpk-panel-current-width: ${this.#width.width}px`}
       data-dpk-side-panel
     >
       ${narrow ? this.#renderHandle(owner, m) : this.#renderResizer(m)}

@@ -107,12 +107,13 @@ describe('dpk-dialog-panel control menu', () => {
     const panel = await mount('resizable');
     const grip = panel.shadowRoot?.querySelector<HTMLElement>('.grip');
     const section = panel.shadowRoot?.querySelector<HTMLElement>('.panel');
+    const height = (): string => section?.style.getPropertyValue('--dpk-dialog-panel-resized-height') ?? '';
     grip?.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true, cancelable: true }));
     await panel.updateComplete;
-    expect(section?.style.height).toBe('160px');
+    expect(height()).toBe('160px');
     grip?.dispatchEvent(new MouseEvent('dblclick', { bubbles: true }));
     await panel.updateComplete;
-    expect(section?.style.height).toBe('');
+    expect(height()).toBe('');
   });
 });
 
