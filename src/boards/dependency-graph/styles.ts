@@ -148,30 +148,24 @@ export const dependencyStyles = css`
     text-overflow: ellipsis;
   }
 
-  .dep-edge {
+  :where(.dep-edge) {
     /* The shared edge paint (src/components/diagram/edge/styles.ts) colours the line, glyph and flow from this one property. */
     --d-edge-line: var(--dep-neutral);
   }
 
-  .dep-edge.is-cycle {
+  :where(.dep-edge.is-cycle) {
     --d-edge-line: var(--dep-cycle);
   }
 
-  .dep-edge.is-outgoing {
+  :where(.dep-edge.is-outgoing) {
     --d-edge-line: var(--dep-outgoing);
   }
 
-  .dep-edge.is-incoming {
+  :where(.dep-edge.is-incoming) {
     --d-edge-line: var(--dep-incoming);
   }
 
-  .dep-edge.is-selected,
-  .dep-edge:has(.d-edge-hit:focus-visible) {
-    --d-edge-line: var(--dep-selected);
-  }
-
   .dep-edge .d-edge-path {
-    stroke: var(--d-edge-line);
     stroke-width: 1.5;
   }
 
@@ -185,7 +179,6 @@ export const dependencyStyles = css`
 
   .dep-edge.is-selected .d-edge-path,
   .dep-edge:has(.d-edge-hit:focus-visible) .d-edge-path {
-    stroke: var(--d-edge-line);
     stroke-width: 2.2;
   }
 

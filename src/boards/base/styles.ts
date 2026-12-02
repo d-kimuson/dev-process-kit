@@ -327,6 +327,14 @@ export const canvasStyles = [
       cursor: pointer;
     }
 
+    /* The line colour a board does not name. The zero-specificity selector
+       keeps it under every colour a board sets, including the one below: a
+       board's kind is one class more than nothing, a state one more than a
+       kind. */
+    :where(.d-edge) {
+      --d-edge-line: var(--dpk-rule-strong);
+    }
+
     /* The hit area, not the <g>, takes focus: the UA's default ring would
    outline the whole route's bounding box instead of the line. */
     .d-edge-hit {
@@ -341,7 +349,7 @@ export const canvasStyles = [
     /* Boards colour the line and its glyphs with --d-edge-line. */
     .d-edge-path {
       fill: none;
-      stroke: var(--d-edge-line, var(--dpk-rule-strong));
+      stroke: var(--d-edge-line);
       stroke-width: 1.5;
       stroke-linejoin: round;
       stroke-linecap: round;
@@ -350,9 +358,15 @@ export const canvasStyles = [
         stroke-width var(--dpk-dur) var(--dpk-ease);
     }
 
+    /* One colour for a selected edge in every board. The line, its glyphs and
+       its flow all read --d-edge-line, so no board restates the stroke. */
+    .d-edge.is-selected,
+    .d-edge:has(.d-edge-hit:focus-visible) {
+      --d-edge-line: var(--d-edge-selected-line, var(--dpk-ink));
+    }
+
     .d-edge.is-selected .d-edge-path,
     .d-edge:has(.d-edge-hit:focus-visible) .d-edge-path {
-      stroke: var(--dpk-ink);
       stroke-width: 2.6;
     }
 

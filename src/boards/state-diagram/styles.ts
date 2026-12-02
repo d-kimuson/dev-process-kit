@@ -160,22 +160,21 @@ export const stateDiagramStyles = css`
     opacity: 0.35;
   }
 
-  .state-edge {
+  :where(.state-edge) {
     /* The shared edge paint (src/components/diagram/edge/styles.ts) colours the line, glyph and flow from this one property. */
     --d-edge-line: var(--state-line);
   }
 
   .state-edge .d-edge-path {
-    stroke: var(--d-edge-line);
     stroke-width: 1.5px;
     stroke-linejoin: round;
   }
 
-  .state-edge.is-exception {
+  :where(.state-edge.is-exception) {
     --d-edge-line: var(--state-exception);
   }
 
-  .state-edge.is-related {
+  :where(.state-edge.is-related) {
     --d-edge-line: var(--dpk-green);
   }
 
@@ -183,15 +182,7 @@ export const stateDiagramStyles = css`
     stroke-width: 2px;
   }
 
-  .state-edge.is-selected {
-    --d-edge-line: var(--dpk-blue);
-  }
-
   .state-edge.is-selected .d-edge-path {
-    /* Restate the colour: the base .d-edge.is-selected .d-edge-path rule wins the
-       stroke (same specificity) and would paint the line ink while the head stays
-       --d-edge-line. */
-    stroke: var(--d-edge-line);
     stroke-width: 2.2px;
   }
 

@@ -531,30 +531,28 @@ export const erStyles = css`
     right: 12px;
   }
 
-  .er-edge {
-    --er-line: color-mix(in srgb, var(--dpk-ink-faint) 75%, transparent);
+  :where(.er-edge) {
     /* The shared edge paint colours the line, glyphs and flow from this one property. */
-    --d-edge-line: var(--er-line);
+    --d-edge-line: color-mix(in srgb, var(--dpk-ink-faint) 75%, transparent);
   }
 
-  .er-edge.is-added {
-    --er-line: var(--dpk-green);
+  :where(.er-edge.is-added) {
+    --d-edge-line: var(--dpk-green);
   }
 
-  .er-edge.is-removed {
-    --er-line: var(--dpk-accent);
+  :where(.er-edge.is-removed) {
+    --d-edge-line: var(--dpk-accent);
   }
 
-  .er-edge.is-changed {
-    --er-line: var(--dpk-amber);
+  :where(.er-edge.is-changed) {
+    --d-edge-line: var(--dpk-amber);
   }
 
-  .er-edge.is-same:is(.is-lit, .is-selected) {
-    --er-line: var(--dpk-blue);
+  :where(.er-edge.is-same.is-lit) {
+    --d-edge-line: var(--dpk-blue);
   }
 
   .er-edge .d-edge-path {
-    stroke: var(--er-line);
     stroke-width: 1.25;
   }
 
@@ -573,19 +571,17 @@ export const erStyles = css`
   }
 
   .er-edge:is(.is-lit, :hover, :focus-visible) .d-edge-path {
-    stroke: var(--er-line);
     stroke-width: 1.75;
   }
 
   .er-edge.is-selected .d-edge-path {
-    stroke: var(--er-line);
     stroke-width: 2.25;
   }
 
   .er-end {
     pointer-events: none;
     fill: var(--dpk-paper-sunken);
-    stroke: var(--er-line);
+    stroke: var(--d-edge-line);
     stroke-width: 1.25;
     stroke-linecap: round;
   }
