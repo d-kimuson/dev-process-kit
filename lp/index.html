@@ -766,6 +766,10 @@
         margin-inline: auto;
       }
 
+      .samples .patterns-section {
+        padding-top: 0;
+      }
+
       .patterns-section + .patterns-section {
         margin-top: 44px;
       }
@@ -822,7 +826,7 @@
         gap: 10px 20px;
       }
 
-      .entry-title {
+      .entry-head .entry-title {
         margin: 0;
         min-width: 0;
         color: var(--ink);
@@ -1552,7 +1556,7 @@
           padding: 16px 16px 64px;
         }
 
-        .entry-title {
+        .entry-head .entry-title {
           font-size: 27px;
         }
 
@@ -2035,6 +2039,7 @@
             <section id="patterns-views" class="patterns-section">
               <div class="entry">
                 <div class="entry-head">
+                  <nav class="crumb" data-ct-aria="crumb"></nav>
                   <div class="entry-head-row">
                     <h1 class="entry-title">View</h1>
                   </div>
@@ -2114,6 +2119,7 @@
             <section id="patterns-boards" class="patterns-section">
               <div class="entry">
                 <div class="entry-head">
+                  <nav class="crumb" data-ct-aria="crumb"></nav>
                   <div class="entry-head-row">
                     <h1 class="entry-title">Board</h1>
                   </div>
@@ -2284,6 +2290,7 @@
             <section id="patterns-custom" class="patterns-section">
               <div class="entry">
                 <div class="entry-head">
+                  <nav class="crumb" data-ct-aria="crumb"></nav>
                   <div class="entry-head-row">
                     <h1 class="entry-title">Custom</h1>
                   </div>
