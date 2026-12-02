@@ -247,6 +247,7 @@ export class DpkBoardKanban extends BoardChromeBase<KanbanData, KanbanSelection>
     addKey: (event, column) => this.#onAddKey(event, column),
     bulkAction: (detail) => this.#onBulkAction(detail),
     clearPicked: () => this.#clearPicked(),
+    closeComposer: () => this.closeComposer(),
   };
 
   #visible(): KanbanData {

@@ -108,7 +108,7 @@ const renderEnd = (end: ErEndView): TemplateResult => svg`
     ${end.circle === null ? nothing : svg`<circle cx=${end.circle.x} cy=${end.circle.y} r=${end.radius}></circle>`}
   </g>
   <text
-    class="er-cardinality is-replaced"
+    class="er-cardinality is-${end.status}"
     data-end=${end.side}
     text-anchor=${end.anchor}
     dominant-baseline="central"
@@ -118,13 +118,14 @@ const renderEnd = (end: ErEndView): TemplateResult => svg`
 `;
 
 const renderLabel = (label: {
+  readonly status: string;
   readonly current: string | null;
   readonly previous: string | null;
   readonly anchor: string;
   readonly x: number;
   readonly y: number;
 }): TemplateResult => svg`<text
-  class="er-relation-label is-replaced"
+  class="er-relation-label is-${label.status}"
   text-anchor=${label.anchor}
   x=${label.x}
   y=${label.y}

@@ -28,6 +28,7 @@ export type KanbanHandlers = {
   readonly addKey: (event: KeyboardEvent, column: string) => void;
   readonly bulkAction: (detail: SelectionBarActionDetail) => void;
   readonly clearPicked: () => void;
+  readonly closeComposer: () => void;
 };
 
 export type KanbanShellProps = {
@@ -52,7 +53,7 @@ export const renderShell = (props: KanbanShellProps, handlers: KanbanHandlers): 
     ?maximizable=${props.frameControls}
     ?resizable=${props.frameControls}
     heading=${props.heading}
-    @dpk-maximize-change=${() => handlers.dragEnd()}
+    @dpk-maximize-change=${() => handlers.closeComposer()}
   >
     ${props.toolbar}
     ${

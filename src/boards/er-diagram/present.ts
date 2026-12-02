@@ -416,6 +416,7 @@ export type ErFrameView = {
 
 export type ErEndView = {
   readonly side: ErEnd;
+  readonly status: ErStatus;
   readonly multiplicity: string;
   readonly previous: string | null;
   readonly segments: readonly (readonly [LayoutPoint, LayoutPoint])[];
@@ -427,6 +428,7 @@ export type ErEndView = {
 };
 
 export type ErRelationLabelView = {
+  readonly status: ErStatus;
   readonly current: string | null;
   readonly previous: string | null;
   readonly anchor: string;
@@ -579,6 +581,7 @@ const presentEnd = (
   const placed = plan?.[side];
   return {
     side,
+    status: relation.status,
     multiplicity,
     previous: was ?? null,
     segments: glyph.segments,
@@ -636,6 +639,7 @@ const presentRelation = (
       labelText === null
         ? null
         : {
+            status: relation.status,
             current: relation.label,
             previous: relation.before?.label ?? null,
             anchor: plan?.relation?.anchor ?? finish?.anchor ?? 'start',
