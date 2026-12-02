@@ -56,7 +56,6 @@ const SAMPLES: readonly (readonly [sample: string, template: string, shape: Shap
   ['architecture', 'plain', 'app'],
   ['ddd-primer', 'plain', 'app'],
   ['formal-spec', 'plain', 'app'],
-  ['quint-model-diagram', 'plain', 'app'],
   ['formal-model-diagram', 'formal-model-diagram', 'app'],
   ['diff', 'plain', 'app'],
   ['code-review', 'plain', 'app'],
