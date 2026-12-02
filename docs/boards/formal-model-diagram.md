@@ -1,8 +1,8 @@
 # dpk-board-formal-model-diagram
 
-A formal model read three ways, from one JSON: the Bounded Contexts and the models (state variables) they own, the invariants over them, and the actions that read and write them (**Model**); the state machines drawn as transition diagrams (**State diagram**); and the source itself (**Code**). A segmented control at the right end of the control row switches between the panes and stays at the same place in all three.
+A formal model read three ways, from one JSON: the Bounded Contexts and the models (state variables) they own, the invariants over them, and the actions that read and write them (**Model**); the state machines drawn as transition diagrams (**State diagram**); and whatever the author puts there (**Code**, a slot the board leaves to the author). A segmented control at the right end of the control row switches between the panes and stays at the same place in all three.
 
-The Model pane is the port of a hand-built "Quint model" page: one column of model cards per BC on a pan/zoom canvas, the cross-model invariants in a band under them, and the actions in a drawer docked on the right. Hovering an action previews what it touches; clicking it locks that view. The source of truth stays the formal text in **Code**; the other two panes are the reader's view of it, and can only show what the JSON declares.
+The Model pane is the port of a hand-built "Quint model" page: one column of model cards per BC on a pan/zoom canvas, the cross-model invariants in a band under them, and the actions in a drawer docked on the right. Hovering an action previews what it touches; clicking it locks that view. The source of truth stays the formal text the author slots into **Code**; the other two panes are the reader's view of it, and can only show what the JSON declares.
 
 It is a board: it carries a meaning model of its own and its own comment targets, it can be a page's content or sit inside a view, and its State-diagram pane draws another board (`dpk-board-state-diagram`, by tag). The Model pane is a canvas, so pan/zoom, `resetView()` and `--diagram-height` (default `640px`) apply there; the State-diagram and Code panes read as documents in the panel. The shared contract (data paths, `id` / `heading`, tags, comments, sizing): `docs/boards/index.md`.
 
@@ -58,10 +58,16 @@ It is a board: it carries a meaning model of its own and its own comment targets
             ],
             "transitions": [{ "id": "lend", "from": "available", "to": "onLoan", "title": "Lend" }]
           }
-        ],
-        "code": { "filename": "lending.qnt", "text": "module lending { … }" }
+        ]
       }
     </script>
+    <dpk-code slot="code" language="quint" filename="lending.qnt">
+      <script type="text/plain">
+        module lending {
+          var books: BookId -> Book
+        }
+      </script>
+    </dpk-code>
   </dpk-board-formal-model-diagram>
 </dpk-page>
 ```
@@ -70,13 +76,13 @@ It is a board: it carries a meaning model of its own and its own comment targets
 
 ## Panes
 
-| Pane              | Shows                                                                                                                        | Present when      |
-| ----------------- | ---------------------------------------------------------------------------------------------------------------------------- | ----------------- |
-| **Model**         | One framed column per BC with its model cards, local invariants on their card, the cross-model band, and the Actions drawer. | always            |
-| **State diagram** | One `dpk-board-state-diagram` per machine, with its model, initial and terminal states, and the models no machine draws.     | `machines` is set |
-| **Code**          | The source, in `dpk-code` with its language's highlighting.                                                                  | `code` is set     |
+| Pane              | Shows                                                                                                                        | Present when       |
+| ----------------- | ---------------------------------------------------------------------------------------------------------------------------- | ------------------ |
+| **Model**         | One framed column per BC with its model cards, local invariants on their card, the cross-model band, and the Actions drawer. | always             |
+| **State diagram** | One `dpk-board-state-diagram` per machine, with its model, initial and terminal states, and the models no machine draws.     | `machines` is set  |
+| **Code**          | Whatever the author slotted in: a source, a diff, a group of files.                                                          | its slot is filled |
 
-A pane with nothing to show is not offered, and the segmented control is not drawn while only one remains. The pick is the reader's view state: not recorded in the draft and not written to the URL. The `pane` attribute picks the pane to open on (`model` by default). All three panes stay in the DOM (the others are `hidden`), so a comment's anchor and the nested diagram survive a switch.
+A pane with nothing to show is not offered, and the segmented control is not drawn while only one remains. The Code pane follows its slot: it appears when an element with `slot="code"` is among the board's children and goes away when the last one leaves. The pick is the reader's view state: not recorded in the draft and not written to the URL. The `pane` attribute picks the pane to open on (`model` by default). All three panes stay in the DOM (the others are `hidden`), so a comment's anchor and the nested diagram survive a switch.
 
 ### Model
 
@@ -91,7 +97,39 @@ Each machine renders through `dpk-board-state-diagram` with `chrome="none"`. Its
 
 ### Code
 
-The source is `code.text`, shown in `dpk-code` with `language` (`quint` by default) and `filename` (default `<module>.qnt`). The whole pane is one comment target.
+The pane is a slot, and the board draws nothing into it: put a child with `slot="code"` beside the JSON child and that is the Code pane. What to put there is the author's choice, and so is what the element means for the review.
+
+A source file, in `dpk-code` (it takes its text from a `script[type="text/plain"]` child or the `code` property):
+
+```html
+<dpk-code slot="code" language="quint" filename="lending.qnt">
+  <script type="text/plain">
+    module lending {
+      var books: BookId -> Book
+    }
+  </script>
+</dpk-code>
+```
+
+A revision, in `dpk-diff` (`docs/components/diff.md`): its lines take comments and a suggestion each, and both reach the enclosing template's draft.
+
+```html
+<dpk-diff id="lending-revision" slot="code" heading="貸出規則の改訂">
+  <script type="text/x-diff">
+    diff --git a/lending.qnt b/lending.qnt
+    --- a/lending.qnt
+    +++ b/lending.qnt
+    @@ -1,2 +1,2 @@
+    -pure val MAX_LOANS = 3
+    +pure val MAX_LOANS = 5
+     pure val TERM_DAYS = 14
+  </script>
+</dpk-diff>
+```
+
+Load the entry that defines what you slot in (`components.js` for both of these). The whole pane stays one comment target.
+
+If the board is a page's content, its slotted elements are still reported to the page from this board — their comment targets, their line comments and their suggested changes — because the page reads only the board's snapshot. Inside a view, the view's own scan finds them.
 
 ## Data
 
@@ -111,7 +149,6 @@ The keys are the ones a hand-built model page already writes (`bcs`, `models`, `
 | `invariants` | no       | The invariants.                                                                                                                 |
 | `actions`    | no       | The actions, in reading order.                                                                                                  |
 | `machines`   | no       | The state machines the State-diagram pane draws.                                                                                |
-| `code`       | no       | `{ text, filename?, language? }`: the source for the Code pane.                                                                 |
 
 ### Model
 
@@ -173,28 +210,28 @@ A guard and a write on the same anchor read as `R·W`. Keys are unique within th
 
 With an `id`, every part is a comment target: right-click it and choose "Review comment". The kinds, all `element:<id>/<kind>/…`:
 
-| Target          | What it is                             |
-| --------------- | -------------------------------------- |
-| `bc/<b>`        | A BC (its frame label).                |
-| `model/<m>`     | A model card.                          |
-| `field/<m>/<f>` | One field row.                         |
-| `invariant/<i>` | One invariant, local or cross.         |
-| `action/<a>`    | One action row.                        |
-| `guard/<a>/<k>` | One read of an action, in its detail.  |
-| `write/<a>/<k>` | One write of an action, in its detail. |
-| `machine/<m>`   | One state machine's section.           |
-| `code`          | The whole Code pane.                   |
+| Target          | What it is                                          |
+| --------------- | --------------------------------------------------- |
+| `bc/<b>`        | A BC (its frame label).                             |
+| `model/<m>`     | A model card.                                       |
+| `field/<m>/<f>` | One field row.                                      |
+| `invariant/<i>` | One invariant, local or cross.                      |
+| `action/<a>`    | One action row.                                     |
+| `guard/<a>/<k>` | One read of an action, in its detail.               |
+| `write/<a>/<k>` | One write of an action, in its detail.              |
+| `machine/<m>`   | One state machine's section.                        |
+| `code`          | The whole Code pane (while it has something in it). |
 
 A machine's states and transitions are the nested board's own targets (`element:<id>__<m>/node/…`, `…/edge/…`). As a page's content the board folds the nested targets into its own snapshot and forwards a nested submission into its own draft, so a state comment saves either way. Following a comment on a target in another pane opens that pane, then scrolls to the target and highlights it ([Show](../changes.md)); the pane pick is still the reader's view state.
 
 ## Attributes and properties
 
-| Attribute | Meaning                                                                                         |
-| --------- | ----------------------------------------------------------------------------------------------- |
-| `id`      | Enables comments; keep it stable across revisions. The nested boards' ids are built from it.    |
-| `heading` | The board's name (default: `Model` / `モデル`).                                                 |
-| `pane`    | Which pane opens first: `model` (default), `states` or `code`.                                  |
-| `chrome`  | `full` \| `none`: the figure only (`docs/boards/index.md`, Figure only). The pane switch stays. |
+| Attribute | Meaning                                                                                                                               |
+| --------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| `id`      | Enables comments; keep it stable across revisions. The nested boards' ids are built from it.                                          |
+| `heading` | The board's name (default: `Model` / `モデル`).                                                                                       |
+| `pane`    | Which pane opens first: `model` (default), `states` or `code`. `code` takes effect only while the Code pane has something slotted in. |
+| `chrome`  | `full` \| `none`: the figure only (`docs/boards/index.md`, Figure only). The pane switch stays.                                       |
 
 | Property         | Type                              | Meaning                                           |
 | ---------------- | --------------------------------- | ------------------------------------------------- |
@@ -205,7 +242,7 @@ A machine's states and transitions are the nested board's own targets (`element:
 
 ## Writing the model for people
 
-- **The Code is the truth.** The Model and State-diagram panes are a view of it; keep them in step.
+- **The Code is the truth.** The Model and State-diagram panes are a view of the source you slot in; keep them in step.
 - **One BC per column.** Put each model under the BC that owns it; a rule across BCs is a `cross` invariant.
 - **Anchor each step where it lands.** `at: "books.status"` marks the field; without it the whole model is marked.
 - **One guard or write per fact**, so a reviewer can comment on exactly one.
