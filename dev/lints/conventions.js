@@ -2,8 +2,10 @@
  * oxlint JS plugin — dev-process-kit project conventions.
  *
  * Rules:
- *   - core-content-boundaries: `src/core/**` must not import a view, a board or a component
- *   - lib-boundaries:           `src/lib/**` must not import core / components / views / boards
+ *   - core-content-boundaries: `src/core/**` must not import a view, a board, a component, the app or the page
+ *   - lib-boundaries:           `src/lib/**` must not import core / components / views / boards / app / page
+ *   - tier-boundaries:          components, boards and views import only the tiers below them
+ *                              (lib <- core <- components <- boards <- views <- app / page)
  *   - content-isolation:       a view or board must not import another of its kind
  *   - pure-layer-boundaries:    pure modules must not reach DOM / Lit / other views or boards
  *   - entrypoint-imports:       internal modules must not import the public entrypoint
@@ -53,6 +55,8 @@ const classify = (path) => {
   if (/\/src\/core(\/|$)/.test(target)) return { kind: 'core' };
   if (/\/src\/components(\/|$)/.test(target)) return { kind: 'components' };
   if (/\/src\/lib(\/|$)/.test(target)) return { kind: 'lib' };
+  if (/\/src\/app(\/|$)/.test(target)) return { kind: 'app' };
+  if (/\/src\/page(\/|$)/.test(target)) return { kind: 'page' };
   const view = target.match(/\/src\/views\/([^/]+)(?:\/|$)/);
   if (view) return { kind: 'view', name: view[1] };
   const board = target.match(/\/src\/boards\/([^/]+)(?:\/|$)/);
@@ -136,11 +140,11 @@ const coreContentBoundaries = {
     if (classify(filename).kind !== 'core') return {};
     const check = (edge) => {
       const target = classify(edge.resolved);
-      if (target.kind !== 'view' && target.kind !== 'board' && target.kind !== 'components') return;
+      if (!['view', 'board', 'components', 'app', 'page'].includes(target.kind)) return;
       context.report({
         node: edge.node,
         message:
-          'Core must not import a view, a board or a component: the core is content-agnostic, and the three tiers depend on the core, never the reverse.',
+          'Core must not import a view, a board or a component, nor the app or the page: the core is content-agnostic, and the tiers above it depend on the core, never the reverse.',
       });
     };
     return { ...onImports(context, check), ...onDynamicImport(context, check) };
@@ -157,12 +161,43 @@ const libBoundaries = {
     if (classify(filename).kind !== 'lib') return {};
     const check = (edge) => {
       const target = classify(edge.resolved);
-      if (target.kind === 'core' || target.kind === 'components' || target.kind === 'view' || target.kind === 'board') {
+      if (['core', 'components', 'view', 'board', 'app', 'page'].includes(target.kind)) {
         context.report({
           node: edge.node,
           message: `lib must stay dependency-free: it must not import '${target.kind}'. Move the shared behaviour into lib instead.`,
         });
       }
+    };
+    return { ...onImports(context, check), ...onDynamicImport(context, check) };
+  },
+};
+
+/**
+ * The tiers above core, in the order of the layer diagram: each lists the
+ * tiers above it, which it must not import. Core and lib have their own rules
+ * above; the barrels and entries are composition roots and import every tier.
+ */
+const TIER_FORBIDDEN_IMPORTS = {
+  components: ['board', 'view', 'app', 'page'],
+  board: ['view', 'app', 'page'],
+  view: ['app', 'page'],
+};
+
+const TIER_LABEL = { components: 'a component', board: 'a board', view: 'a view', app: 'the app', page: 'the page' };
+
+const tierBoundaries = {
+  create(context) {
+    const filename = context.filename ?? context.getFilename();
+    const self = classify(filename);
+    const forbidden = TIER_FORBIDDEN_IMPORTS[self.kind];
+    if (!forbidden) return {};
+    const check = (edge) => {
+      const target = classify(edge.resolved);
+      if (!forbidden.includes(target.kind)) return;
+      context.report({
+        node: edge.node,
+        message: `${TIER_LABEL[self.kind]} must not import ${TIER_LABEL[target.kind]}: lib <- core <- components <- boards <- views <- app / page. Move the shared code into a lower layer.`,
+      });
     };
     return { ...onImports(context, check), ...onDynamicImport(context, check) };
   },
@@ -686,6 +721,7 @@ const plugin = {
   rules: {
     'core-content-boundaries': coreContentBoundaries,
     'lib-boundaries': libBoundaries,
+    'tier-boundaries': tierBoundaries,
     'content-isolation': contentIsolation,
     'pure-layer-boundaries': pureLayerBoundaries,
     'entrypoint-imports': entrypointImports,
@@ -703,6 +739,7 @@ export default plugin;
 export {
   coreContentBoundaries,
   libBoundaries,
+  tierBoundaries,
   contentIsolation,
   pureLayerBoundaries,
   entrypointImports,

@@ -12,6 +12,7 @@ import {
   noSideStripe,
   pureLayerBoundaries,
   contentIsolation,
+  tierBoundaries,
   templateDispatch,
 } from './conventions.js';
 
@@ -24,6 +25,8 @@ const CORE = '/project/src/core';
 const LIB = '/project/src/lib';
 const USM = '/project/src/views/usm';
 const PROTOTYPE = '/project/src/views/prototype';
+const COMPONENT = '/project/src/components/tag-filter';
+const BOARD = '/project/src/boards/kanban';
 
 ruleTester.run('core-content-boundaries', coreContentBoundaries, {
   valid: [
@@ -55,6 +58,18 @@ ruleTester.run('core-content-boundaries', coreContentBoundaries, {
       code: "import { DpkCommentPanel } from '../components/comment-panel';",
       filename: `${CORE}/element.ts`,
       errors: [{ message: /Core must not import a view, a board or a component/ }],
+    },
+    {
+      name: 'core must not import the app',
+      code: "import { DpkApp } from '../app/index';",
+      filename: `${CORE}/element.ts`,
+      errors: [{ message: /Core must not import a view, a board or a component, nor the app or the page/ }],
+    },
+    {
+      name: 'core must not import the page',
+      code: "import { DpkPage } from '../page';",
+      filename: `${CORE}/element.ts`,
+      errors: [{ message: /Core must not import/ }],
     },
     {
       name: 'core must not dynamically import a view',
@@ -97,10 +112,102 @@ ruleTester.run('lib-boundaries', libBoundaries, {
       errors: [{ message: /lib must stay dependency-free/ }],
     },
     {
+      name: 'lib must not import the page',
+      code: "import { DpkPage } from '../../page/index';",
+      filename: `${LIB}/dom/events.ts`,
+      errors: [{ message: /lib must stay dependency-free: it must not import 'page'/ }],
+    },
+    {
       name: 'lib must not import a template',
       code: "import { usmDefinition } from '../../views/usm/definition';",
       filename: `${LIB}/dom/events.ts`,
       errors: [{ message: /lib must stay dependency-free/ }],
+    },
+  ],
+});
+
+ruleTester.run('tier-boundaries', tierBoundaries, {
+  valid: [
+    {
+      name: 'a component may import core and lib',
+      code: "import { toggleTag } from '../../core/board-model';\nimport { MIN_SCALE } from '../../lib/layout/viewport';",
+      filename: `${COMPONENT}/element.ts`,
+    },
+    {
+      name: 'a board may import a component',
+      code: "import { defineTagFilter } from '../../components/tag-filter/index';",
+      filename: `${BOARD}/element.ts`,
+    },
+    {
+      name: 'a view may import a board',
+      code: "import { defineKanban } from '../../boards/kanban/index';",
+      filename: `${USM}/element.ts`,
+    },
+    {
+      name: 'the page may import a component',
+      code: "import { definePanelSection } from '../components/panel-section/index';",
+      filename: '/project/src/page/index.ts',
+    },
+    {
+      name: 'the views barrel is a composition root',
+      code: "import { definePageElement } from '../page/index';",
+      filename: '/project/src/views/index.ts',
+    },
+  ],
+  invalid: [
+    {
+      name: 'a component must not import a board',
+      code: "import { toggleTag } from '../../boards/base/model';",
+      filename: `${COMPONENT}/element.ts`,
+      errors: [{ message: /a component must not import a board/ }],
+    },
+    {
+      name: 'a component must not import a view',
+      code: "import type { UsmState } from '../../views/usm/model';",
+      filename: `${COMPONENT}/element.ts`,
+      errors: [{ message: /a component must not import a view/ }],
+    },
+    {
+      name: 'a component must not import the app',
+      code: "import { DpkApp } from '../../app/index';",
+      filename: `${COMPONENT}/element.ts`,
+      errors: [{ message: /a component must not import the app/ }],
+    },
+    {
+      name: 'a component must not import the page',
+      code: "import { definePageElement } from '../../page';",
+      filename: `${COMPONENT}/element.ts`,
+      errors: [{ message: /a component must not import the page/ }],
+    },
+    {
+      name: 'a board must not import a view',
+      code: "import type { DpkViewPlain } from '../../views/plain/element';",
+      filename: `${BOARD}/element.ts`,
+      errors: [{ message: /a board must not import a view/ }],
+    },
+    {
+      name: 'a board must not import the app',
+      code: "import { DpkApp } from '../../app/index';",
+      filename: `${BOARD}/element.ts`,
+      errors: [{ message: /a board must not import the app/ }],
+    },
+    {
+      name: 'a board must not dynamically import the page',
+      code: "export const load = () => import('../../page/index');",
+      filename: `${BOARD}/element.ts`,
+      errors: [{ message: /a board must not import the page/ }],
+    },
+    {
+      name: 'a view must not import the app',
+      code: "import { DpkApp } from '../../app/index';",
+      filename: `${USM}/element.ts`,
+      errors: [{ message: /a view must not import the app/ }],
+    },
+    {
+      name: 'a view must not import the page',
+      code: "import { definePageElement } from '../../page/index';",
+      filename: `${USM}/element.ts`,
+      errors: [{ message: /a view must not import the page/ }],
     },
   ],
 });
