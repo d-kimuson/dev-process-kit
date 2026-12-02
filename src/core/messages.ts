@@ -100,6 +100,10 @@ export const coreMessages = defineMessages({
     syncOffline: 'Offline',
     syncError: 'Sync error',
     syncStatus: 'Sharing',
+    clearTitle: 'Clear all?',
+    clearBody: 'Every change and comment of the draft goes with it. It cannot be undone.',
+    clearOk: 'Clear all',
+    clearCancel: 'Cancel',
     clearSharedTitle: 'Clear the shared draft?',
     clearSharedBody:
       'Everything you see now disappears, including other people’s changes. What others add while this is open stays.',
@@ -202,6 +206,10 @@ export const coreMessages = defineMessages({
     syncOffline: 'オフライン',
     syncError: 'エラー',
     syncStatus: '共有',
+    clearTitle: 'すべてクリアしますか？',
+    clearBody: '下書きの変更とコメントがすべて消えます。元には戻せません。',
+    clearOk: 'すべてクリア',
+    clearCancel: 'キャンセル',
     clearSharedTitle: '共有中のドラフトをすべて消しますか?',
     clearSharedBody:
       'ほかの人の変更も含めて、今見えているものがすべて消えます。この確認中にほかの人が加えたものは残ります。',

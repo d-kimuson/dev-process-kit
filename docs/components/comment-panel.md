@@ -40,7 +40,7 @@ Board-element requests use the same composer, with component labels and stable `
 | ------------------------- | --------------------------------------------------------------------------------------------------------- |
 | `Send to Claude`          | inside a Claude Artifact only: the brief, posted as a comment sent to Claude (`docs/index.md`)            |
 | `Copy changes & comments` | the brief — markdown: template, version, navigation, comments, requested changes, then the canonical JSON |
-| `Clear all`               | removes every draft action, changes and review comments alike                                             |
+| `Clear all`               | asks first, then removes every draft action, changes and review comments alike; not undoable              |
 
 A comment card leads with the target it was left on; under that line, a comment written on a selection shows the quoted words, quieter than the comment itself and clamped to three lines, and the brief repeats them on a `quote:` line above the comment body.
 

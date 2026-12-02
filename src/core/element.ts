@@ -950,22 +950,25 @@ export abstract class ViewElement<S, Surface = ViewRenderContext<S>> extends Lit
     return this.#confirmDialog.ask(options);
   }
 
-  /** The review's Clear: a shared draft loses other readers' changes too, so the reader is asked first. */
+  /**
+   * The review's Clear: everything the draft holds goes at once, and its
+   * history with it, so the reader is asked first. A shared draft loses other
+   * readers' changes too, and says so.
+   */
   async #clearFromReview(): Promise<void> {
-    if (this.#boardId !== null || this.controller.sync === null) {
-      this.clearActions();
-      return;
-    }
-    const clear = this.controller.prepareClear();
+    const clear = this.#boardId === null ? this.controller.prepareClear() : null;
     const messages = coreMessages(this.locale);
+    const shared = this.controller.sync !== null;
     const confirmed = await this.#confirmDialog.ask({
-      title: messages.clearSharedTitle,
-      body: messages.clearSharedBody,
-      confirmLabel: messages.clearSharedOk,
-      cancelLabel: messages.clearSharedCancel,
+      title: shared ? messages.clearSharedTitle : messages.clearTitle,
+      body: shared ? messages.clearSharedBody : messages.clearBody,
+      confirmLabel: shared ? messages.clearSharedOk : messages.clearOk,
+      cancelLabel: shared ? messages.clearSharedCancel : messages.clearCancel,
       tone: 'danger',
     });
-    if (confirmed) clear();
+    if (!confirmed) return;
+    if (clear === null) this.clearActions();
+    else clear();
   }
 
   /** On a board, clears the board's own part of the page's draft. */
