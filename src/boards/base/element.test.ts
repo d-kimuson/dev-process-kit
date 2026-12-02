@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { ContextMenuRequest } from '../../core/context-menu/types';
 
 import { parseTargetRef } from '../../core/target';
-import { BoardCanvasElement } from './element';
+import { BoardCanvasElement } from './graph/element';
 import { diagramMessages } from './messages';
 import { reach, type DiagramEdgeInput, type DiagramNodeInput, type DiagramSelection, type Reach } from './model';
 import { pathData } from './view';

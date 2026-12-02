@@ -17,7 +17,7 @@ import {
 } from '../../lib/layout/layered';
 import { jumpedPaths } from '../../lib/layout/line-jumps';
 import { stepsData } from '../../lib/layout/path-steps';
-import { BoardCanvasElement } from '../base/element';
+import { BoardCanvasElement } from '../base/graph/element';
 import {
   EMPTY_REACH,
   reach,

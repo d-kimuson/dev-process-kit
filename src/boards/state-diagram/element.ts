@@ -4,7 +4,7 @@ import type { CommentTargetOption } from '../../core/types';
 import type { LayoutOptions, LayoutResult } from '../../lib/layout/layered';
 import type { CanvasDetail } from '../base/components/detail-fields';
 
-import { BoardCanvasElement } from '../base/element';
+import { BoardCanvasElement } from '../base/graph/element';
 import { EMPTY_REACH, reach, type DiagramSelection, type GraphSelection, type Reach } from '../base/model';
 import { diagramStyles } from '../base/styles';
 import { stateDiagramMessages } from './messages';

@@ -72,7 +72,7 @@ An embedded component or board has no draft of its own. Its edits are element ac
 
 ## Growing the base classes
 
-`ViewElement` (`src/core/element.ts`) and the board bases (`src/boards/base/element.ts`) are already large. Add a capability as a controller or a function the element composes, not as another protected hook on a base class. A hook that only one subclass overrides belongs in that subclass.
+`ViewElement` (`src/core/element.ts`) and the board bases (`src/boards/base/element.ts`, `canvas/element.ts` and `graph/element.ts` beside it) are already large. Add a capability as a controller or a function the element composes, not as another protected hook on a base class. A hook that only one subclass overrides belongs in that subclass.
 
 ## A component's side panel section
 

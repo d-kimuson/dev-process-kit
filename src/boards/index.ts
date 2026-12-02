@@ -3,7 +3,8 @@
  * fill a page stay in `src/components`.
  */
 export { BoardChromeBase, isActionPayload } from './base/element';
-export { BoardCanvasChromeElement, BoardCanvasElement } from './base/element';
+export { BoardCanvasChromeElement } from './base/canvas/element';
+export { BoardCanvasElement } from './base/graph/element';
 export { diagramMessages } from './base/messages';
 export type { DiagramMessages } from './base/messages';
 export { diagramStyles } from './base/styles';
