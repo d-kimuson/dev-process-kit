@@ -12,17 +12,6 @@ const SOURCE_SELECTOR = 'script[type="text/plain"]';
 
 type CopyState = 'idle' | 'copied' | 'failed';
 
-/**
- * `<dpk-code>` — a code block with a file name and a copy button.
- *
- * The code is the text of a `<script type="text/plain">` child (so markup in
- * it stays literal), else the element's own text, else the `code` property.
- * `language` (`ts`, `html`, `css`, `json`, `sh`, `quint`, and their aliases) colours
- * the code with a small scanner (see `./highlight`); any other language shows
- * it plain. The colours follow the theme and can be set per token with
- * `--dpk-code-<kind>` (comment / string / number / keyword / function / tag /
- * attr / property / punct).
- */
 export class DpkCode extends LitElement {
   static override styles: CSSResultGroup = [tokens, codeStyles];
 
@@ -34,7 +23,6 @@ export class DpkCode extends LitElement {
 
   declare filename: string | null;
   declare language: string | null;
-  /** Used when the element has no text of its own. */
   declare code: string;
 
   readonly #i18n = new LocaleController(this);
@@ -62,7 +50,6 @@ export class DpkCode extends LitElement {
     clearTimeout(this.#reset);
   }
 
-  /** The code as shown and copied. */
   get text(): string {
     const source = this.querySelector(SOURCE_SELECTOR)?.textContent ?? this.textContent ?? '';
     return trimBlock(source.trim() === '' ? this.code : source);
@@ -104,7 +91,6 @@ export class DpkCode extends LitElement {
   };
 }
 
-/** Drops the blank first/last lines and the indentation shared by every line (HTML source indents). */
 export const trimBlock = (text: string): string => {
   const lines = text
     .replace(/^\s*\n/, '')

@@ -284,7 +284,6 @@ describe('er diagram descriptions and constraints', () => {
     const revised = edited.data.nodes.find((node) => node.id === 'orders')?.fields.find((field) => field.id === 'note');
     expect(revised).toMatchObject({ description: 'revised note', status: 'added' });
 
-    // Editing type without sending a description keeps the existing one.
     const keptDescription = reduceErActions(m, edited.data, [
       actOn(EDIT_FIELD, 'orders', { field: 'note', type: 'varchar', nullable: false }, 2),
     ]);
@@ -293,7 +292,6 @@ describe('er diagram descriptions and constraints', () => {
       ?.fields.find((field) => field.id === 'note');
     expect(kept).toMatchObject({ description: 'revised note', type: 'varchar' });
 
-    // Editing only the description (type/nullable unchanged) does not flip an already-`same` field to `changed`.
     const described = reduceErActions(m, data, [
       actOn(
         EDIT_FIELD,
@@ -311,7 +309,6 @@ describe('er diagram descriptions and constraints', () => {
 
 type RawField = { id: string; type: string } & Record<string, unknown>;
 
-/** One referenced table plus one child table whose fields reference it. */
 const schema = (fields: readonly RawField[], parentFields: readonly RawField[] = []) => ({
   tables: [
     { id: 'orders', name: 'Orders', fields: [{ id: 'id', type: 'uuid', key: 'PK' }, ...parentFields] },
@@ -438,7 +435,6 @@ describe('er diagram ports', () => {
     expect(out[0]).toBeLessThan(centre);
     expect(out[1]).toBeGreaterThan(centre);
     expect(((out[0] ?? 0) + (out[1] ?? 0)) / 2).toBe(centre);
-    // Every FK column receives one relation: its end stays on the row's centre.
     expect(data.edges.map((edge) => child?.ports?.[edge.toPort ?? '']?.y)).toEqual([
       fieldOffset(child?.fields ?? [], 'order_id'),
       fieldOffset(child?.fields ?? [], 'previous_id'),
@@ -455,7 +451,7 @@ describe('er diagram ports', () => {
 });
 
 describe('er diagram grill questions', () => {
-  /** The same schema on both sides, so only the authored `questions` differ. */
+  /** Only the authored `questions` differ. */
   const tables = (tableQuestions?: string, fieldQuestions?: string) => ({
     tables: [
       {
@@ -490,7 +486,6 @@ describe('er diagram grill questions', () => {
       ['order_id', 'Q1@billing'],
     ]);
     expect(table?.fields.every((field) => field.status === 'same')).toBe(true);
-    // A table that names none carries no `questions` at all, so no badge is drawn.
     expect(data.nodes.find((node) => node.id === 'orders')?.questions).toBeUndefined();
   });
 
@@ -508,7 +503,7 @@ describe('er diagram grill questions', () => {
   });
 });
 
-/** Runs the right-click "Review comment" action for a node or an edge, assuming `element.id = 'schema'`. */
+/** Runs the right-click "Review comment" action for a node or an edge. Assumes `element.id = 'schema'`. */
 const openComment = async (element: DpkBoardErDiagram, kind: 'node' | 'edge', id: string): Promise<void> => {
   await settle(element);
   const ref = `element:schema/${kind}/${encodeURIComponent(id)}`;
@@ -524,10 +519,9 @@ const openComment = async (element: DpkBoardErDiagram, kind: 'node' | 'edge', id
 
 describe('er diagram drawn edges', () => {
   /*
-   * Characterisation before the geometry moves to `lib/layout`: this is the
-   * exact path data and class list the ER board paints for its own test
-   * schema, recorded so a refactor of the shared path/line-jump primitives
-   * cannot quietly change what a reader sees.
+   * The exact path data and class list the ER board paints for its own test
+   * schema, recorded so a refactor of the shared path/line-jump primitives cannot
+   * quietly change what a reader sees.
    */
   it('paints the same relation paths and edge classes', async () => {
     const element = await mount();
@@ -592,9 +586,8 @@ describe('dpk-board-er-diagram', () => {
   });
 
   it('re-fits once real table sizes are measured, not just the layout-time estimate, so a card taller than estimated is not left clipped', async () => {
-    // A table's layout height starts as a row-count estimate; real DOM geometry
-    // (wrapped names, font metrics, borders) can come in noticeably taller —
-    // simulate that gap with a measured card rect well past any estimate.
+    // The layout height starts as a row-count estimate; real DOM geometry (wrapped
+    // names, font metrics, borders) comes in taller, so measure well past it.
     const rect = (height: number) =>
       ({ width: 220, height, top: 0, left: 0, right: 220, bottom: height, x: 0, y: 0, toJSON: () => ({}) }) as DOMRect;
     const getRect = vi
@@ -706,7 +699,6 @@ describe('dpk-board-er-diagram', () => {
     search.value = 'no-matching-table';
     search.dispatchEvent(new Event('input'));
     await settle(element);
-    // The composer is independent of the filter: it only closes on its own dismissal.
     expect(element.renderRoot.querySelector('.comment-pop')).not.toBeNull();
     search.value = 'orders';
     search.dispatchEvent(new Event('input'));
@@ -748,7 +740,6 @@ describe('dpk-board-er-diagram', () => {
     const edge = element.renderRoot.querySelector('.d-edge-hit');
     expect(edge?.namespaceURI).toBe('http://www.w3.org/2000/svg');
     expect(element.renderRoot.querySelector('.er-end')?.namespaceURI).toBe('http://www.w3.org/2000/svg');
-    // Crow's foot ends replace arrow heads.
     expect(element.renderRoot.querySelector('marker')).toBeNull();
     expect(element.renderRoot.querySelector('.er-cardinality')?.namespaceURI).toBe('http://www.w3.org/2000/svg');
     edge?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
@@ -814,7 +805,6 @@ describe('dpk-board-er-diagram', () => {
     expect(element.renderRoot.querySelector(`[data-relation="${relation}"] .er-relation-label`)?.textContent).toBe(
       'settles',
     );
-    // The row leads with the FK icon and names the key it cannot show; the rest of the change sits under it.
     const row = element.renderRoot.querySelector('[data-er-table="child"] .er-field[data-field="order_id"]');
     expect(row?.querySelector('.er-icon')?.getAttribute('data-icon')).toBe('foreign');
     expect([...(row?.querySelectorAll('.er-key') ?? [])].map((key) => key.textContent)).toEqual(['UQ']);
@@ -856,7 +846,6 @@ describe('dpk-board-er-diagram', () => {
     expect(classes(element, 'orders')).toContain('is-selected');
     expect(classes(element, 'customers')).toContain('is-related');
     expect(classes(element, 'inventory_reservations')).toContain('is-related');
-    // The removed relation still exists in the diff, so that table stays related.
     expect(classes(element, 'payment_attempts')).toContain('is-related');
     expect(element.renderRoot.querySelector('.diagram-details')).toBeNull();
     expect(element.renderRoot.querySelector('.comment-pop')).toBeNull();
@@ -1056,7 +1045,6 @@ describe('dpk-board-er-diagram', () => {
       expect(out.results.map((result) => result.stale)).toEqual([undefined, undefined, 'target-missing']);
       expect(field(out.data, 'orders', 'customer_id')).toMatchObject({ status: 'removed' });
       expect(field(out.data, 'orders', 'id')).toMatchObject({ status: 'removed' });
-      // Every relation either deleted column carried, on either end, is gone from the diagram too.
       const edgeIds = out.data.edges.map((edge) => edge.id);
       expect(edgeIds).not.toContain('customers:id>orders:customer_id');
       expect(edgeIds).not.toContain('orders:id>payment_attempts:order_id');
@@ -1126,7 +1114,6 @@ describe('dpk-board-er-diagram', () => {
       expect(out.results.map((result) => result.stale)).toEqual(['constraint-violated', 'target-missing']);
     });
 
-    /** Mounts a recordable board under a stand-in for the side panel, which draws each detail it is handed. */
     const mountRecording = async (setup?: (element: DpkBoardErDiagram) => void) => {
       const reports: { readonly detail: PanelDetail | null; readonly report: DetailReport }[] = [];
       const detailRoot = document.createElement('div');
@@ -1171,7 +1158,6 @@ describe('dpk-board-er-diagram', () => {
         await settle(element);
         await detail()?.updateComplete;
       };
-      /** Finds a control inside the detail, the panel's own shadow tree in the real page. */
       const query = <T extends Element>(selector: string): T => {
         const found = detail()?.shadowRoot?.querySelector<T>(selector);
         if (!found) throw new Error(`no ${selector}`);
@@ -1186,7 +1172,6 @@ describe('dpk-board-er-diagram', () => {
         input.value = value;
         input.dispatchEvent(new Event('input'));
       };
-      /** The last time the board reported its selection, leaving out the refreshes after each render. */
       const reported = () => reports.filter((entry) => entry.report !== 'refresh').at(-1);
       const focused = (): Element | null => detail()?.shadowRoot?.activeElement ?? null;
       const form = (): Element | null => detail()?.shadowRoot?.querySelector('.er-editor') ?? null;
@@ -1499,17 +1484,17 @@ describe('dpk-board-er-diagram', () => {
     it("deletes any present column from its form's danger button, warning first when relations will go too", async () => {
       const { seen, query, form, open, settle: wait } = await mountRecording();
 
-      // customer_id is an FK column: it is still editable to reach Delete, but Save never activates
-      // (a relation's multiplicities follow the column it is anchored to, see editorVerdict), and deleting
-      // it warns that the one relation it carries goes with it.
+      // customer_id is an FK column: editable to reach Delete, but Save never
+      // activates (see editorVerdict), and deleting it warns that its relation goes
+      // with it.
       await open('[data-er-table="orders"] [data-action="edit-field"][data-field="customer_id"]');
       expect(query<HTMLButtonElement>('[data-action="submit-column"]').disabled).toBe(true);
       expect(query('.er-editor-note').textContent).toContain('1');
       query<HTMLButtonElement>('[data-action="cancel-column"]').click();
       await wait();
 
-      // id is referenced by two relations (payment_attempts.order_id and inventory_reservations.order_id):
-      // its form warns both go with it, and deleting it records the one action.
+      // id is referenced by two relations: its form warns both go with it, and
+      // deleting it records the one action.
       await open('[data-er-table="orders"] [data-action="edit-field"][data-field="id"]');
       expect(query('.er-editor-note').textContent).toContain('2');
       query<HTMLButtonElement>('[data-action="delete-column"]').click();
@@ -1517,7 +1502,6 @@ describe('dpk-board-er-diagram', () => {
       await wait();
       expect(form()).toBeNull();
 
-      // status is a plain column with no relation: its form offers the delete button with no note.
       await open(EDIT_STATUS);
       expect(form()?.querySelector('.er-editor-note')).toBeNull();
       query<HTMLButtonElement>('[data-action="delete-column"]').click();
@@ -1757,9 +1741,8 @@ describe('dpk-board-er-diagram', () => {
         inner.top + inner.height <= outer.top + outer.height + 0.5;
       const overlaps = (a: ReturnType<typeof boxOf>, b: ReturnType<typeof boxOf>): boolean =>
         a.left < b.left + b.width && b.left < a.left + a.width && a.top < b.top + b.height && b.top < a.top + a.height;
-      // A table's rendered style carries only left/top/width (its height is auto, from
-      // content, which jsdom never lays out), so a table's containment can only check
-      // its left edge, top edge and right edge — never its bottom.
+      // A table's style carries only left/top/width (height is auto, which jsdom
+      // never lays out), so containment checks the left, top and right edges only.
       const containsTableEdges = (outer: ReturnType<typeof boxOf>, inner: ReturnType<typeof boxOf>): boolean =>
         inner.left >= outer.left - 0.5 &&
         inner.top >= outer.top - 0.5 &&
@@ -1900,7 +1883,7 @@ describe('dpk-board-er-diagram', () => {
         element.tagFilter = { active: ['BC:認証'], match: 'all' };
         await settle(element);
 
-        // Still present (dimmed, not hidden), and no table moved because of the filter.
+        // Still present, dimmed rather than hidden, and no table moved.
         expect(element.renderRoot.querySelector('[data-er-table="orders"]')).not.toBeNull();
         expect(element.renderRoot.querySelector('[data-er-table="orders"]')?.classList.contains('is-bc-dimmed')).toBe(
           true,
@@ -1965,17 +1948,12 @@ describe('dpk-board-er-diagram', () => {
       });
 
       it('does not keep re-fitting a focused Bounded Context while harmless remeasurement nudges a card size by a sub-pixel (regression for #149)', async () => {
-        // In the browser, `.er-table`'s ResizeObserver (re-armed on every render,
-        // see `updated()`) fires a guaranteed notification each time it is
-        // (re-)observed, even when nothing actually resized — jsdom/happy-dom's
-        // ResizeObserver never fires at all, so the forced `requestUpdate()`
-        // loop below stands in for that real-browser notification cascade.
-        // Picking a Bounded Context pans/zooms to it (`focusBounds`), which
-        // changes the live transform scale a measured card is read back
-        // through, so every one of those extra renders re-measures at a
-        // slightly different sub-pixel offset: `rect` below models that noise,
-        // tied to the fit count the way a real scale change would be.
-        // Call-through by default (no `mockImplementation`): only observes.
+        // In the browser, `.er-table`'s ResizeObserver (re-armed on every render)
+        // fires a notification each time it is observed, even when nothing resized;
+        // jsdom's never fires, so the forced `requestUpdate()` loop below stands in
+        // for it. Picking a Bounded Context pans/zooms to it, so every extra render
+        // re-measures at a slightly different sub-pixel offset: `rect` models that
+        // noise. Call-through by default (no `mockImplementation`): only observes.
         const fitTo = vi.spyOn(DpkDialogPanel.prototype, 'fitTo');
         const rect = (height: number) =>
           ({
@@ -2007,9 +1985,6 @@ describe('dpk-board-er-diagram', () => {
           const callsAfterFocusing = fitTo.mock.calls.length;
           expect(callsAfterFocusing).toBeGreaterThan(0); // the focus itself does pan/zoom once
 
-          // Twenty further renders that measure nothing new on purpose (standing
-          // in for the browser's own ResizeObserver-driven remeasurement passes):
-          // none of them should re-open the view the reader already focused.
           for (let index = 0; index < 20; index++) {
             element.requestUpdate();
             await element.updateComplete;
@@ -2024,14 +1999,9 @@ describe('dpk-board-er-diagram', () => {
       });
 
       it('re-observes only newly rendered tables/fields instead of disconnecting and re-observing every one on every render (regression for #148 round 3)', async () => {
-        // A render that touches nothing about the tables themselves (here, a
-        // hover) used to disconnect and re-observe every `.er-table`/`.er-field`
-        // regardless, and `ResizeObserver.observe()` always schedules a
-        // notification for a newly watched target even when nothing resized —
-        // so every such render guaranteed another measurement pass in a real
-        // browser. `observe`/`unobserve`/`disconnect` call counts below are the
-        // ResizeObserver API's own visible contract, independent of whether
-        // happy-dom's stub RO ever actually fires a callback.
+        // `observe()` schedules a notification for a newly watched target even when
+        // nothing resized, so re-observing every table/field on each render
+        // guaranteed another measurement pass in a real browser.
         class CountingResizeObserver {
           static observeCalls = 0;
           static unobserveCalls = 0;
@@ -2059,7 +2029,6 @@ describe('dpk-board-er-diagram', () => {
           expect(observedAfterMount).toBeGreaterThan(0); // every table and field got observed once
           expect(CountingResizeObserver.disconnectCalls).toBe(0);
 
-          // A render that adds and removes nothing: hovering a table.
           const customersTable = element.renderRoot.querySelector('[data-er-table="customers"]');
           customersTable?.dispatchEvent(new Event('pointerenter', { bubbles: true }));
           await settle(element);
@@ -2103,7 +2072,6 @@ describe('dpk-board-er-diagram', () => {
 
           const requestUpdateSpy = vi.spyOn(element, 'requestUpdate');
 
-          // Sub-pixel jitter, well under the epsilon: no real size change.
           tableHeightNow = 100.3;
           element.requestUpdate();
           await element.updateComplete;
@@ -2111,7 +2079,6 @@ describe('dpk-board-er-diagram', () => {
 
           requestUpdateSpy.mockClear();
 
-          // A real change, well past the epsilon: must still be picked up.
           tableHeightNow = 140;
           element.requestUpdate();
           await element.updateComplete;
@@ -2124,10 +2091,9 @@ describe('dpk-board-er-diagram', () => {
         }
       });
 
-      // A hub Bounded Context (Identity) referenced by the other three, the same
-      // shape as the complex sample: enough Bounded Contexts, each with its own
-      // aggregate, that a single rank axis would collapse them into one tall,
-      // narrow column instead of a box near the viewport's own aspect ratio.
+      // A hub Bounded Context referenced by the other three: enough of them that a
+      // single rank axis would collapse them into one tall, narrow column instead of
+      // a box near the viewport's own aspect ratio.
       const fourBcData = () =>
         parseErData({
           after: {
@@ -2229,13 +2195,9 @@ describe('dpk-board-er-diagram', () => {
         const layout = element.layout;
         if (layout === null) throw new Error('missing layout');
         const ratio = layout.width / layout.height;
-        // `arrangeBoxes` (#148 round 3) picks the order and row split that
-        // minimises estimated crossings and edge length first, aspect only as
-        // a tie-break — a deliberate change from the old `shelfPack`, which
-        // optimised aspect alone. For this hub topology that can land a
-        // little under 1:1 even for the best (crossing- and length-minimal)
-        // arrangement; 0.85 still firmly rejects the old single tall column
-        // (well under 0.5) while allowing that trade-off.
+        // `arrangeBoxes` minimises crossings and edge length first, aspect only as a
+        // tie-break, so this hub topology can land a little under 1:1 even for the
+        // best arrangement; 0.85 still rejects a single tall column (well under 0.5).
         expect(ratio).toBeGreaterThanOrEqual(0.85);
         expect(ratio).toBeLessThanOrEqual(2);
       });
@@ -2328,8 +2290,7 @@ describe('dpk-board-er-diagram', () => {
         if (!table || !other || !frame) throw new Error('missing table or frame');
         const otherBefore = { left: other.style.left, top: other.style.top };
 
-        // A real press on a member table hits the table, not the frame beneath it:
-        // dispatch the gesture on the table element itself, as the browser would.
+        // A real press on a member table hits the table, not the frame beneath it.
         pointer(table, 'pointerdown', 10, 10);
         pointer(table, 'pointermove', 60, 50);
         await element.updateComplete;
@@ -2342,7 +2303,6 @@ describe('dpk-board-er-diagram', () => {
 
         expect(table.classList.contains('is-dragging')).toBe(false);
         expect(frame.classList.contains('is-dragging')).toBe(false);
-        // The other member never moved: this was a node drag, not a group drag.
         expect(other.style.left).toBe(otherBefore.left);
         expect(other.style.top).toBe(otherBefore.top);
       });
@@ -2392,7 +2352,6 @@ describe('dpk-board-er-diagram', () => {
       const toShipments = 'orders:id>shipments:ref_id';
       const toInvoices = 'orders:id>invoices:ref_id';
 
-      // Within BC by default: only the line into the other Bounded Context is concealed.
       expect(option(m.relationScopeBoundedContext).getAttribute('aria-pressed')).toBe('true');
       expect(concealed()).toEqual([toShipments]);
 
@@ -2406,7 +2365,6 @@ describe('dpk-board-er-diagram', () => {
       await settle(element);
       expect(concealed()).toEqual([]);
 
-      // Only lines appear and disappear: no table moved, and every column still renders.
       expect(['orders', 'order_items', 'invoices', 'shipments'].map(positionOf)).toEqual(before);
       expect(element.renderRoot.querySelectorAll('[data-er-table="order_items"] .er-field')).toHaveLength(2);
       element.remove();
@@ -2432,7 +2390,6 @@ describe('dpk-board-er-diagram', () => {
       };
       const before = { customers: positionsOf('customers'), profiles: positionsOf('profiles') };
 
-      // Both frames show by default, and both toggles report pressed.
       expect(element.renderRoot.querySelector('.er-bc')).not.toBeNull();
       expect(element.renderRoot.querySelector('.er-aggregate')).not.toBeNull();
       expect(toggle(m.boundedContextLabel).getAttribute('aria-pressed')).toBe('true');
@@ -2450,7 +2407,6 @@ describe('dpk-board-er-diagram', () => {
       expect(element.renderRoot.querySelector('.er-aggregate')).toBeNull();
       expect(toggle(m.aggregateLabel).getAttribute('aria-pressed')).toBe('false');
 
-      // Hiding the frames is purely visual: no table moved.
       expect(positionsOf('customers')).toEqual(before.customers);
       expect(positionsOf('profiles')).toEqual(before.profiles);
 
@@ -2528,7 +2484,7 @@ describe('dpk-board-er-diagram', () => {
 
     it('never starts a drag from a field row edit/delete button or the add-field button', async () => {
       const element = await mount();
-      // Edit/delete/add-field controls only render once the diagram has an id to record changes against.
+      // The controls render only once the diagram has an id to record changes against.
       element.id = 'schema';
       await settle(element);
       const card = element.renderRoot.querySelector<HTMLElement>('[data-er-table="orders"]');

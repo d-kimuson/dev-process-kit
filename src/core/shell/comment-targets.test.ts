@@ -153,7 +153,6 @@ describe('component targets in the common shell', () => {
   it('records component element actions, hands them back to their owner and lists its results', async () => {
     const host = await mount();
     const received: unknown[][] = [];
-    // Accessors, not data: `Object.assign` would snapshot them.
     class Shape extends HTMLElement {
       commentTargets = [{ value: 'element:custom/shape/a', label: 'Shape A' }];
       #actions: readonly { id: string }[] = [];
@@ -179,7 +178,6 @@ describe('component targets in the common shell', () => {
         new CustomEvent('dpk-element-action', { detail, bubbles: true, composed: true, cancelable: true }),
       );
     expect(act({ type: 'GROW', target: 'element:custom/shape/a', payload: { by: 2 } })).toBe(false);
-    // Handed back synchronously, before the event returns to the component.
     expect(shape.elementActions.map((action) => action.id)).toEqual(host.api.actions.map((action) => action.id));
     expect(act({ type: 'GROW', target: 'element:custom/shape/gone' })).toBe(true);
     expect(act({ type: 'grow', target: 'element:custom/shape/a' })).toBe(true);
@@ -190,7 +188,6 @@ describe('component targets in the common shell', () => {
     const count = received.length;
     host.api.comment('element:custom/shape/a', 'unrelated');
     await Promise.resolve();
-    // Comments are not component actions: the list is not reassigned.
     expect(received).toHaveLength(count);
     host.controller.removeAction(host.api.actions[0]?.id ?? '');
     expect(shape.elementActions).toEqual([]);
@@ -225,7 +222,6 @@ describe('component targets in the common shell', () => {
     expect(thread.elementComments.map((comment) => comment.payload)).toEqual([{ body: 'first' }, { body: 'reply' }]);
     const assigned = thread.assigned;
     host.api.comment('element:custom/shape/a', 'still elsewhere');
-    // Unchanged lists are not reassigned.
     expect(thread.assigned).toBe(assigned);
     const first = thread.elementComments[0]?.id ?? '';
     host.controller.editComment(first, 'first, edited');
@@ -238,12 +234,9 @@ describe('component targets in the common shell', () => {
   });
 
   it('never throws on a provider whose own reactive `id` property is null, and treats it as unaddressable', async () => {
-    // A custom element can redeclare `id` as a reactive property (to reflect it, say) that is
-    // `null`/`undefined` before its own constructor default runs, shadowing the native
-    // `Element.prototype.id` (which is always a string). The shell must stay robust to that
-    // instead of crashing in `actionProviders`'s `provider.id.length` check (regression for the
-    // `Cannot read properties of null (reading 'length')` crash via `assignElementActions` /
-    // `#refreshCommentTargets`).
+    // A custom element can redeclare `id` as a reactive property that is
+    // `null`/`undefined` before its own constructor default runs, shadowing the
+    // native `Element.prototype.id`.
     class NullIdShape extends HTMLElement {
       commentTargets = [{ value: 'element:null-id/shape/a', label: 'Shape A' }];
       #actions: readonly { id: string }[] = [];
@@ -257,10 +250,9 @@ describe('component targets in the common shell', () => {
         return [];
       }
     }
-    // A class field (`override id = null`) would run through the inherited native `id`
-    // *setter*, coercing to the string `"null"` instead of shadowing it — not a faithful
-    // reproduction. A reactive framework instead defines the property on the prototype, which
-    // really does shadow `Element.prototype.id`'s accessor pair, so model it the same way.
+    // A class field would run through the inherited native `id` *setter* and
+    // coerce to `"null"` instead of shadowing it, so the property is defined on
+    // the prototype, which does shadow `Element.prototype.id`'s accessor pair.
     Object.defineProperty(NullIdShape.prototype, 'id', { configurable: true, get: () => null });
     if (!customElements.get('test-null-id-shape')) customElements.define('test-null-id-shape', NullIdShape);
     const shape = document.createElement('test-null-id-shape');
@@ -271,8 +263,6 @@ describe('component targets in the common shell', () => {
     const providers = findComponentProviders(host);
     expect(() => assignElementActions(providers, [])).not.toThrow();
     expect(() => readComponentSnapshot(providers)).not.toThrow();
-    // Unaddressable (no usable string id), so it is left out of the provider list entirely,
-    // the same as a component whose id is an empty string.
     expect(readComponentSnapshot(providers).providers).toEqual([]);
   });
 });

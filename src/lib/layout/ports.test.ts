@@ -25,7 +25,6 @@ describe('fanOffset', () => {
   });
 
   it('pulls the gap in when the range cannot hold it', () => {
-    // Three items, a 20px range, a 16px gap: they fit at 10px apart, still inside.
     expect([0, 1, 2].map((index) => fanOffset(0, 20, 3, index, 16))).toEqual([0, 10, 20]);
   });
 });
@@ -38,7 +37,6 @@ describe('staggeredEdgePorts', () => {
     const edges = targets.map((target) => ({ id: `hub-${target.id}`, from: 'hub', to: target.id }));
     const ports = staggeredEdgePorts([hub, ...targets], edges, { gap: 10, inset: 12 });
     const ys = edges.map((edge) => ports.get(edge.id)?.from.point.y ?? Number.NaN);
-    // Fanning along the hub's right side, top to bottom in the reader's own order.
     expect(ys).toEqual([50, 60, 70]);
     expect(new Set(ys).size).toBe(3);
     for (const edge of edges) expect(ports.get(edge.id)?.from.point.x).toBe(100);

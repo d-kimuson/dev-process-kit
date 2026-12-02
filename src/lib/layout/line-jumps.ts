@@ -3,10 +3,8 @@ import type { LayoutPoint } from './layered';
 import { stepsData, type PathStep } from './path-steps';
 
 /**
- * Line jumps: where one route crosses another, a small arc lifts it over the
- * one it crosses, so a reader can follow a line through a crossing instead of
- * guessing which way each one turned. Only a level run jumps, over an upright
- * line or a curve; the crossed line stays straight.
+ * Line jumps: where one route crosses another, a small arc lifts it over the one it crosses, so a reader can follow
+ * a line through a crossing. Only a level run jumps, over an upright line or a curve; the crossed line stays straight.
  */
 
 /** How high a jump rises over the line it crosses, and half its width over a single one. */
@@ -19,11 +17,8 @@ const LEVEL_TOLERANCE = 0.01;
 const CURVE_SAMPLES = 24;
 
 /**
- * The distance a jump keeps from a line's own end glyphs, measured from the
- * end of the route. A plain number applies to both ends; a `{ start, end }`
- * object gives each end its own; a function answers per line. A board whose
- * two ends carry different glyphs needs a different gap at each (`start` is
- * the route's first point, `end` its last).
+ * The distance a jump keeps from a line's own end glyphs, measured from the end of the route. A plain number applies
+ * to both ends; a function answers per line, for a board whose two ends carry different glyphs.
  */
 export type JumpClearance =
   | number
@@ -33,9 +28,8 @@ export type JumpClearance =
 export type JumpOptions = {
   readonly clearance: JumpClearance;
   /**
-   * Which shared trunk a line belongs to, if any. Two lines in one bundle are
-   * drawn as one line and split apart, so they must never jump each other:
-   * their crossing is not a crossing a reader could confuse.
+   * Which shared trunk a line belongs to, if any: two lines in one bundle are drawn as one line and split apart,
+   * so they must never jump each other.
    */
   readonly bundle?: (id: string) => string | null;
   /** The jump's own radius, half its width. Defaults to `LINE_JUMP_RADIUS`. */
@@ -45,8 +39,8 @@ export type JumpOptions = {
 type Piece = readonly [LayoutPoint, LayoutPoint];
 
 /**
- * A line's pieces with their bounds, so a run skips every line that cannot
- * reach it, and its two ends, whose glyphs a jump keeps clear of.
+ * A line's pieces with their bounds, so a run skips every line that cannot reach it, and its two ends, whose glyphs
+ * a jump keeps clear of.
  */
 type Flattened = {
   readonly pieces: readonly Piece[];
@@ -63,7 +57,6 @@ const endsOf = (steps: readonly PathStep[]): readonly LayoutPoint[] =>
 const sampled = (at: (t: number) => LayoutPoint): LayoutPoint[] =>
   Array.from({ length: CURVE_SAMPLES }, (_, index) => at((index + 1) / CURVE_SAMPLES));
 
-/** The straight pieces a line is drawn with, curves flattened. */
 const piecesOf = (steps: readonly PathStep[]): readonly Piece[] => {
   const pieces: Piece[] = [];
   let at: LayoutPoint | null = null;
@@ -118,9 +111,8 @@ const flattened = (steps: readonly PathStep[]): Flattened => {
 };
 
 /**
- * Where `pieces` pass through the level `y`. Each piece is half-open, so a
- * crossing exactly at a joint between two pieces counts once; a line that
- * starts or ends on the level merely meets it, and does not count.
+ * Where `pieces` pass through the level `y`. Each piece is half-open, so a crossing at a piece's joint counts once; a
+ * line that starts or ends on the level merely meets it, and does not count.
  */
 const crossingsAt = (pieces: readonly Piece[], y: number): readonly number[] =>
   pieces.flatMap(([p, q], index) => {
@@ -135,18 +127,15 @@ const clearancesOf = (clearance: JumpClearance, id: string): { readonly start: n
   return clearance;
 };
 
-/** Whether a jump at `p` stays clear of a line's end glyphs, whose reach differs by end. */
 const clearOf = (ends: readonly LayoutPoint[], p: LayoutPoint, start: number, end: number, radius: number): boolean =>
   ends.every((tip, index) => Math.hypot(p.x - tip.x, p.y - tip.y) >= (index === 0 ? start : end) + radius);
 
 const round = (value: number): number => Math.round(value * 100) / 100 || 0;
 
 /**
- * Every line's path data, its level runs jumping with a small arc over each
- * line of `bridged` that crosses them.
- *
- * `bridged` is what is drawn right now: a line hidden until something lights
- * it is not jumped over while hidden, or a jump would bridge empty space.
+ * Every line's path data, its level runs jumping with a small arc over each line of `bridged` that crosses them.
+ * `bridged` is what is drawn right now: a line hidden until something lights it is not jumped over while hidden, or
+ * a jump would bridge empty space.
  */
 export const jumpedPaths = (
   lines: ReadonlyMap<string, readonly PathStep[]>,

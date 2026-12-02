@@ -1,37 +1,26 @@
 /**
- * The base JSON an element starts from, and keeps up with.
- *
- * A base block is not necessarily there when the element upgrades: a parser
- * may stream the HTML, an agent may write the JSON after the markup, and a
- * page the draft added has no base at all yet. The same block may also be
- * invalid when it first appears and be fixed later. This controller owns that
- * one story — reading, watching and the error it shows — so a banner can
- * never outlive the data that caused it: adopting valid data clears the
- * error, and adopting invalid data keeps both in step.
+ * A base block is not necessarily there when the element upgrades: a parser may
+ * stream the HTML, an agent may write the JSON after the markup, and the block
+ * may be invalid when it first appears and be fixed later.
  */
 export type BaseRead<S> = {
-  /** The state the element shows: what the block says, or the content's empty base. */
   readonly state: S;
-  /** Why the block could not be read, for the element's banner; `null` once it reads. */
+  /** `null` once the block reads. */
   readonly error: string | null;
 };
 
 export type BaseSource<S> = {
-  /** The element whose light DOM the block lives in; the controller watches it. */
   readonly host: Element;
-  /** The element's own name for logs (`<dpk-view-usm>`). */
+  /** For log lines. */
   readonly name: () => string;
-  /** The block, read the way this element reads it (`scriptOf`). */
   readonly script: () => Element | null;
   readonly parse: (input: unknown) => S;
   readonly empty: () => S;
   /**
-   * Whether having no readable block is normal. A page the draft added starts
-   * without one: the agent writes it from the draft, so waiting silently is
-   * the right answer there.
+   * Whether having no readable block is normal: a page the draft added starts
+   * without one, and the agent writes it from the draft.
    */
   readonly optional: () => boolean;
-  /** Called with every state adopted after the initial read. */
   readonly onChange: (read: BaseRead<S>) => void;
 };
 
@@ -49,20 +38,14 @@ export class BaseDataController<S> {
     this.#source = source;
   }
 
-  /** Why the base could not be read; `null` while it reads. */
   get error(): string | null {
     return this.#error;
   }
 
-  /** Reads the block now; the caller starts its draft from the state it returns. */
   read(): S {
     return this.#adopt(this.#textOf()).state;
   }
 
-  /**
-   * Watches for a block written or changed after the read: a script appended
-   * later, an empty one filled in, an invalid one fixed.
-   */
   observe(): void {
     if (this.#observer !== undefined) return;
     this.#observer = new MutationObserver(() => this.#refresh());
@@ -88,8 +71,7 @@ export class BaseDataController<S> {
   #adopt(text: string | null): BaseRead<S> {
     this.#text = text;
     if (text === null || text.trim().length === 0) {
-      // An optional block may still arrive; only its absence is not an error
-      // once this element is expected to have one.
+      // An optional block may still arrive, so its absence is not an error.
       if (this.#source.optional()) {
         this.#error = null;
       } else {

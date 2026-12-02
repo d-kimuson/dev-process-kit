@@ -39,17 +39,6 @@ import { tableStyles } from './styles';
 const cls = (...entries: readonly (string | false | null | undefined)[]): string =>
   entries.filter((entry) => typeof entry === 'string' && entry.length > 0).join(' ');
 
-/**
- * `<dpk-table>` — a generic table of records with typed columns.
- *
- * Reviewers sort, group and filter the rows in the browser (view-only, never
- * recorded), select a row (`dpk-table-select`), and add, edit, delete or
- * reorder rows: each is a `ADD_ROW` / `SET_CELL` / `DELETE_ROW` / `REORDER_ROW`
- * element action recorded by the hosting template, the same way
- * `dpk-board-kanban` records a move or a new card. A host template can
- * also drive the table reactively by setting `.data` instead of authoring a
- * JSON child (see `dpk-diagram`'s own `.data` property).
- */
 export class DpkTable extends LitElement {
   static override styles = [tokens, controls, tableStyles];
 
@@ -77,7 +66,6 @@ export class DpkTable extends LitElement {
   #editing: { readonly row: string; readonly column: string } | null = null;
   #dragging: string | null = null;
   #dropBefore: string | null = null;
-  /** `'row'` when the last add could not be recorded. */
   #unrecorded: 'row' | null = null;
 
   constructor() {
@@ -91,7 +79,7 @@ export class DpkTable extends LitElement {
   override connectedCallback(): void {
     super.connectedCallback();
     this.#disposeData = observeJsonChild(this, parseTableData, (result) => {
-      if (this.data !== null) return; // a reactive `.data` property wins over the JSON child.
+      if (this.data !== null) return;
       if (result.ok) {
         this.#authored = result.value;
         this.#error = null;
@@ -154,7 +142,6 @@ export class DpkTable extends LitElement {
     return this.#results;
   }
 
-  /** The selected row's id, or `null` when none is selected. */
   get selection(): string | null {
     return this.#selection;
   }
@@ -526,11 +513,6 @@ export class DpkTable extends LitElement {
     return row.id;
   }
 
-  /**
-   * `data-grill-questions` for a rendered row, or `nothing` when it carries no
-   * references. The shell's grill (ADR 20261016_grill-in-core) places a badge
-   * per reference; it reaches into this shadow root to find them.
-   */
   #questionsOf(row: TableRow): string | typeof nothing {
     const value = row.questions?.trim();
     return value === undefined || value === '' ? nothing : value;

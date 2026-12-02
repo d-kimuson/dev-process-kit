@@ -28,7 +28,6 @@ export type DiagramSelection = { readonly kind: DiagramKind; readonly id: string
 const NODE = 'dpk-diagram-node';
 const EDGE = 'dpk-diagram-edge';
 const GROUP = 'dpk-diagram-group';
-/** The narrowest the figure shrinks to fit its column before it scrolls sideways instead. */
 const MIN_SCALE = 0.6;
 const OBSERVED = [
   'id',
@@ -57,13 +56,6 @@ const textOf = (element: Element): string => (element.textContent ?? '').replace
 const sameSelection = (a: DiagramSelection | null, b: DiagramSelection | null): boolean =>
   a?.kind === b?.kind && a?.id === b?.id;
 
-/**
- * `<dpk-diagram>` — a small figure composed from `dpk-diagram-node`,
- * `dpk-diagram-edge` and `dpk-diagram-group` children. It measures the nodes
- * and label chips, lays them out (`layout`, `direction`), draws the lines with
- * their end glyphs and jumps (`crossings`), and makes every node, line and
- * group selectable and commentable.
- */
 export class DpkDiagram extends LitElement {
   static override styles: CSSResultGroup = [tokens, controls, popoverSurface, edgeStyles, diagramStyles];
 
@@ -285,7 +277,6 @@ export class DpkDiagram extends LitElement {
     return this.commentTargets.find((target) => target.value === value)?.label ?? id;
   }
 
-  /** The structure as text for a screen reader, since the drawn lines carry no reading order. */
   #summary(): unknown {
     const diagram = this.#diagram;
     if (diagram === null) return null;
@@ -347,7 +338,6 @@ export class DpkDiagram extends LitElement {
     this.#select(event, next);
   }
 
-  /** Clicks on the light-DOM nodes and chips: the element hit is one of this diagram's own children. */
   readonly #onClick = (event: MouseEvent): void => {
     const next = this.#selectionAt(event);
     if (next !== null) this.#select(event, next);
@@ -397,7 +387,6 @@ export class DpkDiagram extends LitElement {
     );
   }
 
-  /** Reads the children into a diagram; a structural problem replaces the figure with the list of problems. */
   #collect(): void {
     const nodes: { attributes: RawAttributes; label: string; group: string | null }[] = [];
     const edges: { attributes: RawAttributes; label: string }[] = [];
@@ -450,7 +439,6 @@ export class DpkDiagram extends LitElement {
     this.#frame = requestAnimationFrame(() => this.#measure());
   }
 
-  /** Measures nodes and chips at their natural size and lays the figure out again when any of them changed. */
   #measure(): void {
     this.#width = this.clientWidth;
     const diagram = this.#diagram;
@@ -491,7 +479,6 @@ export class DpkDiagram extends LitElement {
     }
   }
 
-  /** Marks the light-DOM children with their comment target and their part in the current selection. */
   #applyChildState(): void {
     const diagram = this.#diagram;
     if (diagram === null) return;

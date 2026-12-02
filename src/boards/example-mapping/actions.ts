@@ -4,7 +4,6 @@ import type { ActionInput } from '../../core/types';
 
 import { defineAction, entityDedupeKey, entityIdSchema, type ActionSpecs, type ViewAction } from '../../core/schema';
 
-// Domain vocabulary for Example Mapping. No generic SET_FIELD / MOVE.
 export const exampleMappingActions = {
   SET_STORY_NAME: defineAction('SET_STORY_NAME', 'story', v.object({ name: v.pipe(v.string(), v.minLength(1)) })),
   SET_STORY_DESCRIPTION: defineAction('SET_STORY_DESCRIPTION', 'story', v.object({ description: v.string() })),
@@ -106,7 +105,6 @@ export const exampleMappingActions = {
   DELETE_QUESTION: defineAction('DELETE_QUESTION', 'question', v.object({})),
 } satisfies ActionSpecs;
 
-/** The discriminated union of this template's actions. */
 export type ExampleMappingAction = ViewAction<typeof exampleMappingActions>;
 
 export const exampleMappingAction = {

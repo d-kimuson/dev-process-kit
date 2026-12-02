@@ -143,12 +143,7 @@ const chartStyles = css`
   }
 `;
 
-/**
- * One burndown chart: the actual line, the ideal line to the due date, today
- * and the time axis. Where the pointer rests (or, from the keyboard, on the
- * point the arrow keys reach) it reads both lines out. It only draws: the
- * points come in from the host.
- */
+/** It only draws: the points come in from the host, and the pointer (or the arrow keys) reads both lines out. */
 export class DpkInternalUsmBurndownChart extends LitElement {
   static override styles = [chartStyles];
 
@@ -163,14 +158,11 @@ export class DpkInternalUsmBurndownChart extends LitElement {
   };
 
   declare points: readonly BurndownPoint[];
-  /** The due date, `null` while the milestone has none. */
   declare due: number | null;
   declare now: number;
   declare size: ChartSize;
   declare tone: StatusTone;
-  /** What the chart shows, for its accessible name. */
   declare label: string;
-  /** What the chart reads where the pointer is; `null` while it is elsewhere. */
   declare readout: ChartReadout | null;
 
   readonly #i18n = new LocaleController(this);
@@ -221,7 +213,6 @@ export class DpkInternalUsmBurndownChart extends LitElement {
     this.readout = dot ? readoutAt(layout, dot.x) : null;
   }
 
-  /** The arrow keys step through the points, Home and End jump to the first and the last. */
   #onKeydown(layout: ChartLayout, event: KeyboardEvent): void {
     const last = layout.dots.length - 1;
     const current = layout.dots.findIndex((dot) => dot === this.readout?.dot);
@@ -245,7 +236,6 @@ export class DpkInternalUsmBurndownChart extends LitElement {
   }
 }
 
-/** The value grid, the time grid at every tick, the due date and today. */
 const renderAxes = (m: UsmMessages, layout: ChartLayout) => {
   const { plot, size } = layout;
   const labelY = size.height - 8;
@@ -284,14 +274,12 @@ const renderLines = (layout: ChartLayout) => svg`
   )}
 `;
 
-/** The line down the plot where the pointer is, and a mark on each line there. */
 const renderCross = (layout: ChartLayout, readout: ChartReadout) => svg`
   <line class="bd-cross" x1=${readout.x} x2=${readout.x} y1=${layout.plot.top} y2=${layout.plot.bottom}></line>
   ${readout.idealY === null ? nothing : svg`<circle class="bd-mark" data-line="ideal" cx=${readout.x} cy=${readout.idealY} r="3.5"></circle>`}
   ${readout.actualY === null ? nothing : svg`<circle class="bd-mark" data-line="actual" cx=${readout.x} cy=${readout.actualY} r="4.5"></circle>`}
 `;
 
-/** Both lines' values where the pointer is, beside it (on its left past the middle). */
 const renderTip = (m: UsmMessages, layout: ChartLayout, readout: ChartReadout): TemplateResult => {
   const { size, plot } = layout;
   const side = readout.x > size.width * 0.6 ? 'left' : 'right';

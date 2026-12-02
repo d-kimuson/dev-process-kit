@@ -2,14 +2,7 @@ import * as v from 'valibot';
 
 import type { DiagramEdgeInput, DiagramNodeInput } from '../base/model';
 
-/**
- * Domain model of the architecture map: services placed by hand, grouped into
- * boundaries whose rectangles are derived from the members.
- *
- * Artwork is author-supplied (`src` + `alt` + optional licence note) so no icon
- * set is shipped in the bundle: the vendor terms stay the author's to honour.
- */
-
+/** Artwork is author-supplied so no icon set is shipped in the bundle, and the vendor terms stay the author's to honour. */
 export const SERVICE_SIZE = { width: 220, height: 112 } as const;
 const BOUNDARY_PADDING = 28;
 
@@ -151,7 +144,6 @@ export const parseArchitectureData = (input: unknown): ArchitectureData => {
 type Bounds = { readonly left: number; readonly top: number; readonly right: number; readonly bottom: number };
 type Padding = { readonly left: number; readonly top: number; readonly right: number; readonly bottom: number };
 
-/** Label room on top, even padding elsewhere. */
 const FULL_PADDING: Padding = {
   left: BOUNDARY_PADDING,
   top: BOUNDARY_PADDING * 1.6,
@@ -159,7 +151,6 @@ const FULL_PADDING: Padding = {
   bottom: BOUNDARY_PADDING,
 };
 const NO_PADDING: Padding = { left: 0, top: 0, right: 0, bottom: 0 };
-/** Space always left between a rectangle and whatever is next to it. */
 const BOUNDARY_GUTTER = 12;
 
 const boundsOf = (services: readonly ArchitectureService[]): Bounds => ({
@@ -170,11 +161,9 @@ const boundsOf = (services: readonly ArchitectureService[]): Bounds => ({
 });
 
 /**
- * The padding `own` may keep on each side without reaching `other`, which keeps
- * its own padding (`theirs`). Where the padded rectangles would meet, the free
- * gap is shared in proportion to what each side asked for, across the axis with
- * the wider gap. Bounds that already interleave cannot be separated and are left
- * alone.
+ * The padding `own` may keep without reaching `other`. Where the padded
+ * rectangles would meet, the free gap is shared in proportion to what each side
+ * asked for. Bounds that already interleave cannot be separated and are left alone.
  */
 const paddingBeside = (own: Bounds, mine: Padding, other: Bounds, theirs: Padding): Padding => {
   const meetsX = own.left - mine.left < other.right + theirs.right && other.left - theirs.left < own.right + mine.right;
@@ -196,9 +185,8 @@ const paddingBeside = (own: Bounds, mine: Padding, other: Bounds, theirs: Paddin
 };
 
 /**
- * The rectangle around a boundary's services, padded for its label. Positions are
- * hand-placed, so the padding gives way wherever it would run into another
- * boundary's rectangle or a service outside the boundary.
+ * The rectangle around a boundary's services, padded for its label and giving
+ * way wherever the padding would run into another boundary or a service outside it.
  */
 export const boundaryBoxes = (
   services: readonly ArchitectureService[],

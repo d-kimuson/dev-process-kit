@@ -22,25 +22,19 @@ import { parseSlidesBase } from './views/slides/model';
 import { parseTaskBoardBase } from './views/task-board/model';
 
 /**
- * The landing pages are what a reader opens first, and their data is
- * hand-written JSON inside HTML — the exact place where drift hides. Parsing
- * them here means a landing page can never teach a shape the component would
- * reject.
+ * The landing pages carry hand-written JSON inside HTML, where drift hides: parsing it here means a
+ * landing page can never teach a shape the component would reject.
  */
-// `import.meta.url` is root-relative under the test environment, so resolve the
-// landing-page directory from the vitest root instead.
+// `import.meta.url` is root-relative under the test environment, so resolve the landing-page directory from the vitest root.
 const lpPage = (name: string): string => readFileSync(resolve('lp', name), 'utf8');
 
-/** The questions a page asks, read apart from its base data. */
 const GRILL = /<script type="application\/json" data-dpk-grill>([\s\S]*?)<\/script>/;
 
-/** A change log, which a content element carries after its base data. */
 const CHANGE_LOG = /<script type="application\/json" data-dpk-changes>([\s\S]*?)<\/script>/;
 
 /**
- * The `n`-th plain `<script type="application/json">` direct child of a given element: the base
- * data. It has to come first, before any `data-dpk-grill` / `data-dpk-changes` block
- * (`docs/index.md`, Base data), so the pattern does not allow an option block in between.
+ * The `n`-th plain `<script type="application/json">` direct child of a given element: the base data,
+ * which has to come before any option block (`docs/index.md`, Base data).
  */
 const jsonChild = (html: string, tag: string, index = 0): unknown => {
   const blocks = [
@@ -51,14 +45,12 @@ const jsonChild = (html: string, tag: string, index = 0): unknown => {
   return JSON.parse(json);
 };
 
-/** The bundle entries a landing page loads through `lp/kit.js` (`loadKit([...])`). */
 const entriesOf = (html: string): readonly string[] => {
   const list = /loadKit\(\[([^\]]*)\]\)/.exec(html)?.[1];
   if (list === undefined) throw new Error('landing page loads no entry through loadKit');
   return [...list.matchAll(/'([^']*)'/g)].map((match) => match[1] ?? '');
 };
 
-/** Every `questions` value anywhere in a parsed diagram payload. */
 const questionsIn = (value: unknown, found: string[] = []): string[] => {
   if (Array.isArray(value)) {
     for (const item of value) questionsIn(item, found);
@@ -173,9 +165,6 @@ describe('lp pages', () => {
     expect(mapping.rules.length).toBeGreaterThan(1);
     expect(mapping.examples.length).toBeGreaterThan(1);
     expect(mapping.questions.length).toBeGreaterThan(0);
-    // Every rule hangs off a story, every example and question off a rule.
-    // Parsing already rejects a bad reference, so the sample only asserts the
-    // shape the board needs.
     expect(mapping.stories.map((story) => story.id)).toContain('cancel');
     expect(mapping.rules.map((rule) => rule.storyId)).toContain('cancel');
     expect(mapping.examples.map((example) => example.ruleId)).toContain('before-shipping');
@@ -189,7 +178,6 @@ describe('lp pages', () => {
     const grill = parseGrill(JSON.parse(GRILL.exec(html)?.[1] ?? 'null'));
     expect(grill.questions.length).toBeGreaterThan(3);
 
-    // The diagrams are the author's main area, annotated with question references.
     const er = parseErData(jsonChild(html, 'dpk-board-er-diagram'));
     expect(er.nodes.find((node) => node.id === 'refunds')?.status).toBe('added');
     expect(er.nodes.find((node) => node.id === 'orders')?.status).toBe('changed');
@@ -230,7 +218,6 @@ describe('lp pages', () => {
     const board = parseTaskBoardBase(jsonChild(html, 'dpk-view-task-board'));
     expect(board.title).not.toBe('');
     expect(board.status).not.toBeNull();
-    // The design-doc tab: each doc is Markdown, and one doc groups several tasks.
     expect(board.designs.length).toBeGreaterThan(1);
     expect(board.designs.every((design) => design.body !== null)).toBe(true);
     const designIds = new Set(board.designs.map((design) => design.id));
@@ -242,12 +229,9 @@ describe('lp pages', () => {
     );
     expect(parseErData(jsonChild(html, 'dpk-board-er-diagram')).nodes.length).toBeGreaterThan(1);
     expect(parseSequenceData(jsonChild(html, 'dpk-board-sequence-diagram')).participants.length).toBeGreaterThan(1);
-    // The diagrams belong to the paging doc: both are slotted into that doc, not at page level.
     expect([...html.matchAll(/<dpk-[a-z-]+\b[^>]*\bslot="design:paging"/g)]).toHaveLength(2);
     expect(new Set(board.todos.map((todo) => todo.status))).toEqual(new Set(['todo', 'doing', 'blocked', 'done']));
-    // Proposals sit in the todo list, waiting to be accepted.
     expect(board.todos.some((todo) => todo.proposed && todo.reason !== null)).toBe(true);
-    // Outputs of both kinds: a URL to open and a file path to copy.
     expect(board.outputs.some((output) => output.href.startsWith('https://'))).toBe(true);
     expect(board.outputs.some((output) => !output.href.includes('://'))).toBe(true);
     // Every kind of question: one the agent works around, one blocking with a
@@ -267,10 +251,8 @@ describe('lp pages', () => {
     const poker = parseDelegationPokerBase(jsonChild(html, 'dpk-view-delegation-poker'));
     expect(poker.title).not.toBe('');
     expect(poker.players.length).toBeGreaterThan(1);
-    // Most areas wait for the reader's card; one is already agreed, so the board shows both.
     expect(poker.decisions.filter((decision) => decision.agreed === undefined).length).toBeGreaterThan(3);
     expect(poker.decisions.some((decision) => decision.agreed !== undefined)).toBe(true);
-    // The cards spread out somewhere, so the lowest and the highest have something to explain.
     expect(poker.decisions.some((decision) => new Set(decision.cards.map((card) => card.level)).size > 1)).toBe(true);
   });
 
@@ -279,11 +261,9 @@ describe('lp pages', () => {
     expect(entriesOf(html)).toContain('boards.js');
     const board = parseWhiteboardBase(jsonChild(html, 'dpk-board-whiteboard'));
     expect(board.title).not.toBe('');
-    // Every kind of item, and connectors with and without a label.
     expect(new Set(board.items.map((item) => item.kind))).toEqual(new Set(['sticky', 'text', 'shape', 'frame']));
     expect(board.connectors.some((connector) => connector.label !== undefined)).toBe(true);
     expect(board.connectors.some((connector) => connector.label === undefined)).toBe(true);
-    // Each frame holds stickies, so moving one between frames has something to say.
     const frames = board.items.filter((item) => item.kind === 'frame');
     expect(frames.length).toBeGreaterThan(1);
     for (const frame of frames) {

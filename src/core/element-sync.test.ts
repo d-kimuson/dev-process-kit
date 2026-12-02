@@ -27,7 +27,6 @@ const APP = `
     <dpk-page name="second" label="Second"><dpk-view-plain><script type="application/json">{"title":"Second"}</script></dpk-view-plain></dpk-page>
   </dpk-app>`;
 
-/** One reader's page: the markup, inside the node their host listens on. */
 const readerOn = (
   hub: MemorySyncHub | null,
   self = alice,
@@ -161,7 +160,6 @@ describe('a view whose draft a host shares', () => {
       </dpk-view-prototype>`;
     const local = readerOn(null, alice, prototype, 'dpk-view-prototype');
     const server = readerOn(new MemorySyncHub(), alice, prototype, 'dpk-view-prototype');
-    // The Artifact db route is a transport that counts none, as `artifactDb` is.
     const artifact = readerOn(new MemorySyncHub(), alice, prototype, 'dpk-view-prototype', (transport) => ({
       ...transport,
       countsChanges: false,

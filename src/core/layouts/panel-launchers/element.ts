@@ -1,16 +1,7 @@
 /**
- * `<dpk-internal-layout-panel-launchers>`: the header's buttons for the side
- * panel's sections: those the components add, then the author's
- * (`<dpk-panel-section slot="panel">`, the supplements), one per section in
- * the panel's order, beside the settings gear. Internal: the element that
- * owns the page's chrome draws it and hands it the panel the header speaks
- * for.
- *
- * - A button opens the panel on its section, and closes the panel while it
- *   shows that section; `aria-pressed` follows.
- * - The buttons that do not fit the header go to one menu button after the
- *   others, which lists them.
- * - With no such section it draws nothing and takes no room.
+ * One button per section in the panel's order; the buttons that do not fit the
+ * header go to one menu button after the others, and with no section the row
+ * draws nothing and takes no room.
  */
 import { css, html, LitElement, nothing, type CSSResultGroup, type TemplateResult } from 'lit';
 
@@ -209,7 +200,6 @@ export class DpkInternalLayoutPanelLaunchers extends LitElement {
 
   #subscribed: PanelHost | null = null;
   #unsubscribe: (() => void) | null = null;
-  /** How many leading buttons the row shows. */
   #fitting = Number.POSITIVE_INFINITY;
   #menuOpen = false;
   #stopMenu: (() => void) | null = null;
@@ -258,7 +248,6 @@ export class DpkInternalLayoutPanelLaunchers extends LitElement {
     return this.host?.isOpen === true && this.host.section === name;
   }
 
-  /** The section's button: opens the panel on it, or closes the panel while it shows it. */
   #toggle(name: string): void {
     const host = this.host;
     if (host === null) return;
@@ -336,7 +325,7 @@ export class DpkInternalLayoutPanelLaunchers extends LitElement {
     this.#fit();
   }
 
-  /** Counts the buttons the row has room for, from each button's own width (an overflowing one is measured hidden). */
+  /** An overflowing button is measured while hidden, so its width is still read. */
   #fit(): void {
     if (this.compact) return;
     const buttons = Array.from(this.renderRoot.querySelectorAll<HTMLElement>('.launcher[data-section]'));
@@ -378,7 +367,7 @@ export class DpkInternalLayoutPanelLaunchers extends LitElement {
     closePopover(this.#menu());
   }
 
-  /** The menu closed, by a pick, Escape or a press outside: the focus it held goes back to its button. */
+  /** The focus the menu held goes back to its button. */
   #onMenuToggle(event: ToggleEvent): void {
     if (event.newState === 'open') return;
     this.#stopMenu?.();
@@ -399,7 +388,7 @@ export class DpkInternalLayoutPanelLaunchers extends LitElement {
     items[(index + step + items.length) % items.length]?.focus();
   }
 
-  /** A section picked from the menu: the menu gives the focus back to its button first, so the panel returns it there. */
+  /** The focus goes back to the menu's button first, so the panel returns it there. */
   #pick(name: string): void {
     this.renderRoot.querySelector<HTMLElement>('.more')?.focus();
     this.#closeMenu();

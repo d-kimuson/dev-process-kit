@@ -56,7 +56,6 @@ export type Diagram = {
 
 export type DiagramKind = 'node' | 'edge' | 'group';
 
-/** What the container read from its children, before any check. Attribute values are raw strings. */
 export type RawAttributes = Readonly<Record<string, string | null>>;
 export type RawDiagram = {
   readonly attributes: RawAttributes;
@@ -67,7 +66,6 @@ export type RawDiagram = {
   }[];
   readonly edges: readonly { readonly attributes: RawAttributes; readonly label: string }[];
   readonly groups: readonly { readonly attributes: RawAttributes }[];
-  /** Ids (or tag names, for an element without one) of groups placed inside another group. */
   readonly nestedGroups: readonly string[];
 };
 
@@ -87,7 +85,6 @@ const absent = (value: string | null | undefined): value is null | undefined => 
 
 const cellNumber = v.pipe(v.string(), v.regex(/^\d+$/), v.transform(Number));
 
-/** Reads one enum attribute: absent means the default, anything outside the list is an error. */
 const pick = <const T extends readonly [string, ...string[]]>(
   options: T,
   fallback: T[number],
@@ -121,7 +118,6 @@ const cellOf = (
 
 const idOf = (attributes: RawAttributes): string => (attributes['id'] ?? '').trim();
 
-/** Checks everything the children declared and returns either the whole diagram or every problem found. */
 export const parseDiagram = (raw: RawDiagram): DiagramResult => {
   const errors: DiagramError[] = [];
   const diagramId = idOf(raw.attributes) || 'diagram';
@@ -205,6 +201,5 @@ export const parseDiagram = (raw: RawDiagram): DiagramResult => {
   return { ok: true, diagram: { layout, direction, crossings, nodes, edges, groups } };
 };
 
-/** The comment target value of one item, in the same `element:` form every element uses. */
 export const diagramTargetValue = (diagramId: string, kind: DiagramKind, itemId: string): string =>
   `element:${[diagramId, kind, itemId].map(encodeURIComponent).join('/')}`;

@@ -18,10 +18,7 @@ export const tinyBase = (items: readonly TinyItem[] = []): TinyState => ({
   items,
 });
 
-/**
- * Minimal template used to exercise the core pipeline without involving any
- * real template's meaning model.
- */
+/** Minimal template used to exercise the core pipeline without a real template's meaning model. */
 const tinyActions = {
   SET_NAME: defineAction('SET_NAME', 'item', v.object({ name: v.pipe(v.string(), v.minLength(1)) })),
   REORDER: defineAction('REORDER', 'item', v.object({ after: v.nullable(v.string()) }), { mode: 'sequence' }),

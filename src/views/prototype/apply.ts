@@ -24,14 +24,6 @@ import {
   type UiNote,
 } from './model';
 
-/**
- * `applyAction` for the Prototype template.
- *
- * Pure function: `(state, action) => state | null`, where `null` means the
- * action cannot be applied to the current base. Returning the same value shape
- * is fine — the core detects no-op patches with a deep comparison and drops
- * them, which is what makes "already reflected in the base" drafts disappear.
- */
 export const applyPrototypeAction = (state: PrototypeState, action: DraftAction): ApplyResult<PrototypeState> => {
   const typed = parseViewAction(prototypeActions, action);
   if (typed === null) return null;
@@ -373,7 +365,6 @@ const updatePreview = (
   );
 };
 
-/** A new step's panes must fit the product, and its materials must not reuse a preview id. */
 const panesFit = (state: PrototypeState, step: PrototypeStep): boolean => {
   const ids = stepMaterials(step).map((preview) => preview.id);
   return (
@@ -383,7 +374,6 @@ const panesFit = (state: PrototypeState, step: PrototypeStep): boolean => {
   );
 };
 
-/** Rewrites the previews of whatever owns them: a screen's renditions or a step's materials. */
 const mapPreviews = (
   state: PrototypeState,
   owner: PreviewOwner,

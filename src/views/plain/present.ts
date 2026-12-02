@@ -4,12 +4,6 @@ import type { PlainMessages } from './messages';
 import { targetRef } from '../../core/target';
 import { findSection, type PlainState } from './model';
 
-/**
- * The plain template's review rail. It has no action vocabulary of its own, so
- * everything the rail ever describes is a comment: on the page, on a
- * declared section, or on a component element (the core labels those).
- */
-
 export const plainTitle = (state: PlainState): string => (state.title === '' ? 'Plain' : state.title);
 
 /** Never throws: an unknown target falls back to its raw id. */

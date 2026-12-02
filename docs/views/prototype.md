@@ -25,7 +25,7 @@ Check before you hand the page over:
 - [ ] A step whose when / where / why is not obvious has a `situation` ([Situation](#situation)).
 - [ ] Steps are named as verb phrases ([Step naming](#step-naming)).
 
-> Pages written before this change no longer parse: a step's `title`, `layout` and `previews`, and `app` on any level, are rejected. Move each step's previews of the product into a screen under an app, and list the screens and the rest as the step's `panes` — see the [ADR](../../dev-docs/adr/20261009_prototype-screens-apart-from-scenarios.md#consequences) for the full mapping.
+> Pages written before this change no longer parse: a step's `title`, `layout` and `previews`, and `app` on any level, are rejected. Move each step's previews of the product into a screen under an app, and list the screens and the rest as the step's `panes`.
 
 ## Base data
 

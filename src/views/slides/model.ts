@@ -3,15 +3,6 @@ import * as v from 'valibot';
 import { entityIdSchema } from '../../core/schema';
 
 /**
- * Meaning model of the slides template: a titled deck of slides in reading order.
- *
- * A slide says what it is about in the base data — a title, and for a text-only
- * slide its points — so a deck can be written as JSON alone. Anything
- * richer (a diagram, code, a table) is the author's markup, routed into the
- * slide by its id.
- */
-
-/**
  * `title` opens the deck, `section` divides it into chapters, `content` is
  * everything else.
  */
@@ -25,11 +16,7 @@ export type Slide = {
   readonly title: string;
   readonly subtitle: string;
   readonly points: readonly string[];
-  /**
-   * What the presenter says over this slide. It is never drawn on the slide:
-   * the deck shows it in a pane of its own, and presentation mode shows it to
-   * the presenter alone.
-   */
+  /** What the presenter says; never drawn on the slide. */
   readonly notes: string;
 };
 

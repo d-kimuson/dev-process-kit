@@ -37,7 +37,7 @@ import {
 import { stateLabelPoint, stateLabelSize, withStateRoutes } from './route';
 import { stateDiagramStyles } from './styles';
 
-/** Every transition is drawn the same way: a solid line ending in an arrowhead. Dashed/flowing come from the state classes. */
+/** Solid and arrowed; dashed and flowing come from the state classes. */
 const TRANSITION_SPEC: EdgeSpec = { line: 'solid', start: null, end: END_MARKERS.arrow, flow: 'active' };
 
 /**
@@ -52,15 +52,12 @@ const NODE_SPACING = 56;
 /** Gap between two ranks: the widest label plus the line that has to stay visible beside it. */
 const LAYER_SPACING = { min: 112, max: 240, besideLabel: 72 } as const;
 
-/** Lifecycle diagram: select a state to see its transitions, or one transition. */
 export class DpkBoardStateDiagram extends BoardCanvasElement<StateDiagramData> {
   static override styles: CSSResultGroup = [diagramStyles, stateDiagramStyles];
 
   /**
-   * Jumped paths for the routes they were computed from. The layout object is
-   * rebuilt whenever a position override is applied (`#applyPositions`), so it
-   * cannot be the key: a drag would miss the cache every render. The routes
-   * themselves are what the jumps depend on, so they key it instead.
+   * Keyed by route, not by the layout object: the base element rebuilds the
+   * layout on every override, so a drag would miss a layout-keyed cache.
    */
   #jumps: { readonly signature: string; readonly paths: ReadonlyMap<string, string> } | null = null;
 
@@ -100,9 +97,8 @@ export class DpkBoardStateDiagram extends BoardCanvasElement<StateDiagramData> {
   }
 
   /**
-   * Transitions are drawn by the board's own router, not by the shared
-   * layout's (see `./route.ts`). Running it from `routePlacement` means the
-   * reader's dragged placement gets the same route as the computed one.
+   * Transitions are routed by this board's own router (see `./route.ts`), from
+   * `routePlacement` so a dragged placement gets the same route.
    */
   protected override routePlacement(placement: LayoutResult, visible: StateDiagramData): LayoutResult {
     return withStateRoutes(placement, visible.edges);
@@ -175,12 +171,9 @@ export class DpkBoardStateDiagram extends BoardCanvasElement<StateDiagramData> {
   }
 
   /**
-   * Every transition's drawn `d`, its level runs jumping the transitions that
-   * cross them. Memoised by route signature, so a hover or a selection (which
-   * only changes classes) reuses its own paths, and so does a drag: the base
-   * element rebuilds the layout on every override, but the routes only change
-   * when a state actually moves. Mid-drag the lines draw plain, as the ER
-   * board's do, rather than redo every crossing on each pointer move.
+   * Memoised by route signature, so a hover or a selection (which only changes
+   * classes) reuses its paths, and so does a drag once the routes settle. Mid-
+   * drag the lines draw plain rather than redo every crossing per pointer move.
    */
   #paths(): ReadonlyMap<string, string> {
     const routed = new Map(this.visible.edges.map((edge) => [edge.id, this.routeOf(edge.id)] as const));
@@ -200,7 +193,6 @@ export class DpkBoardStateDiagram extends BoardCanvasElement<StateDiagramData> {
     return paths;
   }
 
-  /** One transition's end glyph, at the route's arrival end. */
   #end(points: readonly LayoutPoint[]): EdgeEndView | null {
     if (points.length < 2) return null;
     return { side: 'end', marker: END_MARKERS.arrow, frame: endFrame(points, 'end') };
@@ -210,7 +202,6 @@ export class DpkBoardStateDiagram extends BoardCanvasElement<StateDiagramData> {
     return this.filtered().nodes.find((node) => node.id === id)?.name ?? id;
   }
 
-  /** The guard and the effect on hover; the side panel's detail lists them too. */
   #tooltip(edge: StateTransition): string {
     return [edge.guard, edge.effect].filter((value) => value !== null).join('\n') || edge.title;
   }

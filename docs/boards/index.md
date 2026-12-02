@@ -7,7 +7,7 @@ A board can be used two ways, and **placement** is the whole rule:
 - **embedded** — a child of a view (`<dpk-view-usm>`, `<dpk-view-plain>`, …), illustrating or sitting alongside that view's own subject, with the maximize control so the reader can give it the whole viewport;
 - **a page's content** — the one view or board inside `<dpk-page name="…" label="…">`, where the board is the page, owns that page's part of the draft, and needs no maximize control because it already fills the viewport.
 
-There is no attribute to switch between the two: what encloses a board decides (`docs/page.md`). Neither `variant="board"` nor `board="…"` exists any more.
+There is no attribute to switch between the two: what encloses a board decides (`docs/page.md`), and the old `variant` / `board` attributes that named the host are gone.
 
 `chrome` is a separate matter: it decides how much of the board's own shell is drawn, not where the board sits. `chrome="none"` leaves just the figure for a diagram embedded in prose (below).
 

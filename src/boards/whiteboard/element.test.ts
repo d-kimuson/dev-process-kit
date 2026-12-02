@@ -44,7 +44,6 @@ describe('<dpk-board-whiteboard>', () => {
     return element;
   };
 
-  /** Stand-in for the hosting page: accept each action, then hand the recorded draft back. */
   const acceptActions = (element: DpkBoardWhiteboard): void => {
     element.addEventListener('dpk-element-action', (event) => {
       if (!(event instanceof CustomEvent)) return;
@@ -83,7 +82,6 @@ describe('<dpk-board-whiteboard>', () => {
     );
   };
 
-  /** A press released where it started; the release lands on the canvas, as pointer capture sends it. */
   const click = async (
     element: DpkBoardWhiteboard,
     on: Element,
@@ -95,7 +93,6 @@ describe('<dpk-board-whiteboard>', () => {
     await settle(element);
   };
 
-  /** Press on `from`, then move and release over the canvas (where pointer capture sends them). */
   const drag = async (
     element: DpkBoardWhiteboard,
     from: Element,
@@ -114,7 +111,6 @@ describe('<dpk-board-whiteboard>', () => {
   const editor = (element: DpkBoardWhiteboard, itemId: string): HTMLInputElement | HTMLTextAreaElement =>
     q(element, `[data-item-id="${itemId}"] .wb-editor`);
 
-  /** Every recorded action, in `[type, elementId, payload]` form for terse assertions. */
   const actionsOf = (element: DpkBoardWhiteboard): (readonly [string, string, unknown])[] =>
     element.elementActions.map((action) => [action.type, action.target.id, action.payload]);
 
@@ -162,7 +158,6 @@ describe('<dpk-board-whiteboard>', () => {
     const element = await mount();
     acceptActions(element);
     const frame = q(element, '[data-item-id="went-well"]');
-    // Not selected yet: a drag inside draws a selection area, a click selects the frame.
     await drag(element, frame, [300, 250], [390, 290]);
     expect(element.elementActions).toEqual([]);
     await click(element, frame, [300, 250]);
@@ -177,7 +172,6 @@ describe('<dpk-board-whiteboard>', () => {
 
   it('opens the composer over an item from the right-click menu, without selecting or editing it', async () => {
     const element = await mount();
-    // Nothing hangs off an item: its comment is the right-click menu's.
     expect(q(element, '[data-item-id="pairing"]').querySelector('button')).toBeNull();
     const request: ContextMenuRequest = {
       clientX: 0,
@@ -268,7 +262,6 @@ describe('<dpk-board-whiteboard>', () => {
     await settle(element);
     const field = editor(element, 'pairing');
     expect(element.shadowRoot?.activeElement).toBe(field);
-    // The caret is placed, never the whole text selected.
     expect(field.selectionStart).toBe(field.selectionEnd);
     field.value = 'Pairing daily';
     field.dispatchEvent(new FocusEvent('blur'));
@@ -343,7 +336,6 @@ describe('<dpk-board-whiteboard>', () => {
     expect(actionsOf(element).map(([type, , payload]) => [type, payload])).toEqual([
       ['CONNECT_ITEMS', { id: 'pairing-to-flaky', from: 'pairing', to: 'flaky' }],
     ]);
-    // The new connector is selected, ready to be labeled.
     expect(element.selection).toEqual({ kind: 'connector', id: 'pairing-to-flaky' });
   });
 
@@ -374,7 +366,6 @@ describe('<dpk-board-whiteboard>', () => {
       ['MOVE_ITEM', 'board/item/goal', { x: 960, y: 10 }],
       ['RESIZE_ITEM', 'board/item/goal', { w: 220, h: 140 }],
     ]);
-    // A corner strip resizes both sides at once, its opposite corner staying put.
     await drag(element, q(element, '[data-item-id="goal"] .wb-edge--nw'), [1000, 40], [970, 20]);
     expect(actionsOf(element).slice(4)).toEqual([
       ['MOVE_ITEM', 'board/item/goal', { x: 930, y: -10 }],
@@ -397,16 +388,13 @@ describe('<dpk-board-whiteboard>', () => {
       'wb-edge wb-edge--sw',
       'wb-edge wb-edge--nw',
     ]);
-    // The drawn corner handle is still there; the strips cover the three other corners.
     expect(q(element, '[data-item-id="goal"]').querySelector('.wb-handle--resize')).not.toBeNull();
-    // Typing into the item owns its whole box, edges included.
     await click(element, q(element, '[data-item-id="goal"]'), [1100, 100]);
     expect(element.renderRoot.querySelector('.wb-editor')).not.toBeNull();
     expect(edges()).toEqual([]);
     q(element, '.wb-canvas').dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
     await settle(element);
     expect(edges()).toHaveLength(7);
-    // A group of items moves together, so only the single selection gets strips.
     await drag(element, q(element, '.wb-canvas'), [10, 50], [600, 100]);
     expect(edges()).toEqual([]);
   });
@@ -415,7 +403,6 @@ describe('<dpk-board-whiteboard>', () => {
     const element = await mount();
     acceptActions(element);
     await click(element, q(element, '[data-item-id="goal"]'), [1100, 100]);
-    // Released where it started: a click on the line, which is no request at all.
     await click(element, q(element, '[data-item-id="goal"] .wb-edge--e'), [1180, 100]);
     expect(element.elementActions).toEqual([]);
     expect(element.selection).toEqual({ kind: 'item', id: 'goal' });

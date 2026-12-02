@@ -8,9 +8,7 @@ import {
 } from '../../core/element-comment/mode';
 
 /**
- * What the reader writes on an element: feedback is a review comment for the
- * agent, gone once it is answered; a note is kept on the element as part of
- * the prototype (`previews[].notes`).
+ * Feedback is a review comment, gone once answered; a note is kept on the element as part of the prototype.
  */
 export type UiCommentKind = 'feedback' | 'note';
 

@@ -3,13 +3,10 @@ import { css } from 'lit';
 import { CONTAINED_DIALOG } from '../../lib/dom/contained-dialog';
 import { FRAME_HEIGHT_PROPERTY } from './frame-bridge';
 
-/** Sidebar navigation, stage and preview frames of `<dpk-view-prototype>`. */
 export const prototypeStyles = css`
   :host {
     --dpk-prototype-accent: var(--dpk-blue);
   }
-
-  /* ---------------------------------------------------------------- sidebar */
 
   .nav {
     display: grid;
@@ -36,7 +33,6 @@ export const prototypeStyles = css`
     min-width: 0;
   }
 
-  /* Scenario or app: the segmented atom, stretched across the top of the sidebar. */
   .view-switch {
     display: flex;
     min-width: 0;
@@ -113,7 +109,6 @@ export const prototypeStyles = css`
     gap: 2px;
   }
 
-  /* A path below another one is indented under it, with a guide line. */
   .tree .tree {
     margin-left: 14px;
     padding-left: 6px;
@@ -206,7 +201,6 @@ export const prototypeStyles = css`
     margin: 0;
     padding: 0;
     display: grid;
-    /* A row is no wider than the list: a long step name ends in an ellipsis. */
     grid-template-columns: minmax(0, 1fr);
     gap: 2px;
     max-height: 38vh;
@@ -341,8 +335,6 @@ export const prototypeStyles = css`
     color: var(--dpk-ink-faint);
   }
 
-  /* ------------------------------------------------------------------ stage */
-
   .stage {
     display: grid;
     /* One column no wider than the main area: a wide row of panes scrolls inside the canvas. */
@@ -352,7 +344,6 @@ export const prototypeStyles = css`
     min-width: 0;
   }
 
-  /* A tighter top than the shell's leaves the preview more of the main column. */
   :host {
     --dpk-main-padding: 12px 24px 24px;
   }
@@ -385,8 +376,6 @@ export const prototypeStyles = css`
     backdrop-filter: saturate(1.6) blur(14px);
   }
 
-  /* ------------------------------------------------------------- page head */
-
   .page-head {
     display: flex;
     align-items: center;
@@ -404,7 +393,6 @@ export const prototypeStyles = css`
 
   .page-actor {
     display: inline-flex;
-    /* A long role name gives way to the title first, down to a recognizable stub. */
     flex: 0 1000 auto;
     min-width: 72px;
     align-items: center;
@@ -455,7 +443,6 @@ export const prototypeStyles = css`
     white-space: nowrap;
   }
 
-  /* Wraps on a phone rather than pushing the last tools off the screen. */
   .stage-tools {
     display: flex;
     flex-wrap: wrap;
@@ -503,7 +490,6 @@ export const prototypeStyles = css`
     color: var(--dpk-ink);
   }
 
-  /* A menu of what each screen on stage can do in one go. */
   .actions-menu {
     gap: 8px;
     width: max-content;
@@ -563,7 +549,6 @@ export const prototypeStyles = css`
     color: var(--dpk-ink-soft);
   }
 
-  /* The app view's device: a pill like the rendition tabs, with the zoom it is drawn at. */
   .device-pick {
     position: relative;
     display: inline-flex;
@@ -619,7 +604,6 @@ export const prototypeStyles = css`
     color: var(--dpk-ink-soft);
   }
 
-  /* A story that has no steps yet: its heading, what it is for, and why no frame. */
   .stage-story {
     display: grid;
     gap: 12px;
@@ -633,8 +617,6 @@ export const prototypeStyles = css`
     line-height: 1.7;
     color: var(--dpk-ink);
   }
-
-  /* -------------------------------------------------------------- situation */
 
   /*
    * What is going on around the previews: a stage direction, read before them.
@@ -675,13 +657,6 @@ export const prototypeStyles = css`
     overflow-wrap: anywhere;
   }
 
-  /* ----------------------------------------------------------------- canvas */
-
-  /*
-   * The work surface the frame sits on: a quiet dot lattice that reads as a
-   * canvas rather than empty page background, giving the frame somewhere to
-   * cast its shadow.
-   */
   .canvas {
     display: flex;
     justify-content: center;
@@ -691,8 +666,6 @@ export const prototypeStyles = css`
     background: var(--dpk-dots), var(--dpk-paper-sunken);
     box-shadow: inset 0 1px 3px var(--dpk-shade-1);
   }
-
-  /* ---------------------------------------------------------- comment on UI */
 
   .ui-comment-toggle svg,
   .ui-comment-hint svg {
@@ -788,8 +761,6 @@ export const prototypeStyles = css`
     display: none;
   }
 
-  /* ---------------------------------------------------------- notes on the UI */
-
   /* Positioned against the canvas by the element, like the pins; blue, so a note never reads as feedback. */
   .ui-notes {
     display: contents;
@@ -842,7 +813,6 @@ export const prototypeStyles = css`
     gap: 6px;
   }
 
-  /* The badge's icon and blue: the list reads as the badge opened. */
   .ui-notes-head > svg {
     flex: none;
     width: 14px;
@@ -899,7 +869,6 @@ export const prototypeStyles = css`
     font-size: 10.5px;
   }
 
-  /* Rewrite and delete sit together at the end of the row. */
   .ui-note-list li .dpk-icon-btn + .dpk-icon-btn {
     margin-left: -4px;
   }
@@ -971,7 +940,6 @@ export const prototypeStyles = css`
   /* A device shrinks at most to a width its layout still reads at, then the row scrolls. */
   .pane {
     display: grid;
-    /* The pane's width is the device's: a long label never widens it. */
     grid-template-columns: minmax(0, 1fr);
     gap: 8px;
     flex: 0 1 var(--pane-width);
@@ -1016,7 +984,6 @@ export const prototypeStyles = css`
     font-size: 11.5px;
   }
 
-  /* One line over the pane; hovering names the whole label. */
   .pane-label {
     justify-self: start;
     min-width: 0;
@@ -1089,11 +1056,6 @@ export const prototypeStyles = css`
     flex: 1 0 auto;
   }
 
-  /*
-   * Demo: the app view's browser alone across the tab, as if the reader were
-   * using the app — no title, no tools, no canvas around it. The browser fills
-   * the tab and its page scrolls inside the viewport; a phone stays phone wide.
-   */
   .stage.is-demo {
     position: fixed;
     inset: 0;
@@ -1141,10 +1103,6 @@ export const prototypeStyles = css`
     margin: 24px auto;
   }
 
-  /*
-   * The demo's controls (commenting on the UI, the way out). Over a phone or a
-   * frame outside the browser, they float at the top right.
-   */
   .demo-controls {
     position: absolute;
     top: 12px;
@@ -1203,7 +1161,6 @@ export const prototypeStyles = css`
     height: 12px;
   }
 
-  /* A desktop browser has them at the free end of the tab strip, like window controls. */
   .browser-tabs .demo-controls {
     position: static;
     flex: none;
@@ -1227,8 +1184,6 @@ export const prototypeStyles = css`
     font: 600 10px/1 var(--dpk-mono);
   }
 
-  /* ------------------------------------------------------------------ frame */
-
   .frame {
     width: min(var(--frame-width), 100%);
     max-width: 100%;
@@ -1243,10 +1198,6 @@ export const prototypeStyles = css`
     transition: box-shadow 200ms var(--dpk-ease);
   }
 
-  /*
-   * Native previews are recognised by their device shape: a slim bezel, a status
-   * bar with a punch-hole camera, and a home indicator. No address bar.
-   */
   .frame[data-kind='native'] {
     padding: 10px;
     border-color: #22262e;
@@ -1290,7 +1241,6 @@ export const prototypeStyles = css`
     min-height: 180px;
   }
 
-  /* Home indicator. */
   .frame[data-kind='native'] .viewport::after {
     content: '';
     position: absolute;
@@ -1322,11 +1272,6 @@ export const prototypeStyles = css`
     color: #1f2430;
   }
 
-  /*
-   * The author's wrapper becomes the frame's filling layer: a one-cell grid makes
-   * its height definite, so a mock that asks for height:100% fills the frame
-   * instead of collapsing to its content.
-   */
   /*
    * The author's wrapper is a stretch row: a mock fills a short frame and grows
    * the frame when its own content is taller. Stretching (rather than a

@@ -1,13 +1,3 @@
-/**
- * Handing a review to Claude from inside a Claude Artifact.
- *
- * The viewer's comment channel reaches the Claude session that published the
- * page (`sendToClaude`), but one comment carries at most 4 KiB. A brief that
- * fits goes inline; a longer one is stored in the artifact's database and the
- * comment points the agent at it. Everything here is pure: the adapter in
- * `shell/claude-handoff-controller.ts` owns the calls.
- */
-
 import type { Locale } from './i18n';
 
 import { coreMessages } from './messages';
@@ -48,7 +38,6 @@ export const inlineHandoffText = (brief: string): string | null => {
   return utf8Length(text) <= COMMENT_TEXT_LIMIT ? text : null;
 };
 
-/** The comment that points the agent at a brief stored under `path`. */
 export const storedHandoffText = (path: string): string =>
   `${INTRO}\n\n` +
   `The brief is too long for a comment, so it is stored in this artifact's database: ` +

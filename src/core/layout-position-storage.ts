@@ -1,8 +1,3 @@
-/**
- * Validated persistence for `PositionState` (see `./layout-position`). Reader-local
- * only: kept in the same browser storage as other reader UI state (sidebar width,
- * change-notice "seen" state), never in the draft or the hand-off.
- */
 import * as v from 'valibot';
 
 import { defaultJsonStore, memoryJsonStore, type JsonStore } from '../lib/dom/json-store';
@@ -30,10 +25,8 @@ export const parsePositionState = (input: unknown): PositionState | null => {
   return result.success ? result.output : null;
 };
 
-/** One key per page path, like the draft's own storage key. */
 export const positionStorageKey = (path: string): string => `dev-process-kit:layout-positions:${path}`;
 
-/** The current page's key, the same way `defaultStorageKey` locates the draft's. */
 export const currentPositionStorageKey = (): string => {
   const path = typeof location === 'undefined' ? 'local' : `${location.pathname}${location.search}`;
   return positionStorageKey(path);

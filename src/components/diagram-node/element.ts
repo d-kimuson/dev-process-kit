@@ -4,7 +4,6 @@ import { tokens } from '../../core/theme';
 import { watchShortenedLabels } from '../../core/tooltip/watch';
 import { defineTooltip } from '../tooltip/index';
 
-/** The outline of a shape the box border cannot draw, in a 100 by 100 box stretched to the node. */
 const OUTLINES: Readonly<Record<string, ReturnType<typeof svg>>> = {
   diamond: svg`<polygon class="outline" points="50,0 100,50 50,100 0,50"></polygon>`,
   cylinder: svg`
@@ -13,11 +12,6 @@ const OUTLINES: Readonly<Record<string, ReturnType<typeof svg>>> = {
   `,
 };
 
-/**
- * `<dpk-diagram-node>` — one node of the enclosing `dpk-diagram`. The child
- * content is the label and sets the node's size; `shape` and `tone` set how it
- * is drawn. The diagram places it.
- */
 export class DpkDiagramNode extends LitElement {
   static override styles: CSSResultGroup = [
     tokens,

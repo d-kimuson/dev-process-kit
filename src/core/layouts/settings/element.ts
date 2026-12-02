@@ -31,7 +31,6 @@ import {
 import { settingsOptionStyles } from '../../shell/styles';
 import { controls, tokens } from '../../theme';
 
-/** The first section of each id, in the order given. */
 const uniqueSections = (sections: readonly BoundSettingsSection[]): readonly BoundSettingsSection[] => {
   const seen = new Set<string>();
   return sections.filter((section) => {
@@ -190,7 +189,6 @@ export class DpkInternalLayoutSettings extends LitElement {
         border-radius: var(--dpk-radius-sm);
       }
 
-      /* A segment too wide for one row with its label goes under it. */
       .dpk-settings-row--wrap {
         flex-wrap: wrap;
       }
@@ -257,12 +255,9 @@ export class DpkInternalLayoutSettings extends LitElement {
   /** Whether the dialog shows: the chrome owner's state, never the engine's. */
   declare open: boolean;
   declare locale: Locale;
-  /** The template's switches; `null` when it has none, and then there is no `display` section. */
   declare display: SettingsSwitches | null;
   declare appearance: SettingsAppearance | null;
-  /** The template's own sections, after the kit's. */
   declare sections: readonly BoundSettingsSection[];
-  /** The id of the section shown; one not offered falls back to the first. */
   declare active: string;
   declare onPick: ((id: string) => void) | null;
   /** Asked when the reader dismisses the dialog (Escape, the close button, the backdrop). */
@@ -274,7 +269,6 @@ export class DpkInternalLayoutSettings extends LitElement {
     open: () => this.open,
     dismiss: () => this.onClose?.(),
   });
-  /** A radio picked from the arrow keys, which takes the focus once it shows as picked. */
   #focusChoice: string | null = null;
 
   constructor() {
@@ -404,7 +398,7 @@ export class DpkInternalLayoutSettings extends LitElement {
     </div>`;
   }
 
-  /** One row: a radio group of choices, the arrow keys moving the pick and the focus with it. */
+  /** The arrow keys move the pick, and the focus with it. */
   #renderChoice<T extends string>(options: {
     readonly label: string;
     readonly attribute: 'data-theme-choice' | 'data-text-submit-choice';

@@ -123,7 +123,7 @@ Clicking a card (or `Enter` / `Space` on it) opens the side panel on its **Detai
 | Description  | Markdown, edited in place (see `docs/components/inline-edit.md`)                                                                  | `SET_CARD_DESCRIPTION`                    |
 | Links        | The `×` removes one; the form adds one from a URL and an optional label                                                           | `REMOVE_CARD_LINK`, `ADD_CARD_LINK`       |
 
-Every edit is an element action like a move or an add, recorded in the enclosing view's (or page's) draft and replayed over the authored JSON. A detail edit that no template records is reported in the detail, like the add input's error.
+Every edit is an element action like a move or an add, recorded in the enclosing view's (or page's) draft and replayed over the authored JSON. A detail edit that no view or board records is reported in the detail, like the add input's error.
 
 ## Members
 

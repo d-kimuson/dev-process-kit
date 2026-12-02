@@ -1,10 +1,3 @@
-/**
- * Shared diagram foundation.
- *
- * `BoardCanvasElement` owns the interaction every graph-shaped diagram has (data
- * intake, tag filter, layout, selection, pan/zoom, contextual comments); the pure
- * helpers next to it are the parts a component reuses directly.
- */
 export { BoardCanvasElement } from './element';
 export { diagramMessages } from './messages';
 export type { DiagramMessages } from './messages';

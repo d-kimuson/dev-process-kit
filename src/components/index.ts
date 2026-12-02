@@ -1,9 +1,3 @@
-/**
- * The component tier: embeddable elements that never fill a page.
- *
- * They sit inside a view, a board's slot, or the app's light DOM; a page's
- * content must be a view (`dpk-view-*`) or a board (`dpk-board-*`).
- */
 export { DpkInlineEdit, defineInlineEdit } from './inline-edit';
 export { DpkLineChart, defineLineChart } from './line-chart/index';
 export { DpkDiagram, defineDiagram, type DiagramSelection } from './diagram/index';
@@ -130,7 +124,6 @@ import { defineTagFilter } from './tag-filter/index';
 import { defineTooltip } from './tooltip/index';
 import { defineVideo } from './video/index';
 
-/** Registers the built-in components (idempotent). */
 export const registerComponentElements = (): void => {
   defineTooltip();
   defineCommentPanel();
@@ -147,7 +140,6 @@ export const registerComponentElements = (): void => {
   registerAtoms();
 };
 
-/** Registers the atoms: the document-level CSS classes and the small behavioral elements (idempotent). */
 export const registerAtoms = (): void => {
   defineAtomStyles();
   defineCommentable();

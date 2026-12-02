@@ -16,7 +16,6 @@ describe('siblingEntryUrl', () => {
   });
 
   it('finds the views from an entry at the package root', () => {
-    // `index.js`, `boards.js` and `components.js` sit one directory above the views.
     expect(siblingEntryUrl('usm', `${CDN}index.js`)).toBe(`${CDN}views/usm.js`);
     expect(siblingEntryUrl('usm', `${CDN}boards.js`)).toBe(`${CDN}views/usm.js`);
   });

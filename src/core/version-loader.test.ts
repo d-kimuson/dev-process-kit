@@ -59,7 +59,6 @@ describe('startEntry', () => {
     await settle();
     expect(importModule).toHaveBeenCalledWith('https://cdn.jsdelivr.net/npm/dev-process-kit@0.0.1/dist/views/demo.js');
     expect(register).not.toHaveBeenCalled();
-    // That version renders its own select.
     expect(document.querySelector('select')).toBeNull();
   });
 

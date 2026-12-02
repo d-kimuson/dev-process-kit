@@ -1,11 +1,6 @@
 /**
- * JSON key/value persistence for components that keep their own state (the
- * grill panel's answers, for example).
- *
- * Nothing here trusts stored JSON: `parse` is the boundary where the value is
- * validated into a named domain type, and `write` reports failure instead of
- * throwing, so a full quota or a blocked store degrades to "this session only"
- * rather than breaking the UI.
+ * `parse` is the boundary where stored JSON becomes a named domain type, and `write` reports failure
+ * instead of throwing, so a full quota or a blocked store degrades to "this session only".
  */
 export type KeyValueStore = {
   getItem(key: string): string | null;
@@ -48,7 +43,6 @@ export const jsonStoreOver = <T>(store: KeyValueStore, parse: (input: unknown) =
   },
 });
 
-/** Used by tests, SSR, and `storage="memory"`. */
 export const memoryJsonStore = <T>(parse: (input: unknown) => T | null): JsonStore<T> => {
   const entries = new Map<string, string>();
   return jsonStoreOver(
@@ -70,7 +64,6 @@ export const defaultJsonStore = <T>(parse: (input: unknown) => T | null): JsonSt
   return memoryJsonStore(parse);
 };
 
-/** Kept for the tab's session only: survives a reload, not a closed tab. */
 export const sessionJsonStore = <T>(parse: (input: unknown) => T | null): JsonStore<T> => {
   try {
     if (typeof sessionStorage !== 'undefined') return jsonStoreOver(sessionStorage, parse);

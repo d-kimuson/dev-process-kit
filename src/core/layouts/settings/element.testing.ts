@@ -8,7 +8,6 @@ type Updating = HTMLElement & { readonly updateComplete: Promise<unknown> };
 const isUpdating = (element: Element | null | undefined): element is Updating =>
   element instanceof HTMLElement && 'updateComplete' in element;
 
-/** The panel frame of the owner, once it and the owner have drawn. */
 export const panelFrameOf = async (owner: Element): Promise<ShadowRoot> => {
   await new Promise((resolve) => setTimeout(resolve, 0));
   if (isUpdating(owner)) await owner.updateComplete;

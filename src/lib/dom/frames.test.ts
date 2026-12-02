@@ -15,7 +15,6 @@ import {
   relativeAddress,
 } from './frames';
 
-/** A container in this document holding a same-origin frame whose body is `markup`. */
 const framed = (markup: string): { container: HTMLElement; frame: HTMLIFrameElement; doc: Document } => {
   const container = document.createElement('div');
   container.innerHTML = '<p>outside</p>';

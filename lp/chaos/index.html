@@ -13,16 +13,29 @@
         color-scheme: light dark;
       }
 
+      html,
       body {
+        height: 100%;
         margin: 0;
+      }
+
+      body {
         font:
           14px/1.5 -apple-system,
           system-ui,
           sans-serif;
       }
 
+      /* A fixture page is one `<dpk-app>` in here, given the document's height as a page would
+         (docs/index.md#page-height); the index list scrolls inside the same box. */
       #app {
+        height: 100%;
+        overflow: auto;
+      }
+
+      #app > dpk-app {
         display: block;
+        height: 100%;
       }
 
       #app > h1 {
@@ -40,19 +53,6 @@
       #app .chaos-empty {
         color: #888;
         font-style: italic;
-      }
-
-      dpk-template-prototype,
-      dpk-template-usm,
-      dpk-event-storming,
-      dpk-example-mapping,
-      dpk-template-plain,
-      dpk-template-slides,
-      dpk-template-task-board,
-      dpk-template-delegation-poker,
-      dpk-whiteboard {
-        display: block;
-        height: 100dvh;
       }
     </style>
     <script type="module" src="./chaos.js"></script>

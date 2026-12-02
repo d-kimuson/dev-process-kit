@@ -87,7 +87,6 @@ const barStyles = css`
     background: var(--dpk-ink-soft);
     transition: background 120ms ease-out;
   }
-  /* The grip says the line can be taken hold of. */
   .wb-line::after {
     content: '';
     position: absolute;
@@ -156,16 +155,8 @@ const barStyles = css`
   }
 `;
 
-/** A line the reader is dragging, and where the lines stand while it moves. */
 type Drag = { readonly index: number; readonly dividers: readonly number[] };
 
-/**
- * `<dpk-internal-usm-weight-bar>` — how a story's work is shared out between
- * the statuses, as one bar of `WEIGHT_TOTAL` parts: a part for each status
- * but the last, which ends the bar. The lines between the parts are dragged,
- * or moved with the arrow keys, a whole part at a time; `commit` gets where
- * they stand once one has moved.
- */
 export class DpkInternalUsmWeightBar extends LitElement {
   static override styles = [statusStyles, barStyles];
 
@@ -263,7 +254,6 @@ export class DpkInternalUsmWeightBar extends LitElement {
     ></span>`;
   }
 
-  /** The arrow keys move the line a part at a time; Home and End take it as far as it goes. */
   #onKeydown(event: KeyboardEvent, index: number): void {
     const position = this.dividers[index] ?? 0;
     const to = (() => {
@@ -287,12 +277,10 @@ export class DpkInternalUsmWeightBar extends LitElement {
     this.#commitIfMoved(moveWeightDivider(this.dividers, index, to));
   }
 
-  // The move and the release are read off the document, so the line keeps
-  // following a pointer that leaves it (or the bar) while it is held.
+  // Read off the document, so the line keeps following a pointer that leaves it while it is held.
   #startDragging(event: PointerEvent, index: number): void {
     if (event.button !== 0) return;
-    // Held off the text it would select, the press would also keep the line
-    // from the focus, so it is given to the line by hand.
+    // Holds off the text selection and the focus; the line is focused by hand instead.
     event.preventDefault();
     if (event.currentTarget instanceof HTMLElement) event.currentTarget.focus({ preventScroll: true });
     this.drag = { index, dividers: this.dividers };
@@ -328,7 +316,6 @@ export class DpkInternalUsmWeightBar extends LitElement {
   }
 }
 
-/** A part as the bar reads it: whole parts as they are, a ratio not yet set in whole parts to one decimal. */
 const formatWeight = (weight: number): string => String(Math.round(weight * 10) / 10);
 
 export const defineUsmWeightBar = (): void => {

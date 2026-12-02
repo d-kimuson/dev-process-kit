@@ -2,12 +2,6 @@ import { css } from 'lit';
 
 import { controls, popoverSurface, tokens } from '../../core/theme';
 
-/**
- * Formal spec styling. A document in the page's flow (no canvas, no fixed
- * height): claims as cards grouped under what they are about. The assurance
- * tone colors the card's edge, so an incomplete or bounded claim is noticed
- * while scrolling.
- */
 export const formalSpecStyles = [
   tokens,
   controls,
@@ -24,8 +18,6 @@ export const formalSpecStyles = [
       display: grid;
       gap: 14px;
     }
-
-    /* ----------------------------------------------------------- toolbar */
 
     .spec-toolbar {
       display: flex;
@@ -81,8 +73,6 @@ export const formalSpecStyles = [
       text-align: center;
     }
 
-    /* ------------------------------------------------------------ tones */
-
     [data-tone='sound'] {
       --tone: var(--dpk-green);
       --tone-soft: var(--dpk-green-soft);
@@ -108,8 +98,6 @@ export const formalSpecStyles = [
       background: var(--tone-soft);
       color: var(--tone);
     }
-
-    /* ----------------------------------------------------------- targets */
 
     .spec-groups {
       display: grid;
@@ -159,8 +147,6 @@ export const formalSpecStyles = [
       line-height: 1.7;
     }
 
-    /* ------------------------------------------------------------ claims */
-
     .spec-claims {
       display: grid;
       gap: 8px;
@@ -174,7 +160,6 @@ export const formalSpecStyles = [
       box-shadow: var(--dpk-bevel), var(--dpk-shadow-sm);
     }
 
-    /* Folded, the head row is the whole card: the statement and how strongly it holds. */
     .claim-head {
       display: flex;
       align-items: flex-start;
@@ -182,7 +167,6 @@ export const formalSpecStyles = [
       cursor: pointer;
     }
 
-    /* Base look and sizing come from .dpk-icon-btn (src/core/theme); only the fold behavior is local. */
     .claim-toggle {
       flex: none;
       margin-top: 1px;
@@ -202,7 +186,6 @@ export const formalSpecStyles = [
       margin: 12px 0 6px 32px;
     }
 
-    /* The badge explains itself in a tooltip, so it is a button that hover, focus or a tap opens. */
     .assurance-badge {
       flex: none;
       margin-top: 2px;
@@ -229,7 +212,6 @@ export const formalSpecStyles = [
       font-weight: 500;
     }
 
-    /* Subjects / premises / conclusions: the structure of the claim, one row per part. */
     .claim-parts {
       display: grid;
       grid-template-columns: max-content 1fr;
@@ -264,7 +246,6 @@ export const formalSpecStyles = [
       padding-top: 11px;
     }
 
-    /* The conclusion is what the claim asserts: its label reads strongest. */
     .claim-part[data-part='conclusions'] > dt {
       color: var(--dpk-ink);
     }
@@ -311,8 +292,6 @@ export const formalSpecStyles = [
       overflow-wrap: anywhere;
     }
 
-    /* ---------------------------------------------------------- assurance */
-
     .assurance {
       padding: 10px 14px;
       border-radius: var(--dpk-radius);
@@ -332,8 +311,6 @@ export const formalSpecStyles = [
       padding-left: 18px;
       color: var(--dpk-ink);
     }
-
-    /* ---------------------------------------------------- examples / not */
 
     .claim-aside h5 {
       margin: 0 0 2px;
@@ -364,8 +341,6 @@ export const formalSpecStyles = [
     .claim-aside[data-part='not-claimed'] .clause-text {
       color: var(--dpk-ink-soft);
     }
-
-    /* ------------------------------------------------------------- footer */
 
     .claim-foot {
       display: flex;
@@ -406,8 +381,6 @@ export const formalSpecStyles = [
       font-size: 11px;
     }
 
-    /* -------------------------------------------------------------- terms */
-
     .term {
       display: inline;
       padding: 0 1px;
@@ -426,13 +399,11 @@ export const formalSpecStyles = [
       outline: none;
     }
 
-    /* ----------------------------------------------------------- tooltip */
-
-    /* Sized to its text: the popover helper sets a fixed width, which only !important overrides. */
     .spec-tip {
       box-sizing: border-box;
       position: fixed;
       inset: auto;
+      /* The popover helper sets an inline width; only !important keeps the tip sized to its text. */
       width: max-content !important;
       max-width: min(300px, calc(100vw - 16px));
       margin: 0;
@@ -475,10 +446,6 @@ export const formalSpecStyles = [
         padding-top: 0;
       }
     }
-
-    /* ---------------------------------------------------------- comments */
-    /* "Review comment" opens from the right-click menu (src/core/context-menu); the
-       popover itself still renders here, anchored at the target's own element. */
 
     .comment-target {
       font-size: 12px;

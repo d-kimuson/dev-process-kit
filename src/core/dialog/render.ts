@@ -1,12 +1,4 @@
-/**
- * The `<dialog>` both surfaces draw: a title row with a close button, a
- * scrolling body and an optional foot. The public `dpk-dialog` element fills
- * the three regions with its slots; the shell fills them with what it renders
- * (a confirmation).
- *
- * Kept apart from `./controller.ts` so the behavior (showModal, focus,
- * dismissal) is testable without any particular content.
- */
+/** The `<dialog>` both surfaces draw: a title row with a close button, a scrolling body and an optional foot. */
 import { html, nothing, type TemplateResult } from 'lit';
 
 import type { DialogController } from './controller';
@@ -17,9 +9,7 @@ import { iconClose } from '../icons';
 export type DialogSize = 'sm' | 'md' | 'lg';
 
 export type DialogShellOptions = {
-  /** Accessible name of the dialog (`aria-label`). */
   readonly label: string;
-  /** Accessible name of the close button, in the page's language. */
   readonly closeLabel: string;
   readonly controller: DialogController;
   /** An id for the `<dialog>` itself, so a trigger can point `aria-controls` at it. */

@@ -34,7 +34,6 @@ describe('outbox', () => {
   });
 
   it('queues the remove of an append in a head that was sent once', () => {
-    // Quint (coalesceTried): the answer was lost after the host applied the
     // append; cancelling it locally left the action on the host for ever.
     const sent = markTried(enqueue(EMPTY_OUTBOX, [append('a')]));
     const outbox = enqueue(sent, [remove('a')]);

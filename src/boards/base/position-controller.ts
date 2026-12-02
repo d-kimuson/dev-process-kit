@@ -1,9 +1,4 @@
-/**
- * Reader-local drag state for one diagram instance: tracks the nodes the reader
- * moved, persists them as absolute positions keyed by board/diagram/node id (see
- * `../../core/layout-position`), and reacts to other diagram instances writing
- * the same storage. Never part of the draft or the hand-off.
- */
+/** Reader-local node positions: never part of the draft or the hand-off. */
 import type { ReactiveController, ReactiveControllerHost } from 'lit';
 
 import type { JsonStore } from '../../lib/dom/json-store';
@@ -28,12 +23,11 @@ import {
 } from '../../core/layout-position-storage';
 import { PAGE_NAME_ATTRIBUTE, PAGE_TAG } from '../../core/page/host';
 
-/** The nearest page name an element sits in; `''` outside any `<dpk-page>` (an embedded board). */
+/** `''` outside any `<dpk-page>` (an embedded board). */
 export const nearestPageName = (element: Element): string =>
   element.closest(PAGE_TAG)?.getAttribute(PAGE_NAME_ATTRIBUTE) ?? '';
 
 export type PositionControllerOptions = {
-  /** The element whose nearest board this diagram belongs to. */
   readonly host: () => Element;
   readonly diagram: () => string;
   /** `false` keeps overrides in memory for this page load only (tests). Default: persisted. */
@@ -73,7 +67,6 @@ export class PositionController implements ReactiveController {
     return this.#options.diagram();
   }
 
-  /** This diagram's overrides, keyed by node id, ready to merge into its layout. */
   overrides(): ReadonlyMap<string, LayoutPoint> {
     return positionsFor(this.#state, this.#board, this.#diagram);
   }
@@ -82,13 +75,12 @@ export class PositionController implements ReactiveController {
     return hasOverridesFor(this.#state, this.#board, this.#diagram);
   }
 
-  /** Records where the reader dropped a node, as an absolute position. */
+  /** An absolute layout position, not a delta. */
   commit(node: string, position: LayoutPoint): void {
     this.#state = setPosition(this.#state, { board: this.#board, diagram: this.#diagram, node }, position);
     this.#persist();
   }
 
-  /** Records where the reader dropped several nodes at once (dragging an aggregate group by its outline). */
   commitMany(positions: ReadonlyMap<string, LayoutPoint>): void {
     if (positions.size === 0) return;
     const entries: PositionOverride[] = [...positions].map(([node, position]) => ({
@@ -101,7 +93,6 @@ export class PositionController implements ReactiveController {
     this.#persist();
   }
 
-  /** Drops overrides for nodes no longer present in this diagram's current data. */
   prune(existingNodeIds: ReadonlySet<string>): void {
     const next = pruneMissingNodes(this.#state, this.#board, this.#diagram, existingNodeIds);
     if (next === this.#state) return;
@@ -109,7 +100,6 @@ export class PositionController implements ReactiveController {
     this.#persist();
   }
 
-  /** Drops every override for this diagram (the board's "reset positions" context-menu item). */
   reset(): void {
     const next = resetDiagram(this.#state, this.#board, this.#diagram);
     if (next === this.#state) return;

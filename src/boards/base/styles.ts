@@ -18,15 +18,13 @@ export const chromeStyles = [
     :host {
       display: block;
       container-type: inline-size;
-      /* A host page may set text-align on an ancestor (e.g. to center a
-         preview stage); every diagram cell declares its own alignment, so
-         this only stops that from leaking into whichever one does not. */
+      /* Cells declare their own alignment; this stops an ancestor's text-align
+         (e.g. a centered preview stage) leaking into whichever one does not. */
       text-align: start;
     }
 
-    /* A board fills whatever a dpk-page (or any other full-screen container)
-       gives it, in place of the maximize affordance embedded use relies on
-       instead. */
+    /* A page-content board fills its host instead of relying on the maximize
+       affordance embedded use has. */
     :host([data-dpk-page-content]) {
       display: flex;
       flex-direction: column;
@@ -34,9 +32,7 @@ export const chromeStyles = [
       min-height: 0;
     }
 
-    /* The panel is the board's frame: on a page-content board it takes the
-       rest of the host instead of the embedded diagram height. A page-content
-       board fills the viewport, so that frame is the screen's edge: square its
+    /* On a page-content board the panel frame is the screen edge: square its
        corners, as a maximized panel's already are. */
     :host([data-dpk-page-content]) dpk-dialog-panel {
       flex: 1;
@@ -47,8 +43,7 @@ export const chromeStyles = [
 
     .diagram-toolbar-rows {
       flex-shrink: 0;
-      /* The toolbar arrives with the board rather than before it: one fade, so
-         the rows it carries do not each announce themselves. */
+      /* One fade for the rows the toolbar carries, not one per row. */
       animation: dpk-fade-in var(--dpk-dur) var(--dpk-ease-out);
     }
 
@@ -105,11 +100,6 @@ export const chromeStyles = [
       }
     }
 
-    /*
-     * Contextual comments: an icon per element, revealed while the element that
-     * contains it (or the element just before it) is hovered, focused or
-     * selected, and always on touch devices. It opens the composer beside it.
-     */
     .diagram-comment-trigger {
       display: grid;
       place-items: center;
@@ -193,34 +183,25 @@ export const chromeStyles = [
 ];
 
 /**
- * What only a pan/zoom canvas needs on top of the shared chrome: the sizing
- * knob, the world box edges lay out in, the legend and empty/error notices
- * placed over the canvas, and the shared node/edge element states (selected,
- * related, dimmed). The shared edge paint (`src/components/diagram/edge/styles.ts`) comes first, so
- * a board's own rules after it win where they refine a shared one.
+ * The shared edge paint comes first, so a board's own rules after it win where
+ * they refine a shared one.
  */
 export const canvasStyles = [
   edgeStyles,
   css`
-    /*
-   * The shell is a panel: header, tag row, viewport. The sizing knob is
-   * --diagram-height; the panel may be resized vertically, and the canvas
-   * takes whatever is left of it.
-   */
+    /* --diagram-height sizes the panel; the canvas takes whatever is left. */
     .diagram {
       --dpk-dialog-panel-height: var(--diagram-height, 560px);
       --dpk-dialog-panel-min-height: 260px;
     }
 
-    /* A board has no fixed height to fall back to: it takes all of what its
-     full-screen host (e.g. dpk-page) gives it, same as any other board. */
+    /* No fixed height to fall back to when the host is the full screen. */
     :host([data-dpk-page-content]) .diagram {
       --dpk-dialog-panel-height: 100%;
       flex: 1 1 0%;
       min-height: 0;
     }
 
-    /* The world inside the viewport: its content box, which nodes and edges lay out in. */
     .diagram-world {
       position: relative;
       width: 100%;
@@ -236,14 +217,8 @@ export const canvasStyles = [
       inset: 0;
       overflow: visible;
       pointer-events: none;
-      /*
-     * The edges are drawn after the frame they connect: one fade over the whole
-     * layer, a step after the panel arrives. One animation on one element, not
-     * one per edge — a plan of four hundred links must not cost four hundred
-     * animations. (A true stroke draw-in is not possible from CSS alone here:
-     * each board writes its own path data, so no path has a known length to
-     * dash against.)
-     */
+      /* One animation for the whole layer: a plan of four hundred links must
+         not cost four hundred animations. */
       animation: dpk-fade-in var(--dpk-dur-slow) var(--dpk-ease-out) backwards;
       animation-delay: calc(var(--dpk-stagger) * 2);
     }
@@ -264,7 +239,6 @@ export const canvasStyles = [
       box-shadow: var(--dpk-shadow-xs);
       font-size: 11px;
       color: var(--dpk-ink-soft);
-      /* The key to the canvas arrives last, once there is something to read. */
       animation: dpk-rise-in var(--dpk-dur) var(--dpk-ease-out) backwards;
       animation-delay: calc(var(--dpk-stagger) * 3);
     }
@@ -292,8 +266,8 @@ export const canvasStyles = [
       color: var(--dpk-ink-faint);
       text-align: center;
       pointer-events: none;
-      /* Fade only: these two are centered by a transform of their own, so an
-       entrance that moved them would knock them off the canvas middle. */
+      /* Fade only: their own transform centers them, so a moving entrance would
+       knock them off the canvas middle. */
       animation: dpk-fade-in var(--dpk-dur-slow) var(--dpk-ease-out) backwards;
       animation-delay: calc(var(--dpk-stagger) * 2);
     }
@@ -320,7 +294,6 @@ export const canvasStyles = [
       margin: 0 0 9px;
     }
 
-    /* Element state, shared by every diagram so highlighting reads the same. */
     .d-node {
       position: absolute;
       cursor: pointer;
@@ -332,12 +305,8 @@ export const canvasStyles = [
         transform var(--dpk-dur) var(--dpk-ease);
     }
 
-    /*
-   * A node lifts a hair under the pointer, as a card does — the same
-   * --dpk-lift, so a board and a page of cards feel like one product. Written
-   * at :where() specificity on purpose: a board that gives its own node a
-   * bigger gesture (a scale, a tone, a different offset) keeps it.
-   */
+    /* :where() on purpose: a board that gives its own node a bigger gesture
+   keeps it. */
     :where(.d-node):hover:not(.is-dragging) {
       transform: translateY(var(--dpk-lift));
     }
@@ -347,7 +316,6 @@ export const canvasStyles = [
       opacity: 0.26;
     }
 
-    /* While a node's whole-body drag has passed the movement threshold. */
     .d-node.is-dragging {
       cursor: grabbing;
       transition: none;
@@ -359,13 +327,8 @@ export const canvasStyles = [
       cursor: pointer;
     }
 
-    /*
-   * The hit area — not the <g> — is what actually takes focus (it is the
-   * one with tabindex), and it spans the whole route between the two
-   * tables an edge joins. Left to the UA, its default focus ring would
-   * outline that whole bounding box instead of the line; the line's own
-   * stroke is the feedback instead, below.
-   */
+    /* The hit area, not the <g>, takes focus: the UA's default ring would
+   outline the whole route's bounding box instead of the line. */
     .d-edge-hit {
       outline: none;
       fill: none;
@@ -375,7 +338,7 @@ export const canvasStyles = [
       cursor: pointer;
     }
 
-    /* The line colour comes from --d-edge-line (see src/components/diagram/edge/styles.ts), so a board colours the line and its glyphs with one property. */
+    /* Boards colour the line and its glyphs with --d-edge-line. */
     .d-edge-path {
       fill: none;
       stroke: var(--d-edge-line, var(--dpk-rule-strong));

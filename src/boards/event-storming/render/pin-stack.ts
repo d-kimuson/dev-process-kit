@@ -1,15 +1,11 @@
-/** Hotspot pin: a smaller sticky hung over one note's top-right corner. */
 export const PIN_W = 92;
-/** A pin's height while its name is short; a longer name makes it taller. */
 export const PIN_H = 54;
 /** Kept clear of the card's own + Hotspot chip, which hugs that corner. */
 const PIN_CLEARANCE = 18;
 /** Vertical gap between several pins on the same note: never overlapping. */
 const PIN_GAP = 4;
 
-/** Where one note's pins hang, measured upward from that note's top edge. */
 export type PinStack = {
-  /** Each pin's bottom edge, in the order the pins stack. */
   readonly lifts: readonly number[];
   /** How far the topmost pin reaches (0 when there are none). */
   readonly extent: number;

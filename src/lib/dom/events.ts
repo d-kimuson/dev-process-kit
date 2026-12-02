@@ -1,4 +1,3 @@
-/** Listener helpers shared by template renderers. */
 import * as v from 'valibot';
 
 import { elementOf } from './element';
@@ -9,7 +8,7 @@ import { elementOf } from './element';
  */
 const commitDetailSchema = v.object({ value: v.string() });
 
-/** `@dpk-commit` from `<dpk-inline-edit>`: hand the committed text on. */
+/** `@dpk-commit` from `<dpk-inline-edit>`. */
 export const onCommit = (fn: (value: string) => void): ((event: Event) => void) => {
   return (event) => {
     if (!(event instanceof CustomEvent)) return;
@@ -18,7 +17,7 @@ export const onCommit = (fn: (value: string) => void): ((event: Event) => void) 
   };
 };
 
-/** `@change` on a `<select>`: hand the chosen value on. */
+/** `@change` on a `<select>`. */
 export const onSelectChange = (fn: (value: string) => void): ((event: Event) => void) => {
   return (event) => {
     const select = elementOf(event.target, HTMLSelectElement);
@@ -26,7 +25,6 @@ export const onSelectChange = (fn: (value: string) => void): ((event: Event) => 
   };
 };
 
-/** `@change` on an `<input>`: hand its value on, with the input to put a refused value back. */
 export const onInputChange = (fn: (value: string, input: HTMLInputElement) => void): ((event: Event) => void) => {
   return (event) => {
     const input = elementOf(event.target, HTMLInputElement);
@@ -34,7 +32,6 @@ export const onInputChange = (fn: (value: string, input: HTMLInputElement) => vo
   };
 };
 
-/** `@change` on a checkbox: hand the checked state on. */
 export const onCheckedChange = (fn: (checked: boolean) => void): ((event: Event) => void) => {
   return (event) => {
     const input = elementOf(event.target, HTMLInputElement);

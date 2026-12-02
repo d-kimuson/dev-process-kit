@@ -7,12 +7,8 @@ import { nearestPageName, PositionController } from './position-controller';
 class FakeHost implements ReactiveControllerHost {
   readonly updateComplete = Promise.resolve(true);
   requestUpdateCount = 0;
-  addController(_controller: ReactiveController): void {
-    /* not needed: the controller under test is wired directly */
-  }
-  removeController(_controller: ReactiveController): void {
-    /* unused */
-  }
+  addController(_controller: ReactiveController): void {}
+  removeController(_controller: ReactiveController): void {}
   requestUpdate(): void {
     this.requestUpdateCount += 1;
   }

@@ -18,17 +18,13 @@ import { renderPresentation } from './render/presenter';
 import { renderStage } from './render/stage';
 import { slidesStyles } from './styles';
 
-/** Keys typed into these belong to the field, not to the deck. */
 const TYPING_TARGET = 'input, textarea, select, [contenteditable]:not([contenteditable="false"])';
 
 const isTypingTarget = (node: EventTarget): boolean =>
   node instanceof HTMLElement && (node.isContentEditable || node.matches(TYPING_TARGET));
 
 /**
- * Whether the element is on screen: it, or anything it sits in, carries `hidden`.
- * A page of `<dpk-app>` that is not showing is hidden this way, and a deck on it
- * must not take the keys meant for the deck the reader is looking at. Checked on
- * the attributes rather than with layout, which a non-browser DOM does not have.
+ * Whether the element is on screen: read from `hidden` attributes, since a non-browser DOM has no layout.
  */
 const isShowing = (element: Element): boolean => {
   for (let node: Element | null = element; node !== null;) {
@@ -40,21 +36,8 @@ const isShowing = (element: Element): boolean => {
 };
 
 /**
- * `<dpk-view-slides>` — a deck an agent explains something with.
- *
- * The outline lists the slides, the stage shows one at a time at 16:9, and the
- * arrow keys (or PageUp / PageDown from a clicker) move through them. Which
- * slide is on screen is navigation (`#slide=<id>`), never a draft action.
- *
- * Two things the reader produces live here. A comment on a slide (or on the
- * deck) goes into the draft as a comment. The speaker notes are the author's
- * material: the pane under the stage writes them into the slide on screen with
- * an explicit submit, as a patch that the rail lists with the changes. Notes are
- * never drawn on the slide.
- *
- * Presentation mode shows the slide as the whole screen with the notes beside
- * it. It is viewing state too (`#present=1`), so entering and leaving tells the
- * agent nothing, and the same keys move through it; Escape leaves it.
+ * `<dpk-view-slides>` — the slide on screen is navigation (`#slide=<id>`), never a draft action, and
+ * the speaker notes are a patch listed with the changes.
  */
 export class DpkViewSlides extends ViewElement<SlidesState> {
   static override styles = [ViewElement.styles, atomStyles, slidesStyles];
@@ -118,9 +101,7 @@ export class DpkViewSlides extends ViewElement<SlidesState> {
   }
 
   /**
-   * The reader entered presentation from a control that no longer exists, so
-   * the surface takes the focus. It owns no key handling of its own: the deck
-   * listens on the document.
+   * The control the reader clicked is gone, so the surface takes the focus; the deck listens on the document.
    */
   #focusOnPresent(): void {
     const presenting = slidesPresenting(this.navigation);
@@ -128,11 +109,7 @@ export class DpkViewSlides extends ViewElement<SlidesState> {
     this.#presenting = presenting;
   }
 
-  /**
-   * The newest comment is the one just written, so a list that grew, or the
-   * list of another slide, shows its end. Typing in the form or deleting a
-   * comment leaves the reader's scroll where it is.
-   */
+  /** A list that grew or changed slide shows its end; typing or deleting leaves the reader's scroll. */
   #revealNewestComment(): void {
     const list = this.renderRoot.querySelector('.slide-comment-list');
     const shown = { slide: this.navigation['slide'] ?? '', count: list?.childElementCount ?? 0 };
@@ -167,7 +144,6 @@ export class DpkViewSlides extends ViewElement<SlidesState> {
     if (outcome.ok) this.#setDraft(slideId, '');
   }
 
-  /** What the reader has typed but not sent; it comes back with the slide. */
   #setNotesDraft(slide: Slide, text: string): void {
     const notes = new Map(this.#notes);
     if (text === slide.notes) notes.delete(slide.id);
@@ -176,7 +152,6 @@ export class DpkViewSlides extends ViewElement<SlidesState> {
     this.requestUpdate();
   }
 
-  /** Sends the notes into the draft; the rail lists it with the changes, not the comments. */
   #saveNotes(slideId: string): void {
     const text = (this.#notes.get(slideId) ?? '').trim();
     const outcome = this.dispatch(slidesAction.setNotes(slideId, text));
@@ -195,9 +170,8 @@ export class DpkViewSlides extends ViewElement<SlidesState> {
   }
 
   #onKeydown = (event: KeyboardEvent): void => {
-    // Listens on `document` so a clicker's PageUp/PageDown reaches it from anywhere, not just while
-    // the deck has focus — but that means a deck on a page that is not showing (its `<dpk-page>` is
-    // hidden) must not swallow keys meant for the deck the reader is looking at.
+    // Listens on `document` so a clicker's PageUp/PageDown reaches it from anywhere, and checks `hidden`
+    // so a deck on a page that is not showing does not swallow the keys meant for the deck on screen.
     if (event.defaultPrevented || !isShowing(this)) return;
     if (event.key === 'Escape') {
       // An Escape inside the side panel closes the panel; the next one leaves presentation.

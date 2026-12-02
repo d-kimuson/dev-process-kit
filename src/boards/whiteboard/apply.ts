@@ -85,7 +85,6 @@ const updateItem = (
   return { ...state, items: state.items.map((item) => (item.id === id ? next : item)) };
 };
 
-/** Takes the item out and puts it back just after `after` (`null`: first, so painted behind everything). */
 const reorderItem = (state: WhiteboardState, id: string, after: string | null): WhiteboardState | null => {
   const moving = state.items.find((item) => item.id === id);
   if (moving === undefined || after === id) return null;

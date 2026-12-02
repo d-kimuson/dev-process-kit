@@ -1,9 +1,6 @@
 /**
- * The board tier: embeddable visual surfaces that can also fill a page.
- *
- * A board is `BoardChromeBase` (or `BoardCanvasElement` for the pan/zoom
- * graphs). It can sit inside a view, or be the content of `<dpk-page>`.
- * Components that never fill a page stay in `src/components`.
+ * Embeddable visual surfaces that can also fill a page; components that never
+ * fill a page stay in `src/components`.
  */
 export { BoardChromeBase, isActionPayload } from './base/element';
 export { BoardCanvasChromeElement, BoardCanvasElement } from './base/element';
@@ -81,7 +78,6 @@ import { defineSequenceDiagram } from './sequence-diagram/index';
 import { defineStateDiagram } from './state-diagram/index';
 import { defineWhiteboard } from './whiteboard/index';
 
-/** Registers every board element (idempotent). */
 export const registerBoardElements = (): void => {
   defineStateDiagram();
   defineSequenceDiagram();

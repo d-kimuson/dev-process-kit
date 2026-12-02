@@ -1,19 +1,5 @@
 import { css } from 'lit';
 
-/**
- * The card atom and the small pieces a card is built from, back-ported from the
- * user story map's story card (the kit's most worked-on card).
- *
- * A card wears a tone the way a modern board does: a flat, barely tinted face
- * and a hairline edge in that hue, with a neutral, soft elevation. Tints are
- * mixed in OKLab so every hue stays clean instead of turning muddy. The tone is
- * `data-tone` (a named tone) or `--dpk-card-tone` (any color, set on the card
- * or an ancestor).
- *
- * A component that draws cards in its own shadow root adopts `cardAtom` and
- * renders `.dpk-card`, so a page's cards and the templates' cards are one
- * design.
- */
 export const cardAtom = css`
   :where(.dpk-card) {
     --_card-tone: var(--dpk-card-tone, var(--dpk-ink-faint));
@@ -40,7 +26,6 @@ export const cardAtom = css`
     --_card-tone: var(--tone);
   }
 
-  /* Flow layout, not grid: inline author content stays on one line. */
   :where(.dpk-card) > :where(*) {
     margin: 0;
   }
@@ -54,7 +39,6 @@ export const cardAtom = css`
     font-size: var(--dpk-text-md);
   }
 
-  /* A card that opens something lifts under the pointer. */
   :where(a.dpk-card, button.dpk-card, .dpk-card[tabindex], .dpk-card[data-interactive]) {
     cursor: pointer;
   }
@@ -70,10 +54,6 @@ export const cardAtom = css`
     text-align: start;
   }
 
-  /* A card that opens something lifts under the pointer: it rises by the kit's
-     one lift step, its edge warms toward its own tone and its elevation grows
-     into the room the rise leaves under it. Transform only — the cards beside
-     it never move. */
   :where(a.dpk-card:hover, button.dpk-card:hover, .dpk-card[tabindex]:hover, .dpk-card[data-interactive]:hover) {
     border-color: color-mix(in oklab, var(--_card-tone) 45%, var(--dpk-rule));
     box-shadow:
@@ -82,7 +62,6 @@ export const cardAtom = css`
     transform: translateY(var(--dpk-lift));
   }
 
-  /* Pressed, it settles back down: the gesture a button makes under the finger. */
   :where(a.dpk-card:active, button.dpk-card:active, .dpk-card[tabindex]:active, .dpk-card[data-interactive]:active) {
     transform: translateY(0) scale(var(--dpk-press));
   }
@@ -93,7 +72,6 @@ export const cardAtom = css`
     box-shadow: var(--dpk-focus);
   }
 
-  /* The card the reader has open or picked. */
   :where(
     .dpk-card[aria-current='true'],
     .dpk-card[aria-selected='true'],
@@ -107,7 +85,6 @@ export const cardAtom = css`
       0 8px 20px -10px var(--dpk-shade-3);
   }
 
-  /* A highlight across many cards (a path, a search hit): the cards on it stand out, the rest step back. */
   :where(.dpk-card[data-state~='highlight']) {
     border-color: color-mix(in oklab, var(--dpk-accent) 70%, var(--dpk-rule));
     box-shadow:
@@ -130,7 +107,6 @@ export const cardAtom = css`
     transform: none;
   }
 
-  /* A card related to the one in focus: a dashed ring in its tone, outside the edge. */
   :where(.dpk-card[data-state~='marked']) {
     outline: 2px dashed var(--dpk-card-mark, var(--dpk-amber));
     outline-offset: 2px;
@@ -141,8 +117,6 @@ export const cardAtom = css`
     background: var(--dpk-paper-sunken);
     box-shadow: none;
   }
-
-  /* ------------------------------------------------------------ card parts */
 
   :where(.dpk-card-head) {
     display: flex;
@@ -162,7 +136,6 @@ export const cardAtom = css`
     overflow-wrap: anywhere;
   }
 
-  /* The size and the owner at the end of the head, small, like a ticket's. */
   :where(.dpk-card-meta) {
     flex: none;
     display: inline-flex;
@@ -171,7 +144,6 @@ export const cardAtom = css`
     margin-left: auto;
   }
 
-  /* The body, cut after --dpk-card-lines lines (3). */
   :where(.dpk-card-text) {
     display: -webkit-box;
     -webkit-box-orient: vertical;
@@ -208,7 +180,6 @@ export const cardAtom = css`
     color: var(--dpk-blue);
   }
 
-  /* A row of chips (labels, links, dependencies). */
   :where(.dpk-card-row) {
     display: flex;
     flex-wrap: wrap;
@@ -216,7 +187,6 @@ export const cardAtom = css`
     min-width: 0;
   }
 
-  /* Where the item sits and what was said about it. */
   :where(.dpk-card-foot) {
     display: flex;
     align-items: center;
@@ -224,7 +194,6 @@ export const cardAtom = css`
     min-width: 0;
   }
 
-  /* The key people call the item by, quiet like a ticket number. */
   :where(.dpk-card-key) {
     flex: none;
     color: var(--dpk-ink-faint);
@@ -262,7 +231,6 @@ export const cardAtom = css`
     height: 12px;
   }
 
-  /* A count (comments, reviews): bare mono figures; a data-tone colors it. */
   :where(.dpk-card-chip[data-variant='count']) {
     background: transparent;
     color: var(--tone, var(--dpk-ink-faint));
@@ -270,12 +238,10 @@ export const cardAtom = css`
     font-variant-numeric: tabular-nums;
   }
 
-  /* The counts sit at the right end of the foot. */
   :where(.dpk-card-foot) > :where(:not([data-variant='count'])) + :where([data-variant='count']) {
     margin-left: auto;
   }
 
-  /* A size (an estimate, a version): a small boxed mono figure. */
   :where(.dpk-card-chip[data-variant='outline']) {
     padding: 0 6px;
     border: 1px solid color-mix(in oklab, var(--_card-tone, var(--dpk-ink-faint)) 30%, var(--dpk-rule-strong));
@@ -287,9 +253,6 @@ export const cardAtom = css`
     font-variant-numeric: tabular-nums;
   }
 
-  /* ------------------------------------------------------------ pill / avatar */
-
-  /* A label in its own color: a dot and a name on a tinted pill. Any color through --tone. */
   :where(.dpk-pill) {
     --_pill-tone: var(--tone, var(--dpk-ink-faint));
     display: inline-flex;
@@ -319,7 +282,6 @@ export const cardAtom = css`
     background: var(--_pill-tone);
   }
 
-  /* A person by their initial, in their color. data-size: sm (18px, default), md (24px), lg (34px). */
   :where(.dpk-avatar) {
     display: inline-grid;
     flex: none;
@@ -347,7 +309,6 @@ export const cardAtom = css`
     font-weight: 650;
   }
 
-  /* Overlapping avatars: a team on one card. */
   :where(.dpk-avatars) {
     display: inline-flex;
   }
@@ -360,8 +321,6 @@ export const cardAtom = css`
     margin-left: -5px;
   }
 
-  /* A label and a face land in their place: the same pop a count uses, so the
-     small figures on a card read as one family of "just appeared" marks. */
   @media (prefers-reduced-motion: no-preference) {
     :where(.dpk-pill, .dpk-avatar) {
       animation: dpk-pop var(--dpk-dur) var(--dpk-ease-spring);

@@ -8,22 +8,16 @@ import type { ErDiagramMessages } from './messages';
 import { boundedContextTag } from '../../core/board-model';
 import { elementRefSegments, type DiagramEdgeInput, type DiagramNodeInput } from '../base/model';
 
-/**
- * Domain model of the ER diagram: two schema snapshots in, one always-on diff
- * out (added / removed / changed per table, field and relation).
- *
- * The diff is derived, never authored: the JSON child only carries the two
- * snapshots, so red/green can never disagree with the data.
- */
+/** The diff is derived, never authored: the JSON child only carries the two snapshots, so red/green cannot disagree. */
 
 export const TABLE_WIDTH = 280;
-/** The header is always two lines now (id, then name) — see `.er-head`. */
+/** Two lines: id, then name (see `.er-head`). */
 export const TABLE_HEAD_HEIGHT = 48;
 const ROW_HEIGHT = 32;
 const CHANGED_ROW_HEIGHT = 52;
 /** Extra height a field row needs for its description line (see `.er-field-description`). */
 const DESCRIPTION_ROW_HEIGHT = 16;
-/** One constraint's own compact line, plus the section's top space, once, when a table declares any. */
+/** One constraint's line, plus the section's top space, once, when a table declares any. */
 const CONSTRAINT_ROW_HEIGHT = 18;
 const CONSTRAINTS_HEAD = 10;
 /** A table never grows past this, so one pathological identifier cannot blow up the whole diagram. */
@@ -32,7 +26,6 @@ const MAX_TABLE_WIDTH = 440;
 export type ErStatus = 'same' | 'added' | 'removed' | 'changed';
 export type ErKey = 'PK' | 'FK' | 'UQ';
 
-/** How many rows of one table relate to a single row of the other. */
 export type ErMultiplicity = '1' | '0..1' | '1..N' | '0..N';
 
 /**
@@ -44,13 +37,10 @@ export type ErCardinality = { readonly parent: '1' | '0..1'; readonly child: ErM
 
 const PARENT_ENDS = ['1', '0..1'] as const;
 const CHILD_ENDS = ['1', '0..1', '1..N', '0..N'] as const;
-/** Every `parent:child` pair a relation's cardinality may hold, offered whole in its editor. */
+/** Every `parent:child` pair the editor offers whole. */
 export const CARDINALITIES = PARENT_ENDS.flatMap((parent) => CHILD_ENDS.map((child) => `${parent}:${child}` as const));
 
-/**
- * A table's major structural pattern, shown as a badge on its card — an
- * auxiliary attribute, never a filter (the tag row already covers that).
- */
+/** A badge on the card, never a filter: the tag row already covers filtering. */
 export const ER_DESIGN_PATTERNS = ['immutable', 'mutable', 'sti', 'cti', 'value-object'] as const;
 export type ErDesignPattern = (typeof ER_DESIGN_PATTERNS)[number];
 const designPatternSchema = v.picklist(ER_DESIGN_PATTERNS);
@@ -70,14 +60,12 @@ const fieldSchema = v.strictObject({
   nullable: v.optional(v.boolean(), false),
   /** `parent:child` multiplicities, for what the keys alone cannot say (e.g. `1:1..N`). */
   cardinality: v.optional(v.picklist(CARDINALITIES)),
-  /** A short verb phrase naming the relation, e.g. `places`. */
   label: v.optional(v.pipe(v.string(), v.minLength(1))),
   /** Supplementary text, like a table's own `name` — never part of the diff. */
   description: v.optional(v.string()),
   questions: v.optional(v.string()),
 });
 
-/** A table-level constraint spanning one or more columns together; see `ErTableConstraint`. */
 const tableConstraintSchema = v.variant('kind', [
   v.strictObject({
     kind: v.literal('unique'),
@@ -131,7 +119,6 @@ export type ErField = {
   readonly keys: readonly ErKey[];
   readonly ref: string | null;
   readonly nullable: boolean;
-  /** The authored `parent:child` declaration, if any. */
   readonly cardinality: string | null;
   readonly label: string | null;
   /** Supplementary text, like a table's own `name` — never part of the diff. */
@@ -146,11 +133,7 @@ export type ErFieldDiff = ErField & {
   readonly before: ErField | null;
 };
 
-/**
- * A constraint spanning one or more of a table's own columns together, e.g. a
- * composite `UNIQUE` or `CHECK`. Reviewed through the table's own comment
- * target, like `name` — not a separate one.
- */
+/** Reviewed through the table's own comment target, like `name`. */
 export type ErTableConstraint =
   | { readonly kind: 'unique'; readonly columns: readonly string[] }
   | { readonly kind: 'primary-key'; readonly columns: readonly string[] }
@@ -170,7 +153,6 @@ export type ErTableDiff = DiagramNodeInput & {
   readonly constraints: readonly ErTableConstraint[];
 };
 
-/** What a relation says, apart from which columns it joins. */
 export type ErRelationMeaning = {
   readonly cardinality: ErCardinality;
   readonly label: string | null;
@@ -193,15 +175,9 @@ export type ErData = {
 export const emptyErData = (): ErData => ({ nodes: [], edges: [] });
 
 /**
- * `ErData` as plain layout input: every table's Bounded Context becomes its
- * `superGroup`, one level above the aggregate grouping `group` already gives,
- * so the layout keeps a whole BC's aggregates — and any lone tables outside
- * an aggregate — together in one band, apart from the other BCs'.
- *
- * The one place this mapping is written, reused by the live element
- * (`element.ts`'s `computePlacement`) and by anything else that needs to run
- * the real layout off-DOM, such as the layout-complexity bench, so neither
- * can quietly drift from what the view actually lays out.
+ * Every Bounded Context becomes its `superGroup`, one level above the aggregate
+ * grouping, so a whole BC keeps together in one band. The one place this mapping
+ * is written, so an off-DOM caller cannot drift from what the view lays out.
  */
 export const erLayoutSpec = (
   data: ErData,
@@ -285,8 +261,7 @@ const PARENT_END = new Map<string, ErCardinality['parent']>(PARENT_ENDS.map((end
 const CHILD_END = new Map<string, ErMultiplicity>(CHILD_ENDS.map((end) => [end, end]));
 
 /**
- * The multiplicities an FK column implies, or the ones it declares. A
- * declaration may narrow what the keys allow (`0..N` to `1..N`) but must not
+ * A declaration may narrow what the keys allow (`0..N` to `1..N`) but must not
  * contradict them, or the diagram would mislead.
  */
 const cardinalityOf = (table: SnapshotTable, field: SnapshotField): ErCardinality => {
@@ -323,7 +298,6 @@ export const tableHeight = (fields: readonly ErFieldDiff[], constraints: readonl
   fields.reduce((height, field) => height + fieldRowHeight(field), 0) +
   constraintsHeight(constraints);
 
-/** Vertical centre of a field row inside its table card. */
 export const fieldOffset = (fields: readonly ErFieldDiff[], fieldId: string): number => {
   let y = TABLE_HEAD_HEIGHT;
   for (const field of fields) {
@@ -342,7 +316,6 @@ const FAN_GAP = 14;
  */
 export const fanOffset = (index: number, count: number): number => (index - (count - 1) / 2) * FAN_GAP;
 
-/** Each relation's {@link fanOffset} among those leaving the same referenced column. */
 export const outgoingFan = (edges: readonly ErRelation[]): ReadonlyMap<string, number> => {
   const groups = new Map<string, string[]>();
   for (const edge of edges) {
@@ -413,7 +386,6 @@ const diffFields = (before: readonly SnapshotField[], after: readonly SnapshotFi
 
 type Point = { x: number; y: number };
 
-/** Anchors each relation touching `table` to the row of the column that carries it. */
 const withPorts = (table: ErTableDiff, edges: readonly ErRelation[]): ErTableDiff => {
   const fan = outgoingFan(edges);
   const ports: Record<string, Point> = {};
@@ -429,12 +401,7 @@ const withPorts = (table: ErTableDiff, edges: readonly ErRelation[]): ErTableDif
   return { ...table, ports };
 };
 
-/**
- * A deterministic identifier-width estimate (full-width CJK glyphs take a
- * whole em, everything else a little over half), mirroring mind-map's own
- * `estimateTextWidth` — kept local since ER's chrome (icon/type/action
- * columns) is different enough that sharing the function wouldn't help.
- */
+/** Deterministic: full-width CJK glyphs take a whole em, everything else a little over half. */
 const estimateIdentifierWidth = (text: string, fontSize: number): number => {
   let width = 0;
   for (const char of text) width += (char.codePointAt(0) ?? 0) >= 0x2e80 ? fontSize : fontSize * 0.62;
@@ -443,12 +410,11 @@ const estimateIdentifierWidth = (text: string, fontSize: number): number => {
 
 /** A field row's own chrome, besides its name column: mark + icon + gaps + row padding (see `.er-field-line`). */
 const FIELD_ROW_CHROME = 70;
-/** The action column at its widest: just the edit button (20px) — delete moved into its editor's footer. */
+/** The action column at its widest: just the edit button (20px). */
 const FIELD_ACTION_WIDTH = 20;
 /** `.er-field-type`'s own `max-width` — a changed type (old + new, side by side) never grows past it. */
 const FIELD_TYPE_MAX_WIDTH = 168;
 
-/** How wide `field`'s type column asks for: both values when it changed, one otherwise, capped at its CSS max-width. */
 const fieldTypeWidth = (field: ErFieldDiff): number => {
   const after = estimateIdentifierWidth(field.type, 11);
   const before =
@@ -457,15 +423,9 @@ const fieldTypeWidth = (field: ErFieldDiff): number => {
 };
 
 /**
- * `TABLE_WIDTH` fits ordinary identifiers. A table whose own id or any
- * field's id runs long gets a bit more room — enough to wrap the longest one
- * into a few lines instead of one short fragment per line — capped at
- * `MAX_TABLE_WIDTH` so a single pathological identifier cannot widen the
- * whole diagram. The field estimate also budgets for its row's own type and
- * action columns, since a wide type diff squeezes the name column further
- * than the table's own total width would suggest. A long constraint line
- * (e.g. an `EXCLUDE` with several elements) asks for its own room too, since
- * it renders monospace on one line rather than wrapping mid-expression.
+ * Wide enough to wrap a long identifier or constraint into a few lines, capped
+ * at `MAX_TABLE_WIDTH` so one pathological identifier cannot widen the whole
+ * diagram. The field estimate budgets for its row's type and action columns.
  */
 const tableWidthFor = (
   id: string,
@@ -530,8 +490,8 @@ export const parseErData = (input: unknown): ErData => {
         tags: [...(tags.get(id) ?? []), ...(boundedContext === null ? [] : [boundedContextTag(boundedContext)])],
         boundedContext,
         aggregate,
-        // Folded into the layered layout's generic `group`, the same way `boundedContext` is folded into `tags`:
-        // tables sharing an aggregate are clustered into one non-overlapping band on the canvas.
+        // Folded into the layout's generic `group`, so an aggregate's tables
+        // cluster into one non-overlapping band.
         ...(aggregate === null ? {} : { group: aggregate }),
         pattern: patterns.get(id) ?? null,
         constraints,
@@ -581,8 +541,6 @@ export const parseErData = (input: unknown): ErData => {
   };
 };
 
-/* ---------------------------------------------------------- element actions */
-
 export const ADD_FIELD = 'ADD_FIELD';
 export const EDIT_FIELD = 'EDIT_FIELD';
 export const DELETE_FIELD = 'DELETE_FIELD';
@@ -622,11 +580,7 @@ const edgeIdOfTarget = (targetId: string): string | null => {
   return segments?.length === 3 && segments[1] === 'edge' ? (segments[2] ?? null) : null;
 };
 
-/**
- * The relations `field` of `table` carries, as either its FK or the column an
- * FK points at — what deleting it would take with it. Exported so the editor
- * can warn about them before the delete is submitted.
- */
+/** The relations `field` carries at either end, so an editor can warn before the delete. */
 export const fieldRelations = (data: ErData, tableId: string, fieldId: string): readonly ErRelation[] =>
   data.edges.filter(
     (edge) =>
@@ -724,13 +678,8 @@ const editField = (m: ErDiagramMessages, data: ErData, action: DraftAction): Ste
 };
 
 /**
- * Deletes any present column: an `added` one disappears outright (undoing the
- * add), any other is marked `removed` like an authored deletion, so it keeps
- * reading as a struck-through row. A column that carries a relation, on
- * either end (PK referenced by others, or the FK itself), takes that relation
- * with it — removed from `data.edges` in this same step, so undo (dropping
- * this one action from the replay) restores both the column and the relation
- * together.
+ * An `added` column disappears outright; any other is marked `removed`. A column
+ * that carries a relation takes it along in the same step, so undo restores both.
  */
 const deleteField = (m: ErDiagramMessages, data: ErData, action: DraftAction): Step => {
   const title = m.deleteFieldTitle;
@@ -788,11 +737,7 @@ const editCardinality = (m: ErDiagramMessages, data: ErData, action: DraftAction
   };
 };
 
-/**
- * Replays the draft's element actions over the diffed schema, in order. An
- * added or edited column is drawn against the `after` snapshot like any other
- * change. Each action is reported on: applied, or why it is stale. Pure.
- */
+/** Each action is reported on: applied, or why it is stale. Pure. */
 export const reduceErActions = (
   m: ErDiagramMessages,
   data: ErData,

@@ -6,7 +6,6 @@ import { iconClose } from '../../../core/icons';
 import { renderActionsToggle, type ActionsMenuView } from './actions-menu';
 import { renderUiCommentToggle, type UiCommentView } from './ui-comment';
 
-/** What a running demo offers over the app: the screen's actions, commenting on the UI, and the way out. */
 export type DemoControls = {
   readonly onExit: () => void;
   readonly uiComment: UiCommentView;

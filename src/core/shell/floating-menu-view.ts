@@ -27,15 +27,11 @@ import {
 export type FloatingMenuPlacement = MenuPlacement;
 
 export type FloatingMenuContents = {
-  /** The undo and redo pair, as their own group. */
   readonly undoRedo: TemplateResult;
-  /** The review's section buttons: the comments, the changes and, while the page asks any, the questions. */
   readonly review: TemplateResult;
-  /** Check Mode's toggle. */
   readonly checkMode: TemplateResult;
   /** Element comment mode's toggle, beside Check Mode's: both pick what is on the page. */
   readonly elementComment: TemplateResult | typeof nothing;
-  /** The changes bell, or nothing while there is no change log to read. */
   readonly notices: TemplateResult | typeof nothing;
   /** The side panel's section launchers and its settings gear, or nothing on a page with no panel. */
   readonly panel: TemplateResult | typeof nothing;
@@ -55,11 +51,10 @@ export type FloatingMenuIntents = {
 };
 
 /**
- * The menu. The grip is a real button: it takes focus, names itself, and docks
- * the menu with the arrow keys and Home/End, so the position is reachable
- * without a drag. It is drawn where the reader left it from the first render:
- * before it has been measured, by the dock's own insets, so nothing about the
- * menu waits for a measurement to become visible.
+ * The grip is a real button, so the menu's position is reachable with the arrow
+ * keys and Home/End without a drag. The menu is drawn at the reader's dock from
+ * the first render, by the dock's own insets, so it never waits for a
+ * measurement to become visible.
  */
 export const renderFloatingMenu = (
   m: CoreMessages,
@@ -101,7 +96,6 @@ export const renderFloatingMenu = (
     </div>`;
 };
 
-/** Where an edge drop would put the menu, outlined while it is carried there. */
 const renderMenuGhost = (ghost: MenuGhost | null): TemplateResult | typeof nothing =>
   ghost === null
     ? nothing
@@ -111,11 +105,9 @@ const renderMenuGhost = (ghost: MenuGhost | null): TemplateResult | typeof nothi
         aria-hidden="true"
       ></div>`;
 
-/** The dock's insets as the style that draws it, before the menu has a measured box. */
 const insetStyle = (insets: readonly MenuInset[]): string =>
   insets.map(({ side, value }) => `${side}: ${value}px`).join('; ');
 
-/** A hairline between two groups; across the menu when the menu is a row, down it when a column. */
 const separator = (orientation: MenuOrientation): TemplateResult =>
   orientation === 'horizontal'
     ? html`<span class="dpk-menu-separator" role="separator" aria-orientation="vertical"></span>`
@@ -140,7 +132,7 @@ export const floatingMenuStyles = css`
     background: var(--dpk-glass);
     backdrop-filter: saturate(1.6) blur(14px);
     box-shadow: var(--dpk-bevel), var(--dpk-shadow-lg);
-    /* A reader with no position yet sees it appear, not slide across the page. */
+    /* A reader with no position yet sees it appear, not slide in from somewhere. */
     animation: dpk-scale-in 160ms var(--dpk-ease);
     /* A drag must not select the page's text under the pointer. */
     user-select: none;
@@ -152,14 +144,12 @@ export const floatingMenuStyles = css`
 
   .dpk-floating-menu[data-dragging] {
     cursor: grabbing;
-    /* Lifted off the page while it is carried. */
     box-shadow:
       var(--dpk-bevel),
       var(--dpk-shadow-lg),
       0 18px 40px -18px var(--dpk-shade-3);
   }
 
-  /* Where letting go on an edge would put the menu. */
   .dpk-menu-drop {
     position: fixed;
     z-index: 49;
@@ -170,7 +160,6 @@ export const floatingMenuStyles = css`
     pointer-events: none;
   }
 
-  /* The grip: the one part of the menu that moves it. */
   .dpk-floating-menu .dpk-menu-grip {
     cursor: grab;
     border-style: dashed;
@@ -189,7 +178,6 @@ export const floatingMenuStyles = css`
     cursor: grabbing;
   }
 
-  /* The grip's name above it when the menu is a row, beside it when a column. */
   .dpk-floating-menu[data-edge='bottom'] .dpk-chrome-action[data-tooltip]::after {
     top: auto;
     bottom: calc(100% + 8px);
@@ -225,14 +213,12 @@ export const floatingMenuStyles = css`
     margin: 2px 4px;
   }
 
-  /* The group before the review's sections: Check Mode, then the changes bell. */
   .dpk-menu-tools {
     display: flex;
     align-items: center;
     gap: 6px;
   }
 
-  /* A column menu stacks every group it holds; a row menu keeps them in line. */
   .dpk-floating-menu[data-orientation='vertical'] .dpk-undo-redo,
   .dpk-floating-menu[data-orientation='vertical'] .dpk-review-toggles,
   .dpk-floating-menu[data-orientation='vertical'] .dpk-menu-tools {
@@ -240,7 +226,6 @@ export const floatingMenuStyles = css`
   }
 
   @media (max-width: 720px) {
-    /* A phone keeps the menu on one row's worth of width whatever edge it hangs from. */
     .dpk-floating-menu {
       max-width: calc(100vw - 24px);
     }

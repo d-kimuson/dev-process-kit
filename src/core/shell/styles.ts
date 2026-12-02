@@ -1,17 +1,7 @@
-/**
- * Shell chrome styles: the shadow-DOM look of every `dpk-view-*` element.
- *
- * Kept separate from the element so the class reads as behaviour, not CSS.
- */
 import { css } from 'lit';
 
 import { controls, tokens } from '../theme';
 
-/**
- * A checkbox-like option row (`.dpk-settings-option`): the settings' switches,
- * and the menus that offer the same kind of on/off choice (the app's page
- * switcher).
- */
 export const settingsOptionStyles = css`
   .dpk-settings-option {
     display: flex;
@@ -97,12 +87,12 @@ export const chromeStyles = [
       color-scheme: light;
     }
 
-    /* The element stamps its resolved scheme; nested components inherit it. */
+    /* Nested components inherit the stamped scheme. */
     :host([data-theme='dark']) {
       color-scheme: dark;
     }
 
-    /* An inactive board of a page stays mounted, out of sight. */
+    /* A page's inactive content stays mounted, out of sight. */
     :host([hidden]) {
       display: none;
     }
@@ -112,7 +102,7 @@ export const chromeStyles = [
       flex: 1 1 auto;
     }
 
-    /* A board fills the page's main column; the viewport is the page's. */
+    /* A page content fills the page's main column; the viewport is the page's. */
     .dpk-shell[data-board] {
       --dpk-app-height: 100%;
     }
@@ -174,8 +164,7 @@ export const chromeStyles = [
       font-size: 15px;
     }
 
-    /* Kit mark: the dev-process-kit brand mark (src/core/icons.ts#brandMark), fixed
-       color on both schemes — it is brand identity, not a themed control. */
+    /* Fixed on both schemes: brand identity, not a themed control. */
     .dpk-brand {
       flex: none;
       display: flex;
@@ -188,9 +177,7 @@ export const chromeStyles = [
       width: auto;
     }
 
-    /* The title takes what the header has left: the template's header content
-       keeps its own width, and only a title too long for the rest ellipsizes.
-       Header content with no room beside the title wraps to a row of its own
+    /* Header content with no room beside the title wraps to a row of its own
        rather than being squeezed. */
     .dpk-title {
       flex: 1 1 0%;
@@ -243,16 +230,10 @@ export const chromeStyles = [
       background: var(--dpk-danger);
     }
 
-    /* The author's panel sections show only while the panel is on them. */
     ::slotted([slot='panel']:not([data-dpk-panel-active])),
     ::slotted([slot='aside']:not([data-dpk-panel-active])) {
       display: none !important;
     }
-    /* ------------------------------------------------------------ changes */
-
-    /* Check Mode's toggle and the changes bell are .dpk-chrome-action icon
-       buttons: their pressed and open states are that class's own. */
-
     .dpk-bell-badge {
       position: absolute;
       top: -5px;
@@ -401,13 +382,11 @@ export const chromeStyles = [
       overflow-wrap: anywhere;
     }
 
-    /* Below the review button, at the top right where the bell is. */
     .dpk-toasts {
       position: fixed;
       top: 64px;
-      /* The floating menu docks at the right edge by default: the toasts step
-         aside by the room it takes (--dpk-floating-menu-clearance), so neither
-         their text nor their Show button sits under it. */
+      /* The menu docks at the right edge by default, so the toasts step aside by
+         the room it takes and neither their text nor their button sits under it. */
       right: calc(16px + var(--dpk-floating-menu-clearance, 0px));
       z-index: 70;
       display: grid;
@@ -522,8 +501,6 @@ export const chromeStyles = [
       }
     }
 
-    /* --------------------------------------------------------------- body */
-
     /*
      * The body is \`<dpk-internal-layout-sidebar>\`: it owns the sidebars' width, fold,
      * drawer and stacking. The shell only fills the two columns.
@@ -541,7 +518,6 @@ export const chromeStyles = [
       display: flex;
       flex-direction: column;
       min-width: 0;
-      /* A faint wash of the accent from the top left corner gives the ground some depth. */
       background:
         radial-gradient(
           ellipse 900px 360px at 0% 0%,
@@ -560,7 +536,7 @@ export const chromeStyles = [
     .dpk-main-body {
       flex: 1 0 auto;
       display: grid;
-      /* The column is as wide as the page, not as its widest unbreakable line. */
+      /* As wide as the page, not as its widest unbreakable line. */
       grid-template-columns: minmax(0, 1fr);
       align-content: start;
       gap: 16px;
@@ -650,8 +626,6 @@ export const chromeStyles = [
       color: var(--dpk-ink-soft);
       overflow-wrap: anywhere;
     }
-
-    /* ------------------------------------------------------------- footer */
 
     .dpk-footer {
       border-top: 1px solid var(--dpk-rule);
@@ -849,8 +823,6 @@ export const chromeStyles = [
       transition-delay: 250ms;
     }
 
-    /* ----------------------------------------------------------- settings */
-
     .dpk-settings {
       box-sizing: border-box;
       overflow: auto;
@@ -878,8 +850,6 @@ export const chromeStyles = [
         transform: translateY(-6px);
       }
     }
-
-    /* ------------------------------------------------------ hand-off dock */
 
     .dpk-dock {
       position: fixed;
@@ -961,7 +931,6 @@ export const chromeStyles = [
       color: var(--dpk-ink-faint);
     }
 
-    /* With earlier rounds, a select of rounds: the current one first. */
     .dpk-grill-rounds {
       flex-shrink: 0;
       padding: 10px 10px 0;
@@ -1212,7 +1181,6 @@ export const chromeStyles = [
       color: var(--dpk-green);
     }
 
-    /* An earlier round: a disclosure per question, nothing to answer with. */
     .dpk-grill-question[data-past] > summary {
       list-style: none;
     }
@@ -1296,7 +1264,6 @@ export const chromeStyles = [
       color: var(--dpk-ink);
     }
 
-    /* The hand-off at the foot of the questions: the comment panel's own is hidden. */
     .dpk-grill-footer {
       flex-shrink: 0;
       display: grid;
@@ -1325,8 +1292,6 @@ export const chromeStyles = [
       box-shadow: none;
     }
 
-    /* --------------------------------------------------------- Q badges */
-
     /* A badge is a child of its mark's own box (the shared portal in
        \`./badge-portal\`), so this column only has to be a containing block for
        the author's own markup and to reserve the badges' column when they sit
@@ -1336,8 +1301,7 @@ export const chromeStyles = [
       position: relative;
     }
 
-    /* Badges on the author's own markup stand in a column of their own on the
-       right, beside the line they mark, so they never cover its words. */
+    /* Beside the line they mark, so they never cover the author's words. */
     .dpk-main-body[data-dpk-badge-gutter]:not([data-fill]) {
       padding-right: 56px;
     }

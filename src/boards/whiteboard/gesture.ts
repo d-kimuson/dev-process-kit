@@ -1,21 +1,13 @@
-/**
- * A pointer gesture in flight on the board, and what it amounts to when the
- * pointer is released. Pure: the element feeds canvas points in and dispatches
- * the outcome. Nothing reaches the draft until the pointer is released, so a
- * drag is one action per item, not one per pointer move.
- */
 import type { ActionInput } from '../../core/types';
 
 import { whiteboardAction } from './actions';
 import { framesAt, itemAt, itemsInRect, rectBetween, type Point, type Rect } from './layout';
 import { findItem, frameMembers, MIN_ITEM_SIZE, type WbItem, type WhiteboardState } from './model';
 
-/** Screen pixels a press may wander before it counts as a drag instead of a click. */
 export const DRAG_THRESHOLD = 4;
 
 type Origin = { readonly id: string; readonly x: number; readonly y: number };
 
-/** Which side of an item's box a press pulls: one of the four edges, or a corner. */
 export type WbResizeEdge = 'n' | 'e' | 's' | 'w' | 'ne' | 'se' | 'sw' | 'nw';
 
 /**
@@ -146,7 +138,6 @@ export const startPan = (pointerId: number, at: Point): WbGesture => ({
   moved: false,
 });
 
-/** A pan step to the screen point `at`: the gesture that follows, and how far the view moves. */
 export const panTo = (
   gesture: Extract<WbGesture, { kind: 'pan' }>,
   at: Point,
@@ -187,11 +178,9 @@ export const startGroundPress = (
   return carry ?? startMarquee(pointerId, at, base);
 };
 
-/** The selection area of a marquee that has started to move. */
 export const marqueeRect = (gesture: WbGesture | undefined): Rect | undefined =>
   gesture?.kind === 'marquee' && gesture.moved ? rectBetween(gesture.start, gesture.current) : undefined;
 
-/** What a marquee selects so far: what it started with, then what its area picks. */
 export const marqueeSelection = (state: WhiteboardState, gesture: WbGesture): readonly string[] => {
   const rect = marqueeRect(gesture);
   if (gesture.kind !== 'marquee' || rect === undefined) return [];
@@ -317,7 +306,6 @@ export const resizedBox = (gesture: Extract<WbGesture, { kind: 'resize' }>): Rec
   };
 };
 
-/** A keyboard nudge: the same moves a drag of the selection by `(dx, dy)` would dispatch, frame contents included. */
 export const moveBy = (
   state: WhiteboardState,
   itemIds: readonly string[],
@@ -334,14 +322,11 @@ export const moveBy = (
 
 export type GestureOutcome =
   | { readonly kind: 'none' }
-  /** The press never became a drag: a click on the item (or on the canvas). */
   | { readonly kind: 'click'; readonly itemId?: string }
-  /** A marquee was dragged out: these items are the selection now. */
   | { readonly kind: 'select'; readonly ids: readonly string[] }
   | { readonly kind: 'dispatch'; readonly inputs: readonly ActionInput[] }
   | { readonly kind: 'connect'; readonly from: string; readonly to: string };
 
-/** What a released gesture asks for. */
 export const finishGesture = (state: WhiteboardState, gesture: WbGesture): GestureOutcome => {
   switch (gesture.kind) {
     case 'pan':

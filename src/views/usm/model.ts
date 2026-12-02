@@ -36,18 +36,12 @@ export type Milestone = {
   readonly questions?: string;
 };
 
-/**
- * Palette tokens (`--dpk-<tone>`) a status may color its stories with. `gray`
- * is the neutral ink, for a status that should not draw the eye.
- */
+/** Palette tokens (`--dpk-<tone>`) a status may color its stories with; `gray` is the neutral ink. */
 export const STATUS_TONES = ['gray', 'blue', 'violet', 'green', 'amber', 'accent'] as const;
 
 export type StatusTone = (typeof STATUS_TONES)[number];
 
-/**
- * Icons a status may show. `progress` is a ring that fills up with the
- * status's place in the workflow (a check at the end); the rest are fixed.
- */
+/** Icons a status may show; `progress` is a ring that fills up with the status's place in the workflow. */
 export const STATUS_ICONS = [
   'progress',
   'circle',
@@ -63,32 +57,23 @@ export const STATUS_ICONS = [
 
 export type StatusIcon = (typeof STATUS_ICONS)[number];
 
-/**
- * Where a story stands (`Idea`, `Ready`, `Done` …). The set is data, so the
- * author and the reader decide which statuses the map has.
- */
 export type StoryStatus = {
   readonly id: string;
   readonly name: string;
   readonly tone: StatusTone;
   readonly icon: StatusIcon;
   /**
-   * The share of a story's work done while it stands in this status, in parts
-   * of 10 across the statuses before the done one (Idea 7, Demo 2, Ready 1).
-   * Another total is read as a ratio. Weighs the work left while the map is
-   * measured `weighted`; left out it counts 1, and a story done has no work left.
+   * Parts of 10 a story's work done here takes (another total read as a ratio); left out it counts 1.
    */
   readonly weight?: number;
 };
 
-/** One size on the map's estimate scale: a name the team says (`M`, `3`) and the points it stands for. */
 export type Estimate = {
   readonly id: string;
   readonly name: string;
   readonly points: number;
 };
 
-/** How many stories (and how many points) stood in one status of one milestone. */
 export type TallyRow = {
   /** Left out for the stories in no milestone. */
   readonly milestoneId?: string;
@@ -98,10 +83,7 @@ export type TallyRow = {
   readonly points: number;
 };
 
-/**
- * The map's totals at one moment, kept as a record: later edits to the
- * stories or the scale do not rewrite it. The burndown is drawn from these.
- */
+/** The map's totals at one moment: later edits do not rewrite it, and the burndown is drawn from it. */
 export type Snapshot = {
   readonly id: string;
   /** When it was taken, as an ISO timestamp. */
@@ -109,57 +91,34 @@ export type Snapshot = {
   readonly tally: readonly TallyRow[];
 };
 
-/**
- * A free tag a story may carry (`Dev`, `PdM`, `Spike` …). The kit attaches no
- * meaning to it: what the labels sort stories by is up to the team.
- */
 export type StoryLabel = {
   readonly id: string;
   readonly name: string;
   readonly tone: StatusTone;
 };
 
-/**
- * Someone on the team a story may be assigned to. Like a label it is just a
- * name and a color: the kit knows nothing of accounts.
- */
 export type Member = {
   readonly id: string;
   readonly name: string;
   readonly tone: StatusTone;
 };
 
-/**
- * The parts of the map a team may do without, off unless the base turns them
- * on: `estimates` is the estimate scale and the burndown; `assignees` is the
- * members and who each story is assigned to. While a feature is off what it
- * holds is kept, only left out of sight.
- */
+/** Parts a team may do without, off unless the base turns them on; while one is off what it holds is kept, only left out of sight. */
 export const USM_FEATURES = ['estimates', 'assignees'] as const;
 
 export type UsmFeature = (typeof USM_FEATURES)[number];
 
-/**
- * How the work left is measured, for the burndown and the critical path: by
- * the stories, by the points of their estimates, or by those points weighed
- * by the statuses (the share of each story still ahead of it).
- */
 export const USM_MEASURES = ['stories', 'points', 'weighted'] as const;
 
 export type UsmMeasure = (typeof USM_MEASURES)[number];
 
-/** Something the story points at: an issue, a pull request, a design, a doc. */
 export type StoryLink = {
   readonly url: string;
   /** Shown instead of the label derived from the URL. */
   readonly label?: string;
 };
 
-/**
- * A comment kept on a story as part of the map, like its description: a
- * decision, a caveat, a note for the team. Unlike a review comment, which asks
- * the agent for a change and leaves with the draft, it stays on the story.
- */
+/** A comment kept on a story as part of the map; unlike a review comment it stays once answered. */
 export type StoryComment = {
   readonly id: string;
   readonly body: string;
@@ -170,9 +129,7 @@ export type StoryComment = {
 export type UserStory = {
   readonly id: string;
   /**
-   * The story's number, unique on the map: people call the story by its key
-   * `STORY-<number>`. A base that leaves it out numbers the story after the
-   * highest number.
+   * Unique on the map, `STORY-<number>`; left out, the story takes the number after the highest.
    */
   readonly number: number;
   readonly name: string;
@@ -181,9 +138,7 @@ export type UserStory = {
   readonly stepId: string;
   readonly milestoneId?: string;
   /**
-   * Where the story stands. Once the map has statuses every story has one
-   * (base data that leaves it out starts at the first status); a map without
-   * statuses has none.
+   * Left out, the first status while the map has statuses; a map without statuses has none.
    */
   readonly statusId?: string;
   readonly links?: readonly StoryLink[];
@@ -206,14 +161,11 @@ export type UsmState = {
   /** The optional features turned on, in the order of `USM_FEATURES`. */
   readonly features: readonly UsmFeature[];
   /**
-   * How the work left is measured. Left out, by points once the map has an
-   * estimate scale, else by stories. Part of the estimates: while those are
-   * off the work is counted in stories.
+   * Left out, by points once the map has an estimate scale, else by stories; while estimates are off the work is counted in stories.
    */
   readonly measure?: UsmMeasure;
   /**
-   * The status a story is done at; it and every status after it count as
-   * done. Left out, the last status is.
+   * It and every status after it count as done; left out, the last status is.
    */
   readonly doneStatusId?: string;
   readonly activities: readonly BackboneActivity[];
@@ -343,13 +295,9 @@ export const usmBaseSchema = v.strictObject({
   snapshots: v.optional(v.array(snapshotSchema), []),
 });
 
-/** A status without its own tone takes the palette's next one by position. */
 export const defaultStatusTone = (index: number): StatusTone => STATUS_TONES[index % STATUS_TONES.length] ?? 'gray';
 
-/**
- * A label without its own tone takes the palette by position, skipping the
- * neutral gray so a fresh label stands out from the card.
- */
+/** Takes the palette by position, skipping the neutral gray so a fresh label stands out from the card. */
 export const defaultLabelTone = (index: number): StatusTone => defaultStatusTone(index + 1);
 
 export const parseUsmBase = (input: unknown): UsmState => {
@@ -359,7 +307,6 @@ export const parseUsmBase = (input: unknown): UsmState => {
   const numbers = raw.stories.flatMap((story) => (story.number === undefined ? [] : [story.number]));
   const repeated = numbers.find((number, index) => numbers.indexOf(number) !== index);
   if (repeated !== undefined) throw new Error(`two stories share the number ${repeated}`);
-  // An unnumbered story takes the next number after the highest one, in base order.
   let nextNumber = Math.max(0, ...numbers);
   const parsed: UsmState = {
     ...raw,
@@ -451,10 +398,6 @@ export const parseUsmBase = (input: unknown): UsmState => {
   return parsed;
 };
 
-/**
- * Why a tally does not fit the map, or `null` when it does: every row names a
- * milestone and a status the map has, and each pair once.
- */
 export const tallyProblem = (state: UsmState, tally: readonly TallyRow[]): string | null => {
   const seen = new Set<string>();
   for (const row of tally) {
@@ -471,7 +414,6 @@ export const tallyProblem = (state: UsmState, tally: readonly TallyRow[]): strin
   return null;
 };
 
-/** The milestone and status a tally row counts, as one key. */
 export const tallyKey = (row: {
   readonly milestoneId?: string | undefined;
   readonly statusId?: string | undefined;
@@ -496,17 +438,11 @@ export const findActivity = (state: UsmState, id: string | undefined): BackboneA
   return state.activities.find((activity) => activity.id === id);
 };
 
-/** Canonical reference of a backbone column: `onboarding.signup`. */
 export const stepRefOf = (activityId: string, stepId: string): string => {
   return `${activityId}.${stepId}`;
 };
 
-/**
- * Accepts `activityId.stepId` or a bare step id.
- *
- * The path is the canonical form: two activities may both own a `signup`
- * column, so only the qualified ref is unambiguous for a draft action.
- */
+/** Accepts `activityId.stepId` or a bare step id; two activities may share a step id, so a draft action uses the path. */
 export const findStep = (
   state: UsmState,
   ref: string | undefined,
@@ -543,7 +479,6 @@ export const findLabel = (state: UsmState, id: string | undefined): StoryLabel |
   return state.labels.find((label) => label.id === id);
 };
 
-/** Whether the map has `feature` turned on. */
 export const hasFeature = (state: UsmState, feature: UsmFeature): boolean => state.features.includes(feature);
 
 export const findMember = (state: UsmState, id: string | undefined): Member | undefined => {
@@ -551,7 +486,6 @@ export const findMember = (state: UsmState, id: string | undefined): Member | un
   return state.members.find((member) => member.id === id);
 };
 
-/** The member a story is assigned to, if any. */
 export const assigneeOf = (state: UsmState, story: UserStory): Member | undefined =>
   findMember(state, story.assigneeId);
 
@@ -565,7 +499,6 @@ export const findSnapshot = (state: UsmState, id: string | undefined): Snapshot 
   return state.snapshots.find((snapshot) => snapshot.id === id);
 };
 
-/** The labels a story carries, in the order of the labels. */
 export const labelsOfStory = (state: UsmState, story: UserStory): readonly StoryLabel[] => {
   const carried = new Set(story.labelIds ?? []);
   return state.labels.filter((label) => carried.has(label.id));
@@ -576,21 +509,16 @@ export const findStory = (state: UsmState, id: string | undefined): UserStory | 
   return state.stories.find((story) => story.id === id);
 };
 
-/** Flat backbone columns in display order. */
 export const flatSteps = (state: UsmState): readonly { activity: BackboneActivity; step: BackboneStep }[] => {
   return state.activities.flatMap((activity) => activity.steps.map((step) => ({ activity, step })));
 };
 
-/**
- * Stories are only ever shown per cell, so their order across cells is
- * incidental: moving a story away and back regroups the array but not the map.
- */
+/** Their order across cells is incidental: a cell only ever shows its own stories. */
 export const canonicalUsmState = (state: UsmState): UsmState => ({
   ...state,
   stories: sortBy(state.stories, [(story) => `${story.activityId}/${story.stepId}/${story.milestoneId ?? ''}`]),
 });
 
-/** Stories in one map cell, preserving global story order. */
 export const storiesInCell = (
   state: UsmState,
   stepId: string,
@@ -599,7 +527,6 @@ export const storiesInCell = (
   return state.stories.filter((story) => story.stepId === stepId && (story.milestoneId ?? undefined) === milestoneId);
 };
 
-/** Stories in one activity-view cell (a whole activity in one column). */
 export const storiesInActivity = (
   state: UsmState,
   activityId: string,

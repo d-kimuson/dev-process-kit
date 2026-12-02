@@ -8,7 +8,7 @@ This repository assumes that coding agents will create and maintain much of the 
 
 Put task-specific knowledge in `dev-docs/guidelines/` and load it only when relevant. Do not duplicate the same instruction across the entrypoint, guidelines, and tool-specific files. `CLAUDE.md` remains a compatibility symlink to the canonical `AGENTS.md`.
 
-Developer documentation and user documentation have different audiences, so they live in different trees. `dev-docs/` (guidelines and ADRs) directs contributors and agents; `docs/` (`index.md`, `components/`, `templates/`) explains the shipped contract to consumers, who read it at a release tag. Keep these audiences separate: nothing under `docs/` should require reading `dev-docs/`.
+Developer documentation and user documentation have different audiences, so they live in different trees. `dev-docs/` (guidelines and ADRs) directs contributors and agents; `docs/` (`index.md`, `page.md`, `views/`, `boards/`, `components/`) explains the shipped contract to consumers, who read it at a release tag. Keep these audiences separate: nothing under `docs/` should require reading `dev-docs/`.
 
 ## Prefer executable policy
 

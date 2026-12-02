@@ -18,7 +18,6 @@ export const ES_IDLE: EsUiMode = { kind: 'idle' };
 
 export type NoteCardMode = 'view' | 'editing';
 
-/** What a note card may ask its host for. The card never dispatches actions. */
 export type NoteIntent =
   | { readonly kind: 'select' }
   | { readonly kind: 'rename'; readonly name: string }
@@ -58,7 +57,6 @@ export type EsGesture =
       readonly moved: boolean;
     };
 
-/** The context-name popover: naming a fresh group or renaming an existing one. */
 export type EsNaming =
   | { readonly kind: 'create-context'; readonly sliceIds: readonly string[]; readonly point: Point }
   | { readonly kind: 'rename-context'; readonly contextId: string; readonly point: Point };

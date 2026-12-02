@@ -71,7 +71,6 @@ describe('unifiedRows', () => {
     const changed = rows.flatMap((row) =>
       row.kind === 'line' && row.cell.segments.some((segment) => segment.changed) ? [row.cell.id] : [],
     );
-    // `(xs)` → `(xs: number[])` only inserts, so the deleted line has nothing to mark.
     expect(changed).toEqual(['R2']);
   });
 });

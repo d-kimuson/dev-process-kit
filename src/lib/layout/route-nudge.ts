@@ -1,19 +1,8 @@
 /**
- * Channel/track nudging: a post-process over a whole batch of *already*
- * routed edges (each one routed independently, one at a time, by
- * `orthogonal-router.ts`), so parallel lines sharing a corridor — or a line
- * running right along a frame border it does not cross but also does not
- * clear — get pulled apart into separate, parallel tracks instead of
- * coinciding. This is what `scoreLayout`'s `collinearOverlap` term measures;
- * this module is the fix for it.
- *
- * Deliberately narrow in scope: for each route, only its single longest
- * *interior* segment (a bend-to-bend run that touches neither port) is ever
- * considered for nudging. A port is never moved — nudging only ever slides a
- * free-floating middle run sideways, adjusting the (also untouched-port)
- * segments on either side implicitly by moving the shared corner. This keeps
- * the operation strictly local per edge (no cascading re-routing) and keeps
- * every safety check reasoned about one segment, one obstacle list, at a time.
+ * Channel/track nudging: a post-process over a whole batch of already-routed edges, so parallel lines sharing a corridor
+ * — or a line running right along a frame border it does not clear — are pulled apart into separate tracks. Only a
+ * route's single longest interior segment (touching neither port) is ever nudged: a port is never moved and no edge is
+ * re-routed, which keeps every safety check local to one segment and one obstacle list.
  */
 
 import type { LayoutPoint } from './layered';
@@ -26,19 +15,8 @@ export type NudgeInput = {
   /** The exact obstacle set this route was already computed clear of — re-checked before sliding it. */
   readonly obstacles: readonly RouteBox[];
   /**
-   * This edge's own table(s) and own frame(s) — every box excluded from
-   * `obstacles` above so the edge is never blocked by the very card or frame
-   * it leaves from (see `view.ts`'s `relationRoute`) — nudged away from when
-   * hugged. Originally just frames (#151 round 2's first pass only covered
-   * the Bounded Context border half of the user's report); widened to also
-   * include the edge's own table(s), since the other half of that same
-   * report — `legacy_api_tokens`'s relation running down its *own card's*
-   * left border before ever reaching the frame — was a hug this module could
-   * not see at all: `orthogonal-router.ts`'s Dijkstra clearance cost already
-   * steers a fresh route off both, but nudging's own two rules (clear, then
-   * re-clear after track spacing) only re-checked the frame half, so a hug
-   * against the own table that survived routing — or one track spacing
-   * reintroduced — was never caught.
+   * This edge's own table(s) and frame(s) — excluded from `obstacles` so the edge is never blocked by the card or
+   * frame it leaves from — nudged away from when hugged.
    */
   readonly ownFrames?: readonly RouteBox[];
 };
@@ -49,20 +27,11 @@ export type NudgeOptions = {
   /** Minimum distance kept from an own frame's border before a run counts as "hugging" it. */
   readonly frameClearance?: number;
   /**
-   * Straight run kept at either end of a route, between a port and the first
-   * bend: a nudge may pull tracks apart, but never into it.
+   * Straight run kept at either end of a route, between a port and the first bend.
    *
-   * Some views draw end decoration (an arrowhead, a crow's foot, an
-   * end-cardinality circle) laid out along the port's own outgoing direction,
-   * assuming the stroke continues straight underneath it — see the ER view's
-   * `endGlyph` and `PORT_STRAIGHT`. The router already leaves each port
-   * straight for that long, but a nudge slides the bend-to-bend segment next
-   * to a port sideways, which changes that stub's length: measured on
-   * `er-complex`, a track sharing a corridor moved 6px inward and left a
-   * `0..N` end's "zero" circle 2px beyond the line's first corner. So the
-   * caller that draws such decoration passes its own reach here, and a
-   * candidate whose slide would shorten a stub below it is held at the bound
-   * instead — sliding the other way, or not at all, stays allowed.
+   * Some views draw end decoration (an arrowhead, a crow's foot, a circle) laid out along the port's own outgoing
+   * direction, assuming the stroke continues straight under it, so a slide that shortened that stub would leave the
+   * glyph off the line. A candidate whose slide would shorten a stub below this is held at the bound instead.
    */
   readonly minPortRun?: number;
 };
@@ -81,7 +50,6 @@ type Candidate = {
   readonly obstacles: readonly RouteBox[];
 };
 
-/** The longest interior segment of a route (touches neither the start nor the end port), if any. */
 const longestInteriorSegment = (
   points: readonly LayoutPoint[],
 ): { readonly segIndex: number; readonly orientation: Orientation } | null => {
@@ -100,16 +68,8 @@ const longestInteriorSegment = (
 const rangesOverlap = (aMin: number, aMax: number, bMin: number, bMax: number): boolean => aMax >= bMin && bMax >= aMin;
 
 /**
- * Pushes `coord` at least `clearance` away from any of `boxes`'s borders it
- * runs alongside — own frames (always; they are never a hard obstacle for
- * this edge) or, when `checkBlocked` is set, the edge's own hard `obstacles`
- * too (#151 round 2): sliding a segment sideways for track spacing (rule 2,
- * below) can land it newly within clearance of an obstacle's border it
- * never used to run alongside, which is itself exactly the hugging problem
- * this whole module exists to fix elsewhere — nudging must not reintroduce
- * it. Checked with `isBlocked` so a push away from one box's border can
- * never land the segment inside a *different* obstacle; a push that would
- * is skipped rather than applied, leaving `coord` as close as it safely can.
+ * Pushes `coord` at least `clearance` away from any of `boxes`'s borders it runs alongside. Checked with `isBlocked`
+ * when `checkBlocked` is set, so a push away from one box's border never lands the segment inside another obstacle.
  */
 const clearBorders = (
   candidate: Candidate,
@@ -139,13 +99,11 @@ const clearBorders = (
   return coord;
 };
 
-/** Whether sliding a candidate's segment to `coord` would run it through an obstacle. */
 const isBlocked = (candidate: Candidate, coord: number): boolean =>
   candidate.orientation === 'vertical'
     ? verticalBlocked(coord, candidate.rangeMin, candidate.rangeMax, candidate.obstacles)
     : horizontalBlocked(coord, candidate.rangeMin, candidate.rangeMax, candidate.obstacles);
 
-/** Whether sliding a candidate's segment to `coord` would run it within `clearance` of one of `boxes`'s borders. */
 const hugsBorder = (candidate: Candidate, coord: number, boxes: readonly RouteBox[], clearance: number): boolean =>
   boxes.some((box) => {
     const borders =
@@ -160,19 +118,10 @@ const hugsBorder = (candidate: Candidate, coord: number, boxes: readonly RouteBo
   });
 
 /**
- * The furthest point toward `desired` (from `original`, which must itself be
- * safe) that stays clear of obstacles and — when `hugBoxes` is given — does
- * not newly run within `hugClearance` of one of its borders either (#151
- * round 2): track spacing (rule 2, below) picks `desired` purely from where
- * the *other* tracks in its cluster sit, so it can land a track back onto an
- * own frame's border even though rule 1 already cleared it before
- * clustering. Retreating toward `original` — the same, already-safe
- * mechanism `isBlocked` uses, not a separate sideways push — means this can
- * only ever pull a track closer to where it already was, never somewhere
- * new, so it cannot reintroduce a crossing with some other edge nudging has
- * no visibility into; an unconditional post-hoc push measurably could
- * (swept against the fixture corpus, raising `synthetic-random-2`'s
- * crossing count past its ratchet) and was rejected for exactly that reason.
+ * The furthest point toward `desired` (from `original`, which must itself be safe) that stays clear of obstacles and,
+ * when `hugBoxes` is given, does not newly run within `hugClearance` of one of its borders. It retreats toward
+ * `original` rather than pushing sideways, so a track can only ever end up closer to where it already was, never
+ * somewhere new that another edge nudges into a crossing.
  */
 const safeCoord = (
   candidate: Candidate,
@@ -193,19 +142,10 @@ const safeCoord = (
 };
 
 /**
- * The coordinate range a candidate's segment may slide into without
- * shortening the straight run at either end of its route below `minPortRun`.
- *
- * A route's first and last runs are port stubs: `port → corner`, along the
- * axis the segment after them does *not* move on (the two are perpendicular
- * at a genuine bend). Sliding such a segment moves that corner along the
- * stub's own axis, so the stub's signed length becomes
- * `(coord - port) * side`; the bound keeps that on the port's own side and at
- * least `minPortRun` long. Both ends are constrained, because a four-point
- * route's single interior segment is the corner for both.
- *
- * `low > high` means the two ends cannot both be served at once (a route
- * shorter than two stub runs): callers then leave that candidate untouched.
+ * The coordinate range a candidate's segment may slide into without shortening the straight run at either end of its
+ * route below `minPortRun`: sliding the segment moves the corner along the stub's own axis, so the bound keeps that
+ * on the port's own side and at least `minPortRun` long. `low > high` means the two ends cannot both be served (a
+ * route shorter than two stub runs), and callers leave that candidate untouched.
  */
 const portRunRange = (
   points: readonly LayoutPoint[],
@@ -229,7 +169,6 @@ const portRunRange = (
   return { low, high };
 };
 
-/** Union-find over candidate indices, merging two that share (near enough) the same line and overlap along it. */
 const clusterIndices = (items: readonly Candidate[], mergeEps: number): readonly number[] => {
   const parent = items.map((_, i) => i);
   const find = (i: number): number => {
@@ -257,10 +196,7 @@ const clusterIndices = (items: readonly Candidate[], mergeEps: number): readonly
 };
 
 /**
- * Pulls apart any routes sharing a corridor, and pushes a route off its own
- * frame's border, without ever moving a port. Pure and deterministic: same
- * input, same output, every time — ties (equal edge ids cannot occur; ids are
- * unique) never arise, and every ordering decision below sorts by `id`.
+ * Pulls apart any routes sharing a corridor, and pushes a route off its own frame's border, without ever moving a port.
  */
 export const nudgeParallelRoutes = (
   edges: readonly NudgeInput[],
@@ -294,8 +230,7 @@ export const nudgeParallelRoutes = (
     if (edge.ownFrames !== undefined) ownFramesById.set(edge.id, edge.ownFrames);
   }
 
-  // Rule 1: clear each candidate's own frame borders first, so grouping
-  // (rule 2) clusters around the cleared position.
+  // Rule 1: clear each candidate's own borders before clustering, so rule 2 groups around the cleared position.
   for (const candidate of candidates) {
     const ownFrames = ownFramesById.get(candidate.edgeId);
     if (ownFrames !== undefined && ownFrames.length > 0) {
@@ -303,7 +238,7 @@ export const nudgeParallelRoutes = (
     }
   }
 
-  // Rule 2: cluster candidates sharing a line and overlapping along it, then spread each cluster into separate tracks.
+  // Rule 2: cluster candidates sharing a line that overlap along it, then spread each cluster into separate tracks.
   const result = new Map<string, readonly LayoutPoint[]>();
   const byEdge = new Map(edges.map((edge) => [edge.id, edge] as const));
   const applied = new Set<string>();
@@ -327,24 +262,10 @@ export const nudgeParallelRoutes = (
           sorted.length === 1 ? candidate.coord : center + (index - (sorted.length - 1) / 2) * trackSpacing;
         const edge = byEdge.get(candidate.edgeId)!;
         const original = edge.points[candidate.segIndex]![orientation === 'vertical' ? 'x' : 'y'];
-        // Separating tracks must not eat the straight run either end glyph is
-        // drawn on (`minPortRun`): hold the slide at that bound, which only
-        // ever moves the track *back* toward where it already was, so every
-        // safety check below still reasons about the same, already-clear
-        // segment. Both ends unservable at once (`low > high`) leaves the
-        // candidate exactly where it is.
+        // Held at the bound, which only ever moves the track back toward where it was, so the segment the checks
+        // below reason about is still the already-clear one. `low > high` leaves the candidate where it is.
         const { low, high } = portRunRange(edge.points, candidate.segIndex, orientation, minPortRun);
         const desired = minPortRun > 0 ? (low > high ? original : Math.min(high, Math.max(low, spread))) : spread;
-        // Track spacing (just above) picks `desired` purely from where the
-        // *other* tracks in the cluster sit — it can land a track back
-        // within clearance of its own frame's border even though rule 1
-        // already cleared it before clustering (#151 round 2). Guarded the
-        // same way `isBlocked` already is: `safeCoord` retreats toward
-        // `original` (the already-safe, pre-nudge position), so a track can
-        // only ever end up closer to where it already was, never somewhere
-        // new — unlike a separate sideways push, which measurably could
-        // (and did, against the fixture corpus) land a track into a new
-        // crossing with some other edge nudging has no visibility into.
         const finalCoord = safeCoord(
           candidate,
           original,

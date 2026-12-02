@@ -1,9 +1,4 @@
 // @vitest-environment jsdom
-/**
- * The relative portal both badge kinds share: a badge is a child of its mark's
- * own positioned parent, placed in that parent's coordinates, so no feature
- * needs a viewport layer and a badge cannot drift away from its mark.
- */
 import { afterEach, describe, expect, it } from 'vitest';
 
 import { BADGE_GUTTER_ATTRIBUTE, BadgePortalController, portalParentOf, type PortalBadgeBinding } from './badge-portal';
@@ -47,10 +42,6 @@ type Mounted = {
 
 let mounted: Mounted | null = null;
 
-/**
- * A host with one mark inside a positioned parent the width of a column: the
- * shape a board node has in its diagram world, and a card in a matrix cell.
- */
 const mount = (options: { readonly gutter?: boolean } = {}): Mounted => {
   const host = document.createElement('div');
   const parent = document.createElement('div');
@@ -127,7 +118,6 @@ const mount = (options: { readonly gutter?: boolean } = {}): Mounted => {
   return state;
 };
 
-/** A controller a test mounts itself, torn down with `mounted`'s. */
 let transient: { readonly hostDisconnected: () => void } | null = null;
 
 afterEach(() => {
@@ -152,9 +142,7 @@ describe('portalParentOf', () => {
     table.append(body);
     wrapper.append(table);
     document.body.append(wrapper);
-    // A row cannot hold an absolutely positioned layer: the box above it does.
     expect(portalParentOf(row)).toBe(wrapper);
-    // A mark in a cell keeps the cell: it is not a table part itself.
     expect(portalParentOf(target)).toBe(cell);
   });
 
@@ -190,7 +178,6 @@ describe('portalParentOf', () => {
     frame.append(host);
     host.append(mark);
     document.body.append(column);
-    // The mark is a light child of the host: `parentElement` never leaves it.
     expect(mark.parentElement).toBe(host);
     expect(portalParentOf(mark)).toBe(frame);
   });
@@ -281,12 +268,6 @@ describe('BadgePortalController', () => {
     );
   });
 
-  /**
-   * A view can lay its marks out again on its own — a board re-flows its notes
-   * to a new width — and draw new marks in place of the old ones, without the
-   * host rendering. The removed mark reports a size of zero, and the marks are
-   * read again.
-   */
   it('reads the marks again when a mark it badges is replaced without the host rendering', async () => {
     const observers: Array<() => void> = [];
     const original = globalThis.ResizeObserver;
@@ -338,12 +319,6 @@ describe('BadgePortalController', () => {
     expect(parent.querySelector('.dpk-test-portal')).toBeNull();
   });
 
-  /**
-   * A view renders its marks and hands them to the component around them in the
-   * same pass, but that component draws its own shadow root — the slots, and the
-   * scroll frame the marks move in — a microtask later. A badge drawn in between
-   * lands in the box above the component, which the scroll passes under.
-   */
   it('re-homes a badge onto the frame once the component has drawn it', async () => {
     const outer = document.createElement('div');
     outer.style.position = 'relative';
@@ -380,7 +355,6 @@ describe('BadgePortalController', () => {
     );
     transient = controller;
     controller.hostUpdated();
-    // Nothing to scroll in yet: the box above the component is all there is.
     expect(outer.querySelector('.dpk-test-portal')?.parentElement).toBe(outer);
 
     const frame = document.createElement('div');
@@ -390,17 +364,15 @@ describe('BadgePortalController', () => {
     expect(mark.assignedSlot).not.toBeNull();
 
     await frames(3);
-    // The badge followed the mark into the frame, layer and all.
     expect(frame.querySelector('.dpk-test-portal')?.parentElement).toBe(frame);
     expect(outer.querySelector('.dpk-test-portal')).toBeNull();
     expect(outer.style.position).toBe('relative');
   });
 });
 
-/** Where the scroll frame sits on screen, and how big the window into its content is. */
 const FRAME = { left: 24, top: 200, width: 400, height: 300 };
 
-/** The mark's place in the frame's *content*, far right and far down: a badge clamped to the visible window would land on the frame's own corner instead. */
+/** Far right and far down: a badge clamped to the visible window would land on the frame's own corner. */
 const MARK = { left: 2000, top: 620, width: 80, height: 40 };
 
 type Scrolled = {
@@ -411,16 +383,14 @@ type Scrolled = {
   readonly badges: () => HTMLButtonElement[];
   readonly scrollTo: (left: number, top: number) => void;
   readonly setActive: (value: boolean) => void;
-  /** Another badge kind drawing into the same frame, as the grill's and Check Mode's do. */
   readonly secondController: () => { readonly controller: BadgePortalController<Binding>; readonly stop: () => void };
 };
 
 /**
- * A mark inside a scroll frame inside a positioned column — the shape a card
- * has in a matrix: the frame is not positioned, so it becomes the badge's box
- * only by being adopted, and the column is the box an `offsetParent`-shaped
- * portal would have chosen instead. jsdom lays nothing out, so the frame's
- * scroll and the mark's box are stubbed the way a browser would report them.
+ * The frame is not positioned, so it becomes the badge's box only by being
+ * adopted; the column is the box an `offsetParent`-shaped portal would have
+ * chosen instead. jsdom lays nothing out, so the frame's scroll and the mark's
+ * box are stubbed.
  */
 const mountScrolled = (): Scrolled => {
   const host = document.createElement('div');
@@ -518,7 +488,6 @@ describe('BadgePortalController in a scrolled box', () => {
     await frames();
     const portal = frame.querySelector('.dpk-test-portal');
     expect(portal?.parentElement).toBe(frame);
-    // Nothing of the column's own: a badge there would not move with the scroll.
     expect([...column.children]).not.toContain(portal);
     expect(badges()).toHaveLength(1);
   });
@@ -546,8 +515,8 @@ describe('BadgePortalController in a scrolled box', () => {
     await frames();
     const second = secondController();
     await frames();
-    // The grill's Q badges and Check Mode's marks can share one frame: the
-    // first kind to leave must not take the layer's containing block with it.
+    // Both badge kinds can share one frame: the first to leave must not take the
+    // layer's containing block with it.
     setActive(false);
     controller.hostUpdated();
     expect(frame.style.position).toBe('relative');
@@ -560,7 +529,6 @@ describe('BadgePortalController in a scrolled box', () => {
     await frames();
     const badge = badges()[0];
     if (badge === undefined) throw new Error('no badge');
-    /** Where the badge paints: the frame's content origin, shifted by its scroll. */
     const painted = (): { left: number; top: number } => ({
       left: FRAME.left - frame.scrollLeft + Number.parseFloat(badge.style.left),
       top: FRAME.top - frame.scrollTop + Number.parseFloat(badge.style.top),
@@ -572,7 +540,6 @@ describe('BadgePortalController in a scrolled box', () => {
     expect(gap()).toEqual({ right: 8, middle: 0 });
     scrollTo(400, 200);
     await frames(3);
-    // The badge hangs off the mark's corner still, and both moved by the scroll.
     expect(gap()).toEqual({ right: 8, middle: 0 });
     expect(painted()).toEqual({ left: FRAME.left - 400 + 2058, top: FRAME.top - 200 + 609 });
   });

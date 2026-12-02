@@ -6,7 +6,6 @@ import { storyIdTitle, storyInfoMarkdown } from './story-copy';
 
 const m = usmMessages('en');
 
-// story-9 ← story-12 ← story-15, with every kind of metadata story-12 can carry.
 const raw = {
   features: ['estimates', 'assignees'],
   activities: [{ id: 'account', name: '認証', steps: [{ id: 'login', name: 'ログイン' }] }],

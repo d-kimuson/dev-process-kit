@@ -1,10 +1,5 @@
 import { css } from 'lit';
 
-/**
- * Mind map styling. Each main topic's branch takes one theme accent
- * (`--mind-color`), and everything beneath it inherits that color, so a
- * branch reads as one unit across its curves and topics.
- */
 export const mindMapStyles = css`
   .branch-root {
     --mind-color: var(--dpk-ink);
@@ -113,7 +108,6 @@ export const mindMapStyles = css`
     box-shadow: var(--dpk-focus);
   }
 
-  /* Added on this page by a draft action: not authored yet. */
   .mind-topic.is-added {
     border-style: dashed;
     border-color: var(--mind-color);
@@ -196,7 +190,7 @@ export const mindMapStyles = css`
     box-shadow: var(--dpk-bevel), var(--dpk-shadow-sm);
   }
 
-  /* Expanded toggles appear with their topic; folded ones always show the count. */
+  /* Folded toggles always show the count. */
   .mind-topic:hover + .mind-toggle,
   .mind-toggle:hover,
   .mind-toggle:focus-visible,

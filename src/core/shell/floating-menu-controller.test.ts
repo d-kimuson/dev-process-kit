@@ -13,7 +13,6 @@ import { FloatingMenuController } from './floating-menu-controller';
 
 /** A 1200x800 viewport, which is the whole area the menu may occupy. */
 const AREA: MenuArea = { left: 0, top: 0, width: 1_200, height: 800 };
-/** The menu as a column, which is how it opens (docked to the right edge). */
 const SIZE = { width: 44, height: 240 };
 const EMPTY = {
   left: 0,
@@ -40,9 +39,8 @@ const rectOf = (box: MenuBox, size: MenuSize): DOMRect =>
   }) as DOMRect;
 
 /**
- * A host and a menu surface driven by hand: jsdom lays nothing out, so the test
- * supplies the two things a browser does — when the page's layout settles, and
- * where the last render drew the menu.
+ * jsdom lays nothing out, so the test supplies the two things a browser does:
+ * when the page's layout settles, and where the last render drew the menu.
  */
 const harness = (stored?: unknown) => {
   const state = { measurable: false, drawn: null as MenuBox | null, size: SIZE as MenuSize };
@@ -64,9 +62,8 @@ const harness = (stored?: unknown) => {
   });
   controller.hostConnected();
   /**
-   * One render of the element whose chrome the menu is: the view draws it, then
-   * the controller measures. The correction it asks for is made after that
-   * update finishes, so the test lets the microtask that carries it run.
+   * The correction the controller asks for is made after the update finishes, so
+   * the test lets the microtask that carries it run.
    */
   const render = async (): Promise<void> => {
     const placement = controller.placement;
@@ -86,17 +83,12 @@ afterEach(() => {
 });
 
 describe('FloatingMenuController placement', () => {
-  // The ERD case: a board whose layout settles after its first render. The menu
-  // was drawn, but nothing was measurable yet, and returning early there left it
-  // unplaced for the rest of the page's life.
   it('places the menu after a first render with no measurable surface', async () => {
     const { controller, host, state, render } = harness();
     await render();
     expect(controller.placement.box).toBeNull();
-    // It asks for the one render that can place it.
     expect(host.updates).toBe(1);
 
-    // The page's layout arrives, and the correction it asked for finds a size.
     state.measurable = true;
     await render();
     expect(controller.placement.box).toEqual({
@@ -114,8 +106,6 @@ describe('FloatingMenuController placement', () => {
     expect(host.updates).toBe(1);
   });
 
-  // The menu is drawn at its dock from the very first render: the insets that
-  // place it need no measurement, so nothing gates its visibility on one.
   it('is drawn at its dock before it can be measured', () => {
     const { controller } = harness();
     const placement = controller.placement;
@@ -136,7 +126,6 @@ describe('FloatingMenuController placement', () => {
 
     await render();
     expect(host.updates).toBe(1);
-    // Placed: the guard is cleared, so a later geometry change is corrected again.
     state.drawn = { left: 0, top: 0 };
     controller.hostUpdated();
     await Promise.resolve();
@@ -146,11 +135,9 @@ describe('FloatingMenuController placement', () => {
   it('re-clamps a remembered dock that the screen no longer has room for', async () => {
     const { controller, host, state, render } = harness({ kind: 'edge', dock: { edge: 'bottom', offset: 5_000 } });
     state.measurable = true;
-    // Nothing is drawn yet, so the offset cannot be held inside the edge: it is clamped once the menu has a size.
     await render();
     expect(host.updates).toBe(1);
     await render();
-    // The correction brings it back inside, and the dock it reports is the one drawn.
     const clamped: MenuDock = { edge: 'bottom', offset: AREA.width - SIZE.width - FLOATING_MENU.margin };
     expect(controller.placement.spot).toEqual({ kind: 'edge', dock: clamped });
     expect(controller.placement.box).toEqual(dockedMenuBox(clamped, SIZE, AREA));
@@ -186,7 +173,6 @@ describe('FloatingMenuController drag and keys', () => {
     const from = controller.placement.box ?? { left: 0, top: 0 };
     controller.grip.pointerdown(down(from.left + 10, from.top + 10));
     expect(controller.dragging).toBe(true);
-    // Carried down to the bottom of the screen: the bottom edge is where it would land, drawn as a row.
     controller.grip.pointermove(at('pointermove', 400, 780));
     expect(controller.placement.drop).toMatchObject({ kind: 'edge', dock: { edge: 'bottom' } });
     expect(controller.placement.ghost).toMatchObject({ width: SIZE.height, height: SIZE.width });

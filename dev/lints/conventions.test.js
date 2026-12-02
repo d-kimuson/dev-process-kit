@@ -310,6 +310,11 @@ ruleTester.run('element-naming', elementNaming, {
       code: define('dpk-plain', 'DpkPlain'),
       filename: '/project/src/plain/index.ts',
     },
+    {
+      name: 'a component whose name only starts with a reserved word still owns its tag',
+      code: define('dpk-page-nav', 'DpkPageNav'),
+      filename: '/project/src/components/page-nav/index.ts',
+    },
   ],
   invalid: [
     {
@@ -365,6 +370,36 @@ ruleTester.run('element-naming', elementNaming, {
       code: define('dpk-thing', 'DpkThing'),
       filename: `${CORE}/element.ts`,
       errors: [{ message: /registered only in src\/views/ }],
+    },
+    {
+      name: 'a component cannot take the page host',
+      code: define('dpk-page', 'DpkPage'),
+      filename: '/project/src/components/page/index.ts',
+      errors: [{ message: /reserved/ }],
+    },
+    {
+      name: 'a component cannot take the app host',
+      code: define('dpk-app', 'DpkApp'),
+      filename: '/project/src/components/app/index.ts',
+      errors: [{ message: /reserved/ }],
+    },
+    {
+      name: 'a component cannot take a view tag',
+      code: define('dpk-view-plain', 'DpkViewPlain'),
+      filename: '/project/src/components/view-plain/index.ts',
+      errors: [{ message: /reserved/ }],
+    },
+    {
+      name: 'a component cannot take a board tag',
+      code: define('dpk-board-er-diagram', 'DpkBoardErDiagram'),
+      filename: '/project/src/components/board-er-diagram/index.ts',
+      errors: [{ message: /reserved/ }],
+    },
+    {
+      name: 'a component cannot take an internal name',
+      code: define('dpk-internal-usm-story-card', 'DpkInternalUsmStoryCard'),
+      filename: '/project/src/components/internal-usm/index.ts',
+      errors: [{ message: /reserved/ }],
     },
   ],
 });

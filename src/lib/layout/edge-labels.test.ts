@@ -19,7 +19,6 @@ describe('placeEdgeLabels', () => {
     });
     const label = placed.get('e');
     expect(label?.onLine).toBe(true);
-    // A short horizontal line's label sits on the line's own y.
     expect(label?.center.y).toBe(100);
   });
 

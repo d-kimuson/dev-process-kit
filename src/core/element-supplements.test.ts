@@ -105,7 +105,6 @@ describe('supplements as sections of the side panel', () => {
     tab(element, 'Sequence').click();
     await settle(element);
     expect(shown(element)).toEqual(['Sequence']);
-    // The light DOM is the author's and is left as written.
     expect(element.querySelector('[data-name="Sequence"]')?.getAttribute('slot')).toBe('supplement');
   });
 
@@ -164,7 +163,6 @@ describe('supplements as sections of the side panel', () => {
     await settle(element);
     expect(shown(element)).toEqual(['ERD']);
 
-    // Escape in the detail shows the supplement again before the focus returns to the element.
     tab(element, m.detail).click();
     await settle(element);
     frameOf(element)

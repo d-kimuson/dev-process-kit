@@ -1,12 +1,9 @@
-/** One kind of comment the composer can write, such as feedback or a note kept on the element. */
 export type ComposerOption = {
   readonly value: string;
   readonly label: string;
-  /** What this kind of comment does, shown under the choice while it is picked. */
   readonly hint?: string;
 };
 
-/** A choice of what kind of comment to write, above the text box. */
 export type ComposerChoice = {
   readonly label: string;
   readonly value: string;
@@ -21,10 +18,8 @@ export type ComposerViewModel = {
   /** The words the comment is about, quoted above the text box; none for a comment on a whole element. */
   readonly quote: string | null;
   readonly error: string | null;
-  /** What the comment is on (its target), so unsent text comes back to this composer only. */
   readonly key: string | null;
   readonly choice: ComposerChoice | null;
-  /** The submit button's text, when it is not the plain "Add". */
   readonly submitLabel: string | null;
   readonly placeholder: string | null;
 };

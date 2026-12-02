@@ -18,7 +18,6 @@ import { eventStormingMessages } from '../messages';
  */
 export type NoteCardIntent = NoteIntent | { readonly kind: 'comment' };
 
-/** Sticky color per type — the single source for the notes and the legend. */
 const NOTE_TYPE_COLORS: Record<StickyNote['type'], { readonly bg: string; readonly ink: string }> = {
   event: { bg: 'linear-gradient(178deg, #ffbc55, #f8a52e)', ink: '#402703' },
   command: { bg: 'linear-gradient(178deg, #93c9f2, #74b4e8)', ink: '#0e2c4b' },
@@ -155,9 +154,6 @@ const cardStyles = css`
     display: block;
   }
 
-  /* --------------------------------------------------- sticky note palette */
-
-  /* Small, faint, top-left: readable when looked for, quiet when not. */
   .note-type {
     position: absolute;
     z-index: 2;

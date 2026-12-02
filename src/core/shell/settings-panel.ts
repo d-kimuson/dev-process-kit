@@ -24,30 +24,24 @@ import type { ActionInput, ViewSettings } from '../types';
 import { iconSettings } from '../icons';
 
 /**
- * The kit's own section for the template's switches. Present only when the
- * template has switches, and then the one the settings open on.
+ * Present only when the template has switches, and then the one the settings
+ * open on.
  */
 export const SETTINGS_DISPLAY_SECTION = 'display';
-/**
- * The kit's own section for the reader's habits: language, light/dark and the
- * key that saves a multi-line text field. Shown as "General".
- */
 export const SETTINGS_APPEARANCE_SECTION = 'appearance';
 
-/** The template's switches, and the change that flips one, as the `display` section shows them. */
 export type SettingsSwitches = {
   readonly settings: ViewSettings;
   readonly flip: (input: ActionInput) => void;
 };
 
-/** The reader's habits the `appearance` section shows, and what picking one does. */
 export type SettingsAppearance = {
   readonly pickLocale: (locale: Locale) => void;
   readonly scheme: ColorScheme;
   readonly pickScheme: (scheme: ColorScheme) => void;
   readonly textSubmit: TextSubmitKey;
   readonly textSubmitKeys: readonly TextSubmitKey[];
-  /** The key as the reader's keyboard names it. */
+  /** The key as the reader's keyboard names it, not as stored. */
   readonly textSubmitLabel: (key: TextSubmitKey) => string;
   readonly pickTextSubmit: (key: TextSubmitKey) => void;
 };

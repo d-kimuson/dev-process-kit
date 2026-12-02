@@ -30,22 +30,6 @@ let instances = 0;
 
 const DISMISS_SELECTOR = '.combo-control, .combo-listbox';
 
-/**
- * `<dpk-combobox>` — a labelled field that opens a grouped,
- * filterable list of options (reviewers, assignees, anything picked by name).
- *
- * Give the options as a JSON child, `{ "options": [...], "value": [...] }`
- * (`value` may also be a single string); each option is
- * `{ value, label, description?, group?, avatar? }`. `multiple` switches
- * between a single pick (shown as the input's text) and a multi-pick (shown
- * as removable chips); either way, picking fires `dpk-combobox-change` with
- * `{ value }` — a string in single-select, a string list in multi-select.
- * Typing filters by label and description; arrow keys move the active option,
- * Enter toggles it, Escape or an outside press closes the list.
- *
- * A plain input control: it has no element actions and nothing here is
- * recorded into a template's draft.
- */
 export class DpkCombobox extends LitElement {
   static override styles: CSSResultGroup = [
     tokens,
@@ -392,7 +376,6 @@ export class DpkCombobox extends LitElement {
   #selected: readonly string[] = [];
   #error: string | null = null;
   #open = false;
-  /** `null` outside of typing: the field then shows the selection or the placeholder instead. */
   #query: string | null = null;
   #activeIndex = -1;
 
@@ -431,7 +414,6 @@ export class DpkCombobox extends LitElement {
     this.#stopJsonChild = null;
   }
 
-  /** A string in single-select, a string list in multi-select; either way accepted back when set. */
   get value(): string | readonly string[] {
     return this.multiple ? this.#selected : (this.#selected[0] ?? '');
   }

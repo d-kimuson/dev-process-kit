@@ -1,8 +1,9 @@
 /**
- * `<dpk-internal-layout-panel>`: the frame that sets a panel's owner's main
- * column beside its side panel. Internal: the owner (`<dpk-page>`, a
- * standalone view or board) draws it around its body and hands it its
- * `PanelOwner`; everything the panel shows comes from there.
+ * The main column is the default slot; the owner (`<dpk-page>`, a standalone
+ * view or board) hands the panel its `PanelOwner` and everything it shows. At
+ * 760px and below the panel is a sheet from the bottom, half the height or all
+ * of it. Escape restores a maximized panel or shrinks a full sheet before
+ * closing.
  *
  * - The default slot is the main column. On a wide screen the panel stands to
  *   its right and the column narrows; the reader drags the panel's edge
@@ -33,8 +34,8 @@ import { NarrowScreenController } from '../sidebar/narrow-screen-controller';
 import { SidebarResizeController } from '../sidebar/resize-controller';
 
 /**
- * Whether the event happened inside a side panel: a board that holds the
- * Escape for its own selection leaves this one to the panel.
+ * A board that holds the Escape for its own selection leaves this one to the
+ * panel.
  */
 export const inSidePanel = (event: Event): boolean =>
   event.composedPath().some((node) => node instanceof Element && node.hasAttribute(SIDE_PANEL_ATTRIBUTE));
@@ -330,7 +331,6 @@ const panelStyles = css`
     display: none;
   }
 
-  /* A phone-width screen: a sheet from the bottom, half the height or all of it. */
   :host([data-narrow]) .panel {
     position: absolute;
     padding-right: 0;
@@ -463,7 +463,7 @@ export class DpkInternalLayoutPanel extends LitElement {
     this.#unsubscribe = this.owner?.subscribe(() => this.requestUpdate()) ?? null;
   }
 
-  /** `--dpk-panel-width` when the page sets one, read once. */
+  /** The page's `--dpk-panel-width`, read once. */
   #readDefaultWidth(): number {
     if (this.#defaultWidth !== null) return this.#defaultWidth;
     const authored = this.isConnected

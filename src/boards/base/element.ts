@@ -78,38 +78,10 @@ import {
 import { PositionController } from './position-controller';
 import { chromeStyles, diagramStyles } from './styles';
 
-/** What a diagram drives of its canvas: the canvas methods of `<dpk-dialog-panel canvas>`. */
 export type DiagramViewport = Pick<
   ViewportController,
   'apply' | 'fit' | 'fitTo' | 'fitWidth' | 'reset' | 'zoom' | 'view'
 >;
-
-/**
- * Everything an element built on `<dpk-dialog-panel>` has regardless of
- * whether its body is a canvas: data intake, the tag filter, selection,
- * contextual comments, the empty state and the shell's actions/toolbar slots.
- *
- * The shell and the tag row are the public elements `<dpk-dialog-panel>`
- * and `<dpk-tag-filter>`: an author composing them by hand gets the
- * same frame, controls and filter as the built-in elements.
- *
- * `BoardCanvasChromeElement` below adds the pan/zoom canvas on top of this for
- * the diagrams proper; a document-flow element like the kanban extends this
- * class directly and lays its body out with ordinary CSS instead.
- */
-/**
- * How a diagram renders (ADR 20261023_diagram-as-board): `embedded`, today's
- * behavior inside a template (can be maximized), or `board`, fixed full-screen
- * chrome fit to use the diagram as a whole board of `<dpk-page>`. Orthogonal
- * to whether the diagram actually acts as a board — that is the `board`
- * attribute (set by the page) alone, exactly like a template.
- */
-export type DiagramVariant = 'embedded' | 'board';
-
-const VARIANT_CONVERTER = {
-  fromAttribute: (value: string | null): DiagramVariant => (value === 'board' ? 'board' : 'embedded'),
-  toAttribute: (value: DiagramVariant): string => value,
-};
 
 /** `full` draws the board's shell; `none` draws only the figure, for a diagram embedded in prose. */
 export type BoardChrome = 'full' | 'none';
@@ -122,13 +94,7 @@ const CHROME_CONVERTER = {
 /** Space a chrome-less figure keeps around its drawn bounds; its panel adds the rest. */
 export const CHROMELESS_FIGURE_PADDING = 12;
 
-/**
- * Narrows an `ActionInput.payload` (`unknown`, since the pipeline carries
- * every template's payload shape alike) back to the plain object
- * `dispatchElementAction` expects — a type predicate so a `#dispatch` helper
- * that forwards an own action-creator's `ActionInput` into it narrows by
- * checking, never by asserting.
- */
+/** The pipeline carries every template's payload shape alike, so this narrows by checking, never by asserting. */
 export const isActionPayload = (value: unknown): value is Readonly<Record<string, unknown>> =>
   typeof value === 'object' && value !== null;
 
@@ -138,11 +104,10 @@ export abstract class BoardChromeBase<D, S extends SelectionRef = GraphSelection
     data: { attribute: false },
     id: { type: String, reflect: true },
     heading: { type: String },
-    variant: { type: String, reflect: true, converter: VARIANT_CONVERTER },
     chrome: { type: String, reflect: true, converter: CHROME_CONVERTER },
   };
 
-  /** Element data as a typed property. The JSON child is the HTML-side path. */
+  /** Set as a property; the JSON child is the HTML-side path. */
   declare data: D | null;
   /**
    * The board's name: the page switcher and the review list read it, and it is
@@ -150,28 +115,17 @@ export abstract class BoardChromeBase<D, S extends SelectionRef = GraphSelection
    * its own, so nothing here appears in its control row.
    */
   declare heading: string | null;
-  /** `embedded` (default) or `board`; see `DiagramVariant`. */
-  declare variant: DiagramVariant;
-  /**
-   * `full` (default) draws the board's shell; `none` strips its frame, header,
-   * tag filter and control menu for a figure embedded in the page's flow.
-   * Ignored while this board is a page's content, which is the page itself.
-   */
   declare chrome: BoardChrome;
 
-  /** The authored data, before this element's element actions. */
   #authored: D | null = null;
-  /** `#authored` with the element actions replayed: what the component shows. */
   #items: D | null = null;
   #elementActions: readonly DraftAction[] = [];
   #elementResults: readonly ElementActionResult[] = [];
   #dataError: string | null = null;
   #tags: TagState = EMPTY_TAG_STATE;
   #selection: S | null = null;
-  /** The side panel this board shows its selection's detail in, once it found one. */
   #panelHost: PanelHost | null = null;
   #withdrawDetail: (() => void) | null = null;
-  /** The sections this board added to the panel, by the name the board gave each, in its order. */
   readonly #sections = new Map<string, PanelSectionHandle>();
   #stopJsonChild: (() => void) | null = null;
   /** Releases the label tooltips this board listens for; see `watchShortenedLabels`. */
@@ -181,13 +135,7 @@ export abstract class BoardChromeBase<D, S extends SelectionRef = GraphSelection
   readonly #i18n = new LocaleController(this, () => {
     this.#targetSignature = '';
   });
-  /**
-   * Set only once this element acts as its own board (ADR
-   * 20261023_diagram-as-board): a `DraftController` driven by
-   * `diagramBoardDefinition`, exactly what a `ViewElement` keeps for
-   * itself. Forwards to the page when hosted (`board !== null`), like any
-   * other board; owns real persistence standalone.
-   */
+  /** Forwards to the page when hosted (`board !== null`); owns real persistence standalone. */
   #boardController: DraftController<DiagramBoardState> | null = null;
   #boardApi: ViewApi<DiagramBoardState> | null = null;
 
@@ -196,7 +144,6 @@ export abstract class BoardChromeBase<D, S extends SelectionRef = GraphSelection
     this.id = this.getAttribute('id') ?? '';
     this.data = null;
     this.heading = null;
-    this.variant = VARIANT_CONVERTER.fromAttribute(this.getAttribute('variant'));
     this.chrome = CHROME_CONVERTER.fromAttribute(this.getAttribute('chrome'));
   }
 
@@ -250,10 +197,7 @@ export abstract class BoardChromeBase<D, S extends SelectionRef = GraphSelection
     this.#syncPanel();
   }
 
-  /**
-   * Finds the panel above this board on each render (the owner may upgrade
-   * after the board), and hands it the detail the selection has now.
-   */
+  /** The owner may upgrade after the board, so the panel is looked up on every render. */
   #syncPanel(): void {
     const sections = this.panelSections();
     const host = this.providesPanelDetail || sections.length > 0 ? panelHostOf(this) : null;
@@ -272,11 +216,6 @@ export abstract class BoardChromeBase<D, S extends SelectionRef = GraphSelection
     if (this.providesPanelDetail) host.showDetail(this, this.#detailOf(this.#selection), 'refresh');
   }
 
-  /**
-   * Adds the sections anew only when their names or order changed; otherwise
-   * updates each in place (label, badge, hidden) and has the panel draw them
-   * again.
-   */
   #syncSections(host: PanelHost, sections: readonly PanelSectionSpec[]): void {
     const names = sections.map((section) => section.name);
     const current = [...this.#sections.keys()];
@@ -306,8 +245,6 @@ export abstract class BoardChromeBase<D, S extends SelectionRef = GraphSelection
     }
   }
 
-  // ------------------------------------------------------------------- public
-
   /** Full-data targets: filtering or folding the view never makes a comment stale. */
   get commentTargets(): readonly CommentTargetOption[] {
     if (!this.id || this.#dataError !== null) return [];
@@ -322,18 +259,9 @@ export abstract class BoardChromeBase<D, S extends SelectionRef = GraphSelection
   }
 
   /**
-   * The provider segment is this element's own `id` when the author set one
-   * (several embedded siblings need it to tell their elements apart) — or,
-   * failing that, its `board` (unique page-wide already, by the same rule a
-   * board id follows) or its tag name as a last resort. Without this fallback
-   * a diagram-as-board left without an `id` (`docs/boards/bases.md`'s
-   * own Board hosting example has none) produces an empty provider segment,
-   * which `componentTargetSchema`/`providerOf` (`core/element-actions.ts`)
-   * reject as not a component reference at all — every element action on it
-   * then looks up its type against the board's own (empty) action map instead
-   * of the generic element-action descriptor, and is rejected as unknown.
-   * `#onBoardChange` below reads back actions/results under this same id, so
-   * it uses this identical fallback rather than `this.id` directly.
+   * Falls back to `board`, then the tag name: an id-less diagram-as-board would
+   * otherwise produce an empty segment that `providerOf` rejects as not a
+   * component reference at all.
    */
   #providerId(): string {
     return this.id !== '' ? this.id : (this.board ?? this.tagName.toLowerCase());
@@ -343,10 +271,6 @@ export abstract class BoardChromeBase<D, S extends SelectionRef = GraphSelection
     return `element:${[this.#providerId(), kind, ...ids].map((id) => encodeURIComponent(id)).join('/')}`;
   }
 
-  /**
-   * The draft actions the hosting template recorded against this element, in
-   * order. The host assigns them; the element replays them over its data.
-   */
   get elementActions(): readonly DraftAction[] {
     return this.#elementActions;
   }
@@ -356,43 +280,30 @@ export abstract class BoardChromeBase<D, S extends SelectionRef = GraphSelection
     this.#replay();
   }
 
-  /** How each element action applied, for the host's review list. */
   get elementActionResults(): readonly ElementActionResult[] {
     return this.#elementResults;
   }
 
-  // -------------------------------------------------------- board hosting
-
-  /**
-   * The id this element has as a board of `<dpk-page>` (ADR
-   * 20261023_diagram-as-board), or `null` outside one — exactly
-   * `ViewElement`'s own notion of `board`, read from the same attribute.
-   */
+  /** `null` outside a `<dpk-page>`. */
   get board(): string | null {
     return pageNameOf(this);
   }
 
-  /** The board's definition name: the page's `BoardLayout.template`. Override for a stable name. */
+  /** The page's `BoardLayout.template`; override for a stable name. */
   protected boardName(): string {
     const tag = this.tagName.toLowerCase();
     return tag.startsWith('dpk-board-') ? tag.slice('dpk-board-'.length) : tag;
   }
 
-  /** The board's label, shown in the page's switcher and review list. */
   protected boardLabel(): string {
     return this.heading ?? this.defaultHeading();
   }
 
-  /** Whether the app's add-page menu offers an empty page of this board. */
   protected boardAddable(): boolean {
     return false;
   }
 
-  /**
-   * Read fresh on every access: a page reads this directly (its own global
-   * comment composer, the add-board catalog), so it always carries this
-   * element's current comment targets and element-action results.
-   */
+  /** Read fresh: a page reads this directly, so it must carry the current targets and results. */
   get definition(): ViewDefinition<DiagramBoardState> {
     return diagramBoardDefinition({
       name: this.boardName(),
@@ -403,17 +314,15 @@ export abstract class BoardChromeBase<D, S extends SelectionRef = GraphSelection
     });
   }
 
-  /** The draft controller this element owns when it acts as its own board. */
   get controller(): DraftController<DiagramBoardState> {
     return this.#ensureBoardController();
   }
 
-  /** What this board's own provider registered, or `null` before its controller exists. */
+  /** `null` before its controller exists. */
   get componentSnapshot(): ComponentSnapshot | null {
     return this.#boardController?.componentSnapshot ?? null;
   }
 
-  /** The public API surface a board of `<dpk-page>` is expected to carry. */
   get api(): ViewApi<DiagramBoardState> {
     this.#boardApi ??= createViewApi(this.#boardFacadeSource(), this);
     return this.#boardApi;
@@ -422,10 +331,8 @@ export abstract class BoardChromeBase<D, S extends SelectionRef = GraphSelection
   #ensureBoardController(): DraftController<DiagramBoardState> {
     if (this.#boardController) return this.#boardController;
     const hosted = this.board !== null;
-    // Bare: no live comment targets/results baked in here, since this
-    // definition is captured once by the controller. Freshness instead comes
-    // from `setComponentSnapshot`, below — the same mechanism an embedded
-    // component's host template already uses for itself.
+    // Bare: the definition is captured once, so freshness comes from
+    // `setComponentSnapshot` below instead.
     const definition = diagramBoardDefinition({
       name: this.boardName(),
       label: this.boardLabel(),
@@ -449,7 +356,6 @@ export abstract class BoardChromeBase<D, S extends SelectionRef = GraphSelection
     return controller;
   }
 
-  /** Keeps the board controller's own notion of this element's targets/results current. */
   #onBoardChange(): void {
     const controller = this.#boardController;
     if (!controller) return;
@@ -485,7 +391,6 @@ export abstract class BoardChromeBase<D, S extends SelectionRef = GraphSelection
     return source;
   }
 
-  /** A target this element names, resolved into the page's terms when hosted. */
   #toPageInput(input: ActionInput): ActionInput {
     const controller = this.#ensureBoardController();
     const fallbackType = controller.descriptorFor(input.type)?.targetType ?? 'element';
@@ -496,11 +401,6 @@ export abstract class BoardChromeBase<D, S extends SelectionRef = GraphSelection
     return { ...input, target: resolvePageTarget(resolved, board, boards) };
   }
 
-  /**
-   * Dispatches into this element's own board draft: forwarded to the page
-   * when hosted (exactly `ViewElement.dispatch()`'s own branching), or
-   * into its own, self-persisted controller standalone.
-   */
   #dispatchBoard(input: ActionInput): DispatchOutcome {
     const host = this.board !== null ? pageHostOf(this) : null;
     if (host === null) return this.#ensureBoardController().dispatch(input);
@@ -514,9 +414,8 @@ export abstract class BoardChromeBase<D, S extends SelectionRef = GraphSelection
   }
 
   /**
-   * Replays element actions over the authored data. Pure: the result depends
-   * only on the arguments. Elements that accept no actions report every one as
-   * unsupported.
+   * Pure: the result depends only on the arguments. Elements that accept no
+   * actions report every one as unsupported.
    */
   protected reduceElementActions(
     data: D,
@@ -529,10 +428,8 @@ export abstract class BoardChromeBase<D, S extends SelectionRef = GraphSelection
   }
 
   /**
-   * Asks the hosting template to record an action against one of this
-   * element's own elements — or, acting as its own board, records it on its
-   * own draft directly. `true` once accepted; by then the action is already
-   * replayed into `items()`.
+   * `true` once accepted, with the action already replayed into `items()`; a
+   * standalone board records it on its own draft directly.
    */
   protected dispatchElementAction(
     type: string,
@@ -552,10 +449,8 @@ export abstract class BoardChromeBase<D, S extends SelectionRef = GraphSelection
   }
 
   /**
-   * Records several element actions as one reader act: on a page, one batch
-   * that undo takes back in one step. An enclosing view takes element actions
-   * one event at a time, so there they go in one by one. `true` once all
-   * were accepted.
+   * On a page, one batch, so undo takes the whole act back in one step; inside
+   * an enclosing view they go one event at a time.
    */
   protected dispatchElementActions(actions: readonly ElementActionRequest[]): boolean {
     if (this.board === null)
@@ -578,22 +473,18 @@ export abstract class BoardChromeBase<D, S extends SelectionRef = GraphSelection
     this.#select(selection, 'select');
   }
 
-  /** Selects the element and opens the side panel on its detail, as a click on a card does. */
   protected openSelection(selection: S): void {
     this.#select(selection, 'open');
   }
 
-  /** Whether this board shows its selection's detail in the side panel. */
   protected get providesPanelDetail(): boolean {
     return false;
   }
 
-  /** The detail the side panel shows for the selected element, or `null` when it has none. */
   protected panelDetail(_selection: S): PanelDetail | null {
     return null;
   }
 
-  /** Sections this board adds to the side panel now; read on each render. */
   protected panelSections(): readonly PanelSectionSpec[] {
     return [];
   }
@@ -622,10 +513,6 @@ export abstract class BoardChromeBase<D, S extends SelectionRef = GraphSelection
     settingsRootOf(this)?.openSettings(sectionId);
   }
 
-  /**
-   * Turns an open side panel to one of this board's sections; a closed panel
-   * stays closed, so the board does not move under the reader.
-   */
   protected showPanelSection(name: string): void {
     const section = this.#sections.get(name);
     if (section !== undefined && this.#panelHost?.isOpen === true) this.#panelHost.open(section.name);
@@ -640,53 +527,37 @@ export abstract class BoardChromeBase<D, S extends SelectionRef = GraphSelection
     this.requestUpdate();
   }
 
-  /** Data problem from a malformed JSON child; the body shows it instead. */
   get dataError(): string | null {
     return this.#dataError;
   }
 
-  /** Closes an open contextual composer, e.g. because the shell just maximized or restored. */
   protected closeComposer(): void {
     this.#commentPopover.close();
   }
 
   /**
-   * Opens the contextual composer for `ref` — one of this element's own
-   * `commentTargets` — anchored on the element of this board that carries it
-   * (`[data-dpk-target="<ref>"]`). This is the one path into the composer: the
-   * right-click menu's "Review comment" item and a card's own hover comment
-   * button both land here. The label is looked up among the targets and falls
-   * back to the ref itself, so a target that is somehow not listed any more
-   * still opens over its anchor.
+   * The one path into the composer: the right-click item and a card's hover
+   * button both land here, anchored on `[data-dpk-target="<ref>"]`. An unlisted
+   * ref still opens over its anchor.
    */
   openComment(ref: string): void {
     const label = this.commentTargets.find((target) => target.value === ref)?.label;
     this.#openCommentPopover(ref, label ?? ref);
   }
 
-  // ------------------------------------------------- subclass responsibilities
-
-  /** The language of the page around this element, resolved on connect. */
   protected get locale(): Locale {
     return this.#i18n.locale;
   }
 
-  /** The shared chrome's text in `locale`. */
   protected get chromeMessages(): DiagramMessages {
     return diagramMessages(this.#i18n.locale);
   }
 
-  /** Validates one JSON payload into the component's domain data. */
   protected abstract parseData(input: unknown): D;
 
-  /** Data used when nothing was supplied; usually empty collections. */
   protected abstract emptyData(): D;
 
-  /**
-   * Selection UI. It lives in the top layer, beside the element it is about, so
-   * selecting never resizes the body. It is the comment composer the board's
-   * right-click "Review comment" item opened.
-   */
+  /** Lives in the top layer beside its element, so selecting never resizes the body. */
   protected renderSelection(): TemplateResult | typeof nothing {
     return this.#commentPopover.render({
       locale: this.#i18n.locale,
@@ -695,12 +566,7 @@ export abstract class BoardChromeBase<D, S extends SelectionRef = GraphSelection
     });
   }
 
-  /**
-   * The right-click menu's generic "Review comment" item: offered whenever
-   * the resolved target matches one of this element's own `commentTargets`.
-   * A subclass that adds its own groups (e.g. the graph diagrams' "Reset
-   * positions") calls this and merges in its own.
-   */
+  /** A subclass that adds its own groups (e.g. "Reset positions") merges them into this one. */
   getContextMenuItems(request: ContextMenuRequest): readonly ContextMenuGroup[] | null {
     const group = reviewCommentMenuGroup(
       request.target,
@@ -734,18 +600,12 @@ export abstract class BoardChromeBase<D, S extends SelectionRef = GraphSelection
     this.#commentPopover.open(ref, anchor, label, quote === undefined ? {} : { quote });
   }
 
-  /**
-   * `data-grill-questions` for a rendered element, or `nothing` when the data
-   * carries no references. The shell's grill (ADR 20261016_grill-in-core)
-   * places a badge per reference; it reaches into this shadow root to find
-   * them.
-   */
+  /** The shell's grill reaches into this shadow root to place a badge per `data-grill-questions` reference. */
   protected questionsOf(item: { readonly questions?: string | null }): string | typeof nothing {
     const value = item.questions?.trim();
     return value === undefined || value === '' ? nothing : value;
   }
 
-  /** Tags offered by the filter row. */
   protected tagItems(): readonly (readonly string[])[] {
     return [];
   }
@@ -754,39 +614,27 @@ export abstract class BoardChromeBase<D, S extends SelectionRef = GraphSelection
     return false;
   }
 
-  /** Extra class on the shell, for component-specific chrome styling. */
   protected shellClass(): string {
     return '';
   }
 
-  /**
-   * Whether this board draws only its figure: `chrome="none"` on an embedded
-   * board. A board that is a page's content is that page, so the attribute is
-   * ignored there (`this.board === null`).
-   */
+  /** `chrome="none"` on an embedded board; a board that is a page's content is that page. */
   protected get chromeless(): boolean {
     return this.chrome === 'none' && this.board === null;
   }
 
   /**
-   * The padding a graph lays its content out with. A full board keeps the
-   * generous canvas margin that leaves room to pan; a static figure only needs
-   * a small one around what is drawn, because its panel's fit already adds its
-   * own margin. A board whose frames need more room than this keeps its own
-   * value (the ER diagram's layout padding contains its Bounded Context
-   * frames, so it does not call this).
+   * A full board keeps a canvas margin to pan in; a static figure only needs a
+   * small one, since its panel's fit adds its own. A board whose frames need
+   * more room keeps its own value (the ER diagram's does).
    */
   protected figurePadding(full: number): number {
     return this.chromeless ? Math.min(full, CHROMELESS_FIGURE_PADDING) : full;
   }
 
   /**
-   * Whether this element's `<dpk-dialog-panel>` frame offers maximize and
-   * resize: true for `embedded` (today's chrome), false for `board` — a
-   * full-page board frame already fills the page (ADR
-   * 20261023_diagram-as-board), so neither affordance makes sense. Every
-   * subclass passes this straight through as `maximizable`/`resizable`
-   * instead of re-deriving `variant !== 'board'` on its own.
+   * A full-page board frame already fills the page, so neither affordance makes
+   * sense. Every subclass passes this through as `maximizable`/`resizable`.
    */
   protected get frameControls(): boolean {
     return this.board === null && !this.chromeless;
@@ -805,13 +653,10 @@ export abstract class BoardChromeBase<D, S extends SelectionRef = GraphSelection
     return nothing;
   }
 
-  // ------------------------------------------------------------------ helpers
-
   protected items(): D {
     return this.#items ?? this.emptyData();
   }
 
-  /** The data as authored, without the element actions. */
   protected authoredItems(): D {
     return this.#authored ?? this.emptyData();
   }
@@ -862,12 +707,9 @@ export abstract class BoardChromeBase<D, S extends SelectionRef = GraphSelection
     return this.chromeless ? this.boardLabel() : nothing;
   }
 
-  /** What a board passes to its panel's `chrome`: `none` only for a figure. */
   protected panelChrome(): BoardChrome | typeof nothing {
     return this.chromeless ? 'none' : nothing;
   }
-
-  // ---------------------------------------------------------------- internals
 
   #applyData(items: D): void {
     this.#dataError = null;
@@ -886,8 +728,7 @@ export abstract class BoardChromeBase<D, S extends SelectionRef = GraphSelection
       this.requestUpdate();
       return;
     }
-    // A board with no data block (one an app adds as a new page) is empty, not broken:
-    // what the reader adds to it is replayed onto its empty data.
+    // No data block is empty, not broken: what the reader adds replays onto it.
     const replayed = this.reduceElementActions(this.authoredItems(), this.#elementActions);
     this.#items = replayed.data;
     this.#elementResults = replayed.results;
@@ -902,9 +743,8 @@ export abstract class BoardChromeBase<D, S extends SelectionRef = GraphSelection
   }
 
   /**
-   * A board owns its own draft and comments go straight into it; an embedded
-   * diagram instead asks its enclosing template to save the comment, which
-   * cancels the event once it has. `true` once accepted.
+   * A board owns its draft; an embedded diagram asks its enclosing template,
+   * which cancels the event once it has saved. `true` once accepted.
    */
   #submitComment(target: string, body: string, quote?: string): boolean {
     return this.board !== null
@@ -932,7 +772,6 @@ export abstract class BoardChromeBase<D, S extends SelectionRef = GraphSelection
     this.requestUpdate();
   }
 
-  /** Whether a still-existing element carries this id (guards stale selections). */
   protected hasSelection(_selection: S): boolean {
     return true;
   }
@@ -951,24 +790,14 @@ export abstract class BoardChromeBase<D, S extends SelectionRef = GraphSelection
     this.requestUpdate();
   }
 
-  /** Recompute derived content for this render (layout, relations, rows). */
   protected refreshContent(): void {}
 
-  /** Call at the top of `render()`: refreshes derived content before the subclass draws it. */
   protected prepareRender(): void {
     this.refreshContent();
   }
 }
 
-/**
- * Everything a pan/zoom diagram adds on top of `BoardChromeBase`: the
- * viewport sizing, the world box, the legend, and the empty/error notices
- * placed over the canvas.
- *
- * Components that are graphs (state, dependency, ER, map) extend `BoardCanvasElement`
- * below for layout as well; the sequence diagram uses this class directly because
- * its content is rows, not nodes.
- */
+/** A pan/zoom canvas on top of `BoardChromeBase`, for content that is rows, not nodes. */
 export abstract class BoardCanvasChromeElement<D, S extends SelectionRef = GraphSelection> extends BoardChromeBase<
   D,
   S
@@ -990,9 +819,8 @@ export abstract class BoardCanvasChromeElement<D, S extends SelectionRef = Graph
   }
 
   /**
-   * Hands the content box to the viewport, then opens the view once per layout.
-   * The box is measured here, after render, because some content is sized by
-   * the browser.
+   * Opens the view once per layout; the box is measured after render, since
+   * some content is sized by the browser.
    */
   async #syncViewport(): Promise<void> {
     const viewport = this.#viewportElement();
@@ -1000,8 +828,7 @@ export abstract class BoardCanvasChromeElement<D, S extends SelectionRef = Graph
     const size = this.contentSize();
     viewport.contentWidth = size?.width ?? 0;
     viewport.contentHeight = size?.height ?? 0;
-    // A figure has no view of its own to open: the panel sizes itself to the
-    // whole content and fits it once.
+    // A figure has no view of its own: its panel sizes itself to the content.
     if (this.chromeless) return;
     await viewport.updateComplete;
     if (size === null) return;
@@ -1028,20 +855,17 @@ export abstract class BoardCanvasChromeElement<D, S extends SelectionRef = Graph
   }
 
   /**
-   * Whether `resetView()` has a visible effect. A chrome-less figure is already
-   * fitted to its content and has no view the reader can move, so the context
-   * menu's "Reset view" would do nothing; `findMethodProvider` skips a provider
-   * whose `<method>Enabled` is `false`.
+   * A chrome-less figure is already fitted and has no view to move.
+   * `findMethodProvider` skips a provider whose `<method>Enabled` is `false`.
    */
   get resetViewEnabled(): boolean {
     return !this.chromeless;
   }
 
   /**
-   * Escape clears a selection first (the canvas does that); only with none does
-   * a maximized shell restore. A chrome-less figure's canvas is not a keyboard
-   * stop, so focus sits on the node: clear from here for it too. An Escape
-   * inside the side panel is the panel's.
+   * Escape clears a selection first; only with none does a maximized shell
+   * restore. A chrome-less figure's focus sits on the node, so clearing has to
+   * start here. An Escape inside the side panel is the panel's.
    */
   readonly #holdEscape = (event: KeyboardEvent): void => {
     if (event.key !== 'Escape' || this.selection === null || inSidePanel(event)) return;
@@ -1049,7 +873,6 @@ export abstract class BoardCanvasChromeElement<D, S extends SelectionRef = Graph
     if (this.chromeless) this.select(null);
   };
 
-  /** The read-only detail a diagram gives its side panel, built from {@link detailFields}. */
   protected override panelDetail(selection: S): PanelDetail | null {
     const detail = this.detailFields(selection);
     if (detail === null) return null;
@@ -1068,20 +891,14 @@ export abstract class BoardCanvasChromeElement<D, S extends SelectionRef = Graph
     };
   }
 
-  // ------------------------------------------------- subclass responsibilities
-
-  /**
-   * What the side panel shows of the selected element, or `null` when it has
-   * nothing to show. A diagram that implements it also turns on `providesPanelDetail`.
-   */
+  /** Implementing it turns on `providesPanelDetail`. */
   protected detailFields(_selection: S): CanvasDetail | null {
     return null;
   }
 
-  /** Draws the world. */
   protected abstract renderCanvas(): TemplateResult;
 
-  /** World size, or `null` when there is nothing to lay out. */
+  /** `null` when there is nothing to lay out. */
   protected abstract contentSize(): { readonly width: number; readonly height: number } | null;
 
   /** Changes when the content should be re-fitted (a new layout, a filter). */
@@ -1109,58 +926,39 @@ export abstract class BoardCanvasChromeElement<D, S extends SelectionRef = Graph
     else this.viewport?.fit();
   }
 
-  /** What fitting means for this content: all of it, or its width (tall content read by scrolling). */
   protected fitMode(): 'all' | 'width' {
     return 'all';
   }
 
-  /**
-   * The view the diagram opens in: 100%, so the reader sees real size rather
-   * than whatever shrinking made the whole diagram fit. Fitting stays available
-   * through the zoom control.
-   */
+  /** 100%, so the reader sees real size; fitting stays available through the zoom control. */
   protected initialView(): void {
     this.viewport?.reset();
   }
 
-  /** Where the content sits on an axis it fits: in the middle, or at the top-left corner. */
   protected viewAlign(): ViewportAlign {
     return 'center';
   }
 
-  /**
-   * A sub-region of the content to pan/zoom to instead of the usual fitted or
-   * reset view (e.g. a chosen bounded context in the ER diagram). `null` means
-   * no focus is active; the view then falls back to {@link fitViewport}.
-   */
+  /** A sub-region to pan/zoom to instead of the usual view; `null` falls back to {@link fitViewport}. */
   protected focusBounds(): ViewportBox | null {
     return null;
   }
 
   /**
-   * Whether the focus has changed enough to re-fit the view. Defaults to the
-   * box itself, but a subclass whose box is derived from measured, re-laid-out
-   * geometry should key this on the underlying *selection* instead (e.g. which
-   * group is chosen) — otherwise a re-measured card that nudges the box by a
-   * sub-pixel re-opens the view, which can re-trigger the very remeasurement
-   * that moved it, looping forever between a slightly different zoom and a
-   * slightly different measured size.
+   * Defaults to the box, but a box derived from measured geometry must key on
+   * the selection: a re-measured nudge would re-open the view, remeasure, and
+   * loop forever between a slightly different zoom and size.
    */
   protected focusKey(): string | null {
     const focus = this.focusBounds();
     return focus === null ? null : JSON.stringify(focus);
   }
 
-  /** Mirrors the pan/zoom into component-owned chrome (the participant rail). */
   protected onViewChange(_view: ViewState): void {}
 
   /**
-   * The panel entered or left fullscreen: its canvas just changed shape and
-   * size, so a view fitted to the old one (see {@link initialView}) can leave
-   * content clipped or shrunk pointlessly small in the new one. A no-op here
-   * keeps the reader's deliberate zoom/pan across the toggle, which is right
-   * for content that opens at a truthful 100%; a diagram that opens fitted
-   * instead should re-fit here too.
+   * A view fitted to the old canvas shape can leave content clipped or tiny in
+   * the new one; a diagram that opens fitted should re-fit here.
    */
   protected onMaximizeChange(_maximized: boolean): void {}
 
@@ -1172,17 +970,13 @@ export abstract class BoardCanvasChromeElement<D, S extends SelectionRef = Graph
     return nothing;
   }
 
-  /** Rendered between the tag row and the canvas (the sequence participant rail). */
   protected renderAboveCanvas(): TemplateResult | typeof nothing {
     return nothing;
   }
 
-  /** A component's own buttons in the floating bottom-right controls bar, beside zoom and maximize. */
   protected renderControls(): TemplateResult | typeof nothing {
     return nothing;
   }
-
-  // ------------------------------------------------------------------ helpers
 
   protected get viewport(): DiagramViewport | null {
     const element = this.#viewportElement();
@@ -1273,31 +1067,22 @@ const DRAG_THRESHOLD_PX = 4;
 /** Shared empty set for `draggedNodeIds()`'s idle case, so it never allocates one just to say "none". */
 const EMPTY_IDS: ReadonlySet<string> = new Set();
 
-/** A node root may itself be a button (most diagrams) or wrap real controls of its own (the ER table); either way, a press that lands on one of these — other than the node root itself — never starts a drag. */
+/** A press on one of these, other than the node root itself, never starts a drag. */
 const NODE_INTERACTIVE_SELECTOR = 'button,[role="button"],a,input,textarea,select';
 
-/**
- * Graph-shaped diagrams: nodes and edges, laid out by the shared layout engine
- * and highlighted through the component's own notion of "related".
- */
 export abstract class BoardCanvasElement<D extends DiagramData> extends BoardCanvasChromeElement<D, GraphSelection> {
   #placement: LayoutResult | null = null;
   #placementSignature = '';
-  /** `#placement` with the reader's dragged positions merged in; every external read uses this. */
+  /** `#placement` with the reader's dragged positions merged in. */
   #appliedPlacement: LayoutResult | null = null;
   /** What the view opens on: the nodes and links shown, not their measured sizes. */
   #viewSignature = '';
   #viewVersion = 0;
   #relations: Reach = EMPTY_REACH;
   readonly #positions = new PositionController(this, { host: () => this, diagram: () => this.id });
-  /**
-   * The one whole-node-or-whole-group drag that can be in flight at a time,
-   * as a single discriminated union (see `drag-gesture.ts`) instead of two
-   * parallel sets of ad-hoc fields. `idle` is the only state in which a new
-   * gesture may begin.
-   */
+  /** `idle` is the only state in which a new gesture may begin. */
   #drag: DragGesture = IDLE_DRAG;
-  /** Set after a drag's release, so the node's own `@click` (see `consumeDragClick`) can swallow the ghost click. */
+  /** Set after a drag's release, so the node's own `@click` can swallow the ghost click. */
   #dragConsumeClick = false;
 
   protected override commentItems(): readonly CommentTargetOption[] {
@@ -1311,18 +1096,15 @@ export abstract class BoardCanvasElement<D extends DiagramData> extends BoardCan
     ];
   }
 
-  /** Nodes and edges that survive the tag filter (and the component's own). */
   get visible(): { readonly nodes: D['nodes']; readonly edges: D['edges'] } {
     const visible = this.filtered();
     return { nodes: visible.nodes, edges: visible.edges };
   }
 
-  /** Layout of the currently visible diagram, in world coordinates, with dragged positions applied. */
   get layout(): LayoutResult | null {
     return this.#appliedPlacement;
   }
 
-  /** What a selection means for this diagram. */
   protected abstract relations(selection: DiagramSelection, visible: D): Reach;
 
   /** `fixed` uses the authored `position` of every node. */
@@ -1330,11 +1112,7 @@ export abstract class BoardCanvasElement<D extends DiagramData> extends BoardCan
     return 'layered';
   }
 
-  /**
-   * Which side the tag filter applies to. Node diagrams (dependency, ER, map)
-   * hide nodes and the edges between them; transition diagrams (state) hide
-   * edges and the states left without any.
-   */
+  /** Node diagrams hide nodes and the edges between them; transition diagrams hide edges and orphaned states. */
   protected get tagDimension(): 'node' | 'edge' {
     return 'node';
   }
@@ -1343,7 +1121,6 @@ export abstract class BoardCanvasElement<D extends DiagramData> extends BoardCan
     return {};
   }
 
-  /** Extra filter on top of the tag filter (search boxes, status toggles). */
   protected matchesFilter(_item: DiagramNodeInput | DiagramEdgeInput): boolean {
     return true;
   }
@@ -1365,9 +1142,8 @@ export abstract class BoardCanvasElement<D extends DiagramData> extends BoardCan
   }
 
   /**
-   * A re-measured card (a font that loaded, sub-pixel rounding at another
-   * zoom) lays the content out again but must not move the reader's view;
-   * only other nodes, links or layout re-open it.
+   * A re-measured card lays the content out again but must not move the
+   * reader's view; only other nodes, links or layout re-open it.
    */
   protected override layoutVersion(): number {
     return this.#viewVersion;
@@ -1396,7 +1172,6 @@ export abstract class BoardCanvasElement<D extends DiagramData> extends BoardCan
     return stateOf(id, this.selection, 'edge', this.#relations);
   }
 
-  /** SVG wrapper for the edges; the width/height follow the current layout. */
   protected renderEdges(content: unknown): TemplateResult {
     const width = this.#appliedPlacement?.width ?? 0;
     const height = this.#appliedPlacement?.height ?? 0;
@@ -1417,7 +1192,6 @@ export abstract class BoardCanvasElement<D extends DiagramData> extends BoardCan
     return { ...items, nodes, edges: items.edges.filter((edge) => ids.has(edge.from) && ids.has(edge.to)) };
   }
 
-  /** Recomputes layout + relations for this render, memoised by signature. */
   protected override refreshContent(): void {
     const visible = this.filtered();
     const signature = [
@@ -1452,12 +1226,9 @@ export abstract class BoardCanvasElement<D extends DiagramData> extends BoardCan
   }
 
   /**
-   * Re-draws the edges of an already placed layout for the geometry it actually
-   * ended up with, and returns the placement the view renders. The shared
-   * layout's own routing knows only the ranks and one point per node side, so a
-   * board with a better router overrides this: it is called for the computed
-   * layout (see `refreshContent`) *and* for the reader's dragged one (see
-   * `#applyPositions`), so a drag never falls back to the coarser route.
+   * Overridden by a board whose own router beats the shared layout's. Called for
+   * the computed layout and for the reader's dragged one, so a drag never falls
+   * back to the coarser route.
    */
   protected routePlacement(placement: LayoutResult, _visible: D): LayoutResult {
     return placement;
@@ -1485,15 +1256,12 @@ export abstract class BoardCanvasElement<D extends DiagramData> extends BoardCan
   }
 
   /**
-   * Cheap, unmemoised tier on top of `#placement`: merges the reader's dragged
-   * positions (plus any in-progress drag preview) every render, without re-running
-   * the expensive ranking/packing `computePlacement` does. Also prunes overrides
-   * for nodes the agent's data no longer has.
+   * Merges the reader's dragged positions without re-running the expensive
+   * ranking/packing, and prunes overrides for nodes the data no longer has.
    *
    * A merged placement is routed again through {@link routePlacement}: the
-   * shared override pass only re-draws edges with its own rank-aware router,
-   * which would otherwise leave a dragged card connected by the coarser route
-   * the board's own router exists to replace.
+   * shared override pass would otherwise leave a dragged card on the coarser
+   * route.
    */
   #applyPositions(visible: D): void {
     this.#positions.prune(new Set(visible.nodes.map((node) => node.id)));
@@ -1524,27 +1292,19 @@ export abstract class BoardCanvasElement<D extends DiagramData> extends BoardCan
             );
   }
 
-  /** Whether any node of this diagram has a position the reader dragged it to. */
   protected hasPositionOverrides(): boolean {
     return this.#positions.hasOverrides();
   }
 
-  /**
-   * Public API: clears every reader-dragged position of this diagram, back to
-   * its computed layout. The board's right-click "Reset positions" item calls
-   * this; a host page (e.g. a demo's own "reset" control) can call it too,
-   * instead of reaching into the reader-local position storage directly.
-   */
+  /** Clears every reader-dragged position of this diagram, back to its computed layout. */
   resetPositions(): void {
     this.#positions.reset();
   }
 
-  /** The board's right-click menu: reset every node, alongside the inherited comment item. */
   override getContextMenuItems(request: ContextMenuRequest): readonly ContextMenuGroup[] | null {
     const inherited = super.getContextMenuItems(request);
-    // With nothing dragged there is nothing to reset. Showing a disabled
-    // native <button> for it swallowed the click and left the menu open — the
-    // reader read that as "the button does not work". Omit the action instead.
+    // A disabled native <button> swallows the click and leaves the menu open,
+    // so omit the action instead.
     if (!this.hasPositionOverrides()) return inherited;
     const cm = contextMenuMessages(this.locale);
     const resetPositions: ContextMenuGroup = {
@@ -1561,19 +1321,15 @@ export abstract class BoardCanvasElement<D extends DiagramData> extends BoardCan
     return [...(inherited ?? []), resetPositions];
   }
 
-  /**
-   * Whether `id` is currently being dragged past the movement threshold — for a
-   * subclass that wants to show drag feedback (e.g. a `is-dragging` class).
-   */
+  /** For a subclass that shows drag feedback (e.g. an `is-dragging` class). */
   protected isDraggingNode(id: string): boolean {
     return this.#drag.kind === 'node' && this.#drag.moved && this.#drag.id === id;
   }
 
   /**
-   * Call from a node's own `@click` handler before acting on the click: a real
-   * drag's release still synthesizes a click on the node (pointer capture
-   * redirects it there, but nothing suppresses it), so this swallows exactly
-   * that one ghost click. Returns `true` when the click must be ignored.
+   * Call from a node's own `@click` first: a drag's release still synthesizes a
+   * click on the node, so this swallows exactly that one ghost click and returns
+   * `true` when the click must be ignored.
    */
   protected consumeDragClick(): boolean {
     if (!this.#dragConsumeClick) return false;
@@ -1582,11 +1338,8 @@ export abstract class BoardCanvasElement<D extends DiagramData> extends BoardCan
   }
 
   /**
-   * Starts a possible whole-node drag from a `pointerdown` on the node's own
-   * root element. Nothing happens yet: a plain click (the pointer never
-   * wanders past the threshold) must still reach the node's `@click`, and a
-   * press that started on a nested interactive control (inline edit, a row's
-   * own buttons, "+ 追加", inputs) never starts a drag at all.
+   * A plain click must still reach the node's `@click`, and a press that started
+   * on a nested interactive control never starts a drag.
    */
   protected onNodeDragStart(event: PointerEvent, id: string): void {
     // A figure is placed by its layout alone: its nodes stay where they are.
@@ -1613,22 +1366,15 @@ export abstract class BoardCanvasElement<D extends DiagramData> extends BoardCan
     );
   }
 
-  /**
-   * Whether the group identified by `key` is currently being dragged past the
-   * movement threshold — for a subclass that wants to show drag feedback on
-   * its own group outline (e.g. an ER aggregate's frame).
-   */
+  /** For a subclass that shows drag feedback on its own group outline. */
   protected isDraggingGroup(key: string): boolean {
     return this.#drag.kind === 'group' && this.#drag.moved && this.#drag.key === key;
   }
 
   /**
-   * Every node id currently being moved by a drag past the movement
-   * threshold — empty outside a drag. For a subclass whose own per-render
-   * work (e.g. an ER view's obstacle-avoiding route search) is too costly to
-   * redo in full on every drag tick: it can route only the edges touching
-   * one of these ids cheaply, instead of its whole batch, while the drag is
-   * live, and recompute the full, accurate result once this goes empty again.
+   * Empty outside a drag. For a subclass whose per-render work is too costly to
+   * redo on every drag tick: route only the edges touching these ids while the
+   * drag is live, and recompute in full once this goes empty again.
    */
   protected draggedNodeIds(): ReadonlySet<string> {
     const drag = this.#drag;
@@ -1637,12 +1383,7 @@ export abstract class BoardCanvasElement<D extends DiagramData> extends BoardCan
     return EMPTY_IDS;
   }
 
-  /**
-   * Starts a possible whole-group drag from a `pointerdown` on a group's own
-   * outline element: every id in `ids` moves by the same delta. `key` only
-   * identifies the group for `isDraggingGroup`; it never has to be a node id,
-   * and nothing requires it to match one.
-   */
+  /** Every id in `ids` moves by the same delta. `key` only identifies the group for `isDraggingGroup`. */
   protected onGroupDragStart(event: PointerEvent, key: string, ids: readonly string[]): void {
     if (this.chromeless) return;
     if (event.button !== 0 || this.#drag.kind !== 'idle') return;
@@ -1669,15 +1410,9 @@ export abstract class BoardCanvasElement<D extends DiagramData> extends BoardCan
   }
 
   /**
-   * Commits a freshly-begun gesture and wires its DOM side, all in one place:
-   * pointer capture is engaged synchronously, before the method returns —
-   * never deferred to a later `pointermove` — so every subsequent pointer
-   * event for this gesture is guaranteed to reach `target` regardless of
-   * where the pointer visually is. A real mouse can move far enough between
-   * two `pointermove` ticks to leave a small node's bounds entirely; without
-   * immediate capture, that first move (and every event after it, since nothing
-   * ever re-engages capture) is silently lost to normal hit-testing, which
-   * leaves the drag state stuck forever and blocks every later gesture.
+   * Pointer capture is engaged synchronously, before the method returns: a mouse
+   * can leave a small node between two `pointermove` ticks, and losing that first
+   * move would leave the drag state stuck forever.
    */
   #beginDrag(gesture: DragGesture, target: HTMLElement, pointerId: number): void {
     this.#drag = gesture;
@@ -1715,12 +1450,10 @@ export abstract class BoardCanvasElement<D extends DiagramData> extends BoardCan
   };
 
   /**
-   * Defensive cleanup: the browser can take pointer capture away mid-gesture
-   * (a context menu, an OS-level gesture, devtools) without ever delivering a
-   * `pointerup` or `pointercancel`. Without this listener that leaves the same
-   * stuck, un-resettable drag state as the lost-events bug immediate capture
-   * fixes above — just from a different cause. Never commits: a capture loss
-   * is never a deliberate release at the drop point.
+   * The browser can take pointer capture away mid-gesture (a context menu, an
+   * OS-level gesture, devtools) without a `pointerup` or `pointercancel`, which
+   * leaves the same stuck drag state. Never commits: a capture loss is never a
+   * deliberate release.
    */
   readonly #onDragLostCapture = (event: PointerEvent): void => {
     const drag = this.#drag;

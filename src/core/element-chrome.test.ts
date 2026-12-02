@@ -44,7 +44,6 @@ const grip = (element: DpkViewPlain): HTMLButtonElement => {
   return button;
 };
 
-/** The menu's own buttons, in the order a reader meets them. */
 const itemNames = (element: DpkViewPlain): (string | null)[] =>
   [...(menu(element)?.querySelectorAll('button') ?? [])].map((button) => button.getAttribute('aria-label'));
 
@@ -58,7 +57,6 @@ const pointer = (target: HTMLElement, type: string, clientX: number, clientY: nu
   );
 };
 
-/** What the reader's dock is stored as, under the content's own key. */
 const storedDock = (name: string): unknown => {
   const raw = localStorage.getItem(`dev-process-kit:menu:${name}`);
   return raw === null ? null : JSON.parse(raw);
@@ -90,7 +88,6 @@ describe('the page chrome', () => {
     expect(bar?.querySelector('.dpk-header-slot slot[name="header"]')).not.toBeNull();
     // A page with nothing to switch has no page nav; the app adds one.
     expect(root(element).querySelector('.dpk-page-nav')).toBeNull();
-    // A view that owns the screen draws no second bar for its own controls.
     expect(root(element).querySelector('.dpk-board-bar')).toBeNull();
     // No header row is measured any more.
     expect(element.style.getPropertyValue('--dpk-header-height')).toBe('');
@@ -123,17 +120,13 @@ describe('the page chrome', () => {
     root(element).querySelector<HTMLButtonElement>('.dpk-settings-trigger')?.click();
     await settle(element);
     const settings = await shownSettingsOf(element);
-    // The header's controls are repeated in the appearance section, so a page
-    // whose content has no switches of its own still shows something real.
     expect(settings.querySelectorAll('.dpk-lang-select')).toHaveLength(1);
-    // Language, theme, and the key that saves a multi-line text field.
     expect(settings.querySelectorAll('.dpk-settings-row')).toHaveLength(3);
     expect(settings.querySelector('.dpk-settings-segment')?.getAttribute('role')).toBe('radiogroup');
     // One category, General, listed beside it all the same.
     expect([...settings.querySelectorAll('.nav-item')].map((item) => item.textContent?.trim())).toEqual([
       messages.settingsGeneral,
     ]);
-    // The page runs the version its URL was opened with: no row offers another.
     expect(settings.querySelector('.dpk-version')).toBeNull();
   });
 
@@ -299,8 +292,7 @@ describe('the page chrome', () => {
     });
   });
 
-  // jsdom lays nothing out, so the menu is never measurable here: it is still
-  // drawn at its dock, by insets, instead of hidden waiting for a measurement.
+  // jsdom lays nothing out, so the menu is never measurable here: it is drawn at its dock, by insets.
   it('is drawn at its dock before it has been measured, never hidden for a size', async () => {
     const element = mount();
     await settle(element);
@@ -308,14 +300,12 @@ describe('the page chrome', () => {
 
     press(grip(element), 'ArrowDown');
     await settle(element);
-    // Along the bottom edge the box is placed from the far side, which needs no size either.
     expect(menu(element)?.getAttribute('style')).toBe('bottom: 12px; left: 12px');
   });
 
   it('lies along the edge it is docked to, never on a direction of its own', async () => {
     const element = mount();
     await settle(element);
-    // It opens at the top of the right edge: one column.
     expect(menu(element)?.getAttribute('data-edge')).toBe('right');
     expect(menu(element)?.getAttribute('data-orientation')).toBe('vertical');
 
@@ -324,7 +314,6 @@ describe('the page chrome', () => {
     expect(menu(element)?.getAttribute('data-edge')).toBe('bottom');
     expect(menu(element)?.getAttribute('data-orientation')).toBe('horizontal');
 
-    // A key the grip does not use leaves the dock where it is, for the page to handle.
     press(grip(element), 'PageDown');
     await settle(element);
     expect(menu(element)?.getAttribute('data-edge')).toBe('bottom');
@@ -362,7 +351,6 @@ describe('the page chrome', () => {
     const gripButton = grip(element);
     // jsdom does not implement pointer capture; the drag itself is what is under test.
     gripButton.setPointerCapture = () => {};
-    // Down and to the left: the menu follows the pointer and lands on the bottom edge.
     pointer(gripButton, 'pointerdown', 900, 100);
     pointer(gripButton, 'pointermove', 300, 650);
     pointer(gripButton, 'pointerup', 300, 650);

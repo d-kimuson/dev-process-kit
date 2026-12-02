@@ -568,14 +568,9 @@ export const usmCommentTargets = (
   return options;
 };
 
-/**
- * The story the reader is looking at: the composer attaches a note to it when
- * the checkbox is on, otherwise the note is map-wide.
- */
 export const usmCurrentTarget = (m: UsmMessages, state: UsmState, nav: Navigation): CommentTargetOption | null => {
   const story = state.stories.find((candidate) => candidate.id === nav['story']);
   if (story) return { value: targetRef({ type: 'story', id: story.id }), label: story.name, group: m.storyGroup };
-  // With no story focused yet, the selected column is what the reader is looking at.
   for (const activity of state.activities) {
     const step = activity.steps.find((candidate) => candidate.id === nav['step']);
     if (step) {
@@ -593,16 +588,6 @@ export const usmTitle = (state: UsmState): string => {
   return state.title ?? 'User Story Mapping';
 };
 
-/**
- * The navigation that brings a target on screen, for a change's "Show": a
- * story, step or activity on the map grouped by activity, unfiltered (with
- * the finished stories shown, for a finished one) and without a highlight so
- * the story shows plainly; a milestone on its own page; an estimate or a
- * snapshot on the burndown. A status, a label and a member are defined in the
- * settings rather than on a page, so they move no page and only open it
- * (`DpkViewUsm.showTarget`). A target of a feature that is off is not on
- * screen anywhere.
- */
 export const usmNavigationFor = (state: UsmState, target: ActionTarget): NavigationPatch | null => {
   switch (target.type) {
     case 'story': {
@@ -647,10 +632,7 @@ export const resolveUsmNavigation = (state: UsmState, nav: Navigation): Navigati
   else delete next['step'];
   if (story) next['story'] = story.id;
   else delete next['story'];
-  // The table grouping is navigation state: which unit the map groups by.
   next['view'] = nav['view'] === 'group' ? 'group' : 'activity';
-  // The page tab is navigation too; the map is the default and needs no key.
-  // The map's filters are navigation too: what the reader looks at, never a change.
   const filter = mapFilterOf(state, nav);
   for (const key of MAP_FILTER_KEYS) {
     const param = mapFilterParam(state, key, filter[key]);
@@ -661,9 +643,7 @@ export const resolveUsmNavigation = (state: UsmState, nav: Navigation): Navigati
   const tab = usmTabOf(state, nav);
   if (tab === 'map') delete next['tab'];
   else next['tab'] = tab;
-  // Which milestone the burndown shows: kept only while it names a real one.
   if (!findMilestone(state, nav['milestone'])) delete next['milestone'];
-  // What the map highlights is how the reader looks at it, never a change.
   const highlight = highlightOf(nav);
   if (highlight === null) delete next['highlight'];
   else next['highlight'] = highlight;

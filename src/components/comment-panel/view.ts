@@ -10,7 +10,6 @@ import { handleTextSubmitKey } from '../../core/text-submit-controller';
 
 export type PanelSend = (intent: PanelIntent) => void;
 
-/** A small colored glyph so a draft action's kind reads at a glance, before its title. */
 const iconForTone = (tone: PanelItem['tone']): TemplateResult => {
   switch (tone) {
     case 'comment':
@@ -28,7 +27,6 @@ const iconForTone = (tone: PanelItem['tone']): TemplateResult => {
   }
 };
 
-/** Renders plain view data and translates DOM events into typed intents. */
 export const renderPanel = (
   m: PanelMessages,
   vm: PanelViewModel,
@@ -161,10 +159,6 @@ const renderList = (m: PanelMessages, items: readonly PanelItem[], send: PanelSe
   )}
 </ul>`;
 
-/**
- * One section shows its own list (or why it is empty). Both together are
- * headed apart, review comments first: they are what the reader wrote to the agent.
- */
 const renderGroups = (m: PanelMessages, vm: PanelViewModel, send: PanelSend): TemplateResult => {
   const [only] = vm.groups;
   if (vm.groups.length === 1 && only) {

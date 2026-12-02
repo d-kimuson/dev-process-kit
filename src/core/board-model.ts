@@ -41,7 +41,6 @@ export const elementRefSegments = (id: string): readonly string[] | null => {
 
 export type SelectionRef = { readonly kind: string; readonly id: string };
 
-/** A bounded context's tag is shared by the ER diagram and the generic tag filter. */
 export const BC_TAG_PREFIX = 'BC:';
 
 export const boundedContextTag = (boundedContext: string): string => `${BC_TAG_PREFIX}${boundedContext}`;

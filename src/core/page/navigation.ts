@@ -1,7 +1,6 @@
 /**
  * The app's hash holds every page's position at once: `page=<id>` names the
- * visible page, and each page's own keys are prefixed with its name
- * (`#page=domain&scope.activity=signup&domain.event=paid`).
+ * visible page, and each page's own keys are prefixed with its name.
  */
 import type { Navigation, NavigationPatch } from '../types';
 
@@ -11,7 +10,6 @@ export const PAGE_KEY = 'page';
 
 const prefixOf = (page: string): string => `${page}.`;
 
-/** One page's own navigation, as its content knows it. */
 export const pageNavigation = (navigation: Navigation, page: string): Navigation => {
   const prefix = prefixOf(page);
   const result: Record<string, string> = {};
@@ -21,16 +19,12 @@ export const pageNavigation = (navigation: Navigation, page: string): Navigation
   return result;
 };
 
-/** A page's navigation lifted into the app's keys. */
 export const pageKeysOf = <V>(page: string, navigation: Readonly<Record<string, V>>): Record<string, V> =>
   Object.fromEntries(Object.entries(navigation).map(([key, value]) => [`${prefixOf(page)}${key}`, value]));
 
 /**
- * Translates a patch a page content asked for into the app's keys. The
- * content's own keys are patched against its current position with its own
- * hierarchy; `page` and keys that already name a page of the app pass
- * through, so `data-dpk-navigate="page=scope&scope.activity=signup"` can
- * cross pages.
+ * `page` and keys that already name a page of the app pass through untouched, so
+ * `data-dpk-navigate="page=scope&scope.activity=signup"` can cross pages.
  */
 export const pagePatchFor = (
   navigation: Navigation,

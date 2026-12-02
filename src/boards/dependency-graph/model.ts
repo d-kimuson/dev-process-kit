@@ -2,8 +2,6 @@ import * as v from 'valibot';
 
 import type { DiagramEdgeInput, DiagramNodeInput } from '../base/model';
 
-/** Domain model of the dependency graph: modules and the references between them. */
-
 export const MODULE_SIZE = { width: 176, height: 84 } as const;
 
 const moduleSchema = v.strictObject({
@@ -50,7 +48,6 @@ export type DependencyData = {
   readonly edges: readonly DependencyLink[];
 };
 
-/** Which way the reader follows dependencies from the selected module. */
 export type DependencyDirection = 'outgoing' | 'incoming' | 'both';
 
 export const emptyDependencyData = (): DependencyData => ({ nodes: [], edges: [] });

@@ -109,7 +109,6 @@ describe('dpk-dialog-panel control menu', () => {
     const section = panel.shadowRoot?.querySelector<HTMLElement>('.panel');
     grip?.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true, cancelable: true }));
     await panel.updateComplete;
-    // jsdom lays nothing out: the panel starts from 0 and stops at the minimum.
     expect(section?.style.height).toBe('160px');
     grip?.dispatchEvent(new MouseEvent('dblclick', { bubbles: true }));
     await panel.updateComplete;

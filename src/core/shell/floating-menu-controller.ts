@@ -34,10 +34,9 @@ import {
   type MenuSpot,
 } from './floating-menu';
 
-/** One key per content, the way the shell keeps the reader's other view state. */
 const storageKey = (key: string): string => `dev-process-kit:menu:${key}`;
 
-/** The size of a menu that is not measurable yet: it still docks, by the edge alone. */
+/** Not measurable yet: it still docks, by the edge alone. */
 const menuSizeOf = (rect: MeasuredRect | null): MenuSize =>
   rect === null ? { width: 0, height: 0 } : { width: rect.width, height: rect.height };
 
@@ -56,10 +55,8 @@ type DragState =
 const IDLE: DragState = { kind: 'idle' };
 
 /**
- * The one corrective render the controller has asked for, kept so a surface
- * whose geometry never settles cannot spin: it is forgotten as soon as the
- * menu is drawn where the state would draw it, and a surface that is not
- * measurable yet may still ask once more once it is.
+ * Kept so a surface whose geometry never settles cannot spin: it is forgotten as
+ * soon as the menu is drawn where the state would draw it.
  */
 type Correction = 'none' | 'unmeasurable' | 'misplaced';
 
@@ -74,13 +71,12 @@ export type FloatingMenuGripHandlers = {
   readonly pointermove: (event: PointerEvent) => void;
   readonly pointerup: (event: PointerEvent) => void;
   readonly pointercancel: (event: PointerEvent) => void;
-  /** The browser can take the capture back (window focus lost, gesture cancelled). */
+  /** The browser can take the capture back (focus lost, gesture cancelled). */
   readonly lostpointercapture: (event: PointerEvent) => void;
   readonly keydown: (event: KeyboardEvent) => void;
 };
 
 export type FloatingMenuOptions = {
-  /** The menu's own element: measured for its size and its box. */
   readonly surface: () => HTMLElement | null;
   /** The part of the screen the menu may occupy: the viewport. */
   readonly area: () => MenuArea;
@@ -95,7 +91,6 @@ export class FloatingMenuController implements ReactiveController {
   #key = '';
   #spot: MenuSpot | null = null;
   #drag: DragState = IDLE;
-  /** The last correction asked for, so a geometry that never settles cannot spin. */
   #correction: Correction = 'none';
   readonly #observer: ResizeObserver | null =
     typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(() => this.#host.requestUpdate());
@@ -114,7 +109,7 @@ export class FloatingMenuController implements ReactiveController {
       this.#key = storageKey(key ?? '');
       this.#spot = this.#store.read(this.#key) ?? FLOATING_MENU.default;
     }
-    // A narrower window may leave the menu outside the room it has: it is re-clamped.
+    // A narrower window may leave the menu outside the room it has, so it is re-clamped.
     if (typeof window !== 'undefined') window.addEventListener('resize', this.#onResize);
   }
 
@@ -126,13 +121,11 @@ export class FloatingMenuController implements ReactiveController {
   }
 
   /**
-   * The menu's own size follows its orientation, and a render is placed by the
-   * size measured before it: a spot it has just moved to therefore needs one
-   * more render, and a window resize needs one to re-clamp it. Both are the
-   * same correction, asked for only while the menu is drawn somewhere else than
-   * this state would draw it — and asked for once even before the menu can be
-   * measured at all, since a page whose layout settles after its first render
-   * (a board above all) would otherwise never ask for the render that places it.
+   * A render is placed by the size measured before it, so a spot the menu has
+   * just moved to needs one more render. It is asked for only while the menu is
+   * drawn somewhere else than this state would draw it, and once even before the
+   * menu can be measured, or a page whose layout settles after its first render
+   * would never ask for the render that places it.
    */
   hostUpdated(): void {
     this.#observe(this.#options.surface());
@@ -146,16 +139,11 @@ export class FloatingMenuController implements ReactiveController {
     if (this.#correction === asked) return;
     this.#correction = asked;
     // Asked for once this update has finished: an update requested from
-    // `hostUpdated` is one scheduled inside the update that is completing, which
-    // Lit reports as an inefficient change-in-update. The microtask still runs
-    // before the browser paints the corrected position.
+    // `hostUpdated` is scheduled inside the update that is completing, which Lit
+    // reports as an inefficient change-in-update.
     queueMicrotask(() => this.#host.requestUpdate());
   }
 
-  /**
-   * Where to draw it: its measured box once it has one, else the insets that
-   * place it at its spot; while it is carried, also where letting go would put it.
-   */
   get placement(): MenuPlacement {
     const screen = this.#screen();
     const spot = this.#resolved(screen);
@@ -178,11 +166,10 @@ export class FloatingMenuController implements ReactiveController {
     return this.#drag.kind === 'dragging';
   }
 
-  /** Bound to the grip in the menu's own markup. */
   readonly grip: FloatingMenuGripHandlers = {
     pointerdown: (event) => {
       if (event.button !== 0) return;
-      // Takes focus and the page's own click behaviour out of a drag of the menu.
+      // Keeps focus and the page's own click behaviour out of a drag of the menu.
       event.preventDefault();
       if (event.currentTarget instanceof Element) event.currentTarget.setPointerCapture(event.pointerId);
       // Carried from where it is drawn, which is its spot until the pointer moves it.
@@ -211,8 +198,7 @@ export class FloatingMenuController implements ReactiveController {
     },
     pointerup: (event) => this.#endDrag(event, event),
     pointercancel: (event) => this.#endDrag(event, event),
-    // The browser took the capture back without a last position: the menu lands
-    // where the box it was last carried to would.
+    // No last position: the menu lands where the box it was last carried to would.
     lostpointercapture: (event) => this.#endDrag(event, null),
     keydown: (event) => {
       const screen = this.#screen();
@@ -255,10 +241,9 @@ export class FloatingMenuController implements ReactiveController {
   }
 
   /**
-   * Watches the menu's own size. Its first one arrives with the page's layout,
-   * after the render that drew it — a board's chrome is drawn inside a layout
-   * element whose own first render comes later — so the observer is what asks
-   * for the render that places the menu by a measurement at all.
+   * The menu's first size arrives with the page's layout, after the render that
+   * drew it, so the observer is what asks for the render that places the menu by
+   * a measurement at all.
    */
   #observe(surface: HTMLElement | null): void {
     if (surface === this.#observed) return;

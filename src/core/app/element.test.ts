@@ -23,7 +23,6 @@ import '../../index';
 
 const BASE = '<script type="application/json">{"title":"Screens","activities":[]}</script>';
 
-/** An app offering one board whose entry nothing has loaded, to check the menu still offers it. */
 class AddsUnloadedBoard extends AppElement {
   protected override pageContents(): readonly PageContent[] {
     return [{ kind: 'board', name: 'unloaded-board', label: 'Unloaded board', icon: () => html`<span></span>` }];
@@ -34,7 +33,6 @@ if (!customElements.get('dpk-app-unloaded-board')) {
   customElements.define('dpk-app-unloaded-board', AddsUnloadedBoard);
 }
 
-/** Mounts an app from markup, without building it through a string of `innerHTML`. */
 const mountMarkup = async (markup: string): Promise<AppElement> => {
   const page = document.createElement('dpk-app');
   if (!(page instanceof AppElement)) throw new Error('not upgraded');
@@ -60,10 +58,6 @@ type Board = HTMLElement & {
 
 const isBoard = (element: Element | null): element is Board => element instanceof HTMLElement && 'api' in element;
 
-/**
- * A custom component provider: it replays the element actions its host hands
- * it and reports one result per action, the way a real provider does.
- */
 class TestTopicProvider extends HTMLElement {
   #actions: readonly DraftAction[] = [];
   #results: readonly ElementActionResult[] = [];
@@ -94,7 +88,6 @@ if (!customElements.get('dpk-test-topic-provider')) {
   customElements.define('dpk-test-topic-provider', TestTopicProvider);
 }
 
-/** Answers the dialog that asks before a page is removed. */
 const answerRemoval = async (page: AppElement, answer: 'confirm' | 'cancel'): Promise<void> => {
   await page.updateComplete;
   const button = page.renderRoot.querySelector<HTMLElement>(`dialog.dpk-confirm-dialog button[value="${answer}"]`);
@@ -128,7 +121,6 @@ const mount = async () => {
     if (!(element instanceof HTMLElement)) throw new Error(`no ${selector}`);
     return element;
   };
-  /** Lets the pages the app made upgrade, read their base and render. */
   const settle = async () => {
     await new Promise((resolve) => setTimeout(resolve, 0));
     await page.updateComplete;
@@ -141,8 +133,7 @@ const mount = async () => {
 };
 
 /**
- * Two plain pages with nothing of their own to navigate, so a patch is the
- * only change either page's navigation sees.
+ * Two plain pages with nothing of their own to navigate.
  */
 const mountTwoPages = async () => {
   const page = document.createElement('dpk-app');
@@ -513,7 +504,6 @@ describe('<dpk-page>', () => {
     const added = board('usm');
     expect(added.localName).toBe('dpk-view-usm');
     expect(pageOf('usm').hidden).toBe(false);
-    // Never the template's own name: a board not yet explicitly renamed falls back to an ordinal.
     expect(shownPage(page)).toBe('Page 3');
   });
 
@@ -628,8 +618,7 @@ describe('<dpk-page>', () => {
     await page.updateComplete;
     addButton(page).click();
     await page.updateComplete;
-    // Its element is undefined, but its entry is a sibling of the running one,
-    // so the menu offers it and picking it loads `boards.js`.
+    // Its entry is a sibling of the running one, so the menu offers it.
     expect(page.renderRoot.querySelector('[data-key="content:board:unloaded-board"]')).not.toBeNull();
   });
 
@@ -675,8 +664,8 @@ describe('<dpk-page>', () => {
     await page.updateComplete;
     page.renderRoot.querySelector<HTMLElement>('[data-key="content:view:usm"]')?.click();
     await settle();
-    // The draft page owns the mark; its content has no base JSON yet and must
-    // not report the absence it was designed to start without.
+    // Its content has no base JSON yet and must not report the absence it was
+    // designed to start without.
     const usm = board('usm');
     expect(usm.shadowRoot?.querySelector('.dpk-banner')).toBeNull();
     expect(usm.api.state).toMatchObject({ activities: [] });
@@ -720,7 +709,6 @@ describe('<dpk-page>', () => {
     await page.updateComplete;
     expect(late.contentState).toEqual({ status: 'ready' });
     expect(late.shadowRoot?.querySelector('.dpk-page-notice')).toBeNull();
-    // The app read the base of a page that could not be read when it started.
     expect(page.api.state.pages['late']).toEqual({ title: 'Late', sections: [] });
   });
 
@@ -880,7 +868,6 @@ describe('<dpk-page>', () => {
     const shadow = (content as HTMLElement).shadowRoot;
     expect(shadow?.querySelector('.dpk-title-bar')).toBeNull();
     expect(shadow?.querySelector('.dpk-floating-menu')).toBeNull();
-    // Its own bar holds the template's controls, and no title of its own.
     const bar = shadow?.querySelector('.dpk-board-bar');
     expect(bar?.hasAttribute('hidden')).toBe(false);
     expect(bar?.querySelector('h1')).toBeNull();
@@ -998,8 +985,8 @@ describe('<dpk-page>', () => {
       removeButton(page, 'Remove page "Roadmap"').click();
       await answerRemoval(page, 'confirm');
       await settle();
-      // Nothing about the page is left in the draft: not its own actions, and
-      // not the rename that shared the app-wide target with every other page.
+      // Not the rename either: it shares the app-wide target with every other page,
+      // so only its payload says it is this page's.
       expect(page.api.actions).toEqual([]);
     });
 
@@ -1092,8 +1079,7 @@ describe('<dpk-page>', () => {
     const rows = (section: HTMLElement): (string | null)[] =>
       [...section.querySelectorAll('[data-status]')].map((row) => row.getAttribute('data-status'));
 
-    // The section is built from the page's part of the state, which the page
-    // only takes in after the app's render (`#syncPages`).
+    // The page only takes its part of the state in after the app's render.
     it('redraws the section when a status is added from inside the open settings', async () => {
       const { page, map, view, section } = await mountUsm();
       view.openSettings('statuses');
@@ -1133,7 +1119,6 @@ describe('<dpk-page>', () => {
       if (!(trigger instanceof HTMLElement)) throw new Error('no icon trigger');
       trigger.click();
       await page.updateComplete;
-      // The menu belongs to the section element that drew the icon.
       expect((await sectionHost()).shadowRoot?.querySelector('#icon-menu')).not.toBeNull();
       expect(
         (await section()).querySelector('[data-status="idea"] [data-icon-trigger]')?.getAttribute('aria-expanded'),
@@ -1328,7 +1313,6 @@ describe('<dpk-page>', () => {
         ['REMOVE_PAGE', { page: 'after' }],
       ]);
       expect(labels(page)).toEqual(['Before']);
-      // The last page cannot be removed.
       expect(page.renderRoot.querySelector('.dpk-page-tab-remove')).toBeNull();
     });
 
@@ -1377,7 +1361,6 @@ describe('<dpk-page>', () => {
 
   describe('page-nav="sidebar-wide"', () => {
     const LONG = 'Refund rules and the exceptions the checkout has to carry';
-    // The app's own JSON comes last, so parsing this as a document keeps it in the body.
     const THREE_PAGES = `<dpk-page name="before" label="Before"><dpk-view-prototype>${BASE}</dpk-view-prototype></dpk-page>
       <dpk-page name="after" label="After"><dpk-view-prototype>${BASE}</dpk-view-prototype></dpk-page>
       <dpk-page name="notes" label="${LONG}"><dpk-view-plain><script type="application/json">{}</script></dpk-view-plain></dpk-page>
@@ -1436,7 +1419,6 @@ describe('<dpk-page>', () => {
 
     afterEach(() => localStorage.clear());
 
-    // jsdom has no pointer capture; every browser the kit targets does.
     beforeEach(() => {
       if (!('setPointerCapture' in HTMLElement.prototype)) {
         Object.defineProperty(HTMLElement.prototype, 'setPointerCapture', { configurable: true, value: () => {} });
@@ -1800,14 +1782,13 @@ describe('<dpk-page>', () => {
       await page.updateComplete;
       const commentable = page.querySelector('dpk-commentable');
       if (commentable === null) throw new Error('no commentable');
-      // `<dpk-commentable>` reports no targets until it has an `id` (its own gate), so a comment
-      // on the ref it will eventually own reads as target-missing right after mount.
+      // `<dpk-commentable>` reports no targets until it has an `id`, so a comment on the ref it
+      // will eventually own reads as target-missing right after mount.
       expect(page.api.comment('element:risks/risk/timeout@catalog', 'check this')).toMatchObject({ ok: true });
       await page.updateComplete;
       expect(page.api.stale.map((entry) => entry.action.target)).toEqual([
         { type: 'element', id: 'risks/risk/timeout@catalog' },
       ]);
-      // The component registers its target late, well after the page (and its board) first settled.
       commentable.id = 'risks';
       await (commentable as unknown as { updateComplete: Promise<unknown> }).updateComplete;
       await page.updateComplete;
@@ -1816,7 +1797,6 @@ describe('<dpk-page>', () => {
   });
 
   describe('what a page’s content sees (#24, #23, #29)', () => {
-    /** An app with one prototype page, for the content-side contracts only. */
     const mountPrototype = async (): Promise<{ page: AppElement; content: Board }> => {
       const page = document.createElement('dpk-app');
       if (!(page instanceof AppElement)) throw new Error('not upgraded');
@@ -1848,8 +1828,8 @@ describe('<dpk-page>', () => {
     it('answers api.ready with the navigation the app has already applied (#24)', async () => {
       window.history.replaceState(null, '', '#page=screens&screens.activity=a&screens.story=s&screens.step=one');
       const { content } = await mountPrototype();
-      // Read at the moment `ready` answers: the position on screen is the app’s,
-      // not the empty default a content starts with before its page hands it its state.
+      // Read at the moment `ready` answers, not the empty default a content starts
+      // with before its page hands it its state.
       const navigation = await content.api.ready.then(() => content.api.navigation);
       expect(navigation).toMatchObject({ activity: 'a', story: 's', step: 'one' });
     });
@@ -1875,8 +1855,8 @@ describe('<dpk-page>', () => {
           payload: { label: 'New' },
         }),
       ).toMatchObject({ ok: true });
-      // The app hands the action to the page, whose provider replays it and reports a result;
-      // the app has to derive with that result, or its review lists the action as target-missing.
+      // The app has to derive with the result the page's provider reports, or its
+      // review lists the action as target-missing.
       await new Promise((resolve) => setTimeout(resolve, 0));
       await page.updateComplete;
       expect(provider.elementActions).toHaveLength(1);
@@ -1909,9 +1889,8 @@ describe('AppElement styles', () => {
     expect(flatten(AppElement.styles)).toContain(contextMenuStyles);
   });
 
-  // The app draws the screen's floating menu itself, and `static styles`
-  // replaces the inherited set: without these it renders unstyled — a stack of
-  // rows at the bottom edge.
+  // `static styles` replaces the inherited set: without the menu's own sheet the
+  // app's menu renders unstyled.
   it.each([['the floating menu', floatingMenuStyles, '.dpk-floating-menu']])(
     'adopts the styles for %s, which it draws itself',
     (_label, styles, selector) => {

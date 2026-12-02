@@ -2,13 +2,7 @@ import * as v from 'valibot';
 
 import { entityIdSchema } from '../../core/schema';
 
-/**
- * Meaning model of the plain template: a titled page with no domain of its own.
- *
- * Whatever the page shows is the author's markup in `slot="main"`. The only
- * meaning the template adds is a list of named sections, so that prose — not
- * just a diagram element — can be the target of a comment.
- */
+/** The only meaning the template adds: named sections, so prose can carry a comment. */
 
 export type PlainSection = {
   readonly id: string;

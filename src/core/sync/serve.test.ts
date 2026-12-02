@@ -25,7 +25,6 @@ const append = (id: string): LocalOp => ({ kind: 'append', action: action(id) })
 
 type Deferred = { resolve: (value: RemoteUpdate | undefined) => void; reject: (error: unknown) => void };
 
-/** A transport whose pushes the test answers by hand. */
 const fakeTransport = () => {
   const pushes: { ops: readonly LocalOp[]; cursor: string | undefined; answer: Deferred }[] = [];
   let onUpdate: ((update: RemoteUpdate) => void) | undefined;

@@ -4,7 +4,9 @@ Every component's tag loses the `component-` segment (`dpk-component-state-diagr
 
 ## Status
 
-accepted. Narrows the component-tag guidance in [20260924_dpk-naming.md](20260924_dpk-naming.md); the rest of that decision (the `dpk` prefix, template and internal roles, the class-in-PascalCase rule, "page" as the authoring noun) stands.
+accepted. Its premise that a component is the only role written without a word is superseded by [20261025_app-page-content-tiers.md](20261025_app-page-content-tiers.md): `dpk-app` and `dpk-page` are bare as well, and the content a page holds says its tier with `dpk-view-<name>` or `dpk-board-<name>`. Its replacement of `dpk-component-<name>` with `dpk-<name>`, and its rule that a component's directory must not collide with another role, stand.
+
+It narrows the component-tag guidance in [20260924_dpk-naming.md](20260924_dpk-naming.md); the `dpk` prefix, the class-in-PascalCase rule and "page" as the authoring noun stand there.
 
 ## Context
 

@@ -6,19 +6,6 @@ import type { MindMapMessages } from './messages';
 
 import { elementRefSegments, type DiagramEdgeInput, type DiagramNodeInput } from '../base/model';
 
-/**
- * Domain model of the mind map: one central topic and a tree of subtopics.
- *
- * The JSON child is the tree itself, because that is how a mind map is written
- * down; parsing flattens it into nodes (topics) and edges (parent → child), so
- * the shared diagram chrome can filter, select and comment on it like any other
- * graph. Ids are unique across the whole tree.
- *
- * Reviewers can grow the tree from the page: `ADD_TOPIC` element actions are
- * replayed over the authored tree (`reduceMindMapActions`) and the topics they
- * add are marked, so the agent can fold them into the JSON later.
- */
-
 export type MindMapSide = 'left' | 'right';
 
 export type TopicInput = {
@@ -67,20 +54,16 @@ export type MindMapNode = DiagramNodeInput & {
 /** One edge per non-central topic; its id is the child's id. */
 export type MindMapEdge = DiagramEdgeInput;
 
-/** What layout and rendering need: the flattened topics. */
 export type MindMapGraph = {
   readonly nodes: readonly MindMapNode[];
   readonly edges: readonly MindMapEdge[];
 };
 
 export type MindMapData = MindMapGraph & {
-  /** The tree the graph was flattened from; element actions grow it. */
   readonly root: TopicInput | null;
 };
 
 export const emptyMindMapData = (): MindMapData => ({ root: null, nodes: [], edges: [] });
-
-/* ------------------------------------------------------------------- sizing */
 
 type TopicMetrics = {
   readonly fontSize: number;
@@ -100,9 +83,8 @@ const metricsFor = (depth: number): TopicMetrics =>
   METRICS[Math.min(depth, METRICS.length - 1)] ?? { fontSize: 12.5, padding: 12, height: 28, min: 56, max: 220 };
 
 /**
- * A deterministic width estimate, so the layout stays a pure function of the
- * data: full-width (CJK) glyphs take a whole em, everything else a little over
- * half. The rendered label ellipsizes whatever the estimate misses.
+ * Deterministic estimate (no DOM measurement), so the layout stays a pure
+ * function of the data; the rendered label ellipsizes what it misses.
  */
 export const estimateTextWidth = (text: string, fontSize: number): number => {
   let width = 0;
@@ -117,11 +99,10 @@ export const topicSize = (label: string, depth: number): { readonly width: numbe
 };
 
 /**
- * Both of a topic's own side-middle points, named after {@link MindMapSide}.
- * {@link layoutMindMap} routes branches itself and never reads these; they
- * exist for the generic `applyPositionOverrides` re-route a drag triggers
- * (see {@link edgePorts}), which otherwise falls back to a left-to-right
- * default that is wrong for a topic fanning out to its left.
+ * Both of a topic's side-middle points. `layoutMindMap` routes branches itself
+ * and never reads these; they exist for the generic reroute a drag triggers,
+ * which otherwise falls back to a left-to-right default that is wrong for a
+ * topic fanning out to its left.
  */
 const sidePorts = (size: {
   readonly width: number;
@@ -132,26 +113,18 @@ const sidePorts = (size: {
 });
 
 /**
- * Which named port ({@link sidePorts}) a branch leaves its parent from and
- * arrives at its child on: the parent faces the child's side, and the child
- * faces back — the same rule {@link layoutMindMap} computes inline from
- * `child.side`, kept in sync here so a dragged map's edges still land right.
+ * Which named port a branch leaves its parent from and arrives at its child on:
+ * `layoutMindMap` computes the same rule inline from `child.side`, kept in sync
+ * here so a dragged map's edges still land right.
  */
 const edgePorts = (side: MindMapSide): { readonly fromPort: MindMapSide; readonly toPort: MindMapSide } =>
   side === 'left' ? { fromPort: 'left', toPort: 'right' } : { fromPort: 'right', toPort: 'left' };
-
-/* ------------------------------------------------------------------ parsing */
 
 const leafCount = (topic: TopicInput): number =>
   topic.children === undefined || topic.children.length === 0
     ? 1
     : topic.children.reduce((sum, child) => sum + leafCount(child), 0);
 
-/**
- * Main topics without an authored `side` go to whichever half is lighter so far
- * (by leaf count), so the map stays balanced around the central topic. Authored
- * sides are honoured and count towards the balance.
- */
 export const assignSides = (topics: readonly TopicInput[]): readonly MindMapSide[] => {
   const weight = { left: 0, right: 0 };
   for (const topic of topics) if (topic.side !== undefined) weight[topic.side] += leafCount(topic);
@@ -212,8 +185,6 @@ const flattenMindMap = (root: TopicInput, added: ReadonlySet<string> = new Set()
   return { root, nodes, edges };
 };
 
-/* ---------------------------------------------------------- element actions */
-
 export const ADD_TOPIC = 'ADD_TOPIC';
 
 const addTopicPayloadSchema = v.object({
@@ -234,20 +205,13 @@ const appendChild = (topic: TopicInput, parent: string, child: TopicInput): Topi
       ? topic
       : { ...topic, children: topic.children.map((next) => appendChild(next, parent, child)) };
 
-/**
- * The balance of the authored map is fixed before anything is added, so a
- * reviewer's topic never flips an existing branch to the other side.
- */
+/** The authored balance is fixed before actions apply, so a reviewer's topic never flips an existing branch. */
 const pinSides = (root: TopicInput): TopicInput => {
   if (root.children === undefined) return root;
   const sides = assignSides(root.children);
   return { ...root, children: root.children.map((child, index) => ({ ...child, side: sides[index] ?? 'right' })) };
 };
 
-/**
- * Replays the draft's element actions over the authored map, in order.
- * Each action is reported on: applied, or why it is stale. Pure.
- */
 export const reduceMindMapActions = (
   m: MindMapMessages,
   data: MindMapData,
@@ -283,9 +247,7 @@ export const reduceMindMapActions = (
   return { data: root === null || added.size === 0 ? data : flattenMindMap(root, added), results };
 };
 
-/* ---------------------------------------------------------------- structure */
-
-/** Ancestor ids, nearest first. Unknown ids have none. */
+/** Ancestor ids, nearest first. */
 export const ancestorsOf = (data: MindMapData, id: string): readonly string[] => {
   const byId = new Map(data.nodes.map((node) => [node.id, node]));
   const ancestors: string[] = [];
@@ -309,12 +271,8 @@ export const descendantCount = (data: MindMapData, id: string): number => {
 };
 
 /**
- * What the map shows for a tag filter and a set of folded topics.
- *
  * A tree cannot drop a parent without orphaning its children, so a tag match
- * keeps its whole path to the central topic and everything beneath it; when
- * nothing matches, nothing is shown. Folding hides a topic's descendants and
- * keeps the topic itself.
+ * keeps its path to the central topic and its subtree; no match shows nothing.
  */
 export const visibleMindMap = (
   data: MindMapData,

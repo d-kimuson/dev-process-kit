@@ -33,7 +33,6 @@ describe('layoutBadges', () => {
     expect(xs.size).toBe(2);
     expect(ys.size).toBe(2);
     expect(Math.min(...placed.map((point) => point.y))).toBeLessThan(300 - 11);
-    // No two badges share a spot.
     expect(new Set(placed.map((point) => `${point.x},${point.y}`)).size).toBe(4);
   });
 
@@ -65,7 +64,6 @@ describe('layoutBadges', () => {
   it('pushes a gutter badge below the ones of a target above it rather than overlapping them', () => {
     const first = group({ gutter: true, widths: [30, 30, 30], target: { left: 0, top: 100, right: 500, bottom: 120 } });
     const second = group({ gutter: true, widths: [30], target: { left: 0, top: 120, right: 500, bottom: 140 } });
-    // Given in any order: the gutter fills from the top down.
     const [placed] = layoutBadges([second, first], layer);
     expect(placed).toEqual([{ x: 512, y: 100 + 3 * 26 }]);
   });

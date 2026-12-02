@@ -1,15 +1,4 @@
 import { defineAppElement } from '../app/index';
-/**
- * `views/usm.js` — the user story mapping template on its own.
- *
- * The entry carries the core API, the components the template renders (the review rail
- * and inline editing are core elements every template uses) and nothing else. Load
- * `components.js` as well when the page also uses the diagram elements directly, or
- * `index.js` when it should carry every template.
- *
- * `ENTRIES` in `vite.config.ts` is what publishes this file as
- * `views/usm.js`.
- */
 import { defineCommentPanel } from '../components/comment-panel/index';
 import { defineCommentThread } from '../components/comment-thread/index';
 import { defineElementCommentOverlay } from '../components/element-comment/index';

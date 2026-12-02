@@ -12,12 +12,6 @@ export {
   type TagState,
 } from '../../core/board-model';
 
-/**
- * Pure model shared by every diagram component: tag filtering, reachability and
- * cycle grouping. No DOM, no Lit — the components' `element.ts` owns those.
- */
-
-/** One element action `dispatchElementActions` records: what `dispatchElementAction` takes. */
 export type ElementActionRequest = {
   readonly type: string;
   readonly element: readonly [kind: string, ...ids: string[]];
@@ -36,7 +30,7 @@ export const clearTags = (state: TagState): TagState => ({ ...state, active: [] 
 
 export type TagCount = { readonly tag: string; readonly count: number };
 
-/** Counts per tag, in first-appearance order, for the filter row. */
+/** Counts per tag, in first-appearance order. */
 export const tagCounts = (items: readonly (readonly string[])[]): readonly TagCount[] => {
   const counts = new Map<string, number>();
   for (const tags of items) {
@@ -51,7 +45,7 @@ export type DiagramEdgeRef = {
   readonly to: string;
 };
 
-/** Nodes reachable from `root`, with their hop distance. */
+/** Nodes reachable from `root`, mapped to their hop distance. */
 export type Reach = {
   readonly nodes: ReadonlyMap<string, number>;
   readonly edges: ReadonlySet<string>;
@@ -85,11 +79,7 @@ export const reach = (
   return { nodes, edges: traversed };
 };
 
-/**
- * Strongly connected groups (small graphs, so the O(n²)-in-practice
- * reachability check is simpler than Tarjan and just as deterministic).
- * A self-edge also makes its node a cycle.
- */
+/** A self-edge also makes its node a cycle. Graphs are small, so the quadratic check stays simple. */
 export const findCycles = (
   nodeIds: readonly string[],
   edges: readonly DiagramEdgeRef[],
@@ -113,8 +103,6 @@ export const cycleMembership = (groups: readonly (readonly string[])[]): Readonl
 
 export const isCycleEdge = (edge: DiagramEdgeRef, membership: ReadonlyMap<string, number>): boolean =>
   membership.get(edge.from) === membership.get(edge.to) && membership.has(edge.from);
-
-/* ------------------------------------------------------------ diagram inputs */
 
 export type DiagramNodeInput = {
   readonly id: string;
@@ -147,17 +135,15 @@ export type DiagramData = {
   readonly edges: readonly DiagramEdgeInput[];
 };
 
-/** The selection shape of the graph diagrams (state, dependency, ER, map). */
 export type GraphSelection = { readonly kind: 'node' | 'edge'; readonly id: string };
 
 export type DiagramSelection = GraphSelection | null;
 
-/** What the shared chrome asks the adapter to do; effects stay in the adapter. */
 export type ElementState = {
   readonly selected: boolean;
   readonly related: boolean;
   readonly dimmed: boolean;
-  /** Hop distance from the selection, when the component reports one. */
+  /** Hop distance from the selection; `null` when the component reports none. */
   readonly depth: number | null;
 };
 
@@ -178,25 +164,10 @@ export const stateOf = (
   };
 };
 
-/**
- * Shared class names so every diagram dims and highlights the same way. A name
- * a board passes in and the state adds again (`is-selected`, when the state's
- * own kind is also `selected`) appears once, keeping its first position.
- */
 export const classNames = (...entries: readonly (string | false | null | undefined)[]): string =>
   [...new Set(entries.filter((entry): entry is string => typeof entry === 'string' && entry !== ''))].join(' ');
 
-/**
- * Where an orthogonal route can carry a label without covering its own line:
- * a point inside a run, never on a corner and never on the arrowhead.
- *
- * A two-point route's middle is its only run. A four-point route is one bend
- * pair, and its middle run — the one the two half-runs share a coordinate with
- * — is where a label reads best, whichever orientation the route took (out and
- * across, or across and down). Anything else takes the middle of its longest
- * run, which is likewise never a corner, instead of a fixed index that used to
- * land on an elbow as soon as the route had more bends.
- */
+/** A point inside a run: never on a corner, never on the arrowhead. */
 export const routeLabelPoint = (points: readonly LayoutPoint[]): LayoutPoint => {
   const first = points[0] ?? { x: 0, y: 0 };
   const last = points.at(-1) ?? first;

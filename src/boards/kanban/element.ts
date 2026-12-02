@@ -50,21 +50,9 @@ import { kanbanStyles } from './styles';
 
 export type KanbanSelection = { readonly kind: 'column' | 'card'; readonly id: string };
 
-/** Links on a card before the rest collapse into a `+n` chip; the detail panel lists them all. */
+/** Links on a card before the rest collapse into a `+n` chip. */
 const MAX_CARD_LINKS = 3;
 
-/**
- * `<dpk-board-kanban>` — columns of cards, read left to right.
- *
- * A board, not a diagram: it sits in the page's normal flow at its natural
- * height (no pan/zoom canvas) and only scrolls sideways, on its own, when its
- * columns are wider than the panel.
- *
- * Columns and cards are comment targets. A card moves by drag and drop; a
- * column's footer adds a card. Both are
- * element actions (`MOVE_CARD`, `ADD_CARD`) recorded by the hosting template,
- * which lists them with its other draft actions; the board shows their result.
- */
 export class DpkBoardKanban extends BoardChromeBase<KanbanData, KanbanSelection> {
   protected override boardAddable(): boolean {
     return true;
@@ -121,11 +109,6 @@ export class DpkBoardKanban extends BoardChromeBase<KanbanData, KanbanSelection>
     ];
   }
 
-  /**
-   * Right-clicking a card copies its key (`TASK-3`), alone or with its title.
-   * Anything else — a column, the board, another board's card — keeps the
-   * inherited menu as it is.
-   */
   override getContextMenuItems(request: ContextMenuRequest): readonly ContextMenuGroup[] | null {
     const inherited = super.getContextMenuItems(request);
     const card = this.#cardOfTarget(request.target);
@@ -149,7 +132,6 @@ export class DpkBoardKanban extends BoardChromeBase<KanbanData, KanbanSelection>
     ];
   }
 
-  /** The card a menu target names, when that ref is one of this board's own cards. */
   #cardOfTarget(target: ActionTarget | null): KanbanCard | undefined {
     if (target === null || target.type !== 'element') return undefined;
     const segments = elementRefSegments(target.id);
@@ -175,7 +157,6 @@ export class DpkBoardKanban extends BoardChromeBase<KanbanData, KanbanSelection>
     return this.items().columns.length === 0;
   }
 
-  /** New authored data drops the input that belonged to the old board. */
   protected override refreshContent(): void {
     const authored = this.authoredItems();
     if (authored !== this.#seededFrom) {
@@ -222,8 +203,6 @@ export class DpkBoardKanban extends BoardChromeBase<KanbanData, KanbanSelection>
       )}
     </div>`;
   }
-
-  // ---------------------------------------------------------------- internals
 
   #visible(): KanbanData {
     const tags = this.tagFilter;
@@ -365,7 +344,6 @@ export class DpkBoardKanban extends BoardChromeBase<KanbanData, KanbanSelection>
     `;
   }
 
-  /** The first links as chips; the rest as a count, since the card is not the place to read them all. */
   #renderCardLinks(card: KanbanCard): TemplateResult {
     const shown = card.links.slice(0, MAX_CARD_LINKS);
     return html`<div class="dpk-card-row kanban-card-links">
@@ -391,8 +369,6 @@ export class DpkBoardKanban extends BoardChromeBase<KanbanData, KanbanSelection>
       }
     </div>`;
   }
-
-  // ----------------------------------------------------------------- detail
 
   protected override get providesPanelDetail(): boolean {
     return true;
@@ -460,7 +436,6 @@ export class DpkBoardKanban extends BoardChromeBase<KanbanData, KanbanSelection>
     return accepted;
   }
 
-  /** A card's detail goes to the side panel; a column has none. */
   protected override panelDetail(selection: KanbanSelection): PanelDetail | null {
     if (selection.kind !== 'card') return null;
     const card = findCard(this.items(), selection.id);
@@ -498,7 +473,6 @@ export class DpkBoardKanban extends BoardChromeBase<KanbanData, KanbanSelection>
     };
   }
 
-  /** A card edit from the panel, recorded as the board's element action; `false` when no template recorded it. */
   #edit(type: string, id: string, payload: Readonly<Record<string, unknown>>): boolean {
     const accepted = this.dispatchElementAction(type, ['card', id], payload);
     this.requestUpdate();
@@ -549,20 +523,12 @@ export class DpkBoardKanban extends BoardChromeBase<KanbanData, KanbanSelection>
     this.#pick(event, id);
   }
 
-  // ------------------------------------------------------------- bulk actions
-
-  /** The picked cards on show, in the order picked; empty unless at least two are. */
   #bulk(): readonly string[] {
     const shown = new Set(allCards(this.#visible()).map((card) => card.id));
     const picked = this.#picked.filter((id) => shown.has(id));
     return picked.length < 2 ? [] : picked;
   }
 
-  /**
-   * A plain press opens the card's detail and drops the picked cards;
-   * Cmd/Ctrl adds the card to them or takes it out, and Shift picks the cards
-   * between the last one picked and this one.
-   */
   #pick(event: MouseEvent | KeyboardEvent, id: string): void {
     if (event.metaKey || event.ctrlKey) {
       const selection = this.selection;
@@ -601,7 +567,6 @@ export class DpkBoardKanban extends BoardChromeBase<KanbanData, KanbanSelection>
     this.requestUpdate();
   }
 
-  /** Records the actions as one batch; nothing to record counts as done. */
   #bulkRecord(actions: readonly ElementActionRequest[]): boolean {
     if (actions.length === 0) return true;
     const accepted = this.dispatchElementActions(actions);
@@ -609,7 +574,6 @@ export class DpkBoardKanban extends BoardChromeBase<KanbanData, KanbanSelection>
     return accepted;
   }
 
-  /** Moving the picked cards to a column, and putting a tag on them or taking it off. */
   #renderSelectionBar(): TemplateResult | typeof nothing {
     const picked = this.#bulk();
     if (picked.length === 0) return nothing;
@@ -660,7 +624,6 @@ export class DpkBoardKanban extends BoardChromeBase<KanbanData, KanbanSelection>
       this.#bulkRecord(bulkTagActions(data, picked, value, entered || tagCoverage(data, picked, value) !== 'all'));
   }
 
-  /** A template that records the move has already replayed it; otherwise the card says so. */
   #move(id: string, position: KanbanPosition): boolean {
     const accepted = this.dispatchElementAction(MOVE_CARD, ['card', id], {
       column: position.column,
@@ -671,8 +634,6 @@ export class DpkBoardKanban extends BoardChromeBase<KanbanData, KanbanSelection>
     this.requestUpdate();
     return accepted;
   }
-
-  // ------------------------------------------------------------ drag and drop
 
   #onDragStart(event: DragEvent, id: string): void {
     this.#dragging = id;
@@ -718,7 +679,6 @@ export class DpkBoardKanban extends BoardChromeBase<KanbanData, KanbanSelection>
     this.requestUpdate();
   }
 
-  /** Before the first card whose middle is below the pointer; the end of the column otherwise. */
   #dropPosition(event: DragEvent, column: string): KanbanPosition {
     const list = event.currentTarget;
     const cards = list instanceof HTMLElement ? [...list.querySelectorAll<HTMLElement>('[data-card]')] : [];
@@ -729,8 +689,6 @@ export class DpkBoardKanban extends BoardChromeBase<KanbanData, KanbanSelection>
     });
     return { column, before: below?.dataset['card'] ?? null };
   }
-
-  // ------------------------------------------------------------------ adding
 
   #startAdding(column: string): void {
     this.#adding = { column, title: '', failed: false };

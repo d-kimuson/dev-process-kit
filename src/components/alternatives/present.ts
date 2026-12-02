@@ -1,17 +1,9 @@
 import type { AlternativesMessages } from './messages';
 import type { AlternativeOption, AlternativeStatus, AlternativesData } from './model';
 
-/**
- * What one option card shows, derived from the domain model and the dictionary.
- *
- * Presentation only: no DOM, no element state. The status is the tone — the one
- * place that mapping lives, so the element never decides that "rejected" means
- * amber.
- */
 export type AlternativeView = {
   readonly id: string;
   readonly status: AlternativeStatus;
-  /** The option's id, shown as a key only when the title is something else. */
   readonly key: string | null;
   readonly title: string;
   readonly statusLabel: string;
@@ -49,6 +41,5 @@ export const presentAlternative = (m: AlternativesMessages, option: AlternativeO
   tradeoffs: option.tradeoffs.length === 0 ? null : { label: m.tradeoffs, items: option.tradeoffs },
 });
 
-/** Every option card, in authored order. */
 export const presentAlternatives = (m: AlternativesMessages, data: AlternativesData): readonly AlternativeView[] =>
   data.options.map((option) => presentAlternative(m, option));

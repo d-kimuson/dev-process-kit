@@ -1,19 +1,6 @@
 import { css } from 'lit';
 
-/**
- * The control atoms back-ported from the user story map's bars: the segmented
- * toggle, the underlined tab strip, the count pill, the select-like filter
- * trigger and the dashed add button. They are styling only: the page (or the
- * template) owns what a click does.
- *
- * A component that draws them in its own shadow root adopts `controlAtom` and
- * renders the same classes, so a page's controls and the templates' controls
- * are one design.
- */
 export const controlAtom = css`
-  /* ------------------------------------------------------------ count */
-
-  /* How many: a small rounded mono figure, beside a tab or a heading. data-size='sm' is quieter. */
   :where(.dpk-count) {
     display: inline-block;
     flex: none;
@@ -37,16 +24,12 @@ export const controlAtom = css`
     line-height: 16px;
   }
 
-  /* A count lands like the kit's own count badge does: it pops into place. */
   @media (prefers-reduced-motion: no-preference) {
     :where(.dpk-count) {
       animation: dpk-pop var(--dpk-dur) var(--dpk-ease-spring);
     }
   }
 
-  /* ------------------------------------------------------------ segmented */
-
-  /* A sunken track with the selected segment raised on top of it. */
   :where(.dpk-segmented) {
     display: inline-flex;
     gap: 2px;
@@ -101,8 +84,6 @@ export const controlAtom = css`
     box-shadow: var(--dpk-bevel), var(--dpk-shadow-xs);
   }
 
-  /* The pick landing in its track: the raised segment grows into place, so the
-     eye follows the selection instead of finding it already moved. */
   @media (prefers-reduced-motion: no-preference) {
     :where(.dpk-segmented)
       > :where(
@@ -115,14 +96,6 @@ export const controlAtom = css`
     }
   }
 
-  /* ------------------------------------------------------------ tab strip */
-
-  /*
-   * The pages of a view: an underlined tab strip, heavier than a segmented
-   * toggle. The selected tab's underline sits on the strip's bottom rule;
-   * --dpk-tabstrip-pad is the room between the tabs and that rule, so a bar
-   * that draws its own rule can set it to its padding and drop the strip's.
-   */
   :where(.dpk-tabstrip) {
     --_tabstrip-pad: var(--dpk-tabstrip-pad, 6px);
     position: relative;
@@ -184,7 +157,6 @@ export const controlAtom = css`
     transform-origin: center;
   }
 
-  /* The underline is drawn out from under its label as the tab takes over. */
   @media (prefers-reduced-motion: no-preference) {
     :where(.dpk-tabstrip)
       > :where([aria-selected='true'], [aria-pressed='true'], [aria-current]:not([aria-current='false']))::after {
@@ -199,13 +171,6 @@ export const controlAtom = css`
     color: var(--dpk-blue);
   }
 
-  /* ------------------------------------------------------------ filter */
-
-  /*
-   * A select-like trigger that names what it filters and what it is set to:
-   * <button class="dpk-filter"><span>Status</span><b>All</b></button>.
-   * data-active='true' (or aria-pressed) marks a filter that narrows the view.
-   */
   :where(.dpk-filter) {
     display: inline-flex;
     align-items: baseline;
@@ -262,9 +227,6 @@ export const controlAtom = css`
     white-space: nowrap;
   }
 
-  /* ------------------------------------------------------------ add */
-
-  /* The quiet "add one here" button at the end of a list or a cell: dashed, blue under the pointer. */
   :where(.dpk-add) {
     display: inline-flex;
     align-items: center;
@@ -298,14 +260,6 @@ export const controlAtom = css`
     box-shadow: var(--dpk-focus);
   }
 
-  /* ------------------------------------------------------------ form controls */
-
-  /*
-   * Text entry atoms for author content: a one-line .dpk-input (text, url,
-   * …), a resizable .dpk-textarea, and the native .dpk-select styled to
-   * match. For a filterable or multi-pick list use the combobox component
-   * instead; for a popover listbox, the select component.
-   */
   :where(.dpk-input, .dpk-textarea, .dpk-select) {
     box-sizing: border-box;
     width: 100%;
@@ -332,8 +286,6 @@ export const controlAtom = css`
     border-color: var(--dpk-rule-hover);
   }
 
-  /* The ring arrives over the fast step rather than snapping on: the same
-     focus ring, given the time to read as feedback. */
   :where(.dpk-input:focus, .dpk-textarea:focus, .dpk-select:focus) {
     outline: none;
     border-color: var(--dpk-blue);

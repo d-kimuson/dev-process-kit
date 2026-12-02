@@ -1,17 +1,10 @@
 import { css } from 'lit';
 
 /**
- * One colour per state, shared by the status pill, the todo marks and the
- * board's columns: blue is moving, amber is waiting on the reader, red is
- * stuck, green is done, grey has not started.
+ * One colour per state, shared by the status pill, the todo marks and the lanes: blue moving, amber
+ * waiting on the reader, red stuck, green done, grey not started.
  *
- * The page is `rail | main`. The main area is the design docs, the questions
- * and the work — the task board — one tab at a time, and scrolls on its own;
- * the shell's sidebar becomes a left-hand rail holding the outputs, so what the
- * agent has produced stays in view. It sits on the left because the review
- * floats over the page's right-hand edge: a rail there would be covered by it.
- * On a phone the outputs fold into a drawer over the board and the page scrolls
- * as one.
+ * The outputs rail sits on the left because the review floats over the page's right-hand edge.
  */
 export const taskBoardStyles = css`
   /* The shell's sidebar is a left-hand rail (see \`sidebarLayout\`), a drawer on a phone. */
@@ -83,8 +76,6 @@ export const taskBoardStyles = css`
     --tone-soft: var(--dpk-paper-sunken);
   }
 
-  /* ------------------------------------------------------------- status */
-
   .board-status {
     box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tone) 28%, transparent);
   }
@@ -105,8 +96,6 @@ export const taskBoardStyles = css`
       box-shadow: 0 0 0 6px color-mix(in srgb, var(--tone) 0%, transparent);
     }
   }
-
-  /* --------------------------------------------------------------- tabs */
 
   /* Stays at the top of the main area while a long log or question list scrolls. */
   .board-tabs {
@@ -191,7 +180,6 @@ export const taskBoardStyles = css`
     text-align: center;
   }
 
-  /* An open blocker: the agent is stuck until the reader answers. */
   .board-tabs [data-alert='true'] .board-tab-count {
     background: var(--dpk-danger);
     color: #fff;
@@ -214,8 +202,6 @@ export const taskBoardStyles = css`
       transform: translateY(4px);
     }
   }
-
-  /* ------------------------------------------------------------ designs */
 
   .board-designs {
     display: grid;
@@ -302,9 +288,7 @@ export const taskBoardStyles = css`
   }
 
   /*
-   * A doc is the kit's card (the card atom), roomier for prose. Its title names
-   * it, so no edge is colored to tell it apart (a stripe along any edge says
-   * nothing the head does not; dev-docs/guidelines/coding.md).
+   * A doc is the kit's card, roomier for prose; no edge stripe, its title already names it.
    */
   .board-design {
     --dpk-card-gap: 10px;
@@ -409,8 +393,6 @@ export const taskBoardStyles = css`
   .board-design-figures ::slotted(*) {
     min-width: 0;
   }
-
-  /* ----------------------------------------------------------- sections */
 
   .board-section {
     display: grid;
@@ -529,8 +511,6 @@ export const taskBoardStyles = css`
     position: relative;
   }
 
-  /* ---------------------------------------------------------- questions */
-
   /* Blocking questions are red: the agent is waiting. The rest are amber: the
      agent goes on under its assumption. Either turns green once replied to. */
   .board-group {
@@ -575,7 +555,6 @@ export const taskBoardStyles = css`
     list-style: none;
   }
 
-  /* A question is the kit's card (the card atom) in its group's tone: green once replied to. */
   .board-question {
     --dpk-card-tone: var(--board-group-tone);
     --dpk-card-gap: 10px;
@@ -682,8 +661,6 @@ export const taskBoardStyles = css`
   .board-answer[hidden] {
     display: none;
   }
-
-  /* -------------------------------------------------------------- tasks */
 
   .board-tasks {
     display: grid;
@@ -815,7 +792,6 @@ export const taskBoardStyles = css`
     min-width: 0;
   }
 
-  /* A todo is the kit's card (the card atom), tighter for a lane. */
   .board-card {
     --dpk-card-gap: 6px;
     padding: 10px 11px;
@@ -874,7 +850,6 @@ export const taskBoardStyles = css`
     gap: 4px;
   }
 
-  /* A proposal is not work yet: a question mark beside its title. */
   .board-card-mark {
     flex: none;
     display: grid;
@@ -937,8 +912,6 @@ export const taskBoardStyles = css`
     text-align: center;
   }
 
-  /* ------------------------------------------------------ status / filter */
-
   .board-todo-status {
     width: auto;
     min-width: 0;
@@ -953,7 +926,6 @@ export const taskBoardStyles = css`
     font-weight: 600;
   }
 
-  /* The agent's own status: it reports it by rewriting the board. */
   .board-todo-state {
     display: inline-flex;
     align-items: center;
@@ -1101,8 +1073,6 @@ export const taskBoardStyles = css`
       min-width: 208px;
     }
   }
-
-  /* ------------------------------------------------------------ outputs */
 
   .board-outputs {
     display: grid;

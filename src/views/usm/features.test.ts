@@ -49,7 +49,6 @@ describe('usm features: model', () => {
 
   it('rejects an unknown feature and the same feature twice', () => {
     expect(() => parseUsmBase({ ...raw, features: ['gantt'] })).toThrow();
-    // the status weights are switched on beside the estimate scale, not as a feature
     expect(() => parseUsmBase({ ...raw, features: ['weights'] })).toThrow();
     expect(() => parseUsmBase({ ...raw, features: ['estimates', 'estimates'] })).toThrow(/twice/);
   });
@@ -102,7 +101,6 @@ describe('usm features: navigation', () => {
   it('shows an estimate on its page, and a status, label or member nowhere the page can go', () => {
     expect(definition.navigationFor?.(on, { type: 'estimate', id: 'S' })).toEqual({ tab: 'burndown' });
     expect(definition.navigationFor?.(off, { type: 'estimate', id: 'S' })).toBeNull();
-    // the map defines these in the settings, which "Show" opens instead of navigating
     expect(definition.navigationFor?.(on, { type: 'status', id: 'todo' })).toBeNull();
     expect(definition.navigationFor?.(on, { type: 'label', id: 'dev' })).toBeNull();
     expect(definition.navigationFor?.(on, { type: 'member', id: 'kim' })).toBeNull();
@@ -131,7 +129,6 @@ describe('usm features: element', () => {
 
   const tabs = (el: DpkViewUsm) =>
     [...el.shadowRoot!.querySelectorAll('.page-tabs [role="tab"]')].map((tab) => tab.getAttribute('data-tab'));
-  /** The settings sections after the kit's own `display`, in reading order. */
   const settingsSections = (el: DpkViewUsm) =>
     el.settingsSections.map((section) => section.id).filter((id) => id !== 'display');
 
@@ -144,7 +141,6 @@ describe('usm features: element', () => {
     const el = await mount('#story=u1');
     const root = el.shadowRoot!;
     expect(tabs(el)).toEqual(['map', 'list', 'dependencies', 'milestones']);
-    // a member is defined in the settings, and its section is part of the feature too
     expect(settingsSections(el)).toEqual(['statuses', 'labels']);
     const panel = storyDetailOf(el)!;
     expect(panel.querySelector('[data-estimate]')).toBeNull();
@@ -212,7 +208,6 @@ describe('usm features: element', () => {
     );
     const el = await mount('');
     const root = el.shadowRoot!;
-    // Closed, the panel is an empty frame: nothing of the page's state is described.
     expect(built).not.toHaveBeenCalled();
     const trigger = root.querySelector('.dpk-settings-trigger') as HTMLButtonElement;
     trigger.click();
@@ -226,7 +221,6 @@ describe('usm features: element', () => {
       m.statusesSection,
       m.labelsSection,
     ]);
-    // Closed again, a render builds none of them.
     trigger.click();
     await settle(el);
     built.mockClear();

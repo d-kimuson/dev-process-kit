@@ -3,7 +3,6 @@ import * as v from 'valibot';
 import { questionRefsSchema } from '../../core/grill';
 import { entityIdSchema } from '../../core/schema';
 
-/** Sticky, shape and frame colors. The board paints each one in both themes. */
 export const WB_COLORS = ['yellow', 'orange', 'pink', 'purple', 'blue', 'green', 'gray'] as const;
 export type WbColor = (typeof WB_COLORS)[number];
 
@@ -13,7 +12,6 @@ export type WbShape = (typeof WB_SHAPES)[number];
 export const WB_ITEM_KINDS = ['sticky', 'text', 'shape', 'frame'] as const;
 export type WbItemKind = (typeof WB_ITEM_KINDS)[number];
 
-/** Text sizes a sticky, a text box or a shape may take; the board scales its own type by each. */
 export const WB_FONT_SIZES = ['small', 'medium', 'large', 'xlarge'] as const;
 export type WbFontSize = (typeof WB_FONT_SIZES)[number];
 export const DEFAULT_FONT_SIZE: WbFontSize = 'medium';
@@ -21,14 +19,11 @@ export const DEFAULT_FONT_SIZE: WbFontSize = 'medium';
 export const WB_CONNECTOR_STYLES = ['arrow', 'line'] as const;
 export type WbConnectorStyle = (typeof WB_CONNECTOR_STYLES)[number];
 
-/** How a connector runs between its items: a straight line, right angles, or an S-curve. */
 export const WB_CONNECTOR_ROUTES = ['straight', 'elbow', 'curve'] as const;
 export type WbConnectorRoute = (typeof WB_CONNECTOR_ROUTES)[number];
 
-/** Smallest box the reader may resize an item to, in canvas units. */
 export const MIN_ITEM_SIZE = 24;
 
-/** Size an item gets when the author (or the reader) leaves it out. */
 export const DEFAULT_SIZE = {
   sticky: { w: 160, h: 160 },
   text: { w: 240, h: 48 },
@@ -49,7 +44,6 @@ type Box = {
   readonly y: number;
   readonly w: number;
   readonly h: number;
-  /** The page's questions (grill) this is about, space-separated refs (`Q1 Q4`): its Q badges. */
   readonly questions?: string;
 };
 
@@ -83,7 +77,6 @@ export type WbConnector = {
 
 export type WhiteboardState = {
   readonly title?: string;
-  /** Paint order: frames are always drawn first, everything else in this order. */
   readonly items: readonly WbItem[];
   readonly connectors: readonly WbConnector[];
 };
@@ -140,7 +133,6 @@ const frameSchema = v.strictObject({
   color: v.optional(color, DEFAULT_COLOR.frame),
 });
 
-/** One item as authored in the base JSON, or as carried by `ADD_ITEM`. */
 export const itemSchema = v.variant('kind', [stickySchema, textSchema, shapeSchema, frameSchema]);
 
 const connectorSchema = v.strictObject({
@@ -187,13 +179,11 @@ export const findConnector = (state: WhiteboardState, id: string | undefined): W
   return state.connectors.find((connector) => connector.id === id);
 };
 
-/** Every id in use: items and connectors share one id space. */
 export const allIds = (state: WhiteboardState): string[] => [
   ...state.items.map((item) => item.id),
   ...state.connectors.map((connector) => connector.id),
 ];
 
-/** The text an item shows: a frame's title, everything else's body. */
 export const itemText = (item: WbItem): string => {
   if (item.kind === 'frame') return item.title;
   return item.text;
@@ -201,10 +191,7 @@ export const itemText = (item: WbItem): string => {
 
 export const hasColor = (item: WbItem): item is WbSticky | WbShapeItem | WbFrame => item.kind !== 'text';
 
-/** Everything but a frame carries body text, and so a text size. */
 export const hasFontSize = (item: WbItem): item is WbSticky | WbText | WbShapeItem => item.kind !== 'frame';
-
-/* ----------------------------------------------------------------- frames */
 
 const area = (item: WbItem): number => item.w * item.h;
 
@@ -230,7 +217,6 @@ export const frameOf = (state: WhiteboardState, item: WbItem): WbFrame | undefin
   return best;
 };
 
-/** Items that belong to `frame`, directly or through a nested frame. */
 export const frameMembers = (state: WhiteboardState, frame: WbFrame): WbItem[] => {
   const members: WbItem[] = [];
   const inside = (item: WbItem): boolean => {

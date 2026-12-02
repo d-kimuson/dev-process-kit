@@ -1,7 +1,4 @@
 /**
- * Whether the page is on a phone-width screen: there, the shell slides its
- * sidebar over the main column instead of setting it beside it.
- *
  * The width matches the `max-width: 760px` media queries in the shell styles.
  */
 import type { ReactiveController, ReactiveControllerHost } from 'lit';

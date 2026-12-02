@@ -1,7 +1,3 @@
-/**
- * Pure pan / zoom arithmetic for the board. A viewport maps a canvas point `p`
- * to the screen point `p * zoom + (x, y)`, relative to the canvas element.
- */
 import { clamp, median } from 'es-toolkit/math';
 
 import { boardBounds, type Point, type Rect } from './layout';
@@ -13,7 +9,6 @@ export const ZOOM_MIN = 0.1;
 export const ZOOM_MAX = 2.5;
 export const INITIAL_VIEWPORT: Viewport = { x: 0, y: 0, zoom: 1 };
 
-/** Screen pixels of the board that always stay in view, so the reader cannot pan it away. */
 const KEEP_VISIBLE = 96;
 
 export const toCanvas = (viewport: Viewport, screen: Point): Point => ({
@@ -32,14 +27,12 @@ export const panBy = (viewport: Viewport, dx: number, dy: number): Viewport => (
   y: viewport.y + dy,
 });
 
-/** Zooms by `factor` while the canvas point under `at` stays where it is. */
 export const zoomAt = (viewport: Viewport, at: Point, factor: number): Viewport => {
   const zoom = clamp(viewport.zoom * factor, ZOOM_MIN, ZOOM_MAX);
   const anchor = toCanvas(viewport, at);
   return { zoom, x: at.x - anchor.x * zoom, y: at.y - anchor.y * zoom };
 };
 
-/** Centers `rect` in the view, as large as fits but never above `maxZoom`. */
 export const fitRect = (rect: Rect, view: Size, padding = 48, maxZoom = 1): Viewport => {
   const width = Math.max(1, view.width - padding * 2);
   const height = Math.max(1, view.height - padding * 2);

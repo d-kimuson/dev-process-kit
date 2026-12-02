@@ -18,7 +18,6 @@ import { settleDetail, storyDetailOf } from './testing';
 const m = usmMessages('en');
 const definition = usmDefinitionFor('en');
 
-// Idea → Demo costs 7, Demo → Ready 2, Ready → Done 1: a story at Idea has 10 to go.
 const raw = {
   features: ['estimates'],
   activities: [{ id: 'a1', name: 'A1', steps: [{ id: 's1', name: 'S1' }] }],
@@ -122,16 +121,12 @@ describe('usm estimates and burndown: model', () => {
           snapshots: [],
         }),
       );
-    // 7 + 2 + 1 = 10: Idea still has all of it ahead, Demo 3 of 10, Ready 1 of 10, Done none.
     expect(rounded(remainingSharesOf({ ...base, measure: 'weighted' }))).toEqual([1, 0.3, 0.1, 0]);
-    // other totals read as a ratio, and no weight at all as equal shares
     expect(shares([2, 1, 1])).toEqual([1, 0.5, 0.25, 0]);
     expect(shares([0, 0])).toEqual([1, 0.5, 0]);
     expect(shares([undefined, undefined])).toEqual([1, 0.5, 0]);
-    // measured otherwise, every status but the last still has the whole story ahead
     expect(shares([7, 2, 1], 'points')).toEqual([1, 1, 1, 0]);
     expect(shares([7, 2, 1], 'stories')).toEqual([1, 1, 1, 0]);
-    // the weights go with the estimates: while those are off, so are they
     expect(remainingSharesOf({ ...base, features: [], measure: 'weighted' })).toEqual([1, 1, 1, 0]);
   });
 
@@ -147,23 +142,19 @@ describe('usm estimates and burndown: model', () => {
   it('burns down each status and the work left, ending at today', () => {
     const points = burndownOf(base, 'mvp', NOW);
     const snapAt = Date.parse('2026-10-01T00:00:00.000Z');
-    // By points: the points of every story not done yet.
     expect(points.combined).toEqual([
       { at: snapAt, value: 12 + 3, snapshotId: 'snap1' },
       { at: NOW, value: 6 + 3 + 1 },
     ]);
-    // One line per status a story can reach: what has not reached it yet.
     expect(points.byStatus.map((line) => [line.status.id, line.points.map((point) => point.value)])).toEqual([
       ['demo', [12, 6]],
       ['ready', [15, 9]],
       ['done', [15, 10]],
     ]);
     expect(points.due).toBe(new Date(2026, 10, 30, 23, 59, 59).getTime());
-    // By stories: each story not done yet counts one, whatever its status.
     const stories = burndownOf({ ...base, measure: 'stories' }, 'mvp', NOW);
     expect(stories.combined.map((point) => point.value)).toEqual([4 + 1, 2 + 1 + 1]);
     expect(burndownOf(base, 'v1', NOW).due).toBeNull();
-    // Weighted: points × the share still ahead (Idea 10/10, Demo 3/10, Ready 1/10, Done 0).
     const weighted = burndownOf({ ...base, measure: 'weighted' }, 'mvp', NOW);
     expect(rounded(weighted.combined.map((point) => point.value))).toEqual([12.9, 7]);
   });
@@ -179,7 +170,6 @@ describe('usm estimates and burndown: actions', () => {
     expect(stories?.measure).toBe('stories');
     expect(stories?.estimates).toEqual(base.estimates);
     expect(stories?.statuses).toEqual(base.statuses);
-    // set the way it already stands, the map stays as it is
     expect(apply(weighted!, 'SET_MEASURE', page, { measure: 'weighted' })).toBe(weighted);
     expect(apply(base, 'SET_MEASURE', page, { measure: 'points' })).toBe(base);
     expect(apply(base, 'SET_MEASURE', page, { measure: 'hours' })).toBeNull();
@@ -307,7 +297,6 @@ describe('usm estimates and burndown: navigation and chart', () => {
       unit: 'day',
       ats: [at(10, 2), at(10, 3), at(10, 4), at(10, 5)],
     });
-    // 2026-10-05 is a Monday: weeks start there
     const weeks = timeTicks(at(10, 1, 12), at(11, 30, 12), 10);
     expect(weeks.unit).toBe('week');
     expect(weeks.ats).toHaveLength(9);
@@ -325,7 +314,6 @@ describe('usm estimates and burndown: navigation and chart', () => {
   it('reads both lines where the pointer is, snapping to a point close by', () => {
     const size = { width: 100, height: 100, inset: { top: 0, right: 0, bottom: 0, left: 0 } };
     const day = 24 * 60 * 60 * 1000;
-    // actual 10 → 6 over the first two days; ideal 10 → 0 over four
     const layout = layoutChart(
       [
         { at: 0, value: 10, snapshotId: 's' },
@@ -337,7 +325,6 @@ describe('usm estimates and burndown: navigation and chart', () => {
     );
     expect(readoutAt(layout, 25)).toMatchObject({ at: day, actual: 8, ideal: 7.5, dot: null, actualY: 20, idealY: 25 });
     expect(readoutAt(layout, 49)).toMatchObject({ x: 50, at: 2 * day, actual: 6, ideal: 5, dot: { value: 6 } });
-    // past the last point there is only the ideal; past the due date, nothing
     expect(readoutAt(layout, 75)).toMatchObject({ actual: null, ideal: 2.5, actualY: null, idealY: 75 });
     expect(readoutAt(layout, 140)).toMatchObject({ x: 100, actual: null, ideal: 0 });
   });
@@ -395,31 +382,25 @@ describe('usm estimates and burndown: element', () => {
       estimates: (settings()?.querySelector('[data-testid="usm-estimates"]') ?? null) !== null,
       weights: (settings()?.querySelector('dpk-internal-usm-weight-bar') ?? null) !== null,
     });
-    // the map has an estimate scale, so it measures by points: the scale shows, open, and nothing else
     expect(radio('points').checked).toBe(true);
     expect(settings()?.open).toBe(true);
     expect(shown()).toEqual({ estimates: true, weights: false });
     expect(settings()?.querySelector('summary')?.textContent).toContain('S 1 · M 3 · L 5');
-    // by stories there is nothing to set
     await pick('stories');
     expect(el.api.state.measure).toBe('stories');
     expect(settings()).toBeNull();
     expect(root.querySelector('.bd-chart--combined .bd-chart-latest')?.textContent).toBe(m.chartLatest(4));
-    // weighted, the scale and the weights both
     await pick('weighted');
     expect(shown()).toEqual({ estimates: true, weights: true });
     expect(settings()?.querySelector('summary')?.textContent).toContain('Idea 7 · Demo 2 · Ready 1');
     expect(root.querySelector('.bd-chart--combined .bd-chart-latest')?.textContent).toBe(m.chartLatest(7));
-    // picked again and again, the draft keeps the last pick only
     expect(el.api.actions.map((action) => [action.type, action.payload])).toEqual([
       ['SET_MEASURE', { measure: 'weighted' }],
     ]);
-    // folded, the settings stay folded while the measure moves between those that have them
     settings()!.open = false;
     await pick('points');
     expect(settings()?.open).toBe(false);
     expect(shown()).toEqual({ estimates: true, weights: false });
-    // picked from one without settings, they open to be set
     await pick('stories');
     await pick('points');
     expect(settings()?.open).toBe(true);
@@ -453,7 +434,6 @@ describe('usm estimates and burndown: element', () => {
         ]),
       };
     };
-    // the last status ends the bar and holds no part
     expect(await read()).toEqual({
       parts: [
         ['idea', '7'],
@@ -468,7 +448,6 @@ describe('usm estimates and burndown: element', () => {
     expect(root.querySelector('[data-end]')?.textContent?.trim()).toBe('Done');
     expect(el.shadowRoot!.querySelector('input[data-role="weight"]')).toBeNull();
     const line = (index: number) => root.querySelectorAll<HTMLElement>('[role="slider"]')[index]!;
-    // a key moves a line by one part, taking it from one side and giving it to the other
     line(0).dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true }));
     expect((await read()).parts).toEqual([
       ['idea', '6'],
@@ -482,14 +461,12 @@ describe('usm estimates and burndown: element', () => {
       ['ready', '0'],
     ]);
     expect(el.api.state.statuses.map((status) => status.weight)).toEqual([6, 4, 0, undefined]);
-    // a drag snaps the line to the whole part under the pointer and sets the weights once it is let go
     const track = root.querySelector<HTMLElement>('.wb-track')!;
     track.getBoundingClientRect = () => DOMRect.fromRect({ x: 100, y: 0, width: 200, height: 24 });
     const pointer = (target: EventTarget, type: string, clientX: number) =>
       target.dispatchEvent(new MouseEvent(type, { clientX, bubbles: true, composed: true }));
     const before = el.api.actions.length;
     pointer(line(0), 'pointerdown', 220);
-    // the line taken hold of keeps the focus, so the arrow keys go on from where it was let go
     expect(root.activeElement).toBe(line(0));
     pointer(document, 'pointermove', 141);
     expect((await read()).parts).toEqual([
@@ -501,7 +478,6 @@ describe('usm estimates and burndown: element', () => {
     pointer(document, 'pointerup', 141);
     await settle(el);
     expect(el.api.state.statuses.map((status) => status.weight)).toEqual([2, 8, 0, undefined]);
-    // measured otherwise, the bar goes; the weights and the scale stay for when it comes back
     await pick('stories');
     expect(bar()).toBeNull();
     await pick('weighted');
@@ -582,7 +558,6 @@ describe('usm estimates and burndown: element', () => {
     const el = await mount('#estimate=~none,L');
     const root = el.shadowRoot!;
     const bar = root.querySelector('[data-testid="usm-map-filter"]')!;
-    // no labels yet: no label filter
     expect(
       [...bar.querySelectorAll('[data-filter-trigger]')].map((each) => each.getAttribute('data-filter-trigger')),
     ).toEqual(['status', 'estimate']);

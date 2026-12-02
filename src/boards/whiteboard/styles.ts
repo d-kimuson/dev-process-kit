@@ -1,6 +1,5 @@
 import { css } from 'lit';
 
-/** Canvas, items and chrome of `<dpk-board-whiteboard>`. */
 export const whiteboardStyles = css`
   /*
    * The shell (\`<dpk-dialog-panel class="whiteboard">\`) is a panel: header, tag
@@ -13,16 +12,6 @@ export const whiteboardStyles = css`
     --dpk-dialog-panel-height: 560px;
     --dpk-dialog-panel-min-height: 260px;
   }
-
-  /* A board has no fixed height to fall back to: it takes all of what its
-     full-screen host (e.g. dpk-page) gives it, same as any other board. */
-  :host([variant='board']) .whiteboard {
-    --dpk-dialog-panel-height: 100%;
-    flex: 1 1 0%;
-    min-height: 0;
-  }
-
-  /* ---------------------------------------------------------------- canvas */
 
   .wb-canvas {
     position: relative;
@@ -77,8 +66,6 @@ export const whiteboardStyles = css`
     transform-origin: 0 0;
     will-change: transform;
   }
-
-  /* ----------------------------------------------------------------- items */
 
   .wb-item {
     position: absolute;
@@ -190,7 +177,6 @@ export const whiteboardStyles = css`
     background: color-mix(in srgb, var(--dpk-blue) 8%, transparent);
   }
 
-  /* Sticky: colored paper with a soft lift. It keeps its color in both themes. */
   .wb-item--sticky {
     padding: 16px 14px;
     border-radius: 3px;
@@ -209,7 +195,6 @@ export const whiteboardStyles = css`
     align-items: flex-start;
   }
 
-  /* Text: no box at all, just type on the board. */
   .wb-item--text {
     padding: 4px 6px;
     color: var(--dpk-ink);
@@ -219,7 +204,6 @@ export const whiteboardStyles = css`
     letter-spacing: -0.01em;
   }
 
-  /* Shape: the color's stroke around a tint of it, text centered. */
   .wb-item--shape {
     padding: 10px 14px;
     border: 2px solid var(--wb-stroke);
@@ -252,7 +236,6 @@ export const whiteboardStyles = css`
     cursor: default;
   }
 
-  /* Selected, the whole frame is a handle. */
   .wb-item--frame.is-selected {
     cursor: grab;
   }

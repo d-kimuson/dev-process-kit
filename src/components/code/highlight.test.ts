@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 
 import { highlight, languageOf, type Token } from './highlight';
 
-/** The tokens that carry a kind, as `kind:text`, for compact assertions. */
 const marked = (tokens: readonly Token[]): string[] =>
   tokens.flatMap((token) => (token.kind === null ? [] : [`${token.kind}:${token.text}`]));
 

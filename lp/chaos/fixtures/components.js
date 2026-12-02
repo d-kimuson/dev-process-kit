@@ -10,12 +10,13 @@
  *   prepare?: (el: HTMLElement) => void | Promise<void>,
  * }} Fixture */
 
-// These fixtures render the `plain` template (it has no action vocabulary of
-// its own) with diagram/inline-edit components embedded in `slots`, exactly
-// as `docs/templates/plain.md` documents: a wrapper `<div slot="main">`
-// holding one or more `dpk-*` elements, each with its JSON data as
-// a `<script type="application/json">` child. `components.js` must be loaded
-// alongside `templates/plain.js` for the custom elements to be defined.
+// These fixtures render the `plain` view (it has no action vocabulary of its
+// own) with diagram/inline-edit components embedded in `slots`, exactly as
+// `docs/views/plain.md` documents: a wrapper `<div slot="main">` holding one or
+// more `dpk-*` elements, each with its JSON data as a
+// `<script type="application/json">` child. The diagram boards ship in
+// `boards.js` and the components in `components.js`; `chaos.js` loads both
+// alongside `views/plain.js` for the custom elements to be defined.
 //
 // Note: the task's requested "diagram" component has no standalone custom
 // element — `src/components/diagram/index.ts` only exports shared foundation
@@ -64,12 +65,12 @@ const mainSlot = (inner) => `<div slot="main">${inner}</div>`;
 /** @type {Fixture} */
 const erDiagramLongAndDiffed = {
   description:
-    'dpk-er-diagram: before/after diff (added/removed/changed) with extremely long Japanese/mixed-script table, field and tag text.',
+    'dpk-board-er-diagram: before/after diff (added/removed/changed) with extremely long Japanese/mixed-script table, field and tag text.',
   lang: 'ja',
   base: { title: 'ERD レビュー' },
   slots: mainSlot(
     diagramEl(
-      'dpk-er-diagram',
+      'dpk-board-er-diagram',
       { id: 'order-schema', heading: LONG_ASCII_UNBROKEN, subject: MIXED_CHAOS_TEXT },
       {
         before: {
@@ -138,12 +139,12 @@ const erDiagramLongAndDiffed = {
 /** @type {Fixture} */
 const sequenceDiagramHugeAndNestedFragments = {
   description:
-    'dpk-sequence-diagram: 15 participants, a 2-level-deep alt/loop nesting, a self-message, and extremely long titles/guards/details.',
+    'dpk-board-sequence-diagram: 15 participants, a 2-level-deep alt/loop nesting, a self-message, and extremely long titles/guards/details.',
   lang: 'en',
   base: { title: 'Checkout sequence review' },
   slots: mainSlot(
     diagramEl(
-      'dpk-sequence-diagram',
+      'dpk-board-sequence-diagram',
       { id: 'checkout-seq', heading: 'Checkout', subject: LONG_ASCII_UNBROKEN },
       {
         participants: Array.from({ length: 15 }, (_, i) => ({
@@ -249,12 +250,12 @@ const sequenceDiagramHugeAndNestedFragments = {
 /** @type {Fixture} */
 const stateDiagramDenseTransitions = {
   description:
-    'dpk-state-diagram: 12 states (initial/terminal/compensation) and 22 transitions, several exception-kind, with long guard/effect text.',
+    'dpk-board-state-diagram: 12 states (initial/terminal/compensation) and 22 transitions, several exception-kind, with long guard/effect text.',
   lang: 'en',
   base: { title: 'Order state machine' },
   slots: mainSlot(
     diagramEl(
-      'dpk-state-diagram',
+      'dpk-board-state-diagram',
       { id: 'order-states', heading: 'Order lifecycle' },
       {
         states: [
@@ -307,12 +308,12 @@ const deepChain = (prefix, depth) => {
 /** @type {Fixture} */
 const mindMapDeepAndWide = {
   description:
-    'dpk-mind-map: 6 main branches (wide), 5 levels deep (deep), with long JA/mixed-script labels, descriptions and collapsed nodes.',
+    'dpk-board-mind-map: 6 main branches (wide), 5 levels deep (deep), with long JA/mixed-script labels, descriptions and collapsed nodes.',
   lang: 'ja',
   base: { title: 'マインドマップ レビュー' },
   slots: mainSlot(
     diagramEl(
-      'dpk-mind-map',
+      'dpk-board-mind-map',
       { id: 'product-map', heading: 'プロダクト全体像' },
       {
         root: {
@@ -341,12 +342,12 @@ const mindMapDeepAndWide = {
 /** @type {Fixture} */
 const kanbanManyCardsLongTitles = {
   description:
-    'dpk-kanban: 6 columns (one over its WIP limit of 2 with 10 cards), long titles/descriptions/tags/assignee names.',
+    'dpk-board-kanban: 6 columns (one over its WIP limit of 2 with 10 cards), long titles/descriptions/tags/assignee names.',
   lang: 'en',
   base: { title: 'Sprint board review' },
   slots: mainSlot(
     diagramEl(
-      'dpk-kanban',
+      'dpk-board-kanban',
       { id: 'sprint-board', heading: 'Sprint 42' },
       {
         columns: [
@@ -407,12 +408,12 @@ const kanbanManyCardsLongTitles = {
 /** @type {Fixture} */
 const architectureMapLongAndDense = {
   description:
-    'dpk-architecture-map: 3 boundaries (internal/external), 15 services with required positions, artwork, and a dense link mesh.',
+    'dpk-board-architecture-map: 3 boundaries (internal/external), 15 services with required positions, artwork, and a dense link mesh.',
   lang: 'en',
   base: { title: 'Architecture review' },
   slots: mainSlot(
     diagramEl(
-      'dpk-architecture-map',
+      'dpk-board-architecture-map',
       { id: 'platform-map', heading: 'Platform architecture' },
       {
         boundaries: [
@@ -462,12 +463,12 @@ const architectureMapLongAndDense = {
 /** @type {Fixture} */
 const dependencyGraphCircularAndDense = {
   description:
-    'dpk-dependency-graph: 12 modules with an explicit A→B→C→A cycle and parallel multi-edges, long paths/contracts/descriptions.',
+    'dpk-board-dependency-graph: 12 modules with an explicit A→B→C→A cycle and parallel multi-edges, long paths/contracts/descriptions.',
   lang: 'en',
   base: { title: 'Dependency review' },
   slots: mainSlot(
     diagramEl(
-      'dpk-dependency-graph',
+      'dpk-board-dependency-graph',
       { id: 'module-graph', heading: 'Module dependencies' },
       {
         modules: Array.from({ length: 12 }, (_, i) => ({
@@ -613,7 +614,7 @@ const mixedDiagramsOnePage = {
   slots: mainSlot(
     [
       diagramEl(
-        'dpk-kanban',
+        'dpk-board-kanban',
         { id: 'mixed-board', heading: 'Delivery' },
         {
           columns: [
@@ -631,7 +632,7 @@ const mixedDiagramsOnePage = {
         },
       ),
       diagramEl(
-        'dpk-dependency-graph',
+        'dpk-board-dependency-graph',
         { id: 'mixed-deps', heading: 'Gateway dependencies' },
         {
           modules: [
@@ -646,7 +647,7 @@ const mixedDiagramsOnePage = {
         },
       ),
       diagramEl(
-        'dpk-state-diagram',
+        'dpk-board-state-diagram',
         { id: 'mixed-states', heading: 'Gateway request lifecycle' },
         {
           states: [
@@ -673,16 +674,20 @@ const emptyAndMinimalDiagrams = {
   slots: mainSlot(
     [
       diagramEl(
-        'dpk-dependency-graph',
+        'dpk-board-dependency-graph',
         { id: 'empty-deps', heading: 'Nothing yet' },
         { modules: [], dependencies: [] },
       ),
       diagramEl(
-        'dpk-er-diagram',
+        'dpk-board-er-diagram',
         { id: 'minimal-er' },
         { after: { tables: [{ id: 't1', name: 'T1', fields: [{ id: 'id', type: 'uuid' }] }] } },
       ),
-      diagramEl('dpk-kanban', { id: 'minimal-kanban' }, { columns: [{ id: 'only', label: 'Only column', cards: [] }] }),
+      diagramEl(
+        'dpk-board-kanban',
+        { id: 'minimal-kanban' },
+        { columns: [{ id: 'only', label: 'Only column', cards: [] }] },
+      ),
     ].join(''),
   ),
 };
@@ -697,7 +702,7 @@ const commentsRailOpenDiagrams = {
   slots: mainSlot(
     [
       diagramEl(
-        'dpk-kanban',
+        'dpk-board-kanban',
         { id: 'board1', heading: 'レビュー対象のボード' },
         {
           columns: [
@@ -714,7 +719,7 @@ const commentsRailOpenDiagrams = {
         },
       ),
       diagramEl(
-        'dpk-dependency-graph',
+        'dpk-board-dependency-graph',
         { id: 'deps1', heading: 'モジュール依存関係' },
         {
           modules: [

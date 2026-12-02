@@ -32,7 +32,6 @@ const mount = async (id = 'doc'): Promise<DpkCommentable> => {
   return element;
 };
 
-/** Runs the right-click "Review comment" action for a target. */
 const reviewComment = (element: DpkCommentable, ref: string): void => {
   const request: ContextMenuRequest = { clientX: 0, clientY: 0, target: parseTargetRef(ref) };
   const groups = element.getContextMenuItems(request) ?? [];

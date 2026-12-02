@@ -140,9 +140,7 @@ describe('<dpk-view-prototype> layout', () => {
     const frame = root.querySelector('figure.frame')!;
     expect(frame.getAttribute('data-viewport')).toBe('mobile');
     expect(frame.querySelector('slot')?.getAttribute('name')).toBe('preview:landing-mobile');
-    // light DOM exists for the active preview, so no placeholder
     expect(frame.querySelector('.frame-placeholder')).toBeNull();
-    // every other preview keeps a parked slot: every screen's renditions first, then every step's materials
     const parked = [...root.querySelectorAll('.parked slot')].map((slot) => slot.getAttribute('name'));
     expect(parked).toEqual([
       'preview:landing-desktop',
@@ -152,7 +150,6 @@ describe('<dpk-view-prototype> layout', () => {
       'preview:memo-plain',
       'preview:desk-memo',
     ]);
-    // the step without previews says so instead of rendering an empty frame
     el.api.navigate({ story: 'billing', step: 'invoice' });
     await settle(el);
     expect(root.querySelector('figure.frame')).toBeNull();
@@ -167,7 +164,6 @@ describe('<dpk-view-prototype> layout', () => {
     expect(head.querySelector('.page-actor')?.textContent?.trim()).toBe('Visitor');
     expect(head.querySelector('.page-actor')?.getAttribute('aria-label')).toBe(m.pageActor('Visitor'));
     expect(head.querySelector('.page-title')?.textContent?.trim()).toBe('Welcome');
-    // away from the product, the step name heads the page
     el.api.navigate({ step: 'auth' });
     await settle(el);
     expect(root.querySelector('.page-head .page-title')?.textContent?.trim()).toBe('Auth');
@@ -205,10 +201,8 @@ describe('<dpk-view-prototype> layout', () => {
     const situation = root.querySelector('.stage .situation')!;
     expect(situation.querySelector('.situation-label')?.textContent?.trim()).toBe(m.situation);
     expect(situation.querySelector('.situation-text')?.textContent).toBe('The clerk receives a FAX.\nIt is 8 am.');
-    // between the page head and the canvas
     expect(situation.previousElementSibling?.classList.contains('stage-bar')).toBe(true);
     expect(situation.nextElementSibling?.classList.contains('canvas')).toBe(true);
-    // a step without one has no empty box
     el.api.navigate({ step: 'landing' });
     await settle(el);
     expect(root.querySelector('.stage .situation')).toBeNull();
@@ -225,10 +219,8 @@ describe('<dpk-view-prototype> layout', () => {
       'preview:desk-screen',
     ]);
     expect(root.querySelector('.canvas')?.getAttribute('data-layout')).toBe('side-by-side');
-    // a material is captioned by its label, a screen by its title
     expect(panes[0]?.querySelector('.pane-label')?.textContent?.trim()).toBe('Memo in hand');
     expect(panes[1]?.querySelector('.pane-head .pane-label')?.textContent?.trim()).toBe('Desk');
-    // nothing on screen is parked
     const parked = [...root.querySelectorAll('.parked slot')].map((slot) => slot.getAttribute('name'));
     expect(parked).not.toContain('preview:desk-memo');
     expect(parked).not.toContain('preview:desk-screen');
@@ -389,7 +381,6 @@ describe('<dpk-view-prototype> layout', () => {
       await settle(el);
       el.querySelector<HTMLElement>('nav a span')!.click();
       await settle(el);
-      // the mock's own link did not run
       expect(el.api.navigation['step']).toBe('landing');
       const root = el.shadowRoot!;
       const composer = root.querySelector('.comment-pop')!;
@@ -403,14 +394,11 @@ describe('<dpk-view-prototype> layout', () => {
       expect(el.api.comments.map((action) => [action.target, action.payload])).toEqual([
         [{ type: 'ui', id: 'landing-mobile/a "Billing"' }, { body: 'Should say Invoices' }],
       ]);
-      // still picking, composer closed, and a pin marks the element
       expect(root.querySelector('.comment-pop')).toBeNull();
       expect(root.querySelector('.stage')?.getAttribute('data-ui-comment')).toBe('picking');
       expect(root.querySelector('.ui-pin')?.textContent?.trim()).toBe('1');
       expect(root.querySelector('.ui-pin')?.getAttribute('data-selector')).toBe('a');
-      // the step counts it
       expect(root.querySelector('.step-row[data-current="true"] .step-note')?.textContent).toBe('1');
-      // the review names the element
       expect(el.api.exportBrief()).toContain('**UI · landing-mobile › "Billing"** — `ui:landing-mobile/a "Billing"`');
     });
 
@@ -450,7 +438,6 @@ describe('<dpk-view-prototype> layout', () => {
         ['feedback', true],
         ['note', false],
       ]);
-      // the tabs read as a review comment for the agent, and a note kept on the element
       expect(
         [...root.querySelectorAll<HTMLLabelElement>('.comment-pop .comment-kind')].map((label) =>
           label.textContent?.trim(),
@@ -469,13 +456,11 @@ describe('<dpk-view-prototype> layout', () => {
       root.querySelector<HTMLButtonElement>('.comment-pop .dpk-btn--accent')!.click();
       await settle(el);
 
-      // A change to the prototype, not a review comment
       expect(el.api.comments).toEqual([]);
       expect(el.api.actions.map((action) => action.type)).toEqual(['ADD_UI_NOTE']);
       expect(el.api.actions[0]!.target).toEqual({ type: 'ui', id: 'landing-mobile/button.pay "Pay now"' });
       expect(el.api.actions[0]!.payload).toMatchObject({ id: 'note', body: 'Agreed with legal' });
       expect(root.querySelector('.ui-pin')).toBeNull();
-      // The next element is a note again, until the reader picks feedback
       el.querySelector<HTMLElement>('nav a')!.click();
       await settle(el);
       expect(root.querySelector<HTMLInputElement>('.comment-kind input[value="note"]')?.checked).toBe(true);
@@ -497,7 +482,6 @@ describe('<dpk-view-prototype> layout', () => {
       el.api.dispatch(prototypeAction.addUiNote(pay, 'n1', 'Agreed with legal', '2026-10-01T09:00:00.000Z'));
       el.api.dispatch(prototypeAction.addUiNote(pay, 'n2', 'Ship behind a flag'));
       await settle(el);
-      // Placed on the top-left corner of its element
       el.querySelector<HTMLElement>('.pay')!.getBoundingClientRect = () => new DOMRect(40, 30, 100, 24);
       window.dispatchEvent(new Event('resize'));
       const badge = (): HTMLButtonElement | null => root.querySelector<HTMLButtonElement>('.ui-note-badge');
@@ -518,7 +502,6 @@ describe('<dpk-view-prototype> layout', () => {
 
       pop()!.querySelector<HTMLButtonElement>('li[data-id="n2"] [data-role="delete-note"]')!.click();
       await settle(el);
-      // Added and deleted in the same draft: nothing is left to change
       expect(el.api.actions.map((action) => action.type)).toEqual(['ADD_UI_NOTE']);
       expect([...pop()!.querySelectorAll('li')].map((li) => li.getAttribute('data-id'))).toEqual(['n1']);
 
@@ -526,10 +509,8 @@ describe('<dpk-view-prototype> layout', () => {
       await settle(el);
       expect(pop()).toBeNull();
       expect(root.activeElement).toBe(badge());
-      // The Escape was for the list: the stage stays as it was
       expect(root.querySelector('.stage')?.getAttribute('data-ui-comment')).toBe('off');
 
-      // Commenting on the UI closes the list; the sheet lies over the badge
       badge()!.click();
       await settle(el);
       toggle(el).click();
@@ -570,7 +551,6 @@ describe('<dpk-view-prototype> layout', () => {
       expect(el.api.actions.map((action) => action.type)).toEqual(['ADD_UI_NOTE', 'SET_UI_NOTE_BODY']);
       expect(root.activeElement).toBe(pop().querySelector('li[data-id="n1"] [data-role="edit-note"]'));
 
-      // Escape leaves the text as it was and keeps the list open; Ctrl/Cmd + Enter saves
       pop().querySelector<HTMLButtonElement>('[data-role="edit-note"]')!.click();
       await settle(el);
       type('Thrown away');
@@ -607,7 +587,6 @@ describe('<dpk-view-prototype> layout', () => {
     });
 
     describe('right-click on the stage', () => {
-      /** The item this view offers for a right-click that landed on `origin`, or null. */
       const itemOf = (el: DpkViewPrototype, origin: Element | null): ContextMenuItem | null => {
         const entry = el.getContextMenuItems({ clientX: 0, clientY: 0, target: null, origin })?.[0]?.entries[0];
         return entry?.kind === 'item' ? entry : null;
@@ -628,7 +607,6 @@ describe('<dpk-view-prototype> layout', () => {
           ['item', 'comment-ui-element', m.commentOnElement],
         ]);
         expect(m.commentOnElement).toBe('Comment on element');
-        // the stage's own chrome is the stage too
         expect(itemOf(el, el.shadowRoot!.querySelector('.stage-tools'))).not.toBeNull();
       });
 
@@ -638,11 +616,9 @@ describe('<dpk-view-prototype> layout', () => {
         itemOf(el, el.querySelector('nav a span'))!.run();
         await settle(el);
         expect(mode(el)).toBe('picking');
-        // Running it again is no toggle: the reader keeps commenting.
         itemOf(el, el.querySelector('nav a'))!.run();
         await settle(el);
         expect(mode(el)).toBe('picking');
-        // The reader then picks the element, as the item promised.
         el.querySelector<HTMLElement>('.pay')!.click();
         await settle(el);
         expect(mode(el)).toBe('composing');
@@ -653,7 +629,6 @@ describe('<dpk-view-prototype> layout', () => {
 
       it('offers nothing for a right-click outside the stage', async () => {
         const el = await withMock();
-        // the sidebar is inside this element too, and a comment there is not about the mock
         expect(itemOf(el, el.shadowRoot!.querySelector('.nav'))).toBeNull();
         expect(itemOf(el, document.body)).toBeNull();
         expect(el.getContextMenuItems({ clientX: 0, clientY: 0, target: null, origin: null })).toBeNull();
@@ -661,7 +636,6 @@ describe('<dpk-view-prototype> layout', () => {
 
       it('offers nothing when no preview is on screen', async () => {
         const el = await withMock();
-        // a step without panes: the stage says the preview metadata is missing
         el.api.navigate({ story: 'billing', step: 'invoice' });
         await settle(el);
         expect(el.shadowRoot!.querySelector('.stage')).not.toBeNull();

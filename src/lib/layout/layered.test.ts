@@ -109,7 +109,6 @@ describe('layeredLayout', () => {
 });
 
 describe('layeredLayout with groups', () => {
-  /** The box bounding every node in `ids`, the same way a diagram draws a group frame. */
   const groupBox = (result: ReturnType<typeof layeredLayout>, ids: readonly string[]) => {
     const boxes = ids.flatMap((id) => {
       const found = result.nodes.find((entry) => entry.id === id);
@@ -184,7 +183,6 @@ describe('layeredLayout with groups', () => {
 });
 
 describe('layeredLayout with superGroup', () => {
-  /** The box bounding every node in `ids`, the same way a diagram draws a group frame. */
   const groupBox = (result: ReturnType<typeof layeredLayout>, ids: readonly string[]) => {
     const boxes = ids.flatMap((id) => {
       const found = result.nodes.find((entry) => entry.id === id);
@@ -205,9 +203,8 @@ describe('layeredLayout with superGroup', () => {
     x >= box.left && x <= box.right && y >= box.top && y <= box.bottom;
 
   it('nests every group inside its own superGroup, never splitting one across two', () => {
-    // No edges: with every node sharing one rank, the plain (non-nested) group
-    // banding would order bands purely by this array's interleaved A/B/A/B
-    // arrival order, splitting the two superGroups apart from each other.
+    // No edges, so every node shares one rank: plain (non-nested) group banding would order bands by this array's
+    // interleaved A/B/A/B arrival order, splitting the two superGroups apart.
     const nodes: LayoutNodeSpec[] = [
       { id: 'a1', width: 90, height: 30, group: 'agg-a1', superGroup: 'BC-A' },
       { id: 'b1', width: 90, height: 30, group: 'agg-b1', superGroup: 'BC-B' },
@@ -220,7 +217,6 @@ describe('layeredLayout with superGroup', () => {
     const boxBcA = groupBox(result, ['a1', 'a2', 'a3']);
     const boxBcB = groupBox(result, ['b1', 'b2', 'b3']);
     expect(boxesOverlap(boxBcA, boxBcB)).toBe(false);
-    // Every aggregate's own box sits fully inside its BC's box.
     expect(boxContains(boxBcA, groupBox(result, ['a1', 'a2']))).toBe(true);
     expect(boxContains(boxBcA, groupBox(result, ['a3']))).toBe(true);
     expect(boxContains(boxBcB, groupBox(result, ['b1', 'b2']))).toBe(true);
@@ -346,13 +342,8 @@ describe('arrangeBoxes', () => {
   const box = (id: string) => ({ id, width: 60, height: 40 });
 
   it('picks the row order that avoids a crossing another order would create', () => {
-    // Four equal boxes forced toward a 2x2 pack (square target aspect). `top1`
-    // connects to `bot2` and `top2` connects to `bot1`: whichever bottom-row
-    // order is chosen, one of the two possible orders draws the two edges as
-    // parallel vertical-ish lines and the other draws them as a crossing X.
-    // An order/packing that ignores crossings (e.g. plain input order) has a
-    // coin-flip chance of landing on the crossing one; a crossing-aware search
-    // must not.
+    // Four equal boxes forced toward a 2x2 pack (square target aspect), with `top1` connected to `bot2` and `top2` to
+    // `bot1`: one bottom-row order draws the two edges as parallel lines, the other as a crossing X.
     const boxes = [box('top1'), box('top2'), box('bot1'), box('bot2')];
     const edges: LayoutEdgeSpec[] = [
       { id: 'e1', from: 'top1', to: 'bot2' },

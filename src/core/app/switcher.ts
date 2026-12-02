@@ -10,29 +10,25 @@ import { html, nothing, type TemplateResult } from 'lit';
 import { onCommit } from '../../lib/dom/events';
 import { iconCheck, iconClose } from '../icons';
 
-/** The popover `aria-controls` points at. */
 export const SWITCHER_ID = 'dpk-page-switcher-menu';
 
-/** One row of the open switcher: a board to jump to, or (last) a template to add. */
 export type SwitcherRow = {
   readonly key: string;
   readonly label: string;
   readonly icon: () => TemplateResult;
-  /** Whether this is the board shown now; always `false` for an action row. */
   readonly current: boolean;
   /**
-   * `'action'` for a row that does something once — the trailing "+", and
-   * every row of the template view it opens — rendered `menuitem`. A board
-   * row is the default, `menuitemradio`, since the list as a whole picks one.
+   * `'action'` for a row that does something once — the trailing "+", and every
+   * row of the add view it opens — rendered `menuitem`. A page row is the
+   * default, `menuitemradio`, since the list as a whole picks one.
    */
   readonly kind?: 'action';
   readonly activate: () => void;
-  /** A board row only: lets the popover remove that board, mirroring the page's old remove button. */
+  /** A page row only. */
   readonly remove?: { readonly label: string; readonly activate: () => void };
   /**
-   * The page shown now: its name is renamed where it is listed, in place, so
-   * the row is that name instead of a button that would only re-open the page
-   * it is already on.
+   * The page shown now is renamed in place, so its row is that name instead of a
+   * button that would only re-open the page it is already on.
    */
   readonly rename?: { readonly label: string; readonly commit: (name: string) => void };
 };
@@ -76,25 +72,20 @@ export const renderSwitcherMenu = (
   @keydown=${on.keydown}
   @pointerenter=${on.cancelClose}
   @pointerleave=${(event: PointerEvent) => {
-    // Picking a row that swaps the whole row set (board list <-> add view, #86) can resize the
-    // popover around a pointer that never moved: the row the click landed on sat lower than the
-    // shorter set that replaces it, so the now-stationary cursor ends up past the new popover's
-    // edge, and the browser reads that as the pointer leaving. `#focusFirstSwitcherRowAfterUpdate`
-    // moves focus into that new set as it renders for exactly this swap, so treat focus still
-    // inside as the same "still engaged with this menu" signal pointer presence would otherwise be.
+    // A row that swaps the whole row set can resize the popover around a pointer that never
+    // moved: the cursor ends up past the new edge, and the browser reads that as the pointer
+    // leaving. Focus still inside is the same "still engaged with this menu" signal.
     const current = event.currentTarget;
     if (current instanceof Element && current.matches(':focus-within')) return;
     on.scheduleClose();
   }}
   @focusin=${on.cancelClose}
   @focusout=${(event: FocusEvent) => {
-    // Tab moving among this menu's own rows fires `focusout` too; only a focus that actually
-    // leaves the menu (nothing it contains) should schedule the close. Picking a row that swaps
-    // the whole row set (board list <-> add view, #86) removes the focused row's element before
-    // anything else claims focus, so the browser fires this with no `relatedTarget` at all -- not
-    // distinguishable here from a real outside press. `cancelClose` on `@focusin` is what actually
-    // saves that case: the host moves focus into the new row set once it renders, and that cancels
-    // this schedule before its delay elapses.
+    // Tab moving among this menu's own rows fires `focusout` too, so only a focus that actually
+    // leaves the menu schedules the close. A row that swaps the whole row set removes the focused
+    // element before anything else claims focus, which fires this with no `relatedTarget`, not
+    // distinguishable from a real outside press: `cancelClose` on `@focusin` is what saves that
+    // case, once the host moves focus into the new row set.
     const current = event.currentTarget;
     const next = event.relatedTarget;
     if (current instanceof Node && next instanceof Node && current.contains(next)) return;

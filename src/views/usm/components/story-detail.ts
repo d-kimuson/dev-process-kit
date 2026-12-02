@@ -1,13 +1,5 @@
 /**
- * A story's detail, as the side panel shows it.
- *
- * The panel draws it in its own shadow root, where the view's CSS does not
- * reach, so the detail carries its styles and the state only it uses: the
- * text it just copied and the search typed into a dependency picker. The panel
- * keys it on the story, so both go when another story is shown.
- *
- * Internal to the USM view: registered by the `usm` entry, not exported from
- * `components.js`.
+ * A story's detail, internal to this view: it carries its own CSS and state because the panel draws it in its own shadow root, and the panel keys it on the story.
  */
 import { LitElement, nothing, type CSSResultGroup, type PropertyDeclarations, type TemplateResult } from 'lit';
 
@@ -28,7 +20,6 @@ import { copyText } from '../../../lib/dom/clipboard';
 import { renderStoryDetail, storyDetailStyles, type StoryManage } from '../render/story-detail';
 import { statusStyles } from '../render/tone';
 
-/** How long the copy buttons say what they copied. */
 const COPIED_MS = 1500;
 
 export class DpkInternalUsmStoryDetail extends LitElement {
@@ -56,7 +47,6 @@ export class DpkInternalUsmStoryDetail extends LitElement {
   declare context: ViewRenderContext<UsmState> | null;
   declare messages: UsmMessages | null;
   declare manage: StoryManage | null;
-  /** The text the last press copied, while the buttons say so. */
   declare copied: string | null;
   /** What is typed into the dependency picker whose list is open; one is open at most. */
   declare search: DependencySearch | null;
@@ -105,9 +95,7 @@ export class DpkInternalUsmStoryDetail extends LitElement {
   }
 
   /**
-   * The picker's choices show while its field has the focus; once the focus
-   * left, the search goes with it. The highlighted choice is kept in sight as
-   * the arrow keys move it.
+   * The choices show while the field has the focus, and go with it; the arrow keys keep the highlighted one in sight.
    */
   protected override updated(): void {
     if (this.search === null) return;

@@ -1,8 +1,3 @@
-/**
- * The shared diagram edge vocabulary: glyphs, a line's drawing spec, the Lit
- * body and the styles. A board builds its ends from `END_MARKERS` (or its own
- * `EndMarker`), hands `edgeSteps` a routed polyline, and draws `edgeBody`.
- */
 export {
   END_MARKERS,
   arrow,

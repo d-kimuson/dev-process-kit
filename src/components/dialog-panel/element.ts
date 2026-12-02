@@ -10,7 +10,6 @@ import { PanelHeightController } from './height-controller';
 import { panelMessages, type PanelMessages } from './messages';
 import { scrollsInside } from './model';
 
-/** `full` draws the frame, header and control menu; `none` draws only the content (a figure). */
 export type PanelChrome = 'full' | 'none';
 
 const CHROME_CONVERTER = {
@@ -74,37 +73,20 @@ export class DpkDialogPanel extends LitElement {
       :host {
         display: block;
         color: var(--dpk-ink);
-        /*
-         * "align" is a reader-state attribute (fit alignment, "center" by
-         * default), not markup; the UA stylesheet still maps the legacy
-         * "align" content attribute to text-align through a bare
-         * [align=center] selector that matches any element, tag name
-         * aside. With no author rule of our own in the way, that is the
-         * only declaration text-align gets, so it wins and every slotted
-         * cell that does not set its own text-align inherits "center".
-         * Inheriting here instead restores ordinary inheritance from
-         * whatever this panel sits in.
-         */
+        /* The UA stylesheet maps the legacy [align=center] attribute to text-align on any element, which would otherwise win over inheritance for slotted cells. */
         text-align: inherit;
       }
 
       .panel {
         display: flex;
         flex-direction: column;
-        /* Auto by default; a canvas inside needs a definite height to fill. */
         height: var(--dpk-dialog-panel-height, auto);
         min-height: var(--dpk-dialog-panel-min-height, 0);
         border: 1px solid var(--dpk-rule);
-        /* A full-screen host (a board that is its page's content) squares it. */
         border-radius: var(--dpk-dialog-panel-radius, var(--dpk-radius-lg));
         background: var(--dpk-paper-raised);
         box-shadow: var(--dpk-bevel), var(--dpk-shadow-sm);
         overflow: hidden;
-        /*
-         * The panel arrives as one surface: a short rise and fade over the slow
-         * step, because it is the largest thing a page draws. It is a
-         * transform only, so nothing beside it is laid out again.
-         */
         animation: dpk-rise-in var(--dpk-dur-slow) var(--dpk-ease-out);
       }
 
@@ -135,16 +117,8 @@ export class DpkDialogPanel extends LitElement {
           ),
           var(--dpk-paper-raised);
         box-shadow: none;
-        /* Above the dock in the top layer, so nothing to clear. */
         --dpk-dock-overlap: 0px;
-        /* Nothing behind a maximized panel is visible: no axis should chain past it. */
         overscroll-behavior: contain;
-        /*
-         * Maximizing is the same panel taking the viewport rather than a new
-         * surface: it settles out of just-under-full size instead of rising,
-         * which would read as a bounce. Restoring drops the class, and the
-         * base '.panel' entrance above plays again — the way back out.
-         */
         animation: dpk-scale-in var(--dpk-dur) var(--dpk-ease-out);
       }
 
@@ -169,7 +143,6 @@ export class DpkDialogPanel extends LitElement {
         color: var(--dpk-ink);
       }
 
-      /* A long heading or subject elides (the full text is its tooltip) instead of pushing the actions off. */
       .title,
       .subject {
         min-width: 0;
@@ -194,7 +167,6 @@ export class DpkDialogPanel extends LitElement {
         flex-wrap: wrap;
       }
 
-      /* The body and the control menu floating over it. */
       .frame {
         position: relative;
         display: flex;
@@ -224,12 +196,10 @@ export class DpkDialogPanel extends LitElement {
         overflow: hidden;
       }
 
-      /* Scrolled to the end, the last of the body clears the control menu. */
       .frame[data-controls] > .body {
         padding-bottom: 56px;
       }
 
-      /* A canvas: as tall as --dpk-canvas-height, or what is left of a sized panel. */
       :host([canvas]) .frame {
         flex: 1 1 var(--dpk-canvas-height, 420px);
         min-height: 220px;
@@ -240,7 +210,6 @@ export class DpkDialogPanel extends LitElement {
         position: absolute;
         inset: 0;
         overflow: hidden;
-        /* Same reasoning as .body: contain the horizontal edge only. */
         overscroll-behavior-x: contain;
         touch-action: none;
         cursor: grab;
@@ -270,12 +239,10 @@ export class DpkDialogPanel extends LitElement {
       .world {
         position: absolute;
         inset: 0 auto auto 0;
-        /* Content that lays out in flow measures itself; a given content box overrides this inline. */
         width: max-content;
         transform-origin: 0 0;
       }
 
-      /* The control menu: a floating bar at the bottom, in the manner of a whiteboard's. */
       .controls {
         position: absolute;
         right: 12px;
@@ -290,11 +257,6 @@ export class DpkDialogPanel extends LitElement {
         background: var(--dpk-glass);
         backdrop-filter: blur(12px);
         box-shadow: var(--dpk-bevel), var(--dpk-shadow-sm);
-        /*
-         * The menu comes up a step after the panel it floats on, so the eye
-         * lands on the content first and the tools arrive once it is there.
-         * Fade only: the panel's own rise already moves it.
-         */
         animation: dpk-fade-in var(--dpk-dur) var(--dpk-ease) backwards;
         animation-delay: var(--dpk-stagger);
       }
@@ -303,12 +265,6 @@ export class DpkDialogPanel extends LitElement {
         display: none;
       }
 
-      /*
-       * Maximized, or with no maximize button to offer at all (a full-page
-       * board's frame, which never sets "maximizable" — see the diagrams'
-       * own "frameControls"), the menu has the whole viewport width to sit
-       * in, so it moves off the corner and centers at the bottom instead.
-       */
       .panel.is-maximized .controls,
       :host(:not([maximizable])) .controls {
         right: auto;
@@ -394,11 +350,6 @@ export class DpkDialogPanel extends LitElement {
         }
       }
 
-      /*
-       * A figure in the page's flow: no frame to draw, no header or menu over
-       * it, and a canvas that takes the height its content needs rather than
-       * a fixed one to pan inside.
-       */
       :host([chrome='none']) .panel {
         border: 0;
         border-radius: 0;
@@ -446,35 +397,25 @@ export class DpkDialogPanel extends LitElement {
     chrome: { type: String, reflect: true, converter: CHROME_CONVERTER },
   };
 
-  /** Header title. The `heading` slot replaces it with markup. */
   declare heading: string | null;
-  /** Header subtitle, after the title. */
   declare subject: string | null;
-  /** Shows the maximize button. */
   declare maximizable: boolean;
-  /** Whether the panel covers the viewport. Settable; the button and Escape toggle it too. */
   declare maximized: boolean;
-  /** Shows the resize grip. */
   declare resizable: boolean;
-  /** Makes the body a pan/zoom canvas. */
   declare canvas: boolean;
   /**
    * Makes the canvas a scroller of its content rather than a surface to pan
    * and zoom: 100%, at its own place, and no further than its own edges.
    */
   declare scrolling: boolean;
-  /** The content box's width in world pixels; measured from the content when absent. */
   declare contentWidth: number | null;
-  /** The content box's height in world pixels; measured from the content when absent. */
   declare contentHeight: number | null;
   declare initial: CanvasInitial;
   declare align: ViewportAlign;
   declare fitMode: 'all' | 'width';
-  /** Accessible name of the canvas. */
   declare label: string | null;
   /** `full` (default) draws the title row; `none` leaves it out. */
   declare header: PanelHeader;
-  /** `full` (default) draws the whole shell; `none` draws only the content. */
   declare chrome: PanelChrome;
 
   readonly #i18n = new LocaleController(this);
@@ -504,9 +445,7 @@ export class DpkDialogPanel extends LitElement {
     this,
     () => this.renderRoot.querySelector<HTMLElement>('.panel')?.offsetHeight ?? 0,
   );
-  /** The height the panel took in the page, kept by a placeholder while it is maximized. */
   #placeholderHeight = 0;
-  /** Whether anything is assigned to the `controls` slot. */
   #hasControls = false;
 
   constructor() {
@@ -526,14 +465,10 @@ export class DpkDialogPanel extends LitElement {
     this.header = HEADER_CONVERTER.fromAttribute(this.getAttribute('header'));
     this.chrome = CHROME_CONVERTER.fromAttribute(this.getAttribute('chrome'));
     this.scrolling = this.hasAttribute('scrolling');
-    // On the host, so a key or a wheel turn from slotted content is seen too.
     this.addEventListener('keydown', this.#restoreOnEscape);
     this.addEventListener('wheel', this.#holdWheel, { passive: false });
   }
 
-  // ------------------------------------------------------------- canvas API
-
-  /** The current view of the canvas: translation in canvas pixels and the scale. */
   get view(): ViewState {
     return this.#canvas.view;
   }
@@ -542,17 +477,14 @@ export class DpkDialogPanel extends LitElement {
     this.#canvas.fit();
   }
 
-  /** Width-fitted and top-aligned: for tall content read by scrolling. */
   fitWidth(): void {
     this.#canvas.fitWidth();
   }
 
-  /** Fits one world-space box to the canvas, zooming past 100% if needed. */
   fitTo(box: ViewportBox): void {
     this.#canvas.fitTo(box);
   }
 
-  /** 100%, the content's top-left corner (or `corner`, in world pixels) at the canvas's. */
   reset(corner?: ViewportPoint): void {
     this.#canvas.reset(corner);
   }
@@ -561,12 +493,10 @@ export class DpkDialogPanel extends LitElement {
     this.#canvas.zoom(factor);
   }
 
-  /** Re-applies the current view, e.g. after the canvas changed size. */
   apply(): void {
     this.#canvas.apply();
   }
 
-  /** Back to the opening view. */
   resetView(): void {
     this.#canvas.open();
   }
@@ -581,8 +511,6 @@ export class DpkDialogPanel extends LitElement {
     return this.chrome !== 'none' && this.canvas;
   }
 
-  // -------------------------------------------------------------- lifecycle
-
   protected override willUpdate(changed: PropertyValues<this>): void {
     if (changed.has('maximized') && this.maximized) {
       this.#placeholderHeight = this.renderRoot.querySelector<HTMLElement>('.panel')?.offsetHeight ?? 0;
@@ -591,7 +519,6 @@ export class DpkDialogPanel extends LitElement {
 
   protected override updated(changed: PropertyValues<this>): void {
     if (changed.has('maximized')) this.#syncTopLayer();
-    // The controller reads the alignment once; a change rebuilds it.
     const rebuild =
       (changed.has('canvas') && this.canvas !== this.#canvas.attached) ||
       (changed.has('scrolling') && this.canvas) ||
@@ -604,7 +531,6 @@ export class DpkDialogPanel extends LitElement {
   }
 
   protected override render(): unknown {
-    // Read from the children, so the menu does not appear a frame late; the slot reports later changes.
     this.#hasControls = Array.from(this.children).some((child) => child.slot === 'controls');
     const chromeless = this.chrome === 'none';
     const headerless = this.header === 'none';
@@ -652,7 +578,6 @@ export class DpkDialogPanel extends LitElement {
   }
 
   #renderCanvas(): TemplateResult {
-    // A static figure has no view to navigate, so it is not a keyboard stop either.
     const tabindex = this.chrome === 'none' ? nothing : '0';
     return html`<div
       class="body canvas"
@@ -665,7 +590,6 @@ export class DpkDialogPanel extends LitElement {
     </div>`;
   }
 
-  /** The floating menu. Always rendered, so the `controls` slot can report what lands in it. */
   #renderControls(show: boolean): TemplateResult {
     const m = this.#m;
     const groups = [
@@ -679,7 +603,7 @@ export class DpkDialogPanel extends LitElement {
     </div>`;
   }
 
-  /** The value is written straight from `onView`, so it is static text here, never a binding. */
+  /** The value is written straight from `onView`, so it stays static text here, never a binding. */
   #renderZoom(): TemplateResult {
     const m = this.#m;
     return html`<button type="button" aria-label=${m.zoomOut} title=${m.zoomOut} @click=${() => this.zoom(1 / 1.1)}>
@@ -766,7 +690,6 @@ export class DpkDialogPanel extends LitElement {
     }
   }
 
-  /** While maximized nothing is visible behind the panel, so a turn that scrolls nothing inside is held. */
   readonly #holdWheel = (event: WheelEvent): void => {
     if (!this.maximized || event.defaultPrevented) return;
     const path = event.composedPath();
@@ -789,7 +712,6 @@ export class DpkDialogPanel extends LitElement {
     if (!scrollsInside(boxes, event.deltaX, event.deltaY)) event.preventDefault();
   };
 
-  /** Escape restores, unless something inside used the key (it calls `preventDefault()`). */
   readonly #restoreOnEscape = (event: KeyboardEvent): void => {
     if (!this.maximized || event.key !== 'Escape' || event.defaultPrevented) return;
     event.preventDefault();

@@ -74,7 +74,7 @@ describe('usm page tabs: the ones that do not fit fold into a more menu', () => 
   });
 
   it('folds the trailing tabs behind the more button, and lists them in its menu', async () => {
-    rowWidth = 400; // 3 × 120 beside the 36 of the button
+    rowWidth = 400;
     const el = await mount();
     expect(shownTabs(el)).toEqual(['map', 'list', 'dependencies']);
     const folded = el.shadowRoot!.querySelector('.page-tabs [data-tab="burndown"]')!;
@@ -90,7 +90,6 @@ describe('usm page tabs: the ones that do not fit fold into a more menu', () => 
     const burndown = el.shadowRoot!.querySelector<HTMLAnchorElement>('#tabs-menu [data-tab="burndown"]')!;
     expect(burndown.getAttribute('href')).toContain('tab=burndown');
 
-    // choosing a tab closes the menu
     burndown.click();
     await settle(el);
     expect(el.shadowRoot!.querySelector('#tabs-menu')).toBeNull();
@@ -106,7 +105,6 @@ describe('usm page tabs: the ones that do not fit fold into a more menu', () => 
   });
 
   it('shows the map for a stored tab that the template no longer has', async () => {
-    // statuses, labels and members moved into the settings dialog: a link or a
     // stored hash still carrying one of their tabs lands on the map.
     for (const stored of ['statuses', 'labels', 'members']) {
       document.body.innerHTML = '';

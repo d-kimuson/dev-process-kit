@@ -10,7 +10,6 @@ export type ColorScheme = 'light' | 'dark';
 export type ColorSchemeSources = {
   /** The reader's toggle, or `null` when they have not overridden the default. */
   readonly preference: ColorScheme | null;
-  /** The template element's `theme` attribute. */
   readonly authored: ColorScheme | null;
   readonly environment: ColorScheme;
 };
@@ -23,19 +22,12 @@ const defaultScheme = (sources: ColorSchemeSources): ColorScheme => sources.auth
 export const resolveColorScheme = (sources: ColorSchemeSources): ColorScheme =>
   sources.preference ?? defaultScheme(sources);
 
-/**
- * The preference after one press of the toggle. Landing on the default stores
- * nothing, so a reader who toggles twice follows the environment again.
- */
+/** Landing on the default stores nothing, so a reader who toggles twice follows the environment again. */
 export const toggledPreference = (sources: ColorSchemeSources): ColorScheme | null => {
   const next: ColorScheme = resolveColorScheme(sources) === 'dark' ? 'light' : 'dark';
   return pickedPreference(sources, next);
 };
 
-/**
- * The preference after the reader picks a scheme outright (the settings
- * dialog's two options). Picking the default stores nothing, exactly as a
- * toggle that lands back on it does.
- */
+/** Picking the default stores nothing. */
 export const pickedPreference = (sources: ColorSchemeSources, scheme: ColorScheme): ColorScheme | null =>
   scheme === defaultScheme(sources) ? null : scheme;

@@ -6,13 +6,11 @@ defineDialog();
 
 type Opened = { dialog: DpkDialog; close: ReturnType<typeof vi.fn> };
 
-/** What the dialog last announced it closed with, as its `dpk-dialog-close` detail. */
 const closedWith = (close: ReturnType<typeof vi.fn>, call = 0): unknown => {
   const event = close.mock.calls[call]?.[0];
   return event instanceof CustomEvent ? (event.detail as unknown) : null;
 };
 
-/** A button that had focus before the dialog opened: the opener focus returns to. */
 const mount = async (
   attributes: Record<string, string> = { label: 'Filters' },
   inner = '<p>Body</p><button slot="footer" type="button">Apply</button>',
@@ -112,7 +110,6 @@ describe('<dpk-dialog>', () => {
 
     dialog.show();
     await dialog.updateComplete;
-    // The first thing a Tab would reach inside the panel, not the page behind it.
     expect(dialog.shadowRoot?.activeElement).toBe(nativeDialog(dialog).querySelector('.dpk-dialog-close'));
 
     dialog.close();
@@ -138,11 +135,9 @@ describe('<dpk-dialog>', () => {
     const { close } = await open(dialog);
     const surface = nativeDialog(dialog);
 
-    // A press inside the panel bubbles through the dialog, but targets the control.
     surface.querySelector<HTMLElement>('.dpk-dialog-title')?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
     expect(dialog.open).toBe(true);
 
-    // A press on the backdrop targets the dialog element itself.
     surface.dispatchEvent(new MouseEvent('click', { bubbles: true }));
     await dialog.updateComplete;
     expect(dialog.open).toBe(false);

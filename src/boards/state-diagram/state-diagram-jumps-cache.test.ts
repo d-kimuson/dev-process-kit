@@ -7,7 +7,6 @@ import { DpkBoardStateDiagram } from './element';
 import { defineStateDiagram } from './index';
 import { parseStateData } from './model';
 
-// Wrap the real pass so a test can count how often the board recomputes jumps.
 vi.mock('../../lib/layout/line-jumps', async (importOriginal) => {
   const actual = await importOriginal<typeof LineJumps>();
   return { ...actual, jumpedPaths: vi.fn(actual.jumpedPaths) };
@@ -57,14 +56,10 @@ describe('state diagram jump memo', () => {
     const initial = calls();
     expect(initial).toBeGreaterThan(0);
 
-    // A selection only changes classes; the routes are unchanged, so no recompute.
     element.select({ kind: 'node', id: 'a' });
     await settle(element);
     expect(calls()).toBe(initial);
 
-    // A whole drag/drop cycle re-routes the moved state on every render, but
-    // once dropped the routes are the same again — and the memo holds, where a
-    // layout-object key would have missed every time.
     const card = element.renderRoot.querySelector<HTMLElement>('[data-state="a"]');
     if (!card) throw new Error('missing state card');
     pointer(card, 'pointerdown', 10, 10);

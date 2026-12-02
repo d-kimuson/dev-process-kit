@@ -1,8 +1,6 @@
 /**
- * Speaker notes and presentation mode: what the reader writes into a deck and how
- * they view it. It runs in happy-dom (the default environment) on purpose — the
- * presentation surface is a fixed overlay the view owns, not the browser's full
- * screen, so nothing here needs a browser-only API.
+ * Speaker notes and presentation mode. Happy-dom (the default environment) is enough: the presentation
+ * surface is a fixed overlay the view owns, not the browser's full screen.
  */
 import { afterEach, describe, expect, it } from 'vitest';
 
@@ -126,7 +124,6 @@ describe('speaker notes', () => {
       ['SET_SLIDE_NOTES', { type: 'slide', id: 'how' }, { notes: 'ここで図を指す' }],
     ]);
     expect(element.api.state.slides.find((slide) => slide.id === 'how')?.notes).toBe('ここで図を指す');
-    // Saved: the field now starts from what it holds, so nothing is left to save.
     expect(save()?.disabled).toBe(true);
   });
 
@@ -166,7 +163,6 @@ describe('speaker notes', () => {
     await typeIntoNotes(element, 'ここで図を指す');
     root(element).querySelector<HTMLButtonElement>('.slide-notes-save')?.click();
     await settle(element);
-    // The rail counts it as a change and never as a comment.
     expect(
       root(element).querySelector('.dpk-review-toggle[data-section="changes"] .dpk-review-badge')?.textContent,
     ).toBe('1');

@@ -1,5 +1,5 @@
 /**
- * Chaos fixtures for `dpk-template-slides`.
+ * Chaos fixtures for the slides view.
  *
  * @typedef {{
  *   description: string,

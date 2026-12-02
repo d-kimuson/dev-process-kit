@@ -25,7 +25,6 @@ const TAB_FEATURES: { readonly [tab in UsmTab]?: UsmFeature } = { burndown: 'est
 /** The values a tab also answers to, so a page's old links keep opening it. */
 const TAB_ALIASES: { readonly [value: string]: UsmTab | undefined } = { table: 'list' };
 
-/** The tabs the map has, in order: every tab but those of a feature that is off. */
 export const usmTabsOf = (state: UsmState): readonly UsmTab[] => {
   return USM_TABS.filter((tab) => {
     const feature = TAB_FEATURES[tab];

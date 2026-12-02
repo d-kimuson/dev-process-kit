@@ -10,10 +10,8 @@ export type LocatorRoot = Element | ShadowRoot | Document;
 /** Whether a node is a document, without an `instanceof` a frame's own document would fail. */
 export const isDocumentNode = (node: Node): node is Document => node.nodeType === Node.DOCUMENT_NODE;
 export type ElementLocation = {
-  /** Shortest `>`-chained selector, from the container, that matches this element only. */
   readonly selector: string;
   readonly tag: string;
-  /** What the element says (its text, label, placeholder or alt), shortened. */
   readonly text?: string;
 };
 
@@ -21,10 +19,6 @@ const INTERACTIVE = 'a, button, input, select, textarea, label, summary, [role="
 const IDENTIFIER = /^-?[A-Za-z_][\w-]*$/;
 const TEXT_LIMIT = 40;
 
-/**
- * What a click on `element` is about: the control it belongs to (a click on the
- * icon inside a button is about the button), else the element itself.
- */
 export const pickableElement = (element: Element, container: Element): Element => {
   const control = element.closest(INTERACTIVE);
   return control !== null && control !== container && container.contains(control) ? control : element;
@@ -98,7 +92,7 @@ export const locateElement = (element: Element, container: LocatorRoot): Element
   };
 };
 
-/** The element a selector from `locateElement` names, or `null` once the markup no longer has it. */
+/** `null` once the markup no longer has the element a `locateElement` selector names. */
 export const findLocated = (container: Element, selector: string): Element | null => {
   if (selector === ':scope') return container;
   return findWithin(container, selector);

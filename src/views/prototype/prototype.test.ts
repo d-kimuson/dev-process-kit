@@ -413,14 +413,12 @@ describe('prototype applyAction', () => {
         action(prototypeAction.addStep('account', 'd', 'D', [{ screen: 'screen-a', preview: 'ghost' }])),
       ),
     ).toBeNull();
-    // the same screen twice needs a distinct pinned rendition on each pane
     expect(
       applyPrototypeAction(
         state(),
         action(prototypeAction.addStep('account', 'd', 'D', [{ screen: 'screen-a' }, { screen: 'screen-a' }])),
       ),
     ).toBeNull();
-    // a material is checked like a preview of the base: an envelope needs a mail
     expect(
       applyPrototypeAction(
         state(),
@@ -518,7 +516,6 @@ describe('prototype presentation', () => {
   });
 
   it('offers comment targets for activity, story, step and screen', () => {
-    // Step refs carry the path: a bare step id is not unique across stories.
     expect(
       prototypeDefinitionFor('en')
         .commentTargets(state(), {})
@@ -605,7 +602,6 @@ describe('prototype target refs', () => {
     });
     expect(findStep(base, 'one.s.landing')?.step.name).toBe('L1');
     expect(findStep(base, 'two.s.landing')?.step.name).toBe('L2');
-    // A draft action pointed at the path must not leak into the other story.
     const renamed = applyPrototypeAction(
       base,
       action({ type: 'SET_STEP_NAME', target: { type: 'step', id: 'two.s.landing' }, payload: { name: 'Renamed' } }),
@@ -657,7 +653,6 @@ describe('prototype navigation', () => {
       story: 'notes',
       step: 'n',
     });
-    // a story id the current activity holds wins over the same id elsewhere
     expect(resolvePrototypeNavigation(state(), { activity: 'onboarding', story: 'profile' })).toMatchObject({
       activity: 'onboarding',
       story: 'profile',
@@ -696,18 +691,15 @@ describe('prototype navigation', () => {
     expect(resolvePrototypeNavigation(state(), { step: 'a', preview: 'a-mobile' })).toMatchObject({
       preview: 'a-mobile',
     });
-    // an unknown preview id falls back to the first preview of the step's screen
     expect(resolvePrototypeNavigation(state(), { step: 'a', preview: 'nope' })).toMatchObject({
       preview: 'a-mobile',
     });
-    // a step without a screen drops the key entirely
     expect(resolvePrototypeNavigation(state(), { step: 'b', preview: 'a-mobile' })).not.toHaveProperty('preview');
   });
 });
 
 describe('prototype change targets', () => {
   const definition = prototypeDefinitionFor('en');
-  /** Where "Show" on a change about `ref` lands, from `from`. */
   const landing = (ref: string, from: Navigation = {}) => {
     const target = parseTargetRef(ref);
     const patch = definition.navigationFor?.(state(), definition.canonicalTarget?.(state(), target) ?? target);

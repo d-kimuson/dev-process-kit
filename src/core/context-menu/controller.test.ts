@@ -7,7 +7,6 @@ import type { ContextMenuGroup, ContextMenuRequest } from './types';
 import { ContextMenuController } from './controller';
 import { contextMenuMessages } from './messages';
 
-/** A minimal context-menu host: no chrome, one provider that records the requests it is asked. */
 class ProbeHost extends LitElement {
   static override properties = { definition: { attribute: false } };
 

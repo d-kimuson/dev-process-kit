@@ -57,10 +57,6 @@ const arrow = (before: string | undefined, after: string): string => {
   return before === undefined ? `→ "${after}"` : `"${before}" → "${after}"`;
 };
 
-/**
- * Action vocabulary -> human text. This is the only place the CommentPanel
- * needs from the template besides `serialize`.
- */
 const describers = (m: PrototypeMessages): Record<string, (action: DraftAction, state: PrototypeState) => Summary> =>
   ({
     SET_ACTIVITY_NAME: (action, state) => ({
@@ -268,25 +264,20 @@ export const prototypeTargetLabel = (m: PrototypeMessages, state: PrototypeState
   }
 };
 
-/** `Desktop › "Save"`: the preview it is on, then what the element says (or its selector). */
 export const prototypeUiTargetName = (preview: PrototypePreview, target: UiTarget): string => {
   const element = target.text === undefined ? target.selector : `"${target.text}"`;
   return `${preview.label ?? preview.id} › ${element}`;
 };
 
 export type UiCommentPin = {
-  /** The comment action. */
   readonly id: string;
   readonly previewId: string;
   readonly selector: string;
-  /** The page of an iframe preview the element is on: the pin shows only while the frame shows it. */
   readonly url?: string;
-  /** 1-based number of the pin among the comments on screen. */
   readonly number: number;
   readonly body: string;
 };
 
-/** The UI comments on the given previews, numbered in draft order, for the pins drawn over them. */
 export const prototypeUiCommentPins = (
   comments: readonly DraftAction[],
   previewIds: readonly string[],
@@ -308,19 +299,14 @@ export const prototypeUiCommentPins = (
   return pins;
 };
 
-/** The notes kept on one element of a preview on screen: a badge on the element. */
 export type UiNoteBadge = {
   readonly previewId: string;
   readonly selector: string;
-  /** The page of an iframe preview the element is on, as its notes record it. */
   readonly url?: string;
-  /** `Desktop › "Save"`, as the element is named in a `ui` target. */
   readonly label: string;
-  /** Oldest first. */
   readonly notes: readonly UiNote[];
 };
 
-/** The notes on the given previews, one badge per element, in the order their first note was written. */
 export const prototypeUiNoteBadges = (state: PrototypeState, previewIds: readonly string[]): readonly UiNoteBadge[] =>
   previewIds.flatMap((previewId) => {
     const preview = findPreview(state, previewId)?.preview;
@@ -343,7 +329,6 @@ export const prototypeUiNoteBadges = (state: PrototypeState, previewIds: readonl
     });
   });
 
-/** What the element said, as its latest note recorded it. */
 const textOf = (notes: readonly UiNote[]): { readonly text?: string } => {
   const text = [...notes].reverse().find((note) => note.text !== undefined)?.text;
   return text === undefined ? {} : { text };
@@ -354,14 +339,12 @@ const findUiNote = (state: PrototypeState, noteId: string): UiNote | undefined =
     .flatMap((preview) => preview.notes ?? [])
     .find((note) => note.id === noteId);
 
-/** How many UI comments sit on the given previews: the step list counts them with the step's own. */
 export const prototypeUiCommentCount = (comments: readonly DraftAction[], previewIds: readonly string[]): number => {
   return prototypeUiCommentPins(comments, previewIds).length;
 };
 
 const ABSOLUTE_URL = /^[a-z][a-z0-9+.-]*:/i;
 
-/** Where the page's addresses start: `baseUrl`, else a placeholder domain from the title. Ends with `/`. */
 const siteBase = (state: PrototypeState): string => {
   const configured = state.baseUrl?.trim();
   // `slugify` answers 'item' when nothing usable is left; read that as "unnamed".
@@ -375,17 +358,11 @@ const siteBase = (state: PrototypeState): string => {
 };
 
 /**
- * Address shown in the browser chrome. The mock's `data-url` wins (it can
- * change as the reader uses the mock), then `preview.url`, resolved against
- * the site's base when it is a path (`/cart`), then `baseUrl`, then a
- * placeholder domain derived from the page title
- * (`https://kumoma.example.com/<preview id>`), so a preview never shows an
- * internal id as if it were a protocol.
+ * The mock's `data-url` wins, then `preview.url` resolved against the site's base when it is a path, then `baseUrl`, then a placeholder domain from the title.
  */
 export const prototypePreviewUrl = (
   state: PrototypeState,
   preview: PrototypePreview,
-  /** What the mock's light DOM put in `data-url` (the page is showing another address of it). */
   override: string | null | undefined = null,
 ): string => {
   const base = siteBase(state);
@@ -399,10 +376,6 @@ export const prototypePreviewUrl = (
   }
 };
 
-/**
- * The navigation that brings a target on stage, for a change's "Show". A
- * screen stays in the reader's view: the scenario moves to a step showing it.
- */
 export const prototypeNavigationFor = (target: ActionTarget): NavigationPatch | null => {
   switch (target.type) {
     case 'activity':
@@ -418,11 +391,6 @@ export const prototypeNavigationFor = (target: ActionTarget): NavigationPatch | 
   }
 };
 
-/**
- * What the stage shows, as space-separated target refs for the change
- * notices to find: the step or screen on it, the story and activity around a
- * step, and the screens of its panes.
- */
 export const prototypeStageTargets = (located: PrototypeLocation, frames: StageFrames | null): string => {
   const targets: ActionTarget[] =
     located.kind === 'screen'
@@ -438,33 +406,22 @@ export const prototypeStageTargets = (located: PrototypeLocation, frames: StageF
   return [...new Set(targets.map(targetRef))].join(' ');
 };
 
-/** One pane on stage: a rendition of a screen of the product, or a material at hand. */
 export type StagePane =
   | {
       readonly kind: 'screen';
       readonly screen: ScreenLocation;
-      /** The rendition on screen. */
       readonly preview: PrototypePreview;
-      /** Whether the step pins the rendition, so the hash does not select it. */
       readonly pinned: boolean;
-      /** The renditions to switch between; empty when the step pins one or there is only one. */
       readonly tabs: readonly PrototypePreview[];
     }
   | { readonly kind: 'material'; readonly preview: PrototypePreview };
 
 export type StageFrames = {
-  /** `side-by-side` when several panes share the stage. */
   readonly layout: 'single' | 'side-by-side';
   readonly panes: readonly StagePane[];
-  /** The previews on screen, pane by pane. */
   readonly shown: readonly PrototypePreview[];
 };
 
-/**
- * The renditions the hash selects: `preview` lists one per switchable screen
- * on stage (`cart-mobile,refund-desktop`). Preview ids are global, so each id
- * names its screen as well.
- */
 const PREVIEW_SEPARATOR = ',';
 
 const requestedRenditions = (nav: Navigation): readonly string[] => nav['preview']?.split(PREVIEW_SEPARATOR) ?? [];
@@ -472,12 +429,6 @@ const requestedRenditions = (nav: Navigation): readonly string[] => nav['preview
 const sameRendition = (a: PrototypePreview, b: PrototypePreview): boolean =>
   a.kind === b.kind && a.viewport === b.viewport;
 
-/**
- * The rendition the hash selects among a screen's. A link from another screen
- * carries that screen's rendition, so the reader stays on the same kind of
- * rendition (the phone app, the PC browser) when the screen has one; else the
- * screen opens on its first.
- */
 const selectRendition = (
   state: PrototypeState,
   renditions: readonly PrototypePreview[],
@@ -519,11 +470,6 @@ const stepPanes = (state: PrototypeState, step: PrototypeStep, nav: Navigation):
     return shown ? [shown] : [];
   });
 
-/**
- * What is on stage: in the scenario view, the panes of the step in its order;
- * in the app view, the screen alone. A screen's renditions are tabs unless
- * the step pins one.
- */
 export const prototypeStageFrames = (state: PrototypeState, located: StageLocation, nav: Navigation): StageFrames => {
   if (located.kind === 'screen') {
     const pane = screenPane(state, located, undefined, nav);
@@ -532,7 +478,6 @@ export const prototypeStageFrames = (state: PrototypeState, located: StageLocati
   return stageFrames(stepPanes(state, located.step, nav));
 };
 
-/** The `preview` of the hash once the reader switches one pane to `previewId`; the other panes keep theirs. */
 export const prototypeRenditionSelection = (frames: StageFrames, previewId: string): string => {
   return frames.panes
     .flatMap((pane) => {
@@ -542,18 +487,12 @@ export const prototypeRenditionSelection = (frames: StageFrames, previewId: stri
     .join(PREVIEW_SEPARATOR);
 };
 
-/** The actions of one screen on stage, and the renditions of it on screen they play on. */
 export type ScreenActionGroup = {
   readonly screen: PrototypeScreen;
   readonly previewIds: readonly string[];
   readonly actions: readonly ScreenAction[];
 };
 
-/**
- * What the reader can make the screens on stage do, screen by screen in the
- * order their previews are on screen (`shownIds`). A screen without actions,
- * and a material (which is no screen of the product), offer nothing.
- */
 export const prototypeScreenActions = (
   state: PrototypeState,
   shownIds: readonly string[],
@@ -569,12 +508,10 @@ export const prototypeScreenActions = (
   return [...groups.values()].map(({ screen, previewIds }) => ({ screen, previewIds, actions: screen.actions }));
 };
 
-/** Every preview a step can show: its materials and the renditions of its screens. */
 export const prototypeStepPreviews = (state: PrototypeState, step: PrototypeStep): readonly PrototypePreview[] => {
   return [...stepMaterials(step), ...stepScreens(state, step).flatMap((entry) => entry.screen.previews)];
 };
 
-/** Why a link in a preview leads nowhere: it names no destination, or one the page does not have. */
 export type LinkProblem = 'no-destination' | 'unknown-target';
 
 const NAVIGATION_KEYS = ['activity', 'story', 'step', 'screen', 'preview'] as const;
@@ -600,10 +537,6 @@ const destinationExists = (state: PrototypeState, key: (typeof NAVIGATION_KEYS)[
   }
 };
 
-/**
- * Checks a link of a preview against the page: `data-dpk-navigate` first, then
- * an `href` hash. `null` when it goes somewhere (an external URL counts).
- */
 export const prototypeLinkProblem = (
   state: PrototypeState,
   link: { readonly href: string | null; readonly navigate: string | null },
@@ -624,14 +557,11 @@ export const prototypeLinkProblem = (
 
 export type MailHeader = {
   readonly subject?: string;
-  /** The sender's display name (`Shop <a@b>` -> `Shop`), shown next to the avatar. */
   readonly sender?: string;
-  /** First letter of the sender, drawn as the avatar. */
   readonly initial?: string;
   readonly rows: readonly { readonly label: string; readonly value: string }[];
 };
 
-/** The envelope of a `mail` preview in the order a mail client shows it, without empty rows. */
 export const prototypeMailHeader = (m: PrototypeMessages, preview: PrototypePreview): MailHeader => {
   const mail = preview.mail ?? {};
   const rows = [

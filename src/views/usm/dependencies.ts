@@ -2,7 +2,6 @@ import { blockerOptions as blockerOptionsIn, dependentOptions as dependentOption
 import { isFinishedStatus } from './done-status';
 import { findStory, type UserStory, type UsmState } from './model';
 
-/** How a story sits in the dependency graph. */
 export type StoryDependency = {
   /** The stories it waits on, in the order it lists them. */
   readonly blockers: readonly string[];
@@ -12,10 +11,7 @@ export type StoryDependency = {
   readonly dependents: readonly string[];
 };
 
-/**
- * A story is finished once it stands in the done status or past it. A map
- * without statuses cannot tell, so every blocker stays open there.
- */
+/** A map without statuses cannot tell what is done, so every blocker stays open there. */
 export const isFinished = (state: UsmState, story: UserStory): boolean => isFinishedStatus(state, story.statusId);
 
 export const dependencyOf = (state: UsmState, storyId: string): StoryDependency => {

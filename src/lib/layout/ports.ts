@@ -1,32 +1,19 @@
 /**
- * Per-end port placement for a batch of edges: where each edge should leave or
- * enter a node, and on which side.
+ * Per-end port placement for a batch of edges: where each edge should leave or enter a node, and on which side.
  *
- * The routers in this directory connect two points, and the layouts that feed
- * them only knew one point per node side (the side's midpoint). Every edge
- * touching that side therefore left from the same pixel and ran along the same
- * line until its own first bend — two relations drawn as one stroke, which is
- * `scoreLayout`'s `collinearOverlap`. This module is the missing step before
- * routing: it gives each end of each edge its own point on its node's side,
- * fanned around the side's middle by a gap that shrinks when the side is short
- * (a clamped fan, so a node with many incident edges never gets a port outside
- * its own side).
- *
- * The ordering inside one side is the reader's own order — by where the other
- * end of the edge sits along that side, then by edge id — so two edges leaving
- * for different targets do not swap lanes between renders, and an edge that
- * points up always leaves above one that points down. That is what keeps a
- * fan-out crossing-free: the ports and the lanes they feed are in one order.
+ * A router only connects two points, and a layout that gives one point per node side (the side's midpoint) makes
+ * every edge on that side leave from the same pixel and run along the same line until its own first bend. This
+ * gives each end its own point on its node's side, fanned around the side's middle by a gap that shrinks when the
+ * side is short (so a port never leaves its own side), and ordered by where the other end sits along that side, so
+ * two edges leaving for different targets do not swap lanes between renders and a fan-out stays crossing-free.
  *
  * Pure and deterministic: no DOM, no layout engine, same input → same ports.
  */
 
 import type { LayoutPoint } from './layered';
 
-/** The side of a node's box an edge leaves or enters. */
 export type PortSide = 'left' | 'right' | 'top' | 'bottom';
 
-/** A node the fan places ports on: its placed box, in world coordinates. */
 export type FanNode = {
   readonly id: string;
   readonly x: number;
@@ -37,7 +24,6 @@ export type FanNode = {
 
 export type FanEdge = { readonly id: string; readonly from: string; readonly to: string };
 
-/** Which end of an edge a port is for. */
 export type FanEnd = 'from' | 'to';
 
 export type FanSideContext = {
@@ -58,7 +44,6 @@ export type FanOptions = {
 };
 
 export type EdgePort = { readonly point: LayoutPoint; readonly side: PortSide };
-/** Both ends of one edge: where it leaves its source and where it enters its target. */
 export type EdgePorts = { readonly from: EdgePort; readonly to: EdgePort };
 
 const DEFAULT_INSET = 12;
@@ -67,9 +52,8 @@ const DEFAULT_GAP = 16;
 const centreOf = (node: FanNode): LayoutPoint => ({ x: node.x + node.width / 2, y: node.y + node.height / 2 });
 
 /**
- * The side of `node` that faces `other`: the dominant axis wins, so a mostly
- * horizontal edge leaves sideways and a mostly vertical one leaves vertically.
- * A node facing itself (a self-edge) has no facing side and reads as `right`.
+ * The side of `node` that faces `other`: the dominant axis wins, so a mostly horizontal edge leaves sideways and a
+ * mostly vertical one leaves vertically. A node facing itself (a self-edge) reads as `right`.
  */
 export const facingPortSide = (node: FanNode, other: FanNode): PortSide => {
   const a = centreOf(node);
@@ -80,14 +64,11 @@ export const facingPortSide = (node: FanNode, other: FanNode): PortSide => {
   return dy >= 0 ? 'bottom' : 'top';
 };
 
-/** Whether a side runs down the node's height (`y` axis) or across its width (`x` axis). */
 export const sideAxis = (side: PortSide): 'x' | 'y' => (side === 'left' || side === 'right' ? 'y' : 'x');
 
 /**
- * Where item `index` of `count` sits in `[low, high]` when the items are fanned
- * around the range's middle `gap` apart. When the range cannot hold `gap`, the
- * step shrinks to fit exactly, so every item stays inside the range and no two
- * items share a place. A single item sits at the middle.
+ * Where item `index` of `count` sits in `[low, high]` when the items are fanned around the range's middle `gap`
+ * apart. When the range cannot hold `gap`, the step shrinks to fit exactly. A single item sits at the middle.
  */
 export const fanOffset = (low: number, high: number, count: number, index: number, gap: number): number => {
   const middle = (low + high) / 2;
@@ -96,7 +77,6 @@ export const fanOffset = (low: number, high: number, count: number, index: numbe
   return middle + (index - (count - 1) / 2) * step;
 };
 
-/** The span a side offers its ports, `inset` clear of both corners. */
 const sideRange = (node: FanNode, side: PortSide, inset: number): { readonly low: number; readonly high: number } => {
   const length = sideAxis(side) === 'y' ? node.height : node.width;
   const start = sideAxis(side) === 'y' ? node.y : node.x;
@@ -105,7 +85,6 @@ const sideRange = (node: FanNode, side: PortSide, inset: number): { readonly low
   return { low: start + Math.min(inset, length / 2), high: start + Math.max(length - inset, length / 2) };
 };
 
-/** The world point at `along` on `side` of `node`. */
 const pointOnSide = (node: FanNode, side: PortSide, along: number): LayoutPoint => {
   switch (side) {
     case 'left':
@@ -133,12 +112,8 @@ type FanItem = {
 };
 
 /**
- * One port per edge end, fanned along the side it uses. Every node's sides are
- * independent of every other node's, so the result is a stable function of the
- * placed boxes and the edge list alone.
- *
- * An edge whose endpoints are not both in `nodes` is skipped, so a caller can
- * pass a wider edge list without pruning it first.
+ * One port per edge end, fanned along the side it uses. Every node's sides are independent of every other node's,
+ * and an edge whose endpoints are not both in `nodes` is skipped, so a caller can pass a wider edge list.
  */
 export const staggeredEdgePorts = (
   nodes: readonly FanNode[],

@@ -1,15 +1,4 @@
-/**
- * A yes/no prompt that blocks input until answered, as a `ReactiveController`
- * any Lit host can own. It wraps a native `<dialog>` shown with
- * `showModal()` — never `window.confirm`, which cannot be styled and blocks
- * the whole thread rather than just this one host.
- *
- * Shared by the public `dpk-confirm-dialog` element (`src/components/confirm-dialog`)
- * and the shell's own prompts (turning Check Mode off, which resets every
- * mark), which sit in `core` and so cannot depend on `components` — the
- * reason this logic lives here instead of inside the element, mirroring
- * `SelectController` (`src/core/select/controller.ts`).
- */
+/** A yes/no prompt over a native `<dialog>` in `showModal()`, so only its host is blocked and the engine supplies the modal behavior. */
 import { html, nothing, type LitElement, type ReactiveController, type ReactiveControllerHost } from 'lit';
 
 import { closeModal, isDialogOpen, openModal } from '../dialog/native-dialog';
@@ -52,7 +41,6 @@ export class ConfirmDialogController implements ReactiveController {
     this.#settle(false);
   }
 
-  /** Opens the dialog and resolves once the reader confirms, cancels, or dismisses it (Escape counts as cancel). */
   ask(options: ConfirmDialogOptions): Promise<boolean> {
     this.#settle(false);
     this.#options = options;

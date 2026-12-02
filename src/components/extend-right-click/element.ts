@@ -24,21 +24,14 @@ import {
 const TAG = 'dpk-extend-right-click';
 const WARN_PREFIX = `[dev-process-kit] ${TAG}: `;
 
-/** `copy: "text"` reads `textContent`; every other value names an attribute. */
 const TEXT_COPY = 'text';
 
-/** What a run item puts in its event's `detail`. */
 export type ExtendRightClickRunDetail = {
-  /** The item's id (also `item`, for symmetry with `group`). */
   readonly id: string;
-  /** The id of the group the item sits in. */
   readonly group: string;
   readonly item: string;
-  /** Which target matched, as authored. */
   readonly target: { readonly selector: string; readonly label: string | null };
-  /** The element the click landed on or the nearest ancestor a target selector matched. */
   readonly element: Element;
-  /** The item's own `detail` object, or `{}` when it has none. */
   readonly authored: Record<string, unknown>;
 };
 
@@ -57,7 +50,6 @@ const elementsBelow = (origin: Element, wrapper: Element): readonly Element[] | 
   return [origin, ...above.slice(0, index)];
 };
 
-/** The value a `copy` entry would put on the clipboard, or `null` when the source has none. */
 const copyValue = (element: Element, source: string): string | null => {
   const value = source === TEXT_COPY ? element.textContent : element.getAttribute(source);
   const trimmed = value?.trim() ?? '';
@@ -76,18 +68,6 @@ const matchesSelector = (element: Element, selector: string, warned: Set<string>
   }
 };
 
-/**
- * `<dpk-extend-right-click>` — author your own right-click entries in JSON
- * instead of writing a component: wrap the markup, list the selectors it
- * applies to, and each group of entries shows up in the page-wide context menu
- * when a right-click lands on (or inside) a matching element.
- *
- * It is a light-DOM wrapper (`display: contents`): its children are slotted
- * untouched, it renders no chrome of its own, and it contributes nothing but
- * `getContextMenuItems` to whatever is around it. That also means it needs a
- * context-menu host above it — a `dpk-view-*` subtree (an embedded board
- * included); a standalone board page has none today.
- */
 export class DpkExtendRightClick extends LitElement {
   static override styles: CSSResultGroup = css`
     :host {
@@ -97,13 +77,11 @@ export class DpkExtendRightClick extends LitElement {
 
   static override properties = { config: { attribute: false } };
 
-  /** The menu to contribute; wins over the JSON child while set. */
   declare config: ExtendRightClickConfig | null;
 
   #authored: ExtendRightClickConfig | null = null;
   #error: string | null = null;
   #disposeData: (() => void) | null = null;
-  /** The `config` property's parse, kept beside the value it came from so a right-click never re-parses. */
   #parsedConfig: { readonly raw: unknown; readonly parsed: ExtendRightClickConfig | null } | null = null;
 
   constructor() {
@@ -131,18 +109,10 @@ export class DpkExtendRightClick extends LitElement {
     this.#disposeData = null;
   }
 
-  /** Why the JSON child contributes no menu, if it failed to parse (read-only). */
   get error(): string | null {
     return this.#error;
   }
 
-  /**
-   * The declarative contribution: the nearest target selector that matches the
-   * clicked element or one of its ancestors inside this wrapper, mapped to menu
-   * groups. `null` — no menu, nothing to say — when there is no origin, when
-   * the click is not inside this wrapper, or when another wrapper sits between
-   * the two (that one owns the click).
-   */
   getContextMenuItems(request: ContextMenuRequest): readonly ContextMenuGroup[] | null {
     const config = this.#config();
     if (config === null) return null;
@@ -150,7 +120,6 @@ export class DpkExtendRightClick extends LitElement {
     if (!(origin instanceof Element)) return null;
     const below = elementsBelow(origin, this);
     if (below === null) return null;
-    // The nearest wrapper handles the click; an outer one stays silent.
     if (below.some((element) => element.localName === TAG)) return null;
     const match = this.#match(below, config);
     if (match === null) return null;
@@ -162,11 +131,6 @@ export class DpkExtendRightClick extends LitElement {
     return html`<slot></slot>`;
   }
 
-  /**
-   * The config in force: the `config` property (parsed once per value, so a
-   * hand-written one is checked the same way a JSON child is) wins over the
-   * JSON child. A config that fails to parse warns and contributes nothing.
-   */
   #config(): ExtendRightClickConfig | null {
     if (this.config === null) return this.#authored;
     if (this.#parsedConfig?.raw !== this.config) {
@@ -184,7 +148,6 @@ export class DpkExtendRightClick extends LitElement {
     }
   }
 
-  /** The nearest element in `below` matching any target, with the target it matched. */
   #match(
     below: readonly Element[],
     config: ExtendRightClickConfig,
@@ -229,7 +192,6 @@ export class DpkExtendRightClick extends LitElement {
     element: Element,
   ): readonly ContextMenuSubmenu[] {
     const items = this.#entries(entry.entries, group, target, element);
-    // An empty flyout is a dead end in the menu; leave it out.
     return items.length === 0 ? [] : [{ kind: 'submenu', id: entry.id, label: entry.label, items }];
   }
 
@@ -240,11 +202,9 @@ export class DpkExtendRightClick extends LitElement {
     element: Element,
   ): readonly ContextMenuItem[] {
     const copied = entry.copy === undefined ? null : copyValue(element, entry.copy);
-    // `copy` with nothing to copy is an authoring mistake the reader should not see.
     if (entry.copy !== undefined && copied === null) return [];
     const run = (): void => {
       if (copied !== null) void copyText(copied);
-      // A `copy`-only item is silent; an item that names no `event` dispatches the default one.
       if (copied !== null && entry.event === undefined) return;
       this.#dispatch(entry, group, target, element);
     };

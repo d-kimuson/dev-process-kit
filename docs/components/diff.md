@@ -7,10 +7,10 @@ Reviewers comment on a file or on a single line, and **suggest a change** to a l
 ```html
 <dpk-diff id="pr-128" heading="注文合計の型付け">
   <script type="text/x-diff">
-    diff --git a/src/total.ts b/src/total.ts
+    diff --git a/total.ts b/total.ts
     index 3b18e51..a9f2c3d 100644
-    --- a/src/total.ts
-    +++ b/src/total.ts
+    --- a/total.ts
+    +++ b/total.ts
     @@ -1,4 +1,4 @@
      import { sum } from './sum';
     -export const total = (xs) => sum(xs);
@@ -57,11 +57,11 @@ Syntax colors are picked from the file extension, with the grammars of `dpk-code
 
 ## Comment targets
 
-| Target                          | What                                                    | Label in the review              |
-| ------------------------------- | ------------------------------------------------------- | -------------------------------- |
-| `element:<id>/file/<path>`      | A file                                                  | `src/total.ts`                   |
-| `element:<id>/line/<path>/R<n>` | Line `n` of the new file: an added or an unchanged line | `src/total.ts:12 export const …` |
-| `element:<id>/line/<path>/L<n>` | Line `n` of the old file that was deleted               | `src/total.ts:-7 (deleted) …`    |
+| Target                          | What                                                    | Label in the review          |
+| ------------------------------- | ------------------------------------------------------- | ---------------------------- |
+| `element:<id>/file/<path>`      | A file                                                  | `total.ts`                   |
+| `element:<id>/line/<path>/R<n>` | Line `n` of the new file: an added or an unchanged line | `total.ts:12 export const …` |
+| `element:<id>/line/<path>/L<n>` | Line `n` of the old file that was deleted               | `total.ts:-7 (deleted) …`    |
 
 `<path>` is the file's path after the change (before it, for a deleted file), percent-encoded as one segment. An agent reading the hand-off maps `R<n>` to line `n` of the new file, `L<n>` to line `n` of the old one.
 
@@ -75,7 +75,7 @@ Each line has one "+" button in the gutter, shown when the pointer is on the lin
 
 `text` is what should stand in place of the line: one line, several lines separated by `\n`, or an empty string to delete it. Only lines of the new side (`R<n>`) take a suggestion, as on GitHub. The Suggest change tab starts from the line's current text; Suggest is enabled once the text differs. The page's [text submit key](../index.md#text-submit-key) (Ctrl/Cmd+Enter by default) submits the open tab, Escape closes the composer and keeps what was typed, Cancel discards it.
 
-A recorded suggestion is shown under its line as "Suggested change", the original line in red and the suggested lines in green, and appears in the review as `Suggested change: src/total.ts:12`. A suggestion whose line is no longer in the diff stays in the draft as stale (`target-missing`).
+A recorded suggestion is shown under its line as "Suggested change", the original line in red and the suggested lines in green, and appears in the review as `Suggested change: total.ts:12`. A suggestion whose line is no longer in the diff stays in the draft as stale (`target-missing`).
 
 ## Events
 

@@ -35,16 +35,11 @@ const EMPTY_BANDS: BpmnBands = { pools: [], contentLeft: 0 };
 /** Pools cycle through this many hues (`--bpmn-hue-<n>` in `styles.ts`). */
 const POOL_HUES = 5;
 
-/**
- * `<dpk-board-bpmn>` — a business process: pools and lanes, events, tasks,
- * gateways and the flows between them, laid out automatically from the data.
- */
 export class DpkBoardBpmn extends BoardCanvasElement<BpmnData> {
   static override styles: CSSResultGroup = [diagramStyles, bpmnStyles];
 
   #bands: BpmnBands = EMPTY_BANDS;
 
-  /** The pool and lane bands of the current layout. */
   get bands(): BpmnBands {
     return this.#bands;
   }
@@ -87,7 +82,6 @@ export class DpkBoardBpmn extends BoardCanvasElement<BpmnData> {
     return { ...items, nodes, edges: items.edges.filter((flow) => shown(flow.from) && shown(flow.to)) };
   }
 
-  /** A band's identity changes what the layout draws, and a label's length what a column needs. */
   protected override layoutSignature(): string {
     const data = this.filtered();
     return JSON.stringify({
@@ -137,7 +131,6 @@ export class DpkBoardBpmn extends BoardCanvasElement<BpmnData> {
     return data.pools.find((pool) => pool.id === id)?.name ?? id;
   }
 
-  /** The pool, and the lane within it, the node sits in. */
   #placeName(node: BpmnNode): string | null {
     const pools = this.items().pools;
     for (const pool of pools) {
@@ -262,10 +255,6 @@ export class DpkBoardBpmn extends BoardCanvasElement<BpmnData> {
     `;
   }
 
-  /**
-   * Every flow's drawn `d`, with its level runs jumping crossing flows. Memoised
-   * per layout; while a node is being dragged the lines draw plain.
-   */
   #paths(): ReadonlyMap<string, string> {
     const layout = this.layout;
     if (layout === null) return new Map();

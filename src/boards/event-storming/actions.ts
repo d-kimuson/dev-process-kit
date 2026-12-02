@@ -59,7 +59,6 @@ export const eventStormingActions = {
   DELETE_CONTEXT: defineAction('DELETE_CONTEXT', 'context', v.object({})),
 } satisfies ActionSpecs;
 
-/** The discriminated union of this template's actions. */
 export type EventStormingAction = ViewAction<typeof eventStormingActions>;
 
 export const eventStormingAction = {

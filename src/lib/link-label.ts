@@ -1,22 +1,14 @@
-/**
- * The short label a link reads as, derived from its URL: `#86` for a GitHub
- * issue, `PROJ-123` for a Jira or Linear issue, a file or page name for a
- * design or a doc, and the host for anything else. `kind` says which service
- * it is, so a view can put that service's icon next to the label.
- */
 export type LinkKind = 'github' | 'gitlab' | 'jira' | 'linear' | 'figma' | 'notion' | 'web';
 
 export type LinkLabel = {
   readonly kind: LinkKind;
-  /** The short form shown on a chip. */
   readonly text: string;
-  /** The longer form for a tooltip: where the short one is ambiguous (`owner/repo#86`). */
+  /** Where `text` is ambiguous, the fuller form for a tooltip. */
   readonly title: string;
 };
 
 const ISSUE_KEY = /^[A-Z][A-Z0-9]+-\d+$/;
 
-/** A slug as words: `Checkout-flow` → `Checkout flow`. */
 const words = (slug: string): string => {
   let decoded = slug;
   try {

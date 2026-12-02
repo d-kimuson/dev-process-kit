@@ -8,14 +8,6 @@ import type { DesignListItemViewModel, DesignTaskViewModel, DesignViewModel, Des
 import { renderMarkdown } from '../../../lib/markdown';
 import { commentButton, type BoardHandlers } from './shared';
 
-/**
- * The design docs as a master-detail tab: the list of titles on the left, the
- * open doc on the right with the tasks it groups. A doc is Markdown, so it can
- * run as long as the subject needs — headings, lists, code — while one doc can
- * carry many tasks. Whoever comes back to the work — the agent or the person —
- * reads this first. Diagrams are light DOM slotted into the doc they belong to
- * (`slot="design:<id>"`).
- */
 export const renderDesigns = (
   m: TaskBoardMessages,
   vm: DesignsViewModel,

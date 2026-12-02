@@ -23,7 +23,6 @@ export type RailTab = {
   readonly label: string;
   readonly icon: () => TemplateResult;
   readonly selected: boolean;
-  /** The draft's changes and comments on this page, shown as a count on its tab. */
   readonly pending: number;
   /** The page shown now: its name is edited in place while the sidebar is expanded. */
   readonly rename?: { readonly label: string; readonly commit: (name: string) => void };
@@ -37,11 +36,10 @@ export type RailMessages = {
 };
 
 export type RailIntents = {
-  /** Shows the page; `focus` when a key moved there, so the focus follows the selection. */
+  /** `focus` comes from a key move, so the focus follows the selection. */
   readonly select: (id: string, options: { readonly focus: boolean }) => void;
   /** Folds or expands the sidebar. */
   readonly toggle: () => void;
-  /** The "+" under the tabs, which opens the list of what a page can be added from. */
   readonly add?: { readonly label: string; readonly open: boolean; readonly toggle: () => void };
 };
 

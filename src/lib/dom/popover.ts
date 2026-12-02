@@ -16,17 +16,16 @@ export type PopoverOptions = {
   readonly placement?: Placement;
   readonly trackTransform?: boolean;
   /**
-   * Keeps the popover from flipping or shifting past this element's edges — e.g. the panel
-   * that visually frames the diagram — on top of the plain viewport boundary, so it never
-   * escapes into chrome the host page draws above or beside that panel. Defaults to the
+   * Keeps the popover from flipping or shifting past this element's edges on top of the plain viewport
+   * boundary, so it never escapes into chrome the host page draws above or beside it. Defaults to the
    * viewport alone.
    */
   readonly boundary?: Boundary;
 };
 export const pointAnchor = (x: number, y: number): PopoverAnchor => ({ top: y, bottom: y, right: x });
 
-/** Fixed top-layer coordinates never include document scroll offsets. The owner
- * must dispose the observer on replacement, close, and disconnection. */
+/** Fixed top-layer coordinates never include document scroll offsets; the owner must dispose the
+ * observer on replacement, close, and disconnection. */
 export const openPopover = (
   element: HTMLElement,
   anchor: Element | PopoverAnchor,
@@ -58,11 +57,9 @@ export const openPopover = (
         };
   element.style.width = `${size.width}px`;
   element.style.maxHeight = `${size.height}px`;
-  // The UA's `[popover]` rule pins all four insets (`inset: 0`) and centres the
-  // box with `margin: auto`, so a surface whose own CSS did not unset them —
-  // one rendered in a root that has no rule for it — would ignore the
-  // coordinates below and float mid-viewport. The helper always places the box
-  // itself, so the insets it does not compute are cleared here.
+  // The UA's `[popover]` rule pins all four insets (`inset: 0`) and centres the box with `margin: auto`,
+  // so a surface whose own CSS did not unset them would ignore the coordinates below. The helper always
+  // places the box itself, so the insets it does not compute are cleared here.
   element.style.inset = 'auto';
   const update = (): void => {
     const request = ++revision;

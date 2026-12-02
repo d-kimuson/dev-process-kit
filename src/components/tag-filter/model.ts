@@ -2,7 +2,6 @@ import * as v from 'valibot';
 
 import { BC_TAG_PREFIX, type TagMatch } from '../../core/board-model';
 
-/** A tag offered by the filter: its name, with how many items carry it when known. */
 export type TagFilterOption = string | { readonly tag: string; readonly count?: number };
 
 const MATCHES = ['all', 'any'] as const satisfies readonly TagMatch[];
@@ -35,14 +34,12 @@ export const normalizeOptions = (
 
 const optionSchema = v.union([v.string(), v.object({ tag: v.string(), count: v.exactOptional(v.number()) })]);
 
-/** Strict about the tag list only: an unknown match or a non-string pick is dropped, not an error. */
 const dataSchema = v.object({
   tags: v.array(v.unknown()),
   active: v.optional(v.fallback(v.nullable(v.array(v.unknown())), null)),
   match: v.optional(v.fallback(v.nullable(v.picklist(MATCHES)), null)),
 });
 
-/** The JSON child: a list of options, or `{ tags, active?, match? }`. */
 export const parseTagFilterData = (
   input: unknown,
 ): {

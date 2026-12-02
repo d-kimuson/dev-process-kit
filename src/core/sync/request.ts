@@ -1,8 +1,4 @@
-/**
- * The element's side of `dpk-sync-request`: asks once, before the draft is
- * restored, whether a host shares it. A host that answers in another shape is
- * no host: the draft stays in localStorage.
- */
+/** Asks once, before the draft is restored, whether a host shares it; a host that answers in another shape is no host. */
 import * as v from 'valibot';
 
 import { SYNC_PROTOCOL, SYNC_REQUEST_EVENT, type SyncHost, type SyncRequestDetail } from './protocol';

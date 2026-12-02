@@ -2,14 +2,6 @@ import { describe, expect, it } from 'vitest';
 
 import { atomStyles } from './styles';
 
-/**
- * `atomStyles` is pure CSS (no behavior of its own), so the only thing worth
- * guarding at this layer is that each class an atom is built from is still
- * declared in the sheet — a cheap trip wire against a typo or an accidental
- * deletion while editing it, and against a second atom drifting into the name
- * space of one that already exists. Real rendering is verified in the browser
- * via the sample catalog (see `lp/index.html`).
- */
 describe('atomStyles', () => {
   const css = atomStyles.cssText;
 

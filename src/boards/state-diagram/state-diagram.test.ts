@@ -134,13 +134,6 @@ describe('state diagram data', () => {
 });
 
 describe('state diagram drawn geometry', () => {
-  /*
-   * Characterisation before the routing moves onto `lib/layout`'s shared
-   * primitives: the exact `d` each transition is drawn with, and the centre of
-   * each label chip, for a sample with a forward edge, a back edge, a
-   * self-loop and an exception — recorded so a refactor cannot quietly move a
-   * line or a label.
-   */
   const sample = {
     states: [
       { id: 'idle', name: 'Idle', kind: 'initial', position: { x: 0, y: 0 } },
@@ -373,7 +366,6 @@ describe('dpk-board-state-diagram', () => {
     const style = (id: string, property: 'left' | 'top') =>
       element.renderRoot.querySelector<HTMLElement>(`[data-state="${id}"]`)?.style[property];
     expect(style('a', 'left')).toBe('72px');
-    // `b` and `c` share the layer after `a`; the layer spreads them vertically.
     expect(Number.parseFloat(style('b', 'left') ?? '')).toBeGreaterThan(72 + STATE_NODE_SIZE.width);
     expect(style('c', 'left')).toBe(style('b', 'left'));
     expect(style('b', 'top')).not.toBe(style('c', 'top'));
@@ -382,9 +374,6 @@ describe('dpk-board-state-diagram', () => {
 });
 
 describe('state diagram transition routing', () => {
-  // A transition that skips a rank is the shared router's blind spot: the plain
-  // channel route between the two ports runs straight through the state that
-  // sits in the skipped rank.
   it('routes a skip-rank transition around the state it skips', async () => {
     const data = parseStateData({
       states: [
@@ -401,13 +390,9 @@ describe('state diagram transition routing', () => {
     const element = await mountData(data);
     const score = scoreLayout(drawnGeometry(element, data));
     expect(score.edgeThroughNode.incidents).toBe(0);
-    // The two transitions leave `a` through different points on the same side,
-    // so neither rides on top of the other.
     expect(score.collinearOverlap.incidents).toBe(0);
   });
 
-  // Four transitions out of one state used to share one exit port and one
-  // channel per rank gap: four lines drawn on top of each other.
   it('fans four sibling transitions out of one state into separate lanes', async () => {
     const data = parseStateData({
       states: [
@@ -429,7 +414,6 @@ describe('state diagram transition routing', () => {
     expect(score.edgeThroughNode.incidents).toBe(0);
     expect(score.collinearOverlap.incidents).toBe(0);
     expect(score.crossings).toBe(0);
-    // Each transition still starts and ends on its own card's border.
     for (const edge of data.edges) {
       expect(routePoints(element, edge.id).length).toBeGreaterThanOrEqual(2);
     }
@@ -469,11 +453,9 @@ describe('state diagram line jumps', () => {
     expect(withJump).toContain(' A');
     element.select({ kind: 'node', id: 'a' });
     await settle(element);
-    // A selection only changes classes: the cached, jumped path is reused.
     expect(drawn(element, 'ac')).toBe(withJump);
 
-    // A real drag redraws the lines plain, so a crossing is not recomputed on
-    // every pointer move; dropping puts the jumps back.
+    // A drag draws plain so a crossing is not recomputed per pointer move; dropping puts the jumps back.
     if (!('setPointerCapture' in HTMLElement.prototype)) {
       Object.defineProperty(HTMLElement.prototype, 'setPointerCapture', { configurable: true, value: () => {} });
     }

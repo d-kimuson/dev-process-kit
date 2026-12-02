@@ -24,11 +24,6 @@ export const slidesHasTarget = (state: SlidesState, target: ActionTarget): boole
   }
 };
 
-/**
- * A deck is the author's explanation, and what a reader sends back is mostly
- * remarks on it — so the vocabulary is deliberately small: the speaker notes are
- * the one thing a reader rewrites into the page itself, as a patch.
- */
 export const slidesDefinitionFor = (locale: Locale): ViewDefinition<SlidesState> => {
   const m = slidesMessages(locale);
   return {

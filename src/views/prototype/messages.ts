@@ -1,6 +1,5 @@
 import { defineMessages } from '../../core/i18n';
 
-/** Product names, the same in every language. */
 const DEVICE_NAMES: Readonly<Record<string, string>> = {
   'iphone-se': 'iPhone SE',
   'iphone-16': 'iPhone 16',
@@ -31,7 +30,6 @@ const DESKTOP_NAMES_JA: Readonly<Record<string, string>> = {
 
 export const prototypeMessages = defineMessages({
   en: {
-    // -------------------------------------------------------- action titles
     renameActivity: 'Rename Activity',
     updateActivityDescription: 'Update Activity description',
     renameStory: 'Rename UserStory',
@@ -47,12 +45,10 @@ export const prototypeMessages = defineMessages({
     reorderTitle: (kind: string) => `Reorder ${kind}`,
     addTitle: (kind: string) => `Add ${kind}`,
 
-    // ------------------------------------------------- action summary bodies
     toFront: '→ To the front',
     afterName: (name: string) => `→ Right after "${name}"`,
     unknownTarget: '(unknown target)',
 
-    // ----------------------------------------------------------- target labels
     activityGroup: 'Activity',
     storyGroup: 'UserStory',
     stepGroup: 'Step',
@@ -64,7 +60,6 @@ export const prototypeMessages = defineMessages({
     targetLabel: (group: string, name: string) => `${group} · ${name}`,
     targetMissing: (group: string, id: string) => `${group} · ${id} (missing)`,
 
-    // ------------------------------------------------------------- sidebar nav
     noActivityBefore: 'There are no Activities yet. Add ',
     noActivityAfter: ' to the base JSON, or ask the agent.',
     deleteStepAria: 'Delete step',
@@ -83,7 +78,6 @@ export const prototypeMessages = defineMessages({
     appSelectLabel: 'App',
     appOutsideBrowser: 'Outside the browser',
 
-    // ----------------------------------------------------------------- stage
     noStepBefore: 'There are no Steps yet. A Prototype has the meaning structure ',
     noStepAfter:
       ' — one Step is one moment of the story: the screen the user is on and what they have at hand. Add a Step to the base JSON, and its screen will appear here.',
@@ -269,6 +263,5 @@ export const prototypeMessages = defineMessages({
 
 export type PrototypeMessages = ReturnType<typeof prototypeMessages>;
 
-/** When a note was written, to the minute. */
 const noteDate = (locale: string, at: string): string =>
   new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(at));

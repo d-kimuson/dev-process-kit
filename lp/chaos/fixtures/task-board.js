@@ -1,5 +1,5 @@
 /**
- * Chaos fixtures for `dpk-template-task-board`.
+ * Chaos fixtures for the task-board view.
  *
  * @typedef {{
  *   description: string,

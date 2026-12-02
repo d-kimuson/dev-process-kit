@@ -69,12 +69,10 @@ export const delegationPokerMessages = defineMessages({
     defaultDelegate: 'Team',
     you: 'You',
 
-    // ------------------------------------------------------------ header
     progress: (played: number, agreed: number, total: number) =>
       `Played ${played}/${total} · Agreed ${agreed}/${total}`,
     partiesLabel: 'Who delegates to whom',
 
-    // ------------------------------------------------------------- board
     board: 'Delegation board',
     boardHint: (mode: PlayMode): string =>
       mode === 'strict'
@@ -110,14 +108,12 @@ export const delegationPokerMessages = defineMessages({
     commentButton: 'Comment',
     deleteButton: 'Delete',
 
-    // ---------------------------------------------------- action titles
     cardPlayedTitle: 'Played a card',
     levelAgreedTitle: 'Agreed on a level',
     decisionAddedTitle: 'Added a decision area',
     decisionRenamedTitle: 'Renamed the decision area',
     decisionDeletedTitle: 'Deleted the decision area',
 
-    // -------------------------------------------------- action summaries
     arrowTo: (after: string) => `→ ${after}`,
     arrowFrom: (before: string, after: string) => `${before} → ${after}`,
     quotedArrowTo: (after: string) => `→ “${after}”`,
@@ -125,7 +121,6 @@ export const delegationPokerMessages = defineMessages({
     added: (name: string) => `+ “${name}”`,
     deleted: (name: string) => `− “${name}”`,
 
-    // -------------------------------------------------------- comment targets
     decisionKind: 'Decision area',
     boardKind: 'Board',
     wholeBoard: 'Whole board',

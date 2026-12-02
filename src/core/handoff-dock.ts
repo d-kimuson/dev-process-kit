@@ -1,8 +1,3 @@
-/**
- * The floating hand-off beside the closed review rail: once there is a draft,
- * the reader can send or copy it without opening the rail. Pure state and
- * presentation; the shell owns the clipboard, the send and the flash timer.
- */
 import type { Locale } from './i18n';
 
 import { handoffFailureLabel, type HandoffFailure, type HandoffOutcome } from './claude-handoff';
@@ -22,7 +17,6 @@ export type DockEvent =
   | { readonly kind: 'copy-started' | 'send-started' }
   | { readonly kind: 'copy-finished'; readonly request: number; readonly ok: boolean }
   | { readonly kind: 'send-finished'; readonly request: number; readonly outcome: HandoffOutcome }
-  /** The flash of a finished request is over. */
   | { readonly kind: 'settled'; readonly request: number };
 
 export const initialDockState = (): DockState => ({ status: { kind: 'idle' }, request: 0 });
@@ -49,7 +43,6 @@ export const reduceDock = (state: DockState, event: DockEvent): DockState => {
 };
 
 export type DockInputs = {
-  /** Draft actions waiting to be handed off. */
   readonly actions: number;
   readonly railOpen: boolean;
   /** The host can hand the review to Claude (inside a Claude Artifact). */

@@ -14,7 +14,6 @@ import {
   type MappingStory,
 } from './model';
 
-// Pure reducer: (state, action) => state | null. No DOM, no I/O.
 export const applyExampleMappingAction = (
   state: ExampleMappingState,
   action: DraftAction,
@@ -212,7 +211,6 @@ export const applyExampleMappingAction = (
   }
 };
 
-/** An id owned by another collection: the base keeps ids globally unique. */
 const idTaken = (state: ExampleMappingState, id: string): boolean => {
   return (
     state.stories.some((story) => story.id === id) ||
@@ -258,8 +256,7 @@ const updateQuestion = (
   return { ...state, questions: state.questions.map((question) => (question.id === id ? fn(question) : question)) };
 };
 
-// Places a rule into its story lane after `after`, keeping the lane where it
-// used to live (or at the end) — the same cell-placement USM uses for stories.
+// Keeps the lane where it was (or at the end).
 const placeRule = (rules: readonly MappingRule[], rule: MappingRule, after: string | null): MappingRule[] => {
   const rest = rules.filter((candidate) => candidate.id !== rule.id);
   const lane = rest.filter((candidate) => candidate.storyId === rule.storyId);
@@ -271,7 +268,6 @@ const placeRule = (rules: readonly MappingRule[], rule: MappingRule, after: stri
   return [...withoutLane.slice(0, at), ...ordered, ...withoutLane.slice(at)];
 };
 
-// Examples and questions both stack under one rule: same lane placement.
 const placeInRule = <T extends { readonly id: string; readonly ruleId: string }>(
   items: readonly T[],
   item: T,

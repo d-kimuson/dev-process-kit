@@ -1,18 +1,6 @@
 import type { PrototypeMessages } from './messages';
 import type { PreviewKind, PreviewViewport } from './model';
 
-/**
- * The windows the app view runs a screen in. The scenario view shows a screen
- * as tall as its content; the app view is a simulation, so the screen is a
- * device of a fixed size and what does not fit scrolls inside it, as on the
- * real device. The reader picks the device among the common ones of the
- * preview's class: a phone, a tablet or a desktop window.
- *
- * The size is in CSS pixels and is the device's screen: a phone's display (the
- * bezel goes around it), or a desktop browser's whole window (tabs and toolbar
- * included).
- */
-
 export type DeviceClass = 'phone' | 'tablet' | 'desktop';
 
 export type DevicePreset = {
@@ -22,7 +10,6 @@ export type DevicePreset = {
   readonly height: number;
 };
 
-/** The reader's pick for each class; a class with none uses its default. */
 export type DeviceChoice = Readonly<Partial<Record<DeviceClass, string>>>;
 
 const preset = (deviceClass: DeviceClass, id: string, width: number, height: number): DevicePreset => ({
@@ -66,28 +53,23 @@ export const hasDevice = (kind: PreviewKind): boolean => kind !== 'plain';
 export const devicesOf = (deviceClass: DeviceClass): readonly DevicePreset[] =>
   DEVICE_PRESETS.filter((candidate) => candidate.deviceClass === deviceClass);
 
-/** The device a preview runs on: the reader's pick for its class, else the class's default. */
 export const deviceFor = (viewport: PreviewViewport, choice: DeviceChoice): DevicePreset => {
   const deviceClass = deviceClassOf(viewport);
   const picked = choice[deviceClass];
   return devicesOf(deviceClass).find((candidate) => candidate.id === picked) ?? DEFAULT_DEVICE[deviceClass];
 };
 
-/** Picks `id` for its class; an unknown id changes nothing. */
 export const chooseDevice = (choice: DeviceChoice, id: string): DeviceChoice => {
   const picked = DEVICE_PRESETS.find((candidate) => candidate.id === id);
   if (picked === undefined || choice[picked.deviceClass] === id) return choice;
   return { ...choice, [picked.deviceClass]: id };
 };
 
-/** A device's name, then its size: `iPhone SE · 375×667`. */
 export const deviceLabel = (m: PrototypeMessages, device: DevicePreset): string =>
   `${m.deviceName(device.id)} · ${device.width}×${device.height}`;
 
 /**
- * How much a device is drawn smaller so it fits `available` CSS pixels across
- * (and, when given, down): never larger than life, and rounded to whole
- * percents so it reads as the zoom of a browser's device mode.
+ * Never larger than life, and rounded to whole percents so it reads as the zoom of a browser's device mode.
  */
 export const deviceZoom = (
   size: { readonly width: number; readonly height: number },

@@ -2,40 +2,12 @@ import type { LayoutPoint, LayoutResult, PlacedNode } from '../../lib/layout/lay
 import type { PortSide } from '../../lib/layout/ports';
 
 /**
- * Links of a hand-placed map, routed on a lane grid.
+ * Links of a hand-placed map, routed on a lane grid: every bend and port sits on
+ * `LANE`-spaced lines and a lane a link already runs along is closed to the
+ * next one, so two links never share a lane and a jog is never hair-width.
  *
- * Every bend and every port sits on one global grid of `LANE`-spaced lines, and
- * a lane a link already runs along is closed to the next one. That is what
- * makes the drawing readable by construction instead of by repair:
- *
- * - two links never share a lane, and never touch at a corner — they can only
- *   cross at a right angle;
- * - a run between two bends is never shorter than one lane, so there are no
- *   hair-width jogs;
- * - a link keeps `CARD_CLEARANCE` from every card, its own two included: it
- *   leaves and enters by a straight stub and nothing else comes that close.
- *
- * Four things decide where a link is drawn:
- *
- * 1. **The sides that face each other** (`facingLinkSides`), so the flow still
- *    reads left to right. A link those sides leave with a detour — a card
- *    dragged into a corridor too narrow for all its links — is tried on the
- *    other sides that look at its far card, and keeps the pair that draws the
- *    whole map cheapest.
- * 2. **One port per link** on that side, ordered by where the other end is, and
- *    lined up with the port at the other end whenever the two sides overlap —
- *    cards in one row or one column are joined by a straight line.
- * 3. **The cheapest path over the grid**: few bends first, then few crossings,
- *    then staying inside the boundaries the link belongs to. A boundary frame
- *    may be crossed at a right angle but not followed, and its title is never
- *    drawn over.
- * 4. **Room for the label**: when the caller reports that a link's label had to
- *    lie on another link or a boundary's border (`rate`), that link is tried on
- *    the next lanes over and keeps the one whose label lies on nothing.
- *
- * Cards dropped onto each other are routed as one pile (`piled`): links from
- * the other cards end on the pile's edge, and a link between two cards of the
- * pile has no room and is not drawn until they are apart again.
+ * Cards dropped onto each other are routed as one pile (`piled`): a link between
+ * two cards of the pile has no room and is not drawn until they are apart again.
  *
  * Pure: placed cards, boundary frames and the link list in, routes out.
  */
@@ -132,9 +104,6 @@ const overlaps = (a: RouteRect, b: RouteRect): boolean =>
   a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
 
 /**
- * The two sides a link between `from` and `to` should use, or `null` when the
- * cards overlap on both axes and no pair of sides faces the other.
- *
  * Cards that are side by side join horizontally even when they are also offset
  * vertically, so a left-to-right flow keeps reading left to right; only cards
  * that share a column join top to bottom.
@@ -150,7 +119,6 @@ export const facingLinkSides = (
   return null;
 };
 
-/** The lane grid over the whole map, with what is closed to a link and what earlier links already use. */
 type Grid = {
   readonly originX: number;
   readonly originY: number;
@@ -212,7 +180,6 @@ const createGrid = (cards: readonly RouteRect[], frames: readonly LinkRouteFrame
     corner: new Uint8Array(size),
     owner: new Int16Array(size).fill(-1),
   };
-  /** Marks every grid point strictly inside `box`. */
   const mark = (box: RouteRect, visit: (index: number) => void): void => {
     const fromColumn = Math.max(0, Math.floor((box.x - originX) / LANE) + 1);
     const toColumn = Math.min(columns - 1, Math.ceil((box.x + box.width - originX) / LANE) - 1);
@@ -276,7 +243,6 @@ type LinkEnd = {
 
 type LinkEnds = { readonly from: LinkEnd; readonly to: LinkEnd };
 
-/** The slots of one card side, in order along it. */
 const slotsOf = (
   grid: Grid,
   node: PlacedNode,
@@ -323,13 +289,8 @@ const centreAcross = (node: PlacedNode, side: PortSide): number =>
   side === 'left' || side === 'right' ? node.x + node.width / 2 : node.y + node.height / 2;
 
 /**
- * Gives every link end a slot on its card side.
- *
  * The ends of one side are ordered by where their other card is, so two links
- * leaving one side do not cross on the way out, and are spread around the
- * side's middle. Then each link whose two sides overlap is moved onto one
- * shared line where both sides have room for it, which is what turns a link
- * between two cards of one row into a straight line.
+ * leaving one side do not cross on the way out.
  */
 const assignPorts = (
   grid: Grid,
@@ -377,7 +338,6 @@ const assignPorts = (
   }
 
   const keyOf = (end: LinkEnd): string => `${end.node.id}\u0000${end.side}`;
-  /** Whether `end` may move to `slot` without passing a neighbour on its side. */
   const fits = (end: LinkEnd, slot: Slot): boolean => {
     const holder = taken.get(slot.stubEnd);
     if (holder !== undefined && holder !== end) return false;
@@ -470,10 +430,8 @@ class Frontier {
 }
 
 /**
- * The cheapest path over the grid from one stub end to the other, as grid
- * indices, or `null` when the open lanes do not connect them. `strict` keeps
- * every lane rule; without it a link may share a lane or follow a frame at a
- * high price, which is the last resort before giving up on the grid.
+ * `strict` keeps every lane rule; without it a link may share a lane or follow a
+ * frame at a high price, which is the last resort before giving up on the grid.
  */
 const search = (
   grid: Grid,
@@ -571,7 +529,6 @@ const search = (
   return { path: path.reverse(), cost: cost[reached]! };
 };
 
-/** Closes the lanes `path` runs along, and its bends, to the links routed after it. */
 const occupy = (grid: Grid, path: readonly number[]): void => {
   path.forEach((index, at) => {
     const before = path[at - 1];
@@ -587,7 +544,6 @@ const occupy = (grid: Grid, path: readonly number[]): void => {
   });
 };
 
-/** Drops points that only continue the previous direction, so a route reads as its real turns. */
 const simplify = (points: readonly LayoutPoint[]): readonly LayoutPoint[] => {
   const out: LayoutPoint[] = [];
   for (const point of points) {
@@ -606,10 +562,8 @@ const simplify = (points: readonly LayoutPoint[]): readonly LayoutPoint[] => {
 type Sides = { readonly from: PortSide; readonly to: PortSide };
 
 /**
- * The side pairs a link may use, the facing pair first: each end's side looks
- * at the other card along one axis, and last come the two pairs that leave and
- * arrive on the same side, which is the short way past a card standing between
- * two cards of one row. Empty when the cards overlap.
+ * The facing pair first; last come the two pairs that leave and arrive on the same
+ * side, which is the short way past a card standing between two cards of one row.
  */
 const sideChoices = (from: PlacedNode, to: PlacedNode): readonly Sides[] => {
   const facing = facingLinkSides(from, to);
@@ -646,8 +600,7 @@ const sideChoices = (from: PlacedNode, to: PlacedNode): readonly Sides[] => {
 };
 
 /**
- * The cards as the router sees them: cards dropped onto each other stand as
- * one pile, each taking the box around them all, so a link to any of them ends
+ * Cards dropped onto each other stand as one pile, so a link to any of them ends
  * on the pile's edge instead of running under the card on top.
  */
 const piled = (nodes: readonly PlacedNode[]): readonly PlacedNode[] => {
@@ -677,9 +630,8 @@ const piled = (nodes: readonly PlacedNode[]): readonly PlacedNode[] => {
 const bendsOf = (points: readonly LayoutPoint[]): number => Math.max(0, points.length - 2);
 
 /**
- * Replaces the layout's routes with grid-routed ones. A link whose card side
- * has no room left for a port keeps the layout's own route, and a link between
- * two cards that overlap is not drawn.
+ * A link whose card side has no room left for a port keeps the layout's own
+ * route, and a link between two cards that overlap is not drawn.
  */
 export const withFacingRoutes = (
   placement: LayoutResult,
@@ -713,7 +665,6 @@ export const withFacingRoutes = (
     .map((_, index) => index)
     .sort((a, b) => span(a) - span(b) || usable[a]!.id.localeCompare(usable[b]!.id));
 
-  /** Routes every link, each on the sides `chosen` gives it or else on its facing ones. */
   const routeWith = (chosen: ReadonlyMap<number, Sides>) => {
     const grid = createGrid(cards, frames);
     const pairs = usable.flatMap((link, index): LinkEnds[] => {
@@ -737,7 +688,6 @@ export const withFacingRoutes = (
     }
     const reserved = grid.corner.slice();
 
-    /** Routes every link in `sequence`; `crowded` lists the links that found no lane of their own. */
     const routeAll = (sequence: readonly number[]) => {
       grid.usedHorizontal.fill(0);
       grid.usedVertical.fill(0);
@@ -819,7 +769,6 @@ export const withFacingRoutes = (
     let issues = rate(routed);
     let weight = weigh(issues);
     const handled = new Set<string>();
-    /** Tries `index` on the lanes next to its own, and keeps the one that lightens the labels most. */
     const relane = (index: number): boolean => {
       const link = usable[index]!;
       const pair = endsOf.get(index);

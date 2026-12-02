@@ -3,16 +3,6 @@ import { css } from 'lit';
 import { tokens } from '../../core/theme';
 import { cardAtom } from '../atoms/card';
 
-/**
- * Alternatives styling. The options are the kit's card atom (`atoms/card`), laid
- * out as a comparison grid; what is local to this component is the grid, the
- * status chip and the taken option's emphasis.
- *
- * Every option is a neutral card. The taken one is marked the way a card may be
- * marked — its own tone on all four sides, a soft green face and a ring outside
- * the edge — never a stripe down one side (see the card principle in
- * `dev-docs/guidelines/coding.md`).
- */
 export const alternativesStyles = [
   tokens,
   cardAtom,
@@ -29,13 +19,11 @@ export const alternativesStyles = [
       gap: 10px;
     }
 
-    /* A concise section label, quiet enough to sit above cards in a document. */
     .alternatives-label {
       margin: 0;
       padding: 0 2px;
     }
 
-    /* Cards wrap into columns once the page has room; one option takes the row. */
     .options {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr));
@@ -45,17 +33,11 @@ export const alternativesStyles = [
       list-style: none;
     }
 
-    /* A grid item that stretches, so the cards in a row share their height. */
     .option {
       display: grid;
       min-width: 0;
     }
 
-    /*
-     * The taken option: the card's own tone (a green hairline edge and a barely
-     * green face), plus a ring outside the edge so the eye finds it in a row of
-     * neutral cards. Weight and hue, not a bar down one side.
-     */
     .option[data-status='adopted'] .dpk-card {
       --dpk-card-tone: var(--dpk-green);
       box-shadow:
@@ -63,8 +45,6 @@ export const alternativesStyles = [
         var(--dpk-bevel),
         0 10px 22px -14px color-mix(in oklab, var(--dpk-green) 60%, var(--dpk-shade-3));
     }
-
-    /* ------------------------------------------------------------ status */
 
     [data-tone='adopted'] {
       --tone: var(--dpk-green);
@@ -81,14 +61,11 @@ export const alternativesStyles = [
       --tone-soft: var(--dpk-blue-soft);
     }
 
-    /* The chip's box comes from the card atom; only its tone is set here. */
     .status {
       background: var(--tone-soft);
       color: var(--tone);
       font-weight: 650;
     }
-
-    /* -------------------------------------------------------------- body */
 
     .option-summary {
       margin: 0;
@@ -136,8 +113,6 @@ export const alternativesStyles = [
     .option-tradeoffs > li::marker {
       color: var(--dpk-ink-soft);
     }
-
-    /* ------------------------------------------------------- notice/empty */
 
     .alternatives-notice,
     .alternatives-empty {

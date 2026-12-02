@@ -12,7 +12,6 @@ import {
 } from './protocol';
 import { serveDraftSync, type Transport } from './serve';
 
-/** A `localStorage` stand-in for tests. */
 export class MemoryStorageLike implements StorageLike {
   readonly #items = new Map<string, string>();
 
@@ -31,12 +30,7 @@ export class MemoryStorageLike implements StorageLike {
 
 type Listener = { cursor: number | undefined; readonly onUpdate: (update: RemoteUpdate) => void };
 
-/**
- * A host's server as the docs ask for it: it orders ops and stamps their
- * author, takes an append once per id, ignores a remove of an absent action,
- * clears up to a cursor and answers a range holding a clear with a snapshot.
- * Every change reaches every listener a turn after the push is answered.
- */
+/** A host's server as the docs ask for it: it orders ops, stamps their author, takes an append once per id, and answers a range holding a clear with a snapshot. */
 export class MemorySyncHub {
   readonly events: RemoteOp[] = [];
   #rows: { readonly action: SyncedAction; readonly at: number }[] = [];
@@ -48,7 +42,6 @@ export class MemorySyncHub {
     return this.#rows.map((row) => row.action);
   }
 
-  /** How many sessions listen now. */
   get listening(): number {
     return this.#listeners.size;
   }
@@ -120,7 +113,6 @@ export class MemorySyncHub {
   }
 }
 
-/** A reader's host over `hub`, as `serveDraftSync` answers an element's request. */
 export const hostOn = (hub: MemorySyncHub, self: Author, storage: StorageLike = new MemoryStorageLike()): SyncHost => {
   const target = new EventTarget();
   serveDraftSync({
@@ -141,7 +133,6 @@ export const hostOn = (hub: MemorySyncHub, self: Author, storage: StorageLike = 
   return host;
 };
 
-/** Lets the hub and the hosts take every turn they have queued. */
 export const settle = async (): Promise<void> => {
   for (let turn = 0; turn < 10; turn += 1) await new Promise((resolve) => setTimeout(resolve, 2));
 };

@@ -69,7 +69,6 @@ describe('nudgeParallelRoutes', () => {
     expect(a.at(-1)).toEqual({ x: 100, y: 90 });
     expect(c[0]).toEqual({ x: 0, y: 20 });
     expect(c.at(-1)).toEqual({ x: 100, y: 100 });
-    // The two interior runs, originally both at x=50, are now at different x.
     expect(a[1]!.x).toBe(a[2]!.x);
     expect(c[1]!.x).toBe(c[2]!.x);
     expect(a[1]!.x).not.toBe(c[1]!.x);
@@ -135,11 +134,8 @@ describe('nudgeParallelRoutes', () => {
   });
 
   /**
-   * The straight run a port leaves by is where a view draws its end
-   * decoration (`src/boards/er-diagram/notation.ts`'s crow's foot, bars and
-   * "zero" circle). Separating two tracks in one corridor may lengthen that
-   * run, never eat into it: on `er-complex`, a track that slid 6px toward its
-   * port left a `0..N` circle hanging 2px past the line's first corner.
+   * The straight run a port leaves by is where a view draws its end decoration (a crow's foot, bars, a circle);
+   * separating two tracks in one corridor may lengthen that run, never eat into it.
    */
   it('holds a track at the bound instead of shortening the run at either port below `minPortRun`', () => {
     const edges: readonly NudgeInput[] = [
@@ -224,7 +220,6 @@ describe('nudgeParallelRoutes', () => {
     };
   };
 
-  /** A random orthogonal polyline (alternating horizontal/vertical runs) with a fixed number of interior bends. */
   const randomRoute = (rand: () => number, bends: number): LayoutPoint[] => {
     const points: LayoutPoint[] = [{ x: Math.floor(rand() * 400), y: Math.floor(rand() * 400) }];
     let vertical = rand() < 0.5;

@@ -35,11 +35,9 @@ export type WbBoardHandlers = {
   readonly canvasKeyUp: (event: KeyboardEvent) => void;
   readonly canvasBlur: (event: FocusEvent) => void;
   readonly itemPointerDown: (itemId: string, event: PointerEvent) => void;
-  /** A press on a selection edge (`edge`) or on the drawn bottom-right handle (no edge: the corner). */
   readonly resizePointerDown: (itemId: string, event: PointerEvent, edge?: WbResizeEdge) => void;
   readonly connectPointerDown: (itemId: string, event: PointerEvent) => void;
   readonly connectorPointerDown: (connectorId: string, event: PointerEvent) => void;
-  /** The in-place editor lost focus: what it holds is the text to commit. */
   readonly editBlur: (itemId: string, value: string) => void;
   readonly editKeyDown: (itemId: string, event: KeyboardEvent) => void;
   readonly addItem: (kind: NewItemKind) => void;
@@ -50,20 +48,14 @@ export type WbBoardHandlers = {
 
 export type WbBoardProps = {
   readonly m: WhiteboardMessages;
-  /** The state as drawn: the derived state with the gesture in flight applied. */
   readonly state: WhiteboardState;
   readonly viewport: Viewport;
   readonly gesture: WbGesture | undefined;
   readonly mode: WbMode;
-  /** The selected items or connector, or what a marquee in flight picks. */
   readonly selectedIds: ReadonlySet<string>;
-  /** The marquee being dragged out, in canvas coordinates. */
   readonly marquee: Rect | undefined;
-  /** Space is held: a drag pans the board. */
   readonly panReady: boolean;
-  /** The selection toolbar and comment composer, already positioned in screen space. */
   readonly overlay: TemplateResult | typeof nothing;
-  /** The host's own `commentRef`, so the board can mark items and connectors as right-click comment targets. */
   readonly commentRef: (kind: string, id: string) => string;
   readonly handlers: WbBoardHandlers;
 };
@@ -76,7 +68,6 @@ const ADD_LABEL = {
   frame: 'addFrame',
 } as const satisfies Record<NewItemKind, keyof WhiteboardMessages>;
 
-/** How much larger than the kind's own type an item's text is drawn. */
 export const FONT_SCALE = {
   small: 0.8,
   medium: 1,
@@ -84,7 +75,6 @@ export const FONT_SCALE = {
   xlarge: 2,
 } as const satisfies Record<WbFontSize, number>;
 
-/** The dot grid scrolls and scales with the canvas, so panning reads as moving the board. */
 const surfaceStyle = (viewport: Viewport): string => {
   const dot = 24 * viewport.zoom;
   return `background-size:${dot}px ${dot}px;background-position:${viewport.x}px ${viewport.y}px`;
@@ -131,8 +121,6 @@ export const renderWhiteboard = (props: WbBoardProps): TemplateResult => {
     ${renderZoom(m, viewport, handlers)}
   </div>`;
 };
-
-/* ------------------------------------------------------------------ items */
 
 const renderMarquee = ({ marquee, viewport }: WbBoardProps): TemplateResult | typeof nothing => {
   if (marquee === undefined) return nothing;
@@ -221,7 +209,6 @@ const renderItem = (props: WbBoardProps, item: WbItem): TemplateResult => {
  */
 const RESIZE_EDGES = ['n', 'e', 's', 'w', 'ne', 'sw', 'nw'] as const satisfies readonly WbResizeEdge[];
 
-/** A wheel over the editor scrolls its text, not the board. */
 const keepWheel = (event: WheelEvent): void => event.stopPropagation();
 
 /**
@@ -271,8 +258,6 @@ const renderText = (props: WbBoardProps, item: WbItem): TemplateResult => {
       ></textarea>`;
 };
 
-/* ------------------------------------------------------------- connectors */
-
 const arrowMarker = (): TemplateResult =>
   svg`<marker id="wb-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
     <path d="M0,0 L10,5 L0,10 z"></path>
@@ -284,7 +269,6 @@ const ends = (state: WhiteboardState, connector: WbConnector): [WbItem, WbItem] 
   return from === undefined || to === undefined ? undefined : [from, to];
 };
 
-/** A labelled connector shows an HTML chip at its middle. */
 const hasChip = (connector: WbConnector): boolean => connector.label !== undefined;
 
 /** "Show" points at the chip when there is one: a thin stroke behind it hardly glows. */
@@ -320,7 +304,6 @@ const renderConnectors = (props: WbBoardProps): TemplateResult => {
   </svg>`;
 };
 
-/** Labels are HTML, so they wrap, take the theme's type and can be clicked like the stroke. */
 const renderLabels = (props: WbBoardProps): TemplateResult[] => {
   const { state, handlers } = props;
   return state.connectors.flatMap((connector) => {
@@ -342,8 +325,6 @@ const renderLabels = (props: WbBoardProps): TemplateResult[] => {
     ];
   });
 };
-
-/* ------------------------------------------------------------------- chrome */
 
 const stopPress = (event: Event): void => event.stopPropagation();
 

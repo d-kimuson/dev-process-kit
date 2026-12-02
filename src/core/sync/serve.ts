@@ -1,9 +1,4 @@
-/**
- * `serveDraftSync`: a host for `dpk-sync-request` over a `Transport` the page
- * supplies. It keeps each reader's unsent ops in storage, sends them one unit
- * at a time and in order, and retries with a capped backoff — at once when
- * the browser comes back online or the tab becomes visible.
- */
+/** A host for `dpk-sync-request` over a `Transport` the page supplies: each reader's unsent ops are kept in storage, sent one unit at a time and retried with a capped backoff. */
 import * as v from 'valibot';
 
 import type { StorageLike } from '../persistence';
@@ -22,23 +17,13 @@ import {
 } from './protocol';
 
 export type Transport = {
-  /**
-   * Delivers every update after `cursor` (a snapshot for `undefined`) until
-   * the returned function is called. An error does not stop listening.
-   */
+  /** An error does not stop listening. */
   listen(
     cursor: Cursor | undefined,
     onUpdate: (update: RemoteUpdate) => void,
     onError: (error: unknown) => void,
   ): () => void;
-  /**
-   * Orders `ops` after everything the host already has. The answer, if any,
-   * covers everything after `cursor` — what others did included — like a
-   * pull from `cursor` would, and is never older than what `listen`
-   * delivered (over a live channel, answer nothing: the channel brings the
-   * ops). Throw `{ retryable: false, reason }` to drop the ops for good; any
-   * other failure is retried.
-   */
+  /** The answer, if any, covers everything after `cursor` like a pull would, and is never older than what `listen` delivered. */
   push(ops: readonly LocalOp[], cursor: Cursor | undefined): Promise<RemoteUpdate | void>;
   /**
    * Handed to the element as the host's `countsChanges`: `false` when the review
@@ -128,7 +113,6 @@ const openSession = (
     outbox = next;
     saveOutbox(storage, key, outbox);
   };
-  /** Where the session stands, from what it knows; every change of it reports again. */
   const report = (): void => {
     if (refusal !== null) sink.status('error', refusal.reason === undefined ? {} : { reason: refusal.reason });
     else if (retryTimer !== undefined || listenFailing) sink.status('offline');

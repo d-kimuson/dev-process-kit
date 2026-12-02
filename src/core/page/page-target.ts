@@ -1,8 +1,7 @@
 /**
- * Targets inside a page are qualified by the page they belong to:
- * `<type>:<id>@<page>` (`story:checkout.pay@scope`). The qualifier is split
- * off at the last `@`; page names cannot contain one, so a component id that
- * does stays intact. `app:app` is the whole document and is never qualified.
+ * Targets inside a page are qualified by the page they belong to
+ * (`story:checkout.pay@scope`). The qualifier is split off at the last `@`, so a
+ * component id containing one stays intact.
  */
 import type { ActionTarget } from '../types';
 
@@ -12,19 +11,18 @@ import { parseTargetRef } from '../target';
 export const PAGE_SEPARATOR = '@';
 export const APP_WIDE_TARGET: ActionTarget = Object.freeze({ type: APP_TARGET_TYPE, id: 'app' });
 
-/** Page names follow the common id rule, which keeps `@` and `.` out of them. */
+/** The common id rule, which keeps `@` and `.` out of page names. */
 export const PAGE_NAME_PATTERN = /^[A-Za-z0-9_-]+$/;
 
 export type PageTarget = {
   readonly page: string;
-  /** The target as the page content itself knows it, without the qualifier. */
   readonly target: ActionTarget;
 };
 
 export const isAppWide = (target: ActionTarget): boolean =>
   target.type === APP_WIDE_TARGET.type && target.id === APP_WIDE_TARGET.id;
 
-/** The page a target names, or `null` when it names none (app-wide, or a question of the app). */
+/** `null` when the target names no page. */
 export const splitPage = (target: ActionTarget): PageTarget | null => {
   const index = target.id.lastIndexOf(PAGE_SEPARATOR);
   if (index < 0) return null;
@@ -39,9 +37,8 @@ export const qualify = (target: ActionTarget, page: string): ActionTarget => ({
 });
 
 /**
- * Resolves a target written inside a page: one that already names a page of
- * the app keeps it, the app as a whole stays the app, and anything else
- * belongs to `page`.
+ * A target that already names a page of the app keeps it; anything else belongs
+ * to `page`.
  */
 export const resolvePageTarget = (target: ActionTarget, page: string, pages: ReadonlySet<string>): ActionTarget => {
   if (isAppWide(target)) return target;
@@ -50,7 +47,6 @@ export const resolvePageTarget = (target: ActionTarget, page: string, pages: Rea
   return qualify(target, page);
 };
 
-/** The string form of `qualify`, for refs offered to the comment composer. */
 export const qualifyRef = (ref: string, page: string): string => `${ref}${PAGE_SEPARATOR}${page}`;
 
 /**

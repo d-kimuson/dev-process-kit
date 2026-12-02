@@ -1,6 +1,5 @@
 import { defineMessages } from '../i18n';
 
-/** Text the app renders around its pages. */
 export const appMessages = defineMessages({
   en: {
     label: 'Document',
@@ -26,7 +25,6 @@ export const appMessages = defineMessages({
     resizePageList: 'Resize the page list',
     resizePageListHint: 'Drag to resize. Double-click to reset',
     switcher: 'Switch page',
-    /** A page's fallback label in the switcher, once its own name (a view's) is kept out of it. */
     pageFallback: (n: number) => `Page ${n}`,
   },
   ja: {

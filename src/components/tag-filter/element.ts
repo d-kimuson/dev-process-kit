@@ -181,9 +181,7 @@ export class DpkTagFilter extends LitElement {
     match: { type: String, reflect: true },
   };
 
-  /** The tags offered, in order. */
   declare tags: readonly TagFilterOption[];
-  /** The tags picked. */
   declare active: readonly string[];
 
   readonly #i18n = new LocaleController(this);
@@ -229,7 +227,6 @@ export class DpkTagFilter extends LitElement {
     this.#stopJsonChild = null;
   }
 
-  /** Whether an item carrying `tags` passes the filter (always, with nothing picked). */
   passes(tags: readonly string[]): boolean {
     return tagStateMatches(tags, this.#state);
   }

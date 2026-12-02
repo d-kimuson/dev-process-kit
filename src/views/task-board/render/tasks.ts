@@ -17,18 +17,6 @@ const UNASSIGNED = '';
 const isTodoStatus = (value: string, vm: TasksViewModel): value is TodoStatus =>
   vm.statuses.some((status) => status.value === value);
 
-/**
- * The work as a board, the way `dpk-board-kanban` draws one: one column per
- * status, read left to right, each todo a card in the column it stands in.
- *
- * It is the same visual language — sunken lanes with a colored heading and a
- * count, cards on the kit's card atom — over this view's own model instead of
- * a board of its own: a card keeps its todo's actions (accept or decline a
- * proposal, set the status of a todo a person has, comment, remove one the
- * reader added), and dragging a person's card to another column records the
- * same `SET_TODO_STATUS` the select does. A lane with nothing in it keeps its
- * place, so the board's shape says where the work is without it.
- */
 export const renderTasks = (
   m: TaskBoardMessages,
   vm: TasksViewModel,
@@ -47,7 +35,7 @@ export const renderTasks = (
   </section>
 `;
 
-/** How far the work has got, and whose it is: the whole task's, whatever a lane shows. */
+/** The whole task's progress, whatever a lane shows. */
 const renderSummary = (m: TaskBoardMessages, vm: TasksViewModel, handlers: BoardHandlers): TemplateResult => html`
   <div class="board-tasks-bar">
     <div class="board-tasks-progress">
@@ -74,7 +62,6 @@ const renderSummary = (m: TaskBoardMessages, vm: TasksViewModel, handlers: Board
   </div>
 `;
 
-/** Everything, or only what people have to do: what the reader looks for first. */
 const renderFilter = (m: TaskBoardMessages, vm: TasksViewModel, handlers: BoardHandlers): TemplateResult => {
   const option = (filter: TodoFilter, label: string, count: number | null): TemplateResult => html`
     <button
@@ -129,7 +116,6 @@ const renderLane = (
   </section>
 `;
 
-/** A proposal is not work yet: a question mark in place of the status it would have. */
 const renderMark = (m: TaskBoardMessages, todo: TodoViewModel): TemplateResult | typeof nothing =>
   todo.proposal === 'pending' || todo.proposal === 'decline'
     ? html`<span
@@ -255,7 +241,6 @@ const renderDecision = (m: TaskBoardMessages, todo: TodoViewModel, handlers: Boa
   </div>
 `;
 
-/** A person's todo takes a status from the reader; the agent's own only shows where it stands. */
 const renderStatus = (
   m: TaskBoardMessages,
   vm: TasksViewModel,
@@ -275,7 +260,6 @@ const renderStatus = (
       })
     : html`<span class="board-todo-state" data-status=${todo.status}>${todo.statusLabel}</span>`;
 
-/** A new todo is a request to the agent: a title and, when the board names people, who should do it. */
 const renderAddTodo = (m: TaskBoardMessages, vm: TasksViewModel, handlers: BoardHandlers): TemplateResult => html`
   <form
     class="board-add-todo"
@@ -284,9 +268,7 @@ const renderAddTodo = (m: TaskBoardMessages, vm: TasksViewModel, handlers: Board
       const form = elementOf(event.currentTarget, HTMLFormElement);
       if (form === null) return;
       const title = elementOf(form.elements.namedItem('title'), HTMLInputElement);
-      // `dpk-select` is form-associated, but jsdom/happy-dom don't list it in
-      // `form.elements` (see dev-docs/guidelines/architecture.md on browser
-      // capability assumptions), so it's queried directly instead.
+      // jsdom/happy-dom do not list the form-associated `dpk-select` in `form.elements`, so query it directly.
       const assignee = elementOf(form.querySelector('dpk-select[name="assignee"]'), DpkSelect);
       const text = title?.value.trim() ?? '';
       if (title === null || text === '') return;

@@ -26,7 +26,7 @@ const mount = (
   const host = document.createElement('div');
   const parsed = new DOMParser().parseFromString(markup, 'text/html');
   host.append(...Array.from(parsed.body.childNodes, (node) => node.cloneNode(true)));
-  // The element's own rule: its first JSON child, never a board's or a questions block.
+  // Its first JSON child, never a nested element's.
   const script = (): Element | null => host.querySelector('script[type="application/json"]');
   const changes: BaseRead<Data>[] = [];
   const controller = new BaseDataController<Data>({

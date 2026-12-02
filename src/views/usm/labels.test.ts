@@ -114,7 +114,6 @@ describe('usm labels: actions', () => {
 
   it('lists labels as comment targets, and sends a stored labels tab back to the map', () => {
     expect(definition.commentTargets(base, {}).filter((option) => option.group === m.labelGroup)).toHaveLength(2);
-    // the labels are defined in the settings now, so the tab they used to have is gone
     expect(definition.resolveNavigation(base, { tab: 'labels' })['tab']).toBeUndefined();
   });
 });

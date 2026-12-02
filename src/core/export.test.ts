@@ -26,8 +26,7 @@ const briefOf = (controller: DraftController<ReturnType<typeof tinyBase>>, addre
     addressed,
   );
 
-// A review round against a base that has since moved on: the reader keeps the
-// draft (interpretive drafts), but the agent must not re-apply what no longer fits.
+// A review round against an older base: the reader keeps the draft, the agent must not re-apply what no longer fits.
 const staleRound = () => {
   const first = new DraftController({
     definition: tinyDefinition,

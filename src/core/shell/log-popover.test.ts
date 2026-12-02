@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 
 import { LOG_GAP, logPlacementAt } from './log-popover';
 
-/** A laptop screen, tall enough for the two gaps to leave room. */
 const VIEWPORT = 900;
 
 describe('activity log placement', () => {
@@ -13,8 +12,7 @@ describe('activity log placement', () => {
     });
   });
 
-  // The floating menu docks anywhere on the screen: at its bottom edge there is
-  // no room below it, which is what sized the window down to nothing.
+  // A menu docked at the screen's bottom edge has no room below it.
   it('opens above an anchor docked at the bottom, on the screen the anchor leaves', () => {
     const anchor = { top: 842, bottom: 888 };
     const { placement, height } = logPlacementAt(VIEWPORT, anchor);

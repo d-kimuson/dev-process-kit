@@ -1,9 +1,6 @@
 /**
- * The questions of a page: its own block, plus every page's. A page keeps
- * its questions next to its own base JSON, so it can be written, moved or
- * taken out together with them; the page asks them all in one panel. A
- * page's question is qualified by its page like any target of it
- * (`grill:retry@scope`, shown as `Q1@scope`), so pages never collide.
+ * A page keeps its questions next to its own base JSON, so it can be written,
+ * moved or taken out together with them, and asks them all in one panel.
  */
 import type { Grill, GrillQuestion, GrillRound } from '../grill';
 
@@ -21,7 +18,6 @@ const qualifyQuestion = <Q extends GrillQuestion>(question: Q, page: string): Q 
   ref: qualifyRef(question.ref, page),
 });
 
-/** Rounds line up by position: the n-th earlier round of every page is one round of the page. */
 const mergeRounds = (own: readonly GrillRound[], pages: readonly PageGrill[]): readonly GrillRound[] => {
   const length = Math.max(own.length, ...pages.map(({ grill }) => grill.rounds.length));
   return Array.from({ length }, (_, index): GrillRound => {
@@ -54,13 +50,12 @@ export const pageGrill = (own: Grill, pages: readonly PageGrill[]): Grill => {
 };
 
 /**
- * The refs a mark's token may name: inside a page, an unqualified `Q1` is
- * that page's question first, and the page's own `Q1` otherwise.
+ * Tried in order: inside a page, an unqualified `Q1` is that page's question
+ * first, and the page's own `Q1` otherwise.
  */
 export const refCandidates = (token: string, page: string | null): readonly string[] =>
   page === null || token.includes(PAGE_SEPARATOR) ? [token] : [qualifyRef(token, page), token];
 
-/** The page a mark sits in, crossing the shadow roots of the components inside it. */
 export const pageOfMark = (mark: Element): string | null => {
   let node: Element | null = mark;
   while (node !== null) {

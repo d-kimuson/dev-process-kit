@@ -56,7 +56,6 @@ describe('slides base data', () => {
       ],
     });
     expect(state.slides.map((slide) => slide.notes)).toEqual(['まず結論から。', '']);
-    // An old deck without notes parses exactly as it did.
     expect(parseSlidesBase({ slides: [{ id: 'a', title: 'A' }] })).toEqual({
       title: '',
       slides: [{ id: 'a', layout: 'content', title: 'A', subtitle: '', points: [], notes: '' }],
@@ -75,7 +74,6 @@ describe('slides base data', () => {
     expect(() => parseSlidesBase({ slides: [{ id: 'a.b', title: 'A' }] })).toThrow();
     expect(() => parseSlidesBase({ slides: [{ id: 'a', title: 'A', layout: 'grid' }] })).toThrow();
     expect(() => parseSlidesBase({ slides: [{ id: 'a', title: 'A', body: 'x' }] })).toThrow();
-    // Notes are part of the slide; anything else still is an error, and `notes` takes text only.
     expect(() => parseSlidesBase({ slides: [{ id: 'a', title: 'A', presenter: 'x' }] })).toThrow();
     expect(() => parseSlidesBase({ slides: [{ id: 'a', title: 'A', notes: 1 }] })).toThrow();
     expect(() => parseSlidesBase({ title: 'x', typo: 1 })).toThrow();
@@ -136,7 +134,6 @@ describe('slides navigation', () => {
     expect(slideKeyStep({ key: 'PageUp' })).toBe('previous');
     expect(slideKeyStep({ key: 'Home' })).toBe('first');
     expect(slideKeyStep({ key: 'End' })).toBe('last');
-    // Vertical arrows keep scrolling the page; modified keys belong to the browser.
     expect(slideKeyStep({ key: 'ArrowDown' })).toBeNull();
     expect(slideKeyStep({ key: 'ArrowRight', altKey: true })).toBeNull();
     expect(slideKeyStep({ key: 'ArrowLeft', metaKey: true })).toBeNull();
@@ -221,9 +218,7 @@ describe('slides definition', () => {
     };
     const next = definition.apply(state, notes);
     expect(next?.slides.map((slide) => slide.notes)).toEqual(['', 'ここで実際の画面を見せる。', '', '']);
-    // Pure: the state it was given is untouched.
     expect(state.slides[1]?.notes).toBe('');
-    // A note on a slide that is gone cannot apply, and a malformed payload never does.
     expect(applySlidesAction(state, { ...notes, target: { type: 'slide', id: 'gone' } })).toBeNull();
     expect(applySlidesAction(state, { ...notes, payload: { notes: 1 } })).toBeNull();
     expect(applySlidesAction(state, { ...notes, target: { type: 'page', id: 'problem' } })).toBeNull();
@@ -423,7 +418,6 @@ describe('<dpk-view-slides>', () => {
     const scrolled = vi.spyOn(Element.prototype, 'scrollTop', 'set');
     remove?.click();
     await settle(element);
-    // Deleting leaves the reader's scroll where it is.
     expect(scrolled).not.toHaveBeenCalled();
     expect(element.api.actions.map((action) => action.payload)).toEqual([{ body: '残す' }]);
     expect(
@@ -488,7 +482,6 @@ describe('<dpk-view-slides>', () => {
 });
 
 describe('slides presentation styles', () => {
-  /** Every rule of the element's own cascade, flattened, as text. */
   const ownStyles = (): string => {
     const flatten = (styles: unknown): unknown[] => (Array.isArray(styles) ? styles.flatMap(flatten) : [styles]);
     return flatten(DpkViewSlides.styles)
@@ -496,9 +489,6 @@ describe('slides presentation styles', () => {
       .join('\n');
   };
 
-  // The overlay is a manual popover, and the UA's `[popover]` rule sizes one to
-  // its content and centres it with `margin: auto`: without undoing that the
-  // stage is a small box in the middle of the screen, not the screen.
   it('stretches the presentation overlay to the whole screen', () => {
     const css = ownStyles();
     const block = /\.presentation \{([^}]*)\}/.exec(css)?.[1] ?? '';

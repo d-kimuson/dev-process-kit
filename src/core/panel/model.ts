@@ -40,7 +40,6 @@ export type PanelMode = 'auto' | 'open' | 'none';
 export const parsePanelMode = (value: string | null | undefined): PanelMode =>
   value === 'open' || value === 'none' ? value : 'auto';
 
-/** One segment of the panel's section switch. */
 export type PanelTab = {
   readonly name: string;
   readonly label: string;
@@ -63,7 +62,6 @@ export type AuthoredSection = {
   readonly hidden: boolean;
 };
 
-/** A section a component adds through the panel host. */
 export type ComponentSection = {
   readonly name: string;
   readonly label: string;
@@ -72,21 +70,13 @@ export type ComponentSection = {
   readonly hidden?: boolean;
 };
 
-/**
- * The name an author section goes by: its own, or `section-<n>` from its place
- * among the author's sections when it has none (or takes the reserved one).
- */
+/** An author section's own name, or `section-<n>` from its place when it has none (or takes the reserved one). */
 export const authoredSectionName = (section: AuthoredSection, index: number): string =>
   section.name === null || section.name === '' || RESERVED_SECTIONS.has(section.name)
     ? `section-${index + 1}`
     : section.name;
 
-/**
- * The names the components' sections go by, in the order they were added:
- * each keeps its own unless a reserved name, an author section or an earlier
- * component's section has it, and then takes `<name>-<n>`. Two boards that add
- * a section of the same name each get their own.
- */
+/** A name taken by a reserved section, an author section or an earlier component's section becomes `<name>-<n>`, so two boards that add a section of the same name each get their own. */
 export const componentSectionNames = (
   components: readonly ComponentSection[],
   authored: readonly AuthoredSection[],
@@ -104,7 +94,6 @@ export const componentSectionNames = (
 };
 
 export type PanelTabsInput = {
-  /** Whether the content offers the selected element's detail. */
   readonly detail: { readonly label: string } | null;
   readonly components: readonly ComponentSection[];
   readonly authored: readonly AuthoredSection[];
@@ -156,9 +145,7 @@ export const panelTabs = ({ detail, components, authored, review = [] }: PanelTa
 
 export type InitialSectionInput = {
   readonly tabs: readonly PanelTab[];
-  /** The section the reader last chose, if any. */
   readonly stored: string | null;
-  /** Whether the content has an element selected right now. */
   readonly selected: boolean;
 };
 
@@ -188,11 +175,9 @@ export type DetailChangeInput = {
   readonly intent: DetailIntent;
   readonly open: boolean;
   readonly section: string;
-  /** Whether there is an element to show after the change. */
   readonly selected: boolean;
 };
 
-/** What a change of the selected element does to the panel. */
 export type DetailChange =
   | { readonly kind: 'show' }
   | { readonly kind: 'open-detail' }
@@ -210,7 +195,6 @@ export const detailChange = ({ intent, open, section, selected }: DetailChangeIn
   return selected ? { kind: 'mark-unread' } : { kind: 'none' };
 };
 
-/** The segment a key on the section switch moves to, or `null` when the key does not move. */
 export const tabKeyTarget = (names: readonly string[], current: string, key: string): string | null => {
   if (names.length === 0) return null;
   const index = Math.max(0, names.indexOf(current));
@@ -228,7 +212,6 @@ export const tabKeyTarget = (names: readonly string[], current: string, key: str
   }
 };
 
-/** What the panel keeps for the reader: whether it is open, and the section they chose. */
 export type PanelRecord = {
   readonly open: boolean;
   readonly section: string | null;
@@ -239,7 +222,6 @@ const PanelRecordSchema = v.object({
   section: v.nullable(v.string()),
 });
 
-/** A stored record, or `null` when the value is not one. */
 export const parsePanelRecord = (value: unknown): PanelRecord | null => {
   const result = v.safeParse(PanelRecordSchema, value);
   return result.success ? result.output : null;
@@ -252,5 +234,4 @@ export const parsePanelRecord = (value: unknown): PanelRecord | null => {
  */
 export const panelOpenState = (record: PanelRecord | null, mode: PanelMode): boolean => record?.open ?? mode === 'open';
 
-/** How tall the panel is as a sheet on a narrow screen. */
 export type SheetLevel = 'half' | 'full';

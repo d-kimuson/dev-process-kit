@@ -18,11 +18,9 @@ export type BoardProps = {
   readonly handlers: PokerHandlers;
   readonly m: DelegationPokerMessages;
   readonly mode: PlayMode;
-  /** One agree select per decision row, since each row needs its own stable open/active state. */
   readonly agreeSelects: SelectControllerRegistry;
 };
 
-/** Who hands authority to whom, and how far the game has come. */
 export const renderSummary = (props: BoardProps): TemplateResult => {
   const { context, m, mode } = props;
   const { progress } = presentBoard(m, context.state, mode);
@@ -51,11 +49,6 @@ export const renderEmpty = (props: BoardProps): TemplateResult => {
   </div>`;
 };
 
-/**
- * The delegation board is the whole game: decision areas down the side, the
- * seven levels across. Clicking a cell plays the reader's card there, which
- * turns that row's other cards face up; the last column settles the level.
- */
 export const renderBoard = (props: BoardProps): TemplateResult => {
   const { context, handlers, m, mode } = props;
   const board = presentBoard(m, context.state, mode);
@@ -86,11 +79,7 @@ export const renderBoard = (props: BoardProps): TemplateResult => {
   </section>`;
 };
 
-/**
- * The level heads stay at the top of the main column while the decisions
- * scroll by, so they live outside the board's sideways scroller (which would
- * otherwise be what they stick to) and follow it across instead.
- */
+/** The level heads live outside the sideways scroller, so they follow it across here. */
 const followBoardScroll = (event: Event): void => {
   const scroller = event.currentTarget;
   if (!(scroller instanceof HTMLElement)) return;

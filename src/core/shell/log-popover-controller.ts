@@ -47,7 +47,7 @@ export class LogPopoverController implements ReactiveController {
     if (open === (this.#stop !== null)) return;
     if (open) {
       const anchor = this.#options.anchor() ?? { top: 0, bottom: 0, right: window.innerWidth };
-      // An anchor that is not in the document yet has no box to open beside: it floats below the top edge.
+      // An anchor not in the document has no box, so the review floats below the top edge.
       const box = anchor instanceof Element ? anchor.getBoundingClientRect() : anchor;
       const { placement, height } = logPlacementAt(window.innerHeight, box);
       this.#stop = openPopover(surface, anchor, { width: LOG_WIDTH, height }, { placement });

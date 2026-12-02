@@ -3,12 +3,6 @@ import type { DropPlace } from '../../lib/dom/drag';
 import { reorderAnchor } from '../../lib/reorder';
 import { findExample, findQuestion, findRule, findStory, type ExampleMappingState } from './model';
 
-/**
- * Pure drop-position helpers: given the ordered ids of the destination, the
- * item under the pointer (`null` when dropped on empty space) and whether the
- * pointer is above (`before`), below (`after`) or on empty space (`end`),
- * return the `after` anchor of the reorder (`null` = first).
- */
 export const dropAfter = (orderedIds: readonly string[], hoveredId: string | null, place: DropPlace): string | null => {
   const last = orderedIds.at(-1) ?? null;
   if (hoveredId === null || place === 'end') return last;
@@ -42,7 +36,6 @@ export type MoveStoryInput = {
   readonly payload: { readonly after: string | null };
 };
 
-/** What a story-header drop dispatches: stories reorder globally. */
 export const resolveStoryDrop = (
   state: ExampleMappingState,
   storyId: string,
@@ -58,7 +51,6 @@ export const resolveStoryDrop = (
   };
 };
 
-/** What a drop on a story's rule lane dispatches. */
 export const resolveRuleDrop = (
   state: ExampleMappingState,
   storyId: string,
@@ -75,7 +67,6 @@ export const resolveRuleDrop = (
   };
 };
 
-/** What a drop on a rule's example lane dispatches. */
 export const resolveExampleDrop = (
   state: ExampleMappingState,
   ruleId: string,
@@ -92,7 +83,6 @@ export const resolveExampleDrop = (
   };
 };
 
-/** What a drop on a rule's question area dispatches. */
 export const resolveQuestionDrop = (
   state: ExampleMappingState,
   ruleId: string,

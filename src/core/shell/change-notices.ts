@@ -1,7 +1,3 @@
-/**
- * The change notices in the shell: the header bell with its unread badge, the
- * list it opens, and the toasts that announce what the reader has not seen.
- */
 import { html, nothing, type TemplateResult } from 'lit';
 import { repeat } from 'lit/directives/repeat.js';
 
@@ -83,7 +79,7 @@ const renderGroup = (group: NoticeGroup, m: CoreMessages, on: NoticeIntents): Te
   </section>`;
 };
 
-/** Rendered only while open; the shell lifts it to the top layer beside the bell. */
+/** The shell lifts it to the top layer beside the bell. */
 export const renderNoticeList = (
   vm: NoticeViewModel,
   m: CoreMessages,
@@ -103,7 +99,7 @@ export const renderNoticeList = (
   </div>`;
 };
 
-/** Always present, so a screen reader hears the toasts that appear in it. */
+/** Kept in the DOM, so a screen reader hears the toasts that appear in it. */
 export const renderNoticeToasts = (vm: NoticeViewModel, m: CoreMessages, on: NoticeIntents): TemplateResult => {
   return html`<section
     class="dpk-toasts"

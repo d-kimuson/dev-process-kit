@@ -23,7 +23,6 @@ const twoLevelColumns: readonly MatrixColumn[] = [
   { id: 'a2', subColumns: [{ id: 's3' }] },
 ];
 
-/** A banded header mixing a plain column between two-level ones, the way USM's trailing "+ Activity" or the catalog's "search"/"checkout" sit beside a sub-columned one. */
 const mixedColumns: readonly MatrixColumn[] = [
   { id: 'plain1' },
   { id: 'banded', subColumns: [{ id: 's1' }, { id: 's2' }] },
@@ -45,7 +44,6 @@ const mount = async (
   return element;
 };
 
-/** Light-DOM slotted content standing in for a host's own head/cell markup. */
 const slotted = (slot: string, text: string): HTMLElement => {
   const span = document.createElement('span');
   span.slot = slot;
@@ -149,7 +147,6 @@ describe('<dpk-matrix>', () => {
     drag(rowHead(element, 'r1'), 'dragstart');
     drag(rowEl(element, 'r3'), 'dragover', 100);
     await settle(element);
-    // r3 never becomes a highlighted drop target, since it refuses the drag.
     expect(rowEl(element, 'r3').dataset['rowDrop']).toBe('false');
     drag(rowEl(element, 'r3'), 'drop', 100);
     await settle(element);
@@ -239,7 +236,7 @@ describe('<dpk-matrix>', () => {
   it("mirrors a row's, column's and sub-column's own draggable state onto its slotted content, since native drag-and-drop never looks through a slot into the shadow root for its nearest draggable ancestor", async () => {
     const element = await mount(rows, twoLevelColumns, (el) => {
       el.append(slotted('row-head:r1', 'Row 1'));
-      el.append(slotted('row-head:r3', 'Row 3')); // r3: draggable === false
+      el.append(slotted('row-head:r3', 'Row 3'));
       el.append(slotted('col-head:a1', 'A1'));
       el.append(slotted('sub-head:a1:s1', 'S1'));
     });
@@ -253,7 +250,6 @@ describe('<dpk-matrix>', () => {
     expect(bySlot('col-head:a1').draggable).toBe(true);
     expect(bySlot('sub-head:a1:s1').draggable).toBe(true);
 
-    // Content the host slots in later (a `slotchange`, not a `rows`/`columns` change) is synced too.
     const lateRow2 = slotted('row-head:r2', 'Row 2');
     element.append(lateRow2);
     await settle(element);

@@ -131,7 +131,6 @@ describe('usm statuses: actions', () => {
 
   it('lists statuses as comment targets, and sends a stored statuses tab back to the map', () => {
     expect(definition.commentTargets(base, {}).filter((option) => option.group === m.statusGroup)).toHaveLength(3);
-    // the statuses are defined in the settings now, so the tab they used to have is gone
     expect(definition.resolveNavigation(base, { tab: 'statuses' })['tab']).toBeUndefined();
   });
 });
@@ -223,7 +222,6 @@ describe('usm statuses: element', () => {
       '--dpk-green',
     );
     expect(card.getAttribute('style')).toContain('--dpk-ink-faint');
-    // no status name on the card: the icon carries it, the filter is the legend
     expect(card.shadowRoot!.textContent).not.toContain('Idea');
     expect(card.shadowRoot!.querySelector('.card-status')?.getAttribute('aria-label')).toBe(m.storyStatusAria('Idea'));
     expect(storyDetailOf(el)).toBeNull();
@@ -233,14 +231,12 @@ describe('usm statuses: element', () => {
     expect(panel().getAttribute('data-story')).toBe('u4');
     expect(el.api.navigation['story']).toBe('u4');
     const options = [...panel().querySelectorAll('.sp-status')];
-    // a story always stands somewhere: there is no "no status" choice
     expect(options.map((option) => option.textContent?.trim())).toEqual(['Idea', 'Ready', 'Done']);
     expect(options[0]?.getAttribute('aria-checked')).toBe('true');
     (options[1] as HTMLButtonElement).click();
     await settle(el);
     expect(card.getAttribute('style')).toContain('--dpk-amber');
     expect(panel().querySelector('.sp-status[aria-checked="true"]')?.getAttribute('data-status')).toBe('ready');
-    // a link: an invalid URL stays in the field, a valid one is added
     const form = panel().querySelector('form.sp-add-link') as HTMLFormElement;
     const input = form.querySelector('input')!;
     input.value = 'javascript:alert(1)';
@@ -257,7 +253,6 @@ describe('usm statuses: element', () => {
     await card.updateComplete;
     expect(card.shadowRoot!.querySelector('.link-chip')?.textContent?.trim()).toBe('#86');
     expect(panel().querySelector('.sp-link-text')?.textContent?.trim()).toBe('#86');
-    // Escape on the map lets go of the story
     document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
     await settle(el);
     expect(storyDetailOf(el)).toBeNull();
@@ -301,14 +296,12 @@ describe('usm statuses: element', () => {
       [...root.querySelectorAll('dpk-internal-usm-story-card')].map((c) => c.getAttribute('data-story'));
     expect(shown()).toEqual(expect.arrayContaining(['u1', 'u3']));
     expect(shown()).toHaveLength(2);
-    // turning another one on keeps the canonical order
     expect(menu.querySelector('[data-option="idea"]')?.getAttribute('href')).toContain('status=idea%2Cdone');
     window.location.hash = '#status=idea,nope';
     await new Promise((resolve) => setTimeout(resolve, 0));
     await el.updateComplete;
     expect(el.api.navigation['status']).toBe('idea');
     expect(shown()).toEqual(['u4']);
-    // picking keeps the menu open; Escape closes it
     expect(root.querySelector('#filter-menu')).not.toBeNull();
     document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
     await el.updateComplete;
@@ -365,7 +358,6 @@ describe('usm statuses: element', () => {
     ]);
     [...section.querySelectorAll('button')].find((button) => button.textContent?.trim() === m.newStatusButton)!.click();
     expect(el.api.state.statuses).toHaveLength(4);
-    // the icon is picked from a menu its own icon opens, inside the settings dialog
     expect(section.querySelector('#icon-menu')).toBeNull();
     (section.querySelector('[data-icon-trigger="ready"]') as HTMLButtonElement).click();
     await el.updateComplete;

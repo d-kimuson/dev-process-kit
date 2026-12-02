@@ -1,7 +1,6 @@
 /**
- * The questions the page asks, in the review popover: the current ones to
- * answer, and the earlier rounds to look back at. The open question and the
- * round shown are the shell's UI state; the answers are the draft's.
+ * The open question and the round shown are the shell's UI state; the answers
+ * are the draft's.
  */
 import { html, nothing, type TemplateResult } from 'lit';
 import { repeat } from 'lit/directives/repeat.js';
@@ -25,11 +24,9 @@ import { iconChevronRight } from '../icons';
 import { targetRef } from '../target';
 import { handleTextSubmitKey } from '../text-submit-controller';
 
-/** Which questions the panel shows: the current ones, or an earlier round by its `history` index. */
 export type GrillRoundSelection = 'current' | number;
 
 export type GrillPanelState = {
-  /** The question unfolded; the first one when it is gone or none was picked. */
   readonly open: string | null;
   readonly round: GrillRoundSelection;
 };
@@ -49,7 +46,6 @@ export type GrillQuestionViewModel = {
   readonly note: string | null;
   readonly open: boolean;
   readonly answered: boolean;
-  /** The chosen answer, shown while the question is folded. */
   readonly summary: string;
   readonly choices: readonly GrillChoiceViewModel[];
   readonly draft: string;
@@ -64,10 +60,8 @@ export type GrillPastQuestionViewModel = {
   readonly description: string | null;
   readonly note: string | null;
   readonly answered: boolean;
-  /** The recorded answer, or the "not answered" label. */
   readonly summary: string;
   readonly choices: readonly GrillChoiceViewModel[];
-  /** The answer given in the reader's own words, if that is what they did. */
   readonly freeText: string | null;
 };
 
@@ -119,7 +113,6 @@ const presentRounds = (m: CoreMessages, grill: Grill, round: GrillRoundSelection
   ];
 };
 
-/** No DOM or callbacks: the questions, the answers and the panel's state in, view data out. */
 export const presentGrillPanel = (
   m: CoreMessages,
   grill: Grill,
@@ -183,27 +176,19 @@ export const presentGrillPanel = (
   };
 };
 
-/* ------------------------------------------------------------------ view */
-
 export type GrillPanelIntents = {
   readonly open: (questionId: string) => void;
   readonly answer: (questionId: string, payload: AnswerPayload) => void;
-  /** Move on without changing the answer (the free-text commit gesture). */
   readonly next: (questionId: string) => void;
   readonly pickRound: (round: GrillRoundSelection) => void;
 };
 
-/**
- * Renders view data and turns DOM events into intents, without owning the
- * answers or the open question. The footer is the shell's hand-off.
- */
 export const renderGrillPanel = (
   m: CoreMessages,
   vm: GrillPanelViewModel,
   intents: GrillPanelIntents,
   footer: TemplateResult | typeof nothing,
   roundSelect: SelectController,
-  /** The page's text-submit key, named in the free-text field's placeholder. */
   submitKey: string,
 ): TemplateResult => html`
   <div class="dpk-grill">
@@ -352,7 +337,6 @@ const renderChoice = (
   </label>
 `;
 
-/** An earlier round, read-only: each question folds to its recorded answer. */
 const renderPastQuestion = (question: GrillPastQuestionViewModel): TemplateResult => html`
   <details class="dpk-grill-question" data-past data-question=${question.id} data-answered=${String(question.answered)}>
     <summary class="dpk-grill-heading">

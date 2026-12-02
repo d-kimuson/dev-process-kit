@@ -139,7 +139,6 @@ describe('dpk-extend-right-click matching', () => {
     const inner = outer.querySelector('dpk-extend-right-click');
     if (!(inner instanceof DpkExtendRightClick)) throw new Error('inner wrapper did not upgrade');
 
-    // The inner wrapper has no config of its own, and the outer one stays silent regardless.
     expect(inner.getContextMenuItems(request(cardOf(outer)))).toBeNull();
     expect(outer.getContextMenuItems(request(cardOf(outer)))).toBeNull();
   });

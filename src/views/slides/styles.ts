@@ -1,14 +1,7 @@
 import { css } from 'lit';
 
-/**
- * The slide is a 16:9 container, and everything on it is sized in `cqw` (a
- * percentage of the slide's width): the same slide reads the same in the
- * review layout, in a narrow window and in full screen. Author markup in the
- * body inherits the font size, so text sized in `em` scales with it too.
- */
+/** The slide sizes everything in `cqw`, so it reads the same at any width. */
 export const slidesStyles = css`
-  /* ------------------------------------------------------------ outline */
-
   .outline-head {
     display: flex;
     justify-content: space-between;
@@ -27,7 +20,6 @@ export const slidesStyles = css`
     padding: 7px 8px;
   }
 
-  /* A section slide opens a chapter: it reads as a heading in the outline. */
   .outline-row[data-layout='section']:not(:first-child) {
     margin-top: 10px;
   }
@@ -67,8 +59,6 @@ export const slidesStyles = css`
     text-align: center;
   }
 
-  /* -------------------------------------------------------------- deck */
-
   .deck {
     display: grid;
     /* The column follows the main area, not the widest thing in it. */
@@ -91,10 +81,6 @@ export const slidesStyles = css`
     text-align: start;
   }
 
-  /*
-   * The work surface the slide is projected onto: a quiet dot lattice, sunken
-   * a shade below the page, so the slide's own shadow has somewhere to land.
-   */
   .stage {
     display: flex;
     justify-content: center;
@@ -107,9 +93,7 @@ export const slidesStyles = css`
   }
 
   /*
-   * As wide as the column allows, but never taller than the window leaves room
-   * for: the header, the bar and the comments beneath (the list at its full
-   * height and the form) and the padding around them. The form stays on screen.
+   * Never taller than the window leaves room for the header, the bar and the comments beneath.
    */
   .slide {
     position: relative;
@@ -203,7 +187,6 @@ export const slidesStyles = css`
     color: var(--dpk-ink-faint);
   }
 
-  /* The cover: large title, the subtitle beneath, an accent rule on the left. */
   /* \`safe\`: content taller than the slide starts at the top, where scrolling reaches it. */
   .slide[data-layout='title'] .slide-content {
     justify-content: safe center;
@@ -232,7 +215,6 @@ export const slidesStyles = css`
     flex: 0 0 auto;
   }
 
-  /* A chapter divider: the title alone, on the accent tint. */
   .slide[data-layout='section'] {
     background: linear-gradient(135deg, var(--dpk-accent-soft), transparent 70%), var(--dpk-paper-raised);
   }
@@ -255,7 +237,6 @@ export const slidesStyles = css`
     background: linear-gradient(90deg, var(--dpk-accent-bright), var(--dpk-accent-strong));
   }
 
-  /* Full screen, entered from the presentation surface: the slide as large as the screen allows. */
   .presentation:fullscreen {
     align-items: center;
     padding: 0;
@@ -271,12 +252,6 @@ export const slidesStyles = css`
     box-shadow: none;
   }
 
-  /* ------------------------------------------------------------ notes */
-
-  /*
-   * The presenter's material, under the stage and never on it: what is written
-   * here is shown to the presenter alone (here, and in presentation mode).
-   */
   .slide-notes {
     display: grid;
     gap: 8px;
@@ -319,23 +294,16 @@ export const slidesStyles = css`
     white-space: nowrap;
   }
 
-  /* ------------------------------------------------------ presentation */
-
   /*
-   * Presentation mode: the slide as the whole screen, owned by the view rather
-   * than by the browser's full screen API, so it works in a sandboxed frame and
-   * can be exercised without a browser. It covers the shell, including the
-   * outline and the deck bar, which are not rendered while it is open.
+   * A surface the view owns, not the browser's full screen: it works in a sandboxed frame, and the
+   * outline and the deck bar are not rendered while it is open.
    */
   .presentation {
     position: fixed;
     inset: 0;
     /*
-     * It is a manual popover, and the UA's [popover] rule sizes that to the
-     * content (width: fit-content) and centres it with margin: auto, which
-     * would leave the stage a small box in the middle of the screen rather than
-     * the screen itself. Pinned to all four edges with an automatic size, it
-     * covers the viewport.
+     * The UA's [popover] rule sizes a manual popover to its content and centres it with
+     * margin: auto; pinned to all four edges with an automatic size, it covers the viewport.
      */
     width: auto;
     height: auto;
@@ -420,8 +388,6 @@ export const slidesStyles = css`
     overflow-wrap: anywhere;
   }
 
-  /* ---------------------------------------------------------------- bar */
-
   .deck-bar {
     width: min(100%, 1180px);
     padding: 8px 12px;
@@ -478,8 +444,6 @@ export const slidesStyles = css`
     width: 14px;
     height: 14px;
   }
-
-  /* ----------------------------------------------------------- comments */
 
   .slide-comments {
     display: grid;

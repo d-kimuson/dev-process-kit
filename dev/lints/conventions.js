@@ -12,8 +12,8 @@
  *   - element-naming:           custom element tags are `dpk-view-<name>` or `dpk-board-<name>`, plus `dpk-internal-<name>-*`
  *                              (in src/views), `dpk-<name>` / `dpk-internal-<name>-*` (in src/components) or
  *                              `dpk-internal-layout-<name>` (in src/core/layouts), `dpk-app` / `dpk-page` / `dpk-plain` (in src/app, src/page,
- *                              src/plain), and the registered class is
- *                              the tag in PascalCase
+ *                              src/plain), and the registered class is the tag in PascalCase; a component cannot take a name
+ *                              the framework owns (`app`, `page`, or a `view-` / `board-` / `internal-` prefix)
  *   - localized-text:           Japanese text in `src/**` lives only in `messages.ts` dictionaries
  *   - no-side-stripe:           styles in `src/**` draw no colored stripe along one edge of a box
  *
@@ -393,6 +393,13 @@ const isDefineCall = (node) => {
 };
 
 /**
+ * The names `dpk-` hands to the framework rather than to a content module: the app and page hosts,
+ * and the three tier markers. A component's directory name is the part after `dpk-`, so a component
+ * in `src/components/page/` would register the page host and take the element another tier owns.
+ */
+const RESERVED_COMPONENT_NAME = /^(?:app|page)$|^(?:view|board|internal)-/;
+
+/**
  * Where a file may register elements, and the tags it may use: a view
  * registers `dpk-view-<name>` plus sub-elements `dpk-internal-<name>-*`, a
  * board registers `dpk-board-<name>` plus the same `dpk-internal-<name>-*`
@@ -440,6 +447,7 @@ const allowedTags = (filename) => {
     return {
       matches: (tag) => tag === `dpk-${name}` || tag.startsWith(`dpk-internal-${name}-`),
       expected: `\`dpk-${name}\` or \`dpk-internal-${name}-*\``,
+      reserved: RESERVED_COMPONENT_NAME.test(name),
     };
   }
   return null;
@@ -470,6 +478,14 @@ const elementNaming = {
           return;
         }
         const tag = tagNode.value;
+        if (allowed.reserved === true) {
+          context.report({
+            node: tagNode,
+            message:
+              'The name after `dpk-` is reserved: a component cannot register `dpk-app`, `dpk-page`, or a name starting with `view-`, `board-` or `internal-`. The app, the page, the contents and the shell own those names.',
+          });
+          return;
+        }
         if (!allowed.matches(tag)) {
           context.report({ node: tagNode, message: `Tag \`${tag}\` must be ${allowed.expected} here.` });
           return;

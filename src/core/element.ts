@@ -165,7 +165,6 @@ const isPopoverOpen = (element: Element): boolean => {
 
 const nextFrame = (): Promise<void> => new Promise((resolve) => requestAnimationFrame(() => resolve()));
 
-/** A badge's text, or none for a count of zero. */
 const countOf = (count: number): string | null => (count > 0 ? String(count) : null);
 
 type ReviewSection = ReviewSectionName;
@@ -200,7 +199,6 @@ const hostsSettingsSections = (
 ): element is Element & { readonly settingsSections: readonly BoundSettingsSection[] } =>
   'settingsSections' in element && Array.isArray(element.settingsSections);
 
-/** The part of the shell a badge layer lies over. */
 type BadgeRegion = 'main' | 'sidebar';
 
 export abstract class ViewElement<S> extends LitElement {
@@ -212,10 +210,7 @@ export abstract class ViewElement<S> extends LitElement {
     supplementStyles,
   ];
 
-  /**
-   * Annotated so subclasses may declare their own reactive state without having
-   * to repeat the shell's attributes.
-   */
+  /** Annotated so subclasses may declare their own reactive state without repeating the shell's attributes. */
   static override properties: PropertyDeclarations = {
     storageKey: { type: String, attribute: 'storage-key' },
     storage: { type: String },
@@ -231,12 +226,7 @@ export abstract class ViewElement<S> extends LitElement {
   declare storageKey: string | null;
   /** `storage="off"` disables persistence entirely. */
   declare storage: string | null;
-  /**
-   * `hash="off"` leaves `location.hash` alone: the view neither reads it on
-   * start nor writes it on navigation or action, for a view embedded where the
-   * hash belongs to something else (a catalog's routing, the page around a
-   * video). Absent (or any other value) keeps the hash as every view always had it.
-   */
+  /** `hash="off"` leaves `location.hash` alone, for a view embedded where the hash belongs to something else. */
   declare hash: string | null;
   /**
    * Review visibility. It is closed by default and reached through the review
@@ -252,11 +242,7 @@ export abstract class ViewElement<S> extends LitElement {
    * either for this reader.
    */
   declare theme: string | null;
-  /**
-   * `panel="open"` opens the side panel on a first visit, `panel="none"`
-   * offers none; absent (`auto`), it opens when the reader opens it or an
-   * element. The reader's own open or close wins on later visits.
-   */
+  /** `panel="open"` opens the side panel on a first visit, `panel="none"` offers none; the reader's own open or close wins on later visits. */
   declare panel: string | null;
   /**
    * The part of the review the side panel shows: what the page asks the
@@ -265,15 +251,11 @@ export abstract class ViewElement<S> extends LitElement {
   declare reviewSection: ReviewSection;
   /** Whether the activity log floats beside the floating menu. */
   declare logOpen: boolean;
-  /** The questions the page asks (`script[data-dpk-grill]`), read apart from the base data. */
   #grill: Grill = EMPTY_GRILL;
   #grillError: string | null = null;
-  /** The question unfolded in the questions panel, and the round it shows. */
   #grillOpen: string | null = null;
   #grillRound: GrillRoundSelection = 'current';
-  /** The question whose own-words box takes focus after the next render. */
   #focusFreeText: string | null = null;
-  /** The question last scrolled to, so the list only moves when the reader opens another. */
   #revealedQuestion: string | null = null;
   readonly #grillBadges: GrillBadgeController;
   readonly #checkBadges: CheckModeBadgeController;
@@ -320,11 +302,7 @@ export abstract class ViewElement<S> extends LitElement {
     pause: (hold) => this.#notices.pause(hold),
     resume: (hold) => this.#notices.resume(hold),
   };
-  /**
-   * Check Mode: reader-only, never part of the draft (`./check-mode.ts`).
-   * Reuses the change log already parsed by `#notices` to tell a checked
-   * target apart from one changed since.
-   */
+  /** Check Mode: reader-only, never part of the draft; reuses the change log `#notices` already parsed. */
   #checkMode = new CheckModeController(this, {
     persist: () => this.storage !== 'off' && this.storage !== 'memory',
     storageKey: () => this.storageKey ?? defaultStorageKey(this.definition.name),
@@ -335,10 +313,9 @@ export abstract class ViewElement<S> extends LitElement {
    * and write a comment on each. Ephemeral view state, never part of the draft.
    */
   #elementCommentOn = false;
-  /** Confirms before Check Mode's "off" clears every mark; see `./confirm-dialog/controller.ts`. */
   readonly #confirmDialog = new ConfirmDialogController(this);
   readonly #popovers = new PopoverController(this);
-  /** The right-click menu: attaches its own `contextmenu` listener on this element, see `./context-menu/controller.ts`. */
+  /** The right-click menu; it attaches its own `contextmenu` listener on this element. */
   readonly #contextMenu = new ContextMenuController(this, {
     state: () => this.controller.derivation.state,
     messages: () => contextMenuMessages(this.locale),
@@ -353,11 +330,7 @@ export abstract class ViewElement<S> extends LitElement {
     undo: () => this.controller.undo(),
     redo: () => this.controller.redo(),
   };
-  /**
-   * The reader's spot for the floating menu, kept per content. It is this
-   * reader's view state: never part of the draft, and forgotten with the page
-   * when the page keeps its state in memory or turns storage off.
-   */
+  /** The reader's spot for the floating menu, kept per content: view state, never part of the draft. */
   readonly #floatingMenu = new FloatingMenuController(this, {
     surface: () => this.renderRoot.querySelector<HTMLElement>('.dpk-floating-menu'),
     area: () => this.#menuArea(),
@@ -433,7 +406,6 @@ export abstract class ViewElement<S> extends LitElement {
       this.#controller?.setGrill({ grill: this.#grill, locale: this.locale });
     },
   );
-  /** The page's text-submit key: read and persisted by the page, followed by every element that shows it. */
   #textSubmitChoice = new TextSubmitChoiceController(
     this,
     () => this.storage !== 'off' && this.storage !== 'memory',
@@ -447,11 +419,7 @@ export abstract class ViewElement<S> extends LitElement {
   /** The comment the review rail's composer is writing, and the words it is about. */
   #pendingComment: { readonly target: string; readonly quote: string | null } | null = null;
   readonly #listeners = new Set<(snapshot: ViewSnapshot<S>) => void>();
-  /**
-   * The base JSON: read on start, re-read when the element gains or is given a
-   * different one, and the single source of the banner that reports it
-   * ([`base-data.ts`](shell/base-data.ts)).
-   */
+  /** The base JSON: read on start, re-read when the element gains or is given a different one. */
   readonly #baseData = new BaseDataController<S>({
     host: this,
     name: () => `<${this.tagName.toLowerCase()}>`,
@@ -475,22 +443,12 @@ export abstract class ViewElement<S> extends LitElement {
     this.#resolveStarted = resolve;
   });
   #api: ViewApi<S> | undefined;
-  /**
-   * The id this template has as a board of `<dpk-page>`, or `null` when it is
-   * the page root itself. A board renders its regions and nothing of the
-   * shell; its draft, hash and review belong to the page.
-   */
+  /** The id this template has as a board of `<dpk-page>`, or `null` when it is the page root; a board's draft, hash and review belong to the page. */
   #boardId: string | null = null;
-  /** The locale the board's controller was last given, so a pick on the page reaches it. */
   #boardLocale: Locale | undefined;
   /** Undo/redo shortcuts belong to the page as a whole, not to any one board; created once. */
   #undoRedoKeyboardReady = false;
-  /**
-   * The side panel of a standalone view: its author's sections (`slot="panel"`,
-   * the supplements, and the deprecated `slot="aside"`) in the order written,
-   * and the detail its boards hand it. A
-   * page's content has none: the page owns the panel.
-   */
+  /** A standalone view's side panel: its author's `slot="panel"` sections and what its boards hand it; a page's content has none. */
   readonly #panel = new PanelOwner(this, {
     persistKey: () => this.persistKey,
     mode: () => (this.ownsPanel ? parsePanelMode(this.panel) : 'none'),
@@ -513,12 +471,7 @@ export abstract class ViewElement<S> extends LitElement {
     return this.#boardHost()?.locale() ?? this.#localeChoice.locale;
   }
 
-  /**
-   * Where the reader's own view state of this element is kept — the side
-   * panel, the width of a column, the spot of the menu: the document's
-   * `storage-key`, else the content's own. `null` while the reader keeps that
-   * state in memory or turns storage off, so it lasts this page load only.
-   */
+  /** `null` while the reader keeps that state in memory or turns storage off, so it lasts this page load only. */
   protected get persistKey(): string | null {
     if (this.storage === 'off' || this.storage === 'memory') return null;
     return this.storageKey ?? defaultStorageKey(this.definition.name);
@@ -535,30 +488,17 @@ export abstract class ViewElement<S> extends LitElement {
     return this.#definition.value;
   }
 
-  /**
-   * `definition`, extended with what this board's own components registered
-   * and the questions it asks — the same extension the controller derives
-   * with internally. A page delegates to a board's targets through this one,
-   * not the raw `definition`, or a component-registered target (`element:…`)
-   * would never match and read as `target-missing` forever. Falls back to
-   * the raw definition before the controller exists (a board may render once
-   * before its draft starts).
-   */
+  /** A page resolves a board's targets through this, not `definition`, or an `element:…` target reads as `target-missing` forever. */
   get liveDefinition(): ViewDefinition<S> {
     return this.#controller?.definition ?? this.definition;
   }
 
-  // ---------------------------------------------------------------- panel
-
-  /**
-   * Whether this element owns a side panel: a standalone view does; a page's
-   * content leaves it to its page, and the app to its pages.
-   */
+  /** A standalone view owns a side panel; a page's content leaves it to its page, and the app to its pages. */
   protected get ownsPanel(): boolean {
     return this.#boardId === null;
   }
 
-  /** The boards inside reach the panel through this (see `panelHostOf`). */
+  /** The boards inside reach the panel through this. */
   get [PANEL_HOST](): PanelHost | null {
     return this.ownsPanel ? this.#panel : null;
   }
@@ -577,7 +517,6 @@ export abstract class ViewElement<S> extends LitElement {
     return this.#panel.section;
   }
 
-  /** Opens the side panel, on `section` when given. */
   openPanel(section?: string): void {
     this.#panel.open(section);
   }
@@ -586,27 +525,21 @@ export abstract class ViewElement<S> extends LitElement {
     this.#panel.setOpen(false);
   }
 
-  /** The panel this view's selection's detail goes to (its own, or its page's), once found. */
   #detailHost: PanelHost | null = null;
   #withdrawDetail: (() => void) | null = null;
   /** The key of the detail the panel was last handed, to tell a new selection from a re-render. */
   #detailKey: string | null = null;
   #openDetail = false;
 
-  /** Whether this view shows its selection's detail in the side panel. */
   protected get providesPanelDetail(): boolean {
     return false;
   }
 
-  /** The detail the side panel shows for this view's selection, or `null` when nothing is selected. */
   protected renderPanelDetail(_context: ViewRenderContext<S>): PanelDetail | null {
     return null;
   }
 
-  /**
-   * How a newly selected element reaches the panel: `open` for a view whose
-   * selection is only ever the reader's explicit pick (a click, a link).
-   */
+  /** `open` for a view whose selection is only ever the reader's explicit pick (a click, a link). */
   protected get panelDetailIntent(): DetailIntent {
     return 'select';
   }
@@ -617,7 +550,6 @@ export abstract class ViewElement<S> extends LitElement {
     this.requestUpdate();
   }
 
-  /** Hands the panel the detail of this render: a new element with its intent, the same one as a refresh. */
   #syncPanelDetail(): void {
     const host =
       this.providesPanelDetail && this.#controller ? (this.ownsPanel ? this.#panel : panelHostOf(this)) : null;
@@ -734,7 +666,6 @@ export abstract class ViewElement<S> extends LitElement {
     return this.renderReviewPanel(context, section, { headless: true });
   }
 
-  /** The standalone view's body, with its side panel beside the main column. */
   #renderPanelFrame(body: TemplateResult): TemplateResult {
     if (!this.ownsPanel) return body;
     return html`<dpk-internal-layout-panel class="dpk-panel-frame" .owner=${this.#panel}>
@@ -801,20 +732,15 @@ export abstract class ViewElement<S> extends LitElement {
     this.removeEventListener('dpk-board-rendered', this.#onBoardRendered);
   }
 
-  /**
-   * Base data and preview markup are child nodes, and a parser may upgrade the
-   * element before appending them. Wait one microtask in that case, then fall
-   * back to `emptyBase()` so a genuinely empty element still renders.
-   */
+  /** A parser may upgrade the element before appending its child nodes: wait one microtask, then fall back to `emptyBase()` so a genuinely empty element still renders. */
   #start(attempt = 0): void {
     if (this.#controller) {
       this.#controller.reopen();
       this.#subscribe();
       return;
     }
-    // A page's content may be defined (and so upgrade) before <dpk-page> is:
-    // wait for its page, so the page's delivery promise exists when the content
-    // decides what its `api.ready` waits for.
+    // A page's content may upgrade before <dpk-page> is: wait for its page, so the page's
+    // delivery promise exists when the content decides what its `api.ready` waits for.
     const page = this.parentElement;
     if (page?.localName === 'dpk-page' && customElements.get('dpk-page') === undefined) {
       void customElements.whenDefined('dpk-page').then(() => this.#start(attempt));
@@ -868,12 +794,7 @@ export abstract class ViewElement<S> extends LitElement {
     this.#checkBadges.refresh();
   };
 
-  /**
-   * Publishes the room the floating menu takes at the right edge, so the shell's
-   * toasts and the content's own top-right controls (a stage's maximize, a
-   * panel's close) step aside instead of sitting under it. The variable
-   * inherits into the shadow root and into the page's light DOM alike.
-   */
+  /** Publishes the room the floating menu takes at the right edge, so toasts and the content's own top-right controls step aside instead of sitting under it. */
   #publishMenuClearance(): void {
     // Only the element that draws the menu (the shell) publishes its room; a
     // page's content sits inside that shell and must not overwrite what it inherited.
@@ -887,19 +808,12 @@ export abstract class ViewElement<S> extends LitElement {
     }
   }
 
-  // ------------------------------------------------------------------ public
-
   get api(): ViewApi<S> {
     this.#api ??= this.#createApi();
     return this.#api;
   }
 
-  /**
-   * Resolves once this element has read its own base and owns its controller,
-   * which is what a page needs before it can hand the element its part of the
-   * draft. `api.ready` resolves later for a page's content: after that hand-off
-   * (see `docs/page.md#events`).
-   */
+  /** Resolves once this element has read its own base and owns its controller. `api.ready` resolves later for a page's content: after the page hands it its part of the draft. */
   get started(): Promise<void> {
     return this.#startedPromise;
   }
@@ -909,7 +823,6 @@ export abstract class ViewElement<S> extends LitElement {
     return this.#controller;
   }
 
-  /** What this element's components registered, or `null` before it started. */
   get componentSnapshot(): ComponentSnapshot | null {
     return this.#controller?.componentSnapshot ?? null;
   }
@@ -927,11 +840,7 @@ export abstract class ViewElement<S> extends LitElement {
     return this.#boardId;
   }
 
-  /**
-   * Whether this template draws its own sidebar column right now. A page's
-   * rail reads this on its active board to decide whether to show a fold
-   * toggle for it.
-   */
+  /** Whether this template draws its own sidebar column right now; a page's rail reads this on its active board. */
   get hasOwnSidebar(): boolean {
     return this.renderRoot.querySelector('.dpk-sidebar') !== null;
   }
@@ -950,11 +859,7 @@ export abstract class ViewElement<S> extends LitElement {
     );
   }
 
-  /**
-   * Folds or unfolds this template's own sidebar — the control a page's rail
-   * uses on the board it shows, besides the fold button the sidebar already
-   * draws on its own edge. A no-op when the template has no sidebar to fold.
-   */
+  /** A no-op when the template has no sidebar to fold. */
   toggleSidebarFold(): void {
     const side = this.sidebarFoldSide;
     if (side === null) return;
@@ -995,7 +900,6 @@ export abstract class ViewElement<S> extends LitElement {
     return outcome;
   }
 
-  /** Rewrites a posted comment's body; a rejected edit is reported like a rejected dispatch. */
   editComment(id: string, body: string): DispatchOutcome {
     if (this.#boardId !== null) return this.#onPage((host) => host.editComment(id, body));
     const outcome = this.controller.editComment(id, body);
@@ -1020,10 +924,7 @@ export abstract class ViewElement<S> extends LitElement {
     return this.#confirmDialog.ask(options);
   }
 
-  /**
-   * The review's Clear: a shared draft loses other readers' changes too, so
-   * the reader is asked first. What is cleared is what they saw when asked.
-   */
+  /** The review's Clear: a shared draft loses other readers' changes too, so the reader is asked first. */
   async #clearFromReview(): Promise<void> {
     if (this.#boardId !== null || this.controller.sync === null) {
       this.clearActions();
@@ -1122,13 +1023,6 @@ export abstract class ViewElement<S> extends LitElement {
     this.requestUpdate();
   }
 
-  /**
-   * The template's own settings sections, bound to this element's current read
-   * of its own state — what a host that shows another element's settings reads
-   * (`<dpk-app>` draws its active page content's sections, and only that
-   * content knows its own state). Without its draft started, none: there is no
-   * state to describe yet.
-   */
   get settingsSections(): readonly BoundSettingsSection[] {
     if (!this.#controller) return [];
     const context = this.#renderContext();
@@ -1178,12 +1072,7 @@ export abstract class ViewElement<S> extends LitElement {
     return [];
   }
 
-  /**
-   * The template's switches (`ViewDefinition.settings`), and the change that
-   * flips one, as the settings' `display` section shows them. `null`
-   * when the template has none. A host that shows another element's settings
-   * (the app, showing its active page) overrides it.
-   */
+  /** `null` when the template has no switches; a host that shows another element's settings overrides it. */
   protected settingsSwitches(context: ViewRenderContext<S>): SettingsSwitches | null {
     const settings = this.definition.settings?.(context.state);
     if (settings === undefined || settings.items.length === 0) return null;
@@ -1208,16 +1097,11 @@ export abstract class ViewElement<S> extends LitElement {
     };
   }
 
-  /**
-   * Inside a Claude Artifact that declared `comments` (and `db` for long
-   * reviews), the review can go straight to the Claude session instead of
-   * through the clipboard. `false` everywhere else.
-   */
+  /** Inside a Claude Artifact that declared `comments` (and `db` for long reviews); `false` everywhere else. */
   protected get canSendToClaude(): boolean {
     return this.#claude.available;
   }
 
-  /** Posts the brief as a comment sent to Claude, pinned to this element. */
   protected sendToClaude(): Promise<HandoffOutcome> {
     return this.#claude.send({
       brief: this.api.exportBrief(),
@@ -1334,11 +1218,7 @@ export abstract class ViewElement<S> extends LitElement {
     `;
   }
 
-  /**
-   * The screen's one floating menu, and where the reader left it. It holds the
-   * page's own controls, so it is drawn by the element that owns the chrome and
-   * never by a page content inside it.
-   */
+  /** The screen's one floating menu: drawn by the element that owns the chrome, never by a page content inside it. */
   #renderMenu(changeCount: number, commentCount: number): TemplateResult {
     const messages = coreMessages(this.locale);
     return renderFloatingMenu(
@@ -1550,10 +1430,7 @@ export abstract class ViewElement<S> extends LitElement {
     </div>`;
   }
 
-  /**
-   * The counts the review toggles show: changes, answers and comments all
-   * share one draft, so the menu tells them apart here.
-   */
+  /** Changes, answers and comments all share one draft, so the menu tells them apart here. */
   protected reviewCounts(context: ViewRenderContext<S>): { changeCount: number; commentCount: number } {
     const draftCount = context.actions.length;
     const commentCount = context.actions.filter((action) => action.type === COMMENT_ACTION).length;
@@ -1602,7 +1479,6 @@ export abstract class ViewElement<S> extends LitElement {
     );
   }
 
-  /** Opens the questions on one of them, from its badge, a change notice or the list itself. */
   #openQuestion(questionId: string): void {
     this.notesOpen = true;
     this.reviewSection = 'questions';
@@ -1621,7 +1497,6 @@ export abstract class ViewElement<S> extends LitElement {
     else if (payload.kind === 'free' && payload.text === '') this.#focusFreeText = questionId;
   }
 
-  /** Opens the next unanswered question, if there is one. */
   #advance(questionId: string): void {
     const next = nextOpenQuestion(this.#grill, this.derivation.answers, questionId);
     if (next === null) return;
@@ -1629,7 +1504,6 @@ export abstract class ViewElement<S> extends LitElement {
     this.requestUpdate();
   }
 
-  /** Keeps the open question in view in the list, and focuses the own-words box just chosen. */
   #settleQuestions(): void {
     if (!this.notesOpen || this.#review?.host.section !== 'questions') return;
     const focus = this.#focusFreeText;
@@ -1643,12 +1517,7 @@ export abstract class ViewElement<S> extends LitElement {
     if (card && list) revealWithin(list, card);
   }
 
-  /**
-   * Where a mark's badge goes: in the sidebar's own column for a mark in it,
-   * since the sidebar scrolls on its own, and in the main column otherwise.
-   * Only the author's own markup in the main column takes the gutter — a
-   * corner badge there would cover the line it marks.
-   */
+  /** In the sidebar's own column for a mark in it, since the sidebar scrolls on its own; a corner badge in the main column would cover the line it marks. */
   #badgeRegionOf(target: Element): BadgeRegion {
     const sidebar = this.renderRoot.querySelector('.dpk-sidebar');
     let node: Element | null = target;
@@ -1660,11 +1529,7 @@ export abstract class ViewElement<S> extends LitElement {
     return 'main';
   }
 
-  /**
-   * The bell lives in the floating menu; its list hangs off the bell in the top
-   * layer, so it is drawn beside the menu rather than inside it: the menu is a
-   * blurred surface, which would make it the list's containing block.
-   */
+  /** Its list is drawn beside the menu rather than inside it: the menu is a blurred surface, which would make it the list's containing block. */
   #renderNoticeBell(): TemplateResult | typeof nothing {
     const vm = this.#notices.view;
     return vm ? renderNoticeBell(vm, coreMessages(this.locale), this.#noticeIntents) : nothing;
@@ -1680,7 +1545,6 @@ export abstract class ViewElement<S> extends LitElement {
     return vm ? renderNoticeToasts(vm, coreMessages(this.locale), this.#noticeIntents) : nothing;
   }
 
-  /** The open change list hangs off the bell in the top layer. */
   #placeNoticeList(): void {
     const list = this.renderRoot.querySelector<HTMLElement>(`#${NOTICE_LIST_ID}`);
     const bell = this.renderRoot.querySelector('.dpk-bell');
@@ -1696,7 +1560,6 @@ export abstract class ViewElement<S> extends LitElement {
     );
   }
 
-  /** Goes where the change is seen, then points at the element it is about. */
   async #showChange(entry: ChangeEntry): Promise<void> {
     const state = this.derivation.state;
     const target =
@@ -1794,14 +1657,9 @@ export abstract class ViewElement<S> extends LitElement {
     }
   }
 
-  /**
-   * Brings a target on screen where navigation cannot: a tab the template keeps
-   * to itself, a folded section, a canvas viewport. Runs after the template's
-   * `navigationFor` patch is applied, before the element is looked for.
-   */
+  /** Runs after the template's `navigationFor` patch is applied, before the element is looked for. */
   protected showTarget(_target: ActionTarget): void {}
 
-  /** Send or copy the draft without opening the rail; the rail has the same buttons when it is open. */
   #renderHandoffDock(draftCount: number): TemplateResult | typeof nothing {
     const vm = this.#presentDock(draftCount, this.notesOpen || this.logOpen);
     if (!vm) return nothing;
@@ -1818,7 +1676,6 @@ export abstract class ViewElement<S> extends LitElement {
     );
   }
 
-  /** The send and copy buttons, floating over the page or at the foot of the questions. */
   #renderHandoffActions(vm: DockViewModel): TemplateResult {
     const messages = coreMessages(this.locale);
     return html`${vm.note ? html`<p class="dpk-dock-note" role="alert">${vm.note}</p>` : nothing}
@@ -1847,12 +1704,6 @@ export abstract class ViewElement<S> extends LitElement {
       </div>`;
   }
 
-  /**
-   * Turning Check Mode on takes effect at once. Turning it off would clear
-   * every mark, so it asks first (`#confirmDialog`) — see `./check-mode.ts`.
-   * With nothing checked there is nothing to lose, so it skips the dialog
-   * and exits at once (`hasCheckedTargets`).
-   */
   #renderCheckModeToggle(): TemplateResult {
     const on = this.#checkMode.enabled;
     const messages = coreMessages(this.locale);
@@ -1997,7 +1848,6 @@ export abstract class ViewElement<S> extends LitElement {
     return nodeTargetLabel({ type: NODE_TARGET_TYPE, id: nodeTargetId(locateNode(element)) }, messages);
   }
 
-  /** Where sharing the draft stands; nothing for a draft kept in this browser. */
   #renderSyncStatus(): TemplateResult | typeof nothing {
     const sync = this.controller.sync;
     if (sync === null) return nothing;
@@ -2074,7 +1924,6 @@ export abstract class ViewElement<S> extends LitElement {
     };
   }
 
-  /** The page's text-submit key as the reader's keyboard names it, for a field that shows it. */
   protected get textSubmitLabel(): string {
     return this.#textSubmit.label;
   }
@@ -2108,51 +1957,35 @@ export abstract class ViewElement<S> extends LitElement {
     return sections;
   }
 
-  /** Shows another section of the settings; the reader's choice of what to look at, not a change. */
   #pickSettingsSection(id: string): void {
     this.#settingsSection = id;
     this.requestUpdate();
   }
 
-  /**
-   * The element that owns the page's chrome — the one whose settings a
-   * board's `openSettings()` opens. Itself when it is the page root, the
-   * closest enclosing view or app when it is a board, and `null` for a board
-   * with no page around it.
-   */
+  /** Itself when it is the page root, the closest enclosing view or app when it is a board, `null` for a board with no page around it. */
   #settingsRoot(): SettingsRoot | null {
     if (this.#boardId === null) return this;
     return settingsRootOf(this);
   }
 
-  /** The right-click menu's surface, rendered on top of the chrome; `nothing` while it is closed. */
   #renderContextMenu(): TemplateResult | typeof nothing {
     return this.#contextMenu.render();
   }
 
-  /**
-   * Where the sidebar sits and how wide it starts. The edge facing the main
-   * column resizes it; the reader's width is kept per template.
-   */
+  /** The edge facing the main column resizes it; the reader's width is kept per template. */
   protected get sidebarLayout(): SidebarLayout {
     return DEFAULT_SIDEBAR_LAYOUT;
   }
 
-  /**
-   * How the main column holds the template's content: `flow` (default) pads
-   * it and scrolls; `fill` gives it the whole column edge to edge, without
-   * scrolling, for a canvas that pans inside.
-   */
+  /** `flow` (default) pads it and scrolls; `fill` gives it the whole column edge to edge, without scrolling, for a canvas that pans inside. */
   protected get mainLayout(): 'flow' | 'fill' {
     return 'flow';
   }
 
-  /** Set to `false` when the template has no sidebar at all. */
   protected hasSidebarContent(): boolean {
     return this.querySelector(':scope > [slot="sidebar"]') !== null;
   }
 
-  /** The footer row only exists when someone slotted content into it. */
   protected hasFooterContent(): boolean {
     return this.querySelector(':scope > [slot="footer"]') !== null;
   }
@@ -2161,19 +1994,16 @@ export abstract class ViewElement<S> extends LitElement {
     return this.#renderContext();
   }
 
-  // --------------------------------------------------------------- internals
-
   /** The page this board sits in, once the page is upgraded; `null` on a template of its own. */
   #boardHost(): PageHost | null {
     return this.#boardId === null ? null : pageHostOf(this);
   }
 
-  /** The name the reader's per-template UI state is kept under; each board of a page keeps its own. */
+  /** Each board of a page keeps its own. */
   get #persistedName(): string {
     return this.#boardId === null ? this.definition.name : `${this.definition.name}@${this.#boardId}`;
   }
 
-  /** Runs a draft operation on the page; refused while the page is still upgrading. */
   #onPage<O>(
     operation: (host: PageHost) => O,
   ): O | { readonly ok: false; readonly issues: readonly [ValidationIssue] } {
@@ -2184,7 +2014,7 @@ export abstract class ViewElement<S> extends LitElement {
     return outcome;
   }
 
-  /** A target written in this board, in the page's terms: unqualified ones are this board's. */
+  /** Unqualified targets are this board's. */
   #toPageTarget(target: string | ActionTarget, fallbackType: string): ActionTarget {
     const host = this.#boardHost();
     const board = this.#boardId;
@@ -2197,7 +2027,6 @@ export abstract class ViewElement<S> extends LitElement {
     return { ...input, target: this.#toPageTarget(input.target, fallbackType) };
   }
 
-  /** A navigation patch of this board, in the page's prefixed keys. */
   #pagePatch(patch: NavigationPatch): NavigationPatch {
     const host = this.#boardHost();
     const board = this.#boardId;
@@ -2284,8 +2113,7 @@ export abstract class ViewElement<S> extends LitElement {
     this.#refreshCommentTargets();
     this.#canonicalizeNavigation(true);
     this.#resolveStarted?.();
-    // A page's content answers `api.ready` only once the page has handed it its
-    // part of the draft and the navigation to show (see `started` above).
+    // A page's content answers `api.ready` only once the page has handed it its part of the draft.
     const delivered = pageDeliveryOf(this);
     if (delivered === null) this.#resolveReady?.();
     else void delivered.then(() => this.#resolveReady?.());
@@ -2306,19 +2134,12 @@ export abstract class ViewElement<S> extends LitElement {
     return defaultStorage();
   }
 
-  /**
-   * The JSON child a script of this element is read from. A page overrides it
-   * to look at its own children only, past the scripts of its boards.
-   */
+  /** A page overrides it to look at its own children only, past the scripts of its boards. */
   protected scriptOf(selector: string): Element | null {
     return this.querySelector(selector);
   }
 
-  /**
-   * Whether this element may go without a base JSON child. A page the draft
-   * added has none until the agent writes it; an element whose empty base is
-   * already a whole document allows it everywhere.
-   */
+  /** A page the draft added has none until the agent writes it. */
   protected baseOptional(): boolean {
     return inDraftPage(this);
   }
@@ -2328,11 +2149,7 @@ export abstract class ViewElement<S> extends LitElement {
     return null;
   }
 
-  /**
-   * Whether every target the draft may name has been read, so a missing one is
-   * gone and the draft drops what points at it. Read and error-free base data
-   * and questions are checked already; an app also waits for its pages.
-   */
+  /** A page waits for its boards and an app for its pages. */
   protected draftSettled(): boolean {
     return true;
   }
@@ -2342,7 +2159,6 @@ export abstract class ViewElement<S> extends LitElement {
     return this.hash === 'off' ? 'off' : 'auto';
   }
 
-  /** The brief handed to the agent; a page groups it by board. */
   protected buildBrief(snapshot: ViewSnapshot<S>): string {
     return buildAgentBrief(
       snapshot,
@@ -2352,10 +2168,7 @@ export abstract class ViewElement<S> extends LitElement {
     );
   }
 
-  /**
-   * The questions are optional: without their script the page asks nothing.
-   * A page overrides it to ask its boards' questions as well.
-   */
+  /** Without their script the page asks nothing; a page overrides it to ask its boards' questions as well. */
   protected readGrill(): Grill {
     this.#grillError = null;
     return this.parseGrillScript(this.scriptOf(GRILL_SELECTOR));
@@ -2374,7 +2187,6 @@ export abstract class ViewElement<S> extends LitElement {
     }
   }
 
-  /** Reads the questions again, for a page whose boards changed after it started. */
   protected refreshGrill(): void {
     if (this.#boardId !== null || !this.#controller) return;
     this.#grill = this.readGrill();
@@ -2382,17 +2194,12 @@ export abstract class ViewElement<S> extends LitElement {
     this.requestUpdate();
   }
 
-  /** The question refs a mark's token may name, in order; a page reads a mark inside a board as that board's. */
+  /** A page reads a mark inside a board as that board's. */
   protected grillRefsOf(_mark: Element, token: string): readonly string[] {
     return [token];
   }
 
-  /**
-   * A base block was read after the element started: a script that arrived or
-   * was filled in later, an invalid one that was fixed. The questions are
-   * written alongside it, so they are read again too, and the state the
-   * element shows is always the one the banner speaks about.
-   */
+  /** The questions are written alongside it, so they are read again too, and the state shown is always the one the banner speaks about. */
   #onBaseRead(read: BaseRead<S>): void {
     if (this.#boardId === null) this.#grill = this.readGrill();
     this.controller.setGrill({ grill: this.#grill, locale: this.locale });
@@ -2412,9 +2219,8 @@ export abstract class ViewElement<S> extends LitElement {
       return;
     }
     if (this.#boardId === null) this.#canonicalizeNavigation(true);
-    // Components replay their actions synchronously, so a component that just
-    // dispatched one sees it applied as soon as its event returns. Their
-    // results are read back once the current change has settled.
+    // Components replay their actions synchronously, so a component that just dispatched one
+    // sees it applied as soon as its event returns. Their results are read back after.
     assignElementActions(this.#providers, this.controller.actions);
     assignElementComments(this.#providers, this.controller.actions);
     queueMicrotask(this.#refreshCommentTargets);
@@ -2431,7 +2237,6 @@ export abstract class ViewElement<S> extends LitElement {
     );
   }
 
-  /** Keeps the hash canonical and pointing at something that still exists. */
   #canonicalizeNavigation(replace: boolean): void {
     if (this.#boardId !== null) return;
     const effective = this.#effectiveNavigation();
@@ -2470,21 +2275,12 @@ export abstract class ViewElement<S> extends LitElement {
     this.#announceComponentSnapshot();
   };
 
-  /**
-   * The component providers an enclosing root reads through this element though
-   * this element does not hand them actions: a page's content is its page's
-   * board, so the page owns that draft. A template on its own has none.
-   */
+  /** A page's content is its page's board, so the page owns that draft. */
   protected adoptedComponentProviders(): ComponentSnapshot['providers'] {
     return [];
   }
 
-  /**
-   * A page's content tells its page when what its components registered moved
-   * (a target appeared, an element action's result arrived), so the page can
-   * read it again. Only a content announces: the page itself would hear its own
-   * event and refresh in a circle.
-   */
+  /** Only a content announces: the page itself would hear its own event and refresh in a circle. */
   #announceComponentSnapshot(): void {
     if (this.#boardId === null || !this.#controller) return;
     const snapshot = this.#controller.componentSnapshot;
@@ -2525,7 +2321,6 @@ export abstract class ViewElement<S> extends LitElement {
     if (outcome.ok) event.preventDefault();
   };
 
-  /** A component records a change request against one of its registered elements. */
   #onElementAction = (event: Event): void => {
     event.stopPropagation();
     if (!(event instanceof CustomEvent) || !event.cancelable || !this.#controller) return;
@@ -2559,7 +2354,6 @@ export abstract class ViewElement<S> extends LitElement {
     }
   };
 
-  /** Assigns light-DOM previews to the frame slots the template rendered. */
   #routePreviews(): void {
     this.#previewRouter.route();
   }

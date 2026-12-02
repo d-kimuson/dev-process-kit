@@ -3,12 +3,6 @@ import { afterEach, describe, expect, it } from 'vitest';
 
 import { observeJsonChild, readJsonChild, type JsonChildResult } from './base-data';
 
-/**
- * A board's or a component's base data must be readable whatever the order of the option blocks
- * around it: `<dpk-board-*>` elements read their JSON child through this helper, and a page may
- * carry a `data-dpk-grill` or `data-dpk-changes` block next to it (`docs/index.md`, Base data).
- * The docs prescribe base data first, but the parser itself must not depend on that order.
- */
 const schema = v.strictObject({ states: v.array(v.string()) });
 const parse = (input: unknown): { readonly states: readonly string[] } => v.parse(schema, input);
 

@@ -1,8 +1,4 @@
-/**
- * Identity for draft actions themselves (not for template entities): ids
- * `<writer>:<seq>`, one writer per browser counting up across reloads, so the
- * change log can name what it handled as ranges (`./addressed.ts`).
- */
+/** Draft action ids are `<writer>:<seq>`, counted per browser across reloads. */
 import * as v from 'valibot';
 
 import type { KeyValueStore } from '../lib/dom/json-store';
@@ -35,11 +31,7 @@ const readRecord = (raw: string | null): WriterRecord | null => {
   }
 };
 
-/**
- * Takes the next number from `store` (read, add one, write). Two tabs taking
- * one at the same instant may share it; only a reader's hand makes an action,
- * so that is left alone. Without storage the writer lasts the page load.
- */
+/** Two tabs taking one number at the same instant may share it; that is left alone. Without storage the writer lasts the page load. */
 export const actionIdSource = (store: KeyValueStore | null): (() => string) => {
   let memory: WriterRecord | null = null;
   return () => {

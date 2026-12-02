@@ -22,11 +22,7 @@ export const firstIssue = (issues: readonly BaseIssue<unknown>[]): ValidationIss
   };
 };
 
-/**
- * Dispatch input is external input (it comes from DOM handlers and from
- * hand-written templates), so the envelope is validated before any field is
- * read: `{ target: null }` must be a validation error, not a crash.
- */
+/** Dispatch input is external: validate the envelope before reading any field, so `{ target: null }` is an error, not a crash. */
 export const actionInputSchema = v.object({
   type: v.pipe(v.string(), v.minLength(1)),
   target: v.union([v.pipe(v.string(), v.minLength(1)), targetSchema]),
@@ -36,7 +32,6 @@ export const actionInputSchema = v.object({
   createdAt: v.exactOptional(v.pipe(v.string(), v.minLength(1))),
 });
 
-/** Validate + normalize. Invalid actions are never persisted. */
 export const buildAction = (input: unknown, descriptor: ActionDescriptor): BuildOutcome => {
   const validated = safeParse(actionInputSchema, input);
   if (!validated.success) return { ok: false, issue: firstIssue(validated.issues) };
@@ -57,10 +52,7 @@ export const buildAction = (input: unknown, descriptor: ActionDescriptor): Build
   return { ok: true, action: envelope.output };
 };
 
-/**
- * Patch actions are deduped per `(type, target)` so a draft stays small and
- * idempotent-ish: the last requested value wins.
- */
+/** Patch actions dedupe per `(type, target)`: the last requested value wins. */
 export const dedupeKeyOf = (action: DraftAction, descriptor: ActionDescriptor): string | null => {
   if (descriptor.dedupeKey) return descriptor.dedupeKey(action);
   if (descriptor.mode !== 'patch') return null;

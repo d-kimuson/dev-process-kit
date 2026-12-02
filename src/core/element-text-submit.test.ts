@@ -84,7 +84,6 @@ describe('the page-wide text-submit key', () => {
     expect(JSON.parse(localStorage.getItem(STORAGE_KEY) ?? 'null')).toBe('enter');
     expect(document.documentElement.dataset['dpkTextSubmit']).toBe('enter');
 
-    // A reload: the attribute is gone until the page reads the stored pick back.
     setPageTextSubmitKey('mod-enter');
     const reloaded = mount('on');
     await reloaded.api.ready;

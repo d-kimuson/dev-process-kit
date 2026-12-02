@@ -26,24 +26,10 @@ import {
 import { presentAssurance, specTargets, targetSegments, type SpecTarget } from './present';
 import { formalSpecStyles } from './styles';
 
-/** What the tooltip explains: a term's meaning, or what a claim's assurance badge means. */
 type Tip = { readonly kind: 'term'; readonly term: string } | { readonly kind: 'assurance'; readonly claim: string };
 
 const claimBodyId = (claim: string): string => `claim-body-${claim}`;
 
-/**
- * `<dpk-formal-spec>` — formally verified claims, written for people
- * who do not read the formal language.
- *
- * It is a document, not a canvas: claims read top to bottom, grouped under the
- * function or feature they are about, each split into its inputs, what it
- * assumes and what it concludes, with how strongly it is guaranteed and what it
- * deliberately does not say. A term's meaning and what an assurance means are
- * tooltips where they are used, and nowhere else: a list of definitions would
- * only repeat them away from where they matter.
- *
- * Targets, claims and their clauses are comment targets; there are no edits.
- */
 export class DpkFormalSpec extends LitElement {
   static override styles: CSSResultGroup = formalSpecStyles;
   static override properties = {
@@ -53,7 +39,6 @@ export class DpkFormalSpec extends LitElement {
     subject: { type: String },
   };
 
-  /** The whole specification as a typed property. The JSON child is the HTML-side path. */
   declare data: FormalSpecData | null;
   declare heading: string | null;
   declare subject: string | null;
@@ -63,9 +48,7 @@ export class DpkFormalSpec extends LitElement {
   #dataError: string | null = null;
   #stopJsonChild: (() => void) | null = null;
   #targetSignature = '';
-  /** The claims the reader unfolded; every claim starts folded. */
   #expanded: ReadonlySet<string> = new Set();
-  /** The open tooltip and the element it explains. */
   #tip: { readonly tip: Tip; readonly anchor: HTMLElement } | null = null;
   #previousTipAnchor: HTMLElement | null = null;
   readonly #popovers = new PopoverController(this);
@@ -111,10 +94,6 @@ export class DpkFormalSpec extends LitElement {
     this.#syncTip();
   }
 
-  /**
-   * The right-click menu's "Review comment" item: offered whenever the
-   * resolved target matches one of this element's own `commentTargets`.
-   */
   getContextMenuItems(request: ContextMenuRequest): readonly ContextMenuGroup[] | null {
     const group = reviewCommentMenuGroup(
       request.target,
@@ -144,21 +123,15 @@ export class DpkFormalSpec extends LitElement {
     );
   }
 
-  // ------------------------------------------------------------------- public
-
-  /** Full-data targets for the enclosing template's review rail. */
   get commentTargets(): readonly CommentTargetOption[] {
     if (!this.id || this.#spec === null) return [];
     const group = `${this.subject ?? this.heading ?? this.#m.heading} · ${this.id}`;
     return specTargets(this.#spec).map(({ target, label }) => ({ value: this.#ref(target), label, group }));
   }
 
-  /** Validation error from the JSON child (read-only). */
   get dataError(): string | null {
     return this.#dataError;
   }
-
-  // ---------------------------------------------------------------- internals
 
   get #m(): FormalSpecMessages {
     return formalSpecMessages(this.#i18n.locale);
@@ -198,8 +171,6 @@ export class DpkFormalSpec extends LitElement {
     const expanded = new Set(this.#expanded);
     if (!expanded.delete(id)) expanded.add(id);
     this.#expanded = expanded;
-    // Folding removes the clause terms a tooltip may be anchored to (the comment
-    // popover, like a diagram's, stays open even once its own anchor is hidden).
     if (!expanded.has(id)) {
       const anchor = this.#tip?.anchor;
       if (anchor?.closest('.claim-body')?.id === claimBodyId(id)) this.#hideTip(anchor);
@@ -207,7 +178,6 @@ export class DpkFormalSpec extends LitElement {
     this.requestUpdate();
   }
 
-  /** The statement row unfolds the claim too, unless the click meant a control in it or selected text. */
   #onHeadClick(event: MouseEvent, id: string): void {
     const origin = event.composedPath()[0];
     if (origin instanceof Element && origin.closest('button, a')) return;
@@ -215,7 +185,6 @@ export class DpkFormalSpec extends LitElement {
     this.#toggleClaim(id);
   }
 
-  /** Anchors the tooltip to what it explains, once per anchor; only that element is described by it. */
   #syncTip(): void {
     const anchor = this.#tip?.anchor ?? null;
     const opened = this.#previousTipAnchor !== anchor;
@@ -245,15 +214,10 @@ export class DpkFormalSpec extends LitElement {
     if (event.key === 'Escape') this.#hideTip();
   };
 
-  /** A tap elsewhere closes a tooltip that touch opened, since there is no hover to leave. */
   readonly #onPointerdown = (event: PointerEvent): void => {
     if (this.#tip !== null && !event.composedPath().includes(this.#tip.anchor)) this.#hideTip();
   };
 
-  /**
-   * Hover (with a mouse), focus or a click/tap opens the tooltip; leaving,
-   * blurring, Escape or a tap elsewhere closes it.
-   */
   #tipHandlers(tip: Tip) {
     const on = (event: Event, act: (anchor: HTMLElement) => void) => {
       if (event.currentTarget instanceof HTMLElement) act(event.currentTarget);
@@ -266,8 +230,6 @@ export class DpkFormalSpec extends LitElement {
       hide: (event: Event) => on(event, (anchor) => this.#hideTip(anchor)),
     };
   }
-
-  // -------------------------------------------------------------------- views
 
   protected override render(): TemplateResult {
     const m = this.#m;
@@ -315,7 +277,6 @@ export class DpkFormalSpec extends LitElement {
     ${chips.map((chip) => html`<span class="spec-chip" data-tone=${chip.tone}>${chip.label} ${chip.count}</span>`)}`;
   }
 
-  /** Claims about one function or feature, under its name in words and in code. */
   #renderGroup(group: ClaimGroup): TemplateResult {
     const claims = html`<div class="spec-claims">
       ${repeat(
@@ -337,10 +298,6 @@ export class DpkFormalSpec extends LitElement {
     </section>`;
   }
 
-  /**
-   * Folded, a claim is its statement and how strongly it holds; the reader
-   * unfolds the ones worth a closer look, from the chevron or the statement.
-   */
   #renderClaim(claim: Claim): TemplateResult {
     const m = this.#m;
     const assurance = presentAssurance(m, claim.assurance);
@@ -477,14 +434,12 @@ export class DpkFormalSpec extends LitElement {
     </footer>`;
   }
 
-  /** A term reads as part of the sentence; its definition is a hover (or a tap) away. */
   #rich(text: RichText): TemplateResult {
     return html`${text.map((inline) =>
       inline.kind === 'text' ? inline.text : this.#renderTermButton('term', inline.id, inline.label),
     )}`;
   }
 
-  /** Inside a tooltip a term is only marked: the tooltip is not interactive. */
   #richStatic(text: RichText): TemplateResult {
     return html`${text.map((inline) =>
       inline.kind === 'text' ? inline.text : html`<span class="term-static">${inline.label}</span>`,

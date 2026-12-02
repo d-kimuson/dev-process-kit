@@ -1,14 +1,5 @@
 import * as v from 'valibot';
 
-/**
- * Domain model and row layout of the sequence diagram.
- *
- * The `items` tree is recursive, so the tree is validated one level at a time
- * with a strict schema and the recursion is written by hand. The layout is a
- * pure function of the data plus the active filter, which keeps row numbers and
- * Y positions testable without a DOM.
- */
-
 export type MessageStyle = 'request' | 'response' | 'async';
 export type FragmentOperator = 'alt' | 'opt' | 'loop' | 'par';
 export type MessageTone = (typeof MESSAGE_TONES)[number];
@@ -196,7 +187,6 @@ export const messageNumbers = (data: SequenceDiagramData): ReadonlyMap<string, s
 
 export const countMessages = (items: readonly SequenceItem[]): number => flattenMessages(items).length;
 
-/** Drops filtered messages, and the fragments that lose every message. */
 export const pruneItems = (
   items: readonly SequenceItem[],
   matches: (message: SequenceMessage) => boolean,
@@ -214,8 +204,6 @@ export const pruneItems = (
   }
   return kept;
 };
-
-/* ------------------------------------------------------------------- layout */
 
 export type MessageRow = {
   readonly message: SequenceMessage;
@@ -282,13 +270,11 @@ export const estimateLabelLines = (title: string, width: number): number => {
   return Math.max(1, Math.ceil(used / room));
 };
 
-/** Room above the first row and below the last: the rail sits outside this box. */
 export type SequenceLayoutOptions = {
   readonly topMargin?: number;
   readonly bottomMargin?: number;
 };
 
-/** Rows, frames and lifeline positions for the currently visible messages. */
 export const layoutSequence = (
   data: SequenceDiagramData,
   matches: (message: SequenceMessage) => boolean,

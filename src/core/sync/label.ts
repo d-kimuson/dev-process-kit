@@ -1,7 +1,6 @@
 import type { CoreMessages } from '../messages';
 import type { SyncState } from './channel';
 
-/** The header's word for where sharing stands. */
 export const syncStatusLabel = (state: SyncState, messages: CoreMessages): string => {
   switch (state.status) {
     case 'connecting':

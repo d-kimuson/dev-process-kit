@@ -1,11 +1,5 @@
 /**
- * `<dpk-app>`: the document that holds the app's pages.
- *
- * The behaviour is the core's `AppElement`; this module gives it its tag and
- * the views and boards a page can be added from, each with the icon its pages
- * show in the switcher. Every entry that ships a view or a board registers
- * it, so an app works with whichever entries it loads; the switcher offers
- * only the contents whose element is defined.
+ * `<dpk-app>`: the document that holds the pages. The switcher offers only the contents whose element is defined.
  */
 import {
   ArrowRightLeft,
@@ -31,9 +25,8 @@ import { lucide } from '../core/icons';
 
 export type { PageContent } from '../core/app/element';
 
-// `label` mirrors each content's own `ViewDefinition.label`, and `addable` its
-// `ViewDefinition.addable` (`index.test.ts` checks both stay in step): the add menu reads
-// them here, before the content's own entry may even be loaded.
+// `label` and `addable` duplicate each content's own `ViewDefinition` (`index.test.ts` keeps them in
+// step): the add menu reads them here, before the content's entry may even be loaded.
 const PAGE_CONTENTS: readonly PageContent[] = [
   { kind: 'view', name: 'usm', label: 'User Story Mapping', icon: lucide(MapIcon) },
   { kind: 'view', name: 'prototype', label: 'UX Prototype', icon: lucide(MonitorSmartphone), addable: false },

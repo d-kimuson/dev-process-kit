@@ -8,23 +8,8 @@ import { controls, tokens } from '../../core/theme';
 import { claimSelectionBar, releaseSelectionBar, type SelectionBarClaim } from './coordinator';
 import { selectionBarMessages } from './messages';
 
-/** Gap kept between the menu and the edge of the screen. */
 const SCREEN_MARGIN = 8;
 
-/**
- * `<dpk-selection-bar>` — the floating bar a multi-selection shows: how many
- * are selected, what can be done with all of them, and a button that clears
- * the selection. The host renders it while its selection has items and gives
- * it the count and the actions; the bar draws them, opens an action's menu of
- * choices, and reports what was pressed (`dpk-selection-action`) or that the
- * selection should be cleared (`dpk-selection-clear`, from its close button or
- * Escape).
- *
- * The bar sits in the top layer at the bottom center of the main column, so
- * no board canvas clips it, and keeps clear of the side panel and the hand-off
- * dock. Only the most recently mounted bar on the page shows; an older one is
- * hidden, not cleared.
- */
 export class DpkSelectionBar extends LitElement {
   static override styles: CSSResultGroup = [
     tokens,
@@ -34,11 +19,6 @@ export class DpkSelectionBar extends LitElement {
         display: contents;
       }
 
-      /*
-       * Bottom center of what the side panel leaves of the screen: the panel
-       * frame publishes how much of the right or the bottom it takes, and
-       * whether it covers the main column.
-       */
       .dpk-floatbar {
         left: calc((100vw - var(--dpk-panel-inset-right, 0px)) / 2);
         bottom: calc(14px + max(var(--dpk-dock-clearance, 0px), var(--dpk-panel-inset-bottom, 0px)));
@@ -217,12 +197,9 @@ export class DpkSelectionBar extends LitElement {
     menu: { state: true },
   };
 
-  /** How many are selected; the bar shows it as the locale's "N selected". */
   declare count: number | null;
-  /** Shown instead of the count text, and the bar's accessible name either way. */
   declare label: string | null;
   declare actions: readonly SelectionBarAction[];
-  /** The action whose menu is open. */
   declare menu: string | null;
 
   readonly #i18n = new LocaleController(this);
@@ -237,7 +214,6 @@ export class DpkSelectionBar extends LitElement {
     this.menu = null;
   }
 
-  /** Shown vs. pre-empted by a more recently claimed bar; read-only (connecting/disconnecting drive it). */
   get open(): boolean {
     return this.#open;
   }
@@ -359,7 +335,6 @@ export class DpkSelectionBar extends LitElement {
       : this.actions.find((action) => action.name === this.menu && !action.disabled);
   }
 
-  /** Under the action's button, kept on screen; on opening, focus moves to its first choice. */
   #placeMenu(opened: boolean): void {
     const bar = this.renderRoot.querySelector<HTMLElement>('.dpk-floatbar');
     const menu = this.renderRoot.querySelector<HTMLElement>('.menu');
@@ -473,7 +448,6 @@ export class DpkSelectionBar extends LitElement {
     else if (event.key === 'End' && !typing) step(items.length - 1);
   };
 
-  /** Escape closes an open menu first; with none open it asks the host to clear the selection. */
   readonly #onKeydown = (event: KeyboardEvent): void => {
     if (event.key !== 'Escape' || event.isComposing) return;
     event.preventDefault();

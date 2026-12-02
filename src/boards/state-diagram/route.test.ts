@@ -30,7 +30,6 @@ const entersBox = ([a, b]: Segment, box: PlacedNode): boolean =>
   Math.max(a.y, b.y) > box.y &&
   Math.min(a.y, b.y) < box.y + box.height;
 
-/** Length two segments run on top of each other. */
 const sharedRun = ([a, b]: Segment, [c, d]: Segment): number => {
   const horizontal = a.y === b.y;
   if (horizontal !== (c.y === d.y)) return 0;
@@ -116,7 +115,6 @@ describe('state diagram routes', () => {
     for (const id of ['retry', 'poll']) {
       const points = pointsOf(layout, id);
       expect(points).toHaveLength(4);
-      // Both ends sit on one side of the state.
       expect(points[0]!.x === points.at(-1)!.x || points[0]!.y === points.at(-1)!.y).toBe(true);
     }
   });

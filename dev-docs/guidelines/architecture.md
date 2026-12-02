@@ -2,29 +2,33 @@
 
 ## Dependency direction
 
-The framework has four conceptual layers:
+Each layer may import only the layers to its left:
 
 ```text
-lib <- core <- components <- templates
+lib <- core <- components <- boards <- views <- app / page <- entries
 ```
 
-`lib` contains small helpers that know nothing about dev-process-kit. `core` owns the draft pipeline without knowing any template. Components provide reusable public UI, and templates provide domain-specific models and actions. Genuinely shared behavior belongs in a lower layer rather than coupling templates to one another.
+- **`lib`** holds small helpers that know nothing about dev-process-kit.
+- **`core`** owns the draft pipeline, persistence, the shell and the base elements (`ViewElement`, and `<dpk-app>` and `<dpk-page>` in `src/core/app` and `src/core/page`) without knowing any content.
+- **`components`** are the embeddable `dpk-*` elements. They never fill a page.
+- **`boards`** are the `dpk-board-*` elements: a self-contained surface that can be embedded in a view or be a page's content. `src/boards/base` is the shared base of every board.
+- **`views`** are the `dpk-view-*` elements: a content that owns the whole page and cannot be embedded.
+- **`src/app` and `src/page`** register `<dpk-app>` and `<dpk-page>` with the list of contents a page can hold.
+- **`entries`** assemble the layers into the shipped bundles; nothing imports them back.
+
+Code shared by two contents belongs in a lower layer, never in one content imported by another. `dev/lints/conventions.js` enforces only part of this order: `lib` and `core` cannot import a component, a board or a view, and a view or a board cannot import another of its own kind. It does not classify `src/app` and `src/page`, and it does not stop a board from importing a view. Keep to the order above where the lint is silent.
 
 A board that needs another board to draw part of its subject renders that board's tag in its own shadow root instead of importing it (`conventions/content-isolation` forbids the import; the tag does not violate it). The nested board registers its own comment targets, given distinct ids; embedded in a view the view's scan finds them, and as a page's content the outer board folds them into its own snapshot and forwards their submissions, since the page reads only the outer board ([ADR](../adr/20261202_board-renders-board-by-tag.md)).
 
-The whole-screen layouts (`dpk-internal-layout-*`) live in `core`, internal to the shell: `src/core/layouts/<name>/` registers `dpk-internal-layout-<name>`. The criterion is whether the element divides **the whole screen** (the scrolling column, a sidebar on either side of the main column, the side panel, the app's sidebar of pages). They are not exported or documented for authors: a page gets these regions through the slots of its template or `<dpk-page>`, a region with no content draws nothing, and what floats over the screen (the floating menu) is one fixed element per screen, drawn by the element that owns the page's chrome ([ADR](../adr/20261022_page-as-the-base-form.md)). Anything that lays out part of the screen (a toolbar, a canvas, a card grid) is a component or an atom class instead. A template asks the shell for a layout through `sidebarLayout` and `mainLayout` rather than overriding the shell's classes.
-
-Entrypoints assemble these layers into public distributions; they are not shared implementation modules.
-
-`dist/` is generated output whose source of truth is `src/**`; do not implement changes in it.
+The whole-screen layouts (`dpk-internal-layout-*`) live in `src/core/layouts/<name>/`, internal to the shell. An element belongs there when it divides **the whole screen** (the scrolling column, a sidebar on either side of the main column, the side panel, the app's sidebar of pages). They are not documented for authors: a page gets these regions through the slots of its content, a region with no content draws nothing, and what floats over the screen (the floating menu) is one fixed element per screen, drawn by the element that owns the page's chrome ([ADR](../adr/20261022_page-as-the-base-form.md)). Anything that lays out part of the screen (a toolbar, a canvas, a card grid) is a component or an atom class instead. A content asks the shell for a layout through `sidebarLayout` and `mainLayout` rather than overriding the shell's classes.
 
 ## State and actions
 
-A template element has a base state and an ordered draft of human actions. The visible state is derived by reducing those actions over the base state. UI code must not mutate domain state directly; every human-authored change enters through the action pipeline.
+A view or board has a base state and an ordered draft of human actions. The visible state is derived by reducing those actions over the base state. UI code must not mutate domain state directly; every human-authored change enters through the action pipeline.
 
 Applying an action is a pure operation. It returns the next state, or `null` when the action cannot apply to the current base. This distinction lets the review preserve and explain stale or incompatible actions instead of silently discarding them.
 
-The draft is the plain log of what the reader did, in order: nothing is dropped because it cancels out with something else, so an addition deleted again still shows both steps, and so does a move and its move back. The core still cleans up two narrower things that are not about history: a patch the base (or an earlier patch) already satisfies is dropped as a no-op, and adjacent patches to the same target replace one another so a draft stays one entry per edit rather than one per keystroke. The reader can undo and redo this log (keyboard shortcuts and the floating menu's buttons, core-owned, not per template); a new action clears the redo stack. See the [ADR](../adr/20261023_draft-is-the-log.md), which supersedes the earlier interpretive-drafts ADR.
+The draft is the plain log of what the reader did, in order: nothing is dropped because it cancels out with something else, so an addition deleted again still shows both steps, and so does a move and its move back. The core still cleans up two narrower things that are not about history: a patch the base (or an earlier patch) already satisfies is dropped as a no-op, and adjacent patches to the same target replace one another so a draft stays one entry per edit rather than one per keystroke. The reader can undo and redo this log (keyboard shortcuts and the floating menu's buttons, core-owned, not per content); a new action clears the redo stack. See the [ADR](../adr/20261023_draft-is-the-log.md), which supersedes the earlier interpretive-drafts ADR.
 
 Navigation describes what the reader is viewing. It is not a draft action and must not become part of the authored change history.
 
@@ -43,22 +47,32 @@ Keep state transitions, presentation derivation, rendering, and effects distinct
 - **View** renders the view model and emits intents.
 - **Adapter** owns Custom Element lifecycle, state replacement, focus, clipboard access, subscriptions, and external callbacks.
 
-Pass view models to views rather than domain services or template definitions. Read event values at the view boundary. Do not clear pending user input when an external callback fails.
+Pass view models to views rather than domain services or content definitions. Read event values at the view boundary. Do not clear pending user input when an external callback fails.
 
 Use controllers for the lifetime of observers and subscriptions, not as an alternative home for state transitions. Key editable children by entity identity so unfinished input cannot migrate to another entity after rerendering.
 
 Prefer a shared template inside an existing shadow root when UI must share slots and styling. Adding a nested Custom Element also adds a shadow boundary, which changes slot routing and CSS behavior.
 
-## Template responsibility
+## Content responsibility
 
-A template supplies a semantic model and action vocabulary; it does not reimplement the core pipeline. The core owns the shell, review, persistence, navigation, and preview routing. A template owns parsing its base data, applying and describing its actions, resolving navigation, and rendering its domain regions.
+A view or board supplies a semantic model and action vocabulary; it does not reimplement the core pipeline. The core owns the app, the page, the shell, the review, persistence, navigation, and preview routing. A content owns parsing its base data, applying and describing its actions, resolving navigation, and rendering its domain regions.
 
 Keep these semantic details in mind:
 
 - Action descriptions receive the state after the draft has been applied. Use the optional base state for a meaningful “before” value. An entity created by the draft has no corresponding value in the base.
-- When the state stores an order that the template never shows (for example the global order of stories that are only ever shown per cell), implement `canonicalState` so that two states meaning the same page compare equal. Otherwise a patch that only touches that incidental structure is not recognized as a no-op and lingers in the draft.
-- A slot only distributes light DOM belonging to its own host. Author-owned preview content therefore needs a slot in the template element that owns that light DOM.
+- When the state stores an order that the content never shows (for example the global order of stories that are only ever shown per cell), implement `canonicalState` so that two states meaning the same page compare equal. Otherwise a patch that only touches that incidental structure is not recognized as a no-op and lingers in the draft.
+- A slot only distributes light DOM belonging to its own host. Author-owned preview content therefore needs a slot in the element that owns that light DOM.
 - SVG fragments must be created in the SVG namespace. Keep theme-driven SVG paint in styles rather than relying on CSS variables inside presentation attributes.
+
+A content splits its files along the UI responsibilities above: `model.ts` (state, schema, actions and their application), `present.ts` (view model), `render/` or `view.ts` (templates), and `element.ts` (the Custom Element as adapter). When a board has no `present.ts`, add one rather than another template inside `element.ts`.
+
+## Element actions
+
+An embedded component or board has no draft of its own. Its edits are element actions: core records them in the enclosing content's draft (`src/core/element-actions.ts`), and on every draft change the component replays them over its own base data. This is the second reduce path beside a content's own actions. Replay, stale detection and the comment-target signature are the same for every component, so they belong to core, and a component supplies only how one action applies to its data. Do not copy the replay loop into another component.
+
+## Growing the base classes
+
+`ViewElement` (`src/core/element.ts`) and the board bases (`src/boards/base/element.ts`) are already large. Add a capability as a controller or a function the element composes, not as another protected hook on a base class. A hook that only one subclass overrides belongs in that subclass.
 
 ## A component's side panel section
 

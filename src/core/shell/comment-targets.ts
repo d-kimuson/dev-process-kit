@@ -12,9 +12,7 @@ import {
 } from '../element-actions';
 
 /**
- * Elements of one template that take part in the provider contract: they
- * register `commentTargets`, or accept `elementActions` under their `id`.
- * Providers in open shadow roots count; nested templates own their history.
+ * Nested templates own their own history, so their descendants are skipped.
  */
 export const findComponentProviders = (
   host: Element,
@@ -42,10 +40,9 @@ const unique = <T>(values: readonly T[], key: (value: T) => string): readonly T[
 };
 
 /**
- * Providers that take a property under a unique `id` (`elementActions`, `elementComments`). A provider's `id` is read
- * defensively: a custom element that redeclares `id` as a reactive property (to reflect it, say)
- * can leave it `null`/`undefined` before its own constructor default runs, and this check must
- * never throw on that — it just treats the provider as unaddressable, like an empty id.
+ * A custom element that redeclares `id` as a reactive property can leave it
+ * `null`/`undefined` before its own constructor default runs, so the read never
+ * throws: such a provider is treated as unaddressable.
  */
 const addressable = (providers: readonly Element[], property: string): readonly Element[] =>
   unique(
@@ -72,9 +69,8 @@ export const assignElementActions = (providers: readonly Element[], actions: rea
 };
 
 /**
- * Hands each component that asks for them (`elementComments`) the review comments on its own
- * targets, in draft order, so it can show them where they point. A comment the reader edits is a
- * new action object, so comparing by identity also catches an edited body.
+ * A comment the reader edits is a new action object, so comparing by identity
+ * also catches an edited body.
  */
 export const assignElementComments = (providers: readonly Element[], actions: readonly DraftAction[]): void => {
   for (const provider of addressable(providers, 'elementComments')) {
@@ -97,7 +93,7 @@ const resultsOf = (provider: Element): readonly ElementActionResult[] => {
   });
 };
 
-/** Read the browser-native provider contract. A malformed provider never hides the others. */
+/** A malformed provider never hides the others. */
 export const readComponentSnapshot = (providers: readonly Element[]): ComponentSnapshot => {
   const targets: CommentTargetOption[] = [];
   for (const provider of providers) {

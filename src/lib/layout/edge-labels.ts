@@ -1,15 +1,8 @@
 import type { LayoutPoint } from './layered';
 
 /**
- * Placing an edge's label along its own route.
- *
- * Each label takes the spot that covers no node, no other label, no end zone
- * (an arrowhead, a glyph) and no other line — preferring a spot *on* its own
- * line, where the chip reads as `----(label)---->`, and only falling back to
- * sitting beside it when the line has no room.
- *
- * Pure: routes, boxes and label sizes in, label centres out, so a router and a
- * test can place labels from exactly the geometry that will be drawn.
+ * Placing an edge's label along its own route: the cheapest spot that covers nothing else, preferring a spot *on* its
+ * own line, where the chip reads as `----(label)---->`, over one beside it.
  */
 
 /** An axis-aligned box in route coordinates; a state, a frame, or an end zone. */
@@ -20,7 +13,6 @@ export type LabelBox = {
   readonly height: number;
 };
 
-/** One label to place: its route and the size of its chip. */
 export type EdgeLabelRequest = {
   readonly id: string;
   readonly points: readonly LayoutPoint[];
@@ -29,11 +21,8 @@ export type EdgeLabelRequest = {
   readonly priority?: number;
 };
 
-/** What a label must avoid, and the lines it may sit on. */
 export type EdgeLabelWorld = {
-  /** Nodes and frames a label may not cover. */
   readonly boxes: readonly LabelBox[];
-  /** End zones (arrowheads, glyphs) a label may not cover. */
   readonly zones: readonly LabelBox[];
   /** Every route the labels' own lines may cross, keyed the same way as `EdgeLabelRequest.id`. */
   readonly lines: ReadonlyMap<string, readonly LayoutPoint[]>;
@@ -61,13 +50,9 @@ const DEFAULT_END_KEEP = 12;
 const DEFAULT_MIN_RUN = 12;
 const DEFAULT_RATIOS = [0.5, 0.4, 0.6, 0.3, 0.7, 0.2, 0.8, 0.1, 0.9, 0, 1] as const;
 
-/** Nothing is placed closer to the canvas origin than this. */
 const CANVAS_MIN = 4;
-/** Clearance a label keeps from a node or frame. */
 const BOX_MARGIN = 3;
-/** Clearance a label keeps from another label. */
 const LABEL_MARGIN = 4;
-/** Clearance a label keeps from a line it is not sitting on. */
 const LINE_MARGIN = 2;
 /** A cost high enough that any penalty outweighs every positional preference. */
 const PENALTY = 2000;
@@ -131,7 +116,6 @@ const routeLength = (points: readonly LayoutPoint[]): number => {
   return total;
 };
 
-/** Every spot on `points` a label of `width`×`height` could take, cheapest-first by position. */
 const candidatesFor = (
   points: readonly LayoutPoint[],
   width: number,
@@ -199,13 +183,11 @@ const candidatesFor = (
 };
 
 /**
- * Each label's centre along its own route: the cheapest spot that covers no
- * box, no end zone, no other label and no other line, preferring a spot on the
- * line itself. A label whose route is too short to offer any spot falls back to
- * its route's middle point.
+ * Each label's centre along its own route: the cheapest spot that covers no box, no end zone, no other label and no
+ * other line. A label whose route is too short to offer any spot falls back to its route's middle point.
  *
- * Labels are placed highest `priority` first, then shortest route first, so the
- * labels with the fewest spots to choose from choose before the rest.
+ * Labels are placed highest `priority` first, then shortest route first, so the labels with the fewest spots to
+ * choose from choose before the rest.
  */
 export const placeEdgeLabels = (
   requests: readonly EdgeLabelRequest[],

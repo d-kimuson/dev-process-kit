@@ -1,16 +1,4 @@
-/**
- * Wires the pure model (`./model.ts`) to the DOM: a self-attached
- * `contextmenu` listener on the host (mirroring `DismissController`'s own
- * listen-on-host pattern — no edit to the host's `connectedCallback` needed),
- * floating-ui positioning via the shared popover helper, focus management so
- * arrow keys reach the menu, and outside-click / Escape dismissal composed
- * from `DismissController`.
- *
- * The native context menu stays reachable two ways: Shift+right-click
- * anywhere, and a plain right-click inside a text input, a textarea or a
- * `contenteditable` region being edited (editing needs its own menu — Cut
- * included). A read-only field is text to read, and gets this menu.
- */
+/** Wires the pure model (`./model.ts`) to the DOM: a self-attached `contextmenu` listener on the host, floating-ui positioning, focus management and dismissal. */
 import type { ReactiveController, ReactiveControllerHost, TemplateResult, nothing } from 'lit';
 
 import type { ActionTarget } from '../types';
@@ -95,7 +83,6 @@ export class ContextMenuController implements ReactiveController {
     this.#teardownSurface();
   }
 
-  /** Repositions / mounts the popover surface once Lit has rendered it; a no-op while nothing changed. */
   hostUpdated(): void {
     const surface = this.#host.shadowRoot?.getElementById(CONTEXT_MENU_ID) ?? null;
     if (!this.#state.open || surface === null) {

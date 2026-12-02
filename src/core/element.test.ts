@@ -76,13 +76,7 @@ const settle = async (el: DpkViewPrototype): Promise<void> => {
   await el.updateComplete;
 };
 
-/**
- * A template whose own sidebar is on the right. The generic shell tests below
- * need one, and no shipped template takes that side any more (the task board,
- * which used to, keeps its outputs on the left so the review rail never covers
- * them). The fixture states the side itself, so those tests do not depend on
- * any one template's layout.
- */
+/** A template whose own sidebar is on the right; the fixture states the side itself, so the tests depend on no template's layout. */
 class DpkViewRightSidebar extends DpkViewPrototype {
   protected override get sidebarLayout(): SidebarLayout {
     return { side: 'right', defaultWidth: DEFAULT_SIDEBAR_LAYOUT.defaultWidth };
@@ -162,13 +156,11 @@ describe('<dpk-view-prototype>', () => {
     await settle(el);
     el.api.navigate({ step: 'google-auth' });
     await settle(el);
-    // Previews of one step are tabs: exactly one frame is visible at a time.
     expect(el.shadowRoot?.querySelectorAll('.tab')).toHaveLength(2);
     expect(el.shadowRoot?.querySelectorAll('figure.frame')).toHaveLength(1);
     expect(location.hash).toBe('#activity=onboarding&preview=auth-mobile&step=google-auth&story=account');
     expect(el.shadowRoot?.querySelector('.frame .dpk-browser-frame-url')?.textContent ?? '').toContain('auth-mobile');
 
-    // The sibling preview keeps its (parked) slot: nothing falls into the orphan bucket.
     expect(el.shadowRoot?.querySelector('.dpk-orphans')?.hasAttribute('hidden')).toBe(true);
 
     el.api.navigate({ preview: 'auth-desktop' });
@@ -255,7 +247,6 @@ describe('<dpk-view-prototype>', () => {
       if (!(area instanceof HTMLTextAreaElement)) throw new Error('comment textarea not found');
       area.value = text;
       area.dispatchEvent(new Event('input', { bubbles: true }));
-      // the disabled state of the button follows the value on the next update
       await panel?.updateComplete;
       const button = composer?.querySelector('button.dpk-btn--accent');
       if (!(button instanceof HTMLButtonElement)) throw new Error('comment submit button not found');
@@ -266,7 +257,6 @@ describe('<dpk-view-prototype>', () => {
     await settle(el);
     expect(el.api.comments[0]?.target).toEqual({ type: 'page', id: 'prototype' });
 
-    // The checkbox attaches the note to the step the reader is looking at.
     const box = composer?.querySelector('input[type="checkbox"]') as HTMLInputElement;
     expect(box).not.toBeNull();
     box.checked = true;
@@ -498,7 +488,6 @@ describe('<dpk-view-prototype>', () => {
     const observerDisconnect = vi.spyOn(MutationObserver.prototype, 'disconnect');
     const removeEventListener = vi.spyOn(window, 'removeEventListener');
 
-    // No base JSON: this is the path that installs the MutationObserver.
     document.body.innerHTML = '<dpk-view-prototype storage="memory"></dpk-view-prototype>';
     const el = document.querySelector('dpk-view-prototype') as DpkViewPrototype;
     await settle(el);
@@ -793,7 +782,6 @@ describe('sidebar collapse', () => {
     const expand = toggle(el) as HTMLButtonElement;
     expect(expand.getAttribute('aria-label')).toBe(messages.expandSidebar);
     expect(expand.getAttribute('aria-expanded')).toBe('false');
-    // Folded, no strip is left where the sidebar was: the button floats on the main column's edge.
     expect(layout(el).shadowRoot?.querySelector('.strip')).toBeNull();
     expect(expand.dataset['float']).toBe('left');
     expect(inner(el).activeElement).toBe(expand);

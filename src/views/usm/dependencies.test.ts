@@ -16,7 +16,6 @@ import { settleDetail, storyDetailOf } from './testing';
 const m = usmMessages('en');
 const definition = usmDefinitionFor('en');
 
-// spike blocks u1 and u2; u1 blocks u2. done is finished and blocks u3.
 const raw = {
   activities: [
     {
@@ -69,12 +68,10 @@ describe('usm dependencies: model', () => {
   it('tells what a story waits on and what it holds up', () => {
     expect(dependencyOf(base, 'spike')).toEqual({ blockers: [], openBlockers: 0, dependents: ['u1', 'u2'] });
     expect(dependencyOf(base, 'u2')).toEqual({ blockers: ['spike', 'u1'], openBlockers: 2, dependents: [] });
-    // A blocker in the last status is finished: it no longer holds the story up.
     expect(dependencyOf(base, 'u3')).toEqual({ blockers: ['done'], openBlockers: 0, dependents: [] });
   });
 
   it('offers as blockers only the stories that keep the graph acyclic', () => {
-    // u1 already waits on spike, and u2 waits on u1: neither may block it again or in turn.
     expect(blockerOptions(base, 'u1').map((story) => story.id)).toEqual(['done', 'u3']);
     expect(blockerOptions(base, 'spike').map((story) => story.id)).toEqual(['done', 'u3']);
   });
@@ -83,7 +80,6 @@ describe('usm dependencies: model', () => {
     const ids = (choices: ReturnType<typeof dependencyChoices>) => choices.map((choice) => choice.story.id);
     expect(ids(dependencyChoices(base, 'u3', 'blocker', ''))).toEqual(['spike', 'u1', 'u2']);
     expect(ids(dependencyChoices(base, 'u3', 'blocker', 'u'))).toEqual(['u1', 'u2']);
-    // u2 sits under S2; so does done, which u3 already waits on.
     expect(ids(dependencyChoices(base, 'u3', 'blocker', 's2'))).toEqual(['u2']);
     expect(ids(dependencyChoices(base, 'spike', 'dependent', 'u'))).toEqual(['u3']);
     expect(dependencyChoices(base, 'u3', 'blocker', 'spike')).toEqual([
@@ -166,7 +162,6 @@ describe('usm dependencies: element', () => {
       ]);
     expect(chips('spike')).toEqual([['blocks', m.blocksChip(2)]]);
     expect(chips('u2')).toEqual([['waits', m.waitsChip(2)]]);
-    // Waiting only on finished work, the story is free to start.
     expect(chips('u3')).toEqual([]);
   });
 

@@ -1,10 +1,3 @@
-/**
- * Pure view for `ContextMenuState` — reuses the shell's existing
- * `.dpk-settings` / `.dpk-settings-option` chrome (`settings-menu.ts`'s
- * pattern) so the menu looks native to the page, with only the additions in
- * `./styles.ts` layered on for the highlighted row, danger tone, headings,
- * dividers and the (currently unused by any v1 provider) submenu flyout.
- */
 import { html, nothing, type TemplateResult } from 'lit';
 
 import type { ContextMenuMessages } from './messages';

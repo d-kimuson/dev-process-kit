@@ -2,12 +2,6 @@ import { svg, type TemplateResult } from 'lit';
 
 import type { BpmnNode } from './model';
 
-/**
- * The shapes a BPMN node draws, as SVG. Geometry only: paint and state live
- * in `styles.ts`, so a selected or related node restyles its outline without
- * rebuilding it. Every path is the board's own (no icon dependency).
- */
-
 const TASK_ICON = 14;
 
 const envelope = (x: number, y: number, width: number, height: number, filled: boolean): TemplateResult => svg`
@@ -42,7 +36,6 @@ const taskGlyph = (task: string): TemplateResult | '' => {
   }
 };
 
-/** A task's type icon on a chip in the card's top-left corner, coloured by the type. */
 const taskIcon = (task: string): TemplateResult | '' => {
   const glyph = taskGlyph(task);
   if (glyph === '') return '';
@@ -127,7 +120,6 @@ const annotationShape = (width: number, height: number): TemplateResult =>
   svg`<rect class="note" x="4" y="1" width=${width - 4} height=${height - 2} rx="8"></rect>
     <path class="line" d="M18 2 H4 V${height - 2} H18"></path>`;
 
-/** The colour family a node is painted in (see `styles.ts`). */
 const tone = (node: BpmnNode): string => {
   if (node.kind === 'event') return `tone-${node.event}`;
   if (node.kind === 'gateway') return 'tone-gateway';
@@ -136,7 +128,6 @@ const tone = (node: BpmnNode): string => {
   return node.kind === 'task' ? `tone-task task-${node.task}` : 'tone-task';
 };
 
-/** The inline SVG for one node. The element positions it over the node's box. */
 export const bpmnNodeShape = (node: BpmnNode): TemplateResult => {
   const body =
     node.kind === 'event'

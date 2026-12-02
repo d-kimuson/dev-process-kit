@@ -7,10 +7,6 @@ import type { OutputViewModel } from '../present';
 import { iconCheck, iconCopy } from '../../../core/icons';
 import { sectionHead, type BoardHandlers } from './shared';
 
-/**
- * What the agent has produced so far, one tight row each: a URL opens in a new
- * tab, a file path is shown as text, and either one copies with a click.
- */
 export const renderOutputs = (
   m: TaskBoardMessages,
   outputs: readonly OutputViewModel[],

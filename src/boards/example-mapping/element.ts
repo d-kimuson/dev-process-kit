@@ -46,17 +46,6 @@ const DELETE_ACTION = {
 /** Where `ADD_STORY` is anchored: there is no story to hang it off of yet. */
 const MAP_ANCHOR = 'example-mapping';
 
-/**
- * `<dpk-board-example-mapping>` — Example Mapping (Matt Wynne) table.
- *
- * The element is the seam between the pure parts: it owns the one ephemeral
- * `#mode` (which card takes the caret, freshly added), lends its
- * `DragController` to the board renderer, and turns card intents and drops
- * into element actions. Layout lives in `render/`, the sticky note in
- * `components/`, and every drop decision in `drop.ts` — all unchanged since
- * the template days (ADR 20261023_diagram-as-board). A card's right-click menu
- * carries its comment and delete; Shift+F10 / the ContextMenu key opens it too.
- */
 export class DpkBoardExampleMapping extends BoardChromeBase<ExampleMappingState, MappingSelection> {
   protected override boardAddable(): boolean {
     return true;
@@ -108,10 +97,6 @@ export class DpkBoardExampleMapping extends BoardChromeBase<ExampleMappingState,
     ];
   }
 
-  /**
-   * A card offers "Review comment" — whether or not the board has an `id` —
-   * and Delete.
-   */
   override getContextMenuItems(request: ContextMenuRequest): readonly ContextMenuGroup[] | null {
     const comment = this.ownReviewCommentGroup(request.target, request.quote ?? null);
     const comments = comment === null ? [] : [comment];
@@ -149,7 +134,7 @@ export class DpkBoardExampleMapping extends BoardChromeBase<ExampleMappingState,
     return this.items().stories.length === 0;
   }
 
-  /** New authored data drops the fresh-card caret that belonged to the old board. */
+  /** New authored data drops the fresh-card caret. */
   protected override refreshContent(): void {
     const authored = this.authoredItems();
     if (authored !== this.#seededFrom) {
@@ -201,14 +186,11 @@ export class DpkBoardExampleMapping extends BoardChromeBase<ExampleMappingState,
     `;
   }
 
-  // ---------------------------------------------------------------- internals
-
   #isSelected(kind: MappingCardKind, id: string): boolean {
     const selection = this.selection;
     return selection !== null && selection.kind === kind && selection.id === id;
   }
 
-  /** A card that was just added: put the caret straight into its name. */
   #editFresh(cardId: string | null): void {
     if (cardId !== null) {
       this.#mode = { kind: 'editing', cardId };
@@ -250,7 +232,6 @@ export class DpkBoardExampleMapping extends BoardChromeBase<ExampleMappingState,
     this.#editFresh(this.dispatchElementAction('ADD_QUESTION', ['rule', ruleId], { id, name }) ? id : null);
   }
 
-  /** A card asked for something: translate it into the element action, then the mode transition. */
   #onCardIntent(cardId: string, kind: MappingCardKind, intent: MappingCardIntent): void {
     switch (intent.kind) {
       case 'select':
@@ -293,7 +274,6 @@ export class DpkBoardExampleMapping extends BoardChromeBase<ExampleMappingState,
     if (input) this.dispatchElementAction(input.type, [input.target.type, input.target.id], input.payload);
   }
 
-  /** A question lands in the question area of the rule it was dropped on. */
   #onQuestionDrop(ruleId: string, drop: Drop<'question'>): void {
     const input = resolveQuestionDrop(this.items(), ruleId, drop.item.id, drop.hoveredId, drop.place);
     if (input) this.dispatchElementAction(input.type, [input.target.type, input.target.id], input.payload);

@@ -1,23 +1,6 @@
 import { css } from 'lit';
 
-/**
- * The mock atoms: what makes a drawn screen read as a product screen, back-ported
- * from the UX prototype's frames and its native app sample. A browser window
- * (traffic lights and an address bar), a phone (bezel, status bar, home
- * indicator), an opened mail, the native app's bars and notifications, an
- * agent's chat transcript, a terminal window and a handwritten paper memo.
- *
- * A product screen is not the kit's chrome: it stays light (or, for a
- * terminal, its own dark) in a dark theme, so the screen surfaces fix their
- * own colors instead of reading the kit's tokens. The frame around a screen —
- * its title bar, its border, its elevation — reads the kit's tokens like any
- * other surface, so it sits in the page the way a card or a panel does. The
- * prototype template adopts `mockAtom` in its shadow root and renders the
- * same classes, so a frame on any page looks like a prototype's.
- */
 export const mockAtom = css`
-  /* ------------------------------------------------------------ browser window */
-
   :where(.dpk-browser-frame) {
     display: flex;
     flex-direction: column;
@@ -29,7 +12,6 @@ export const mockAtom = css`
     overflow: hidden;
   }
 
-  /* The title bar: traffic lights, then the address. Shared with the terminal's bar below. */
   :where(.dpk-browser-frame-bar, .dpk-terminal-bar) {
     display: flex;
     align-items: center;
@@ -74,7 +56,6 @@ export const mockAtom = css`
     text-overflow: ellipsis;
   }
 
-  /* The page: the product's own light surface. */
   :where(.dpk-browser-frame-body, .dpk-smartphone-screen) {
     position: relative;
     display: flex;
@@ -86,9 +67,6 @@ export const mockAtom = css`
     color: #1f2430;
   }
 
-  /* ------------------------------------------------------------ phone */
-
-  /* A device is recognised by its shape: a slim bezel, a punch-hole camera and a home indicator. */
   :where(.dpk-smartphone) {
     --_smartphone-width: var(--dpk-smartphone-width, 320px);
     width: min(var(--_smartphone-width), 100%);
@@ -102,18 +80,15 @@ export const mockAtom = css`
       inset 0 1px 0 rgba(255, 255, 255, 0.06);
   }
 
-  /* Portrait (~1:2.05), and taller when the content is; clip-path keeps the corners without capping the height. */
   :where(.dpk-smartphone-screen) {
     min-height: calc((var(--_smartphone-width) - 22px) * 2.05);
     clip-path: inset(0 round 18px);
   }
 
-  /* The tabs sit above the home indicator. */
   :where(.dpk-smartphone-screen) > :where(.dpk-tabbar) {
     padding-bottom: 22px;
   }
 
-  /* The home indicator. */
   :where(.dpk-smartphone-screen)::after {
     content: '';
     position: absolute;
@@ -127,7 +102,6 @@ export const mockAtom = css`
     background: rgba(138, 146, 160, 0.55);
   }
 
-  /* The status bar: the time as its text; the camera and the signal are drawn. */
   :where(.dpk-status-bar) {
     position: relative;
     display: flex;
@@ -168,9 +142,6 @@ export const mockAtom = css`
     --dpk-wifi: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 12'><path d='M8 9.2a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3Z'/><path d='M4.7 7.4a4.8 4.8 0 0 1 6.6 0M2.1 4.7a8.4 8.4 0 0 1 11.8 0' fill='none' stroke='%23000' stroke-width='1.5' stroke-linecap='round'/></svg>");
   }
 
-  /* ------------------------------------------------------------ mail */
-
-  /* One opened message: the subject, the sender's avatar and the envelope rows, above the body. */
   :where(.dpk-received-mail) {
     display: grid;
     gap: 12px;
@@ -233,9 +204,6 @@ export const mockAtom = css`
     font-weight: 600;
   }
 
-  /* ------------------------------------------------------------ native app */
-
-  /* The app's top bar: back, title, an action. It stays put while the screen scrolls. */
   :where(.dpk-appbar) {
     position: sticky;
     top: 0;
@@ -267,7 +235,6 @@ export const mockAtom = css`
     text-overflow: ellipsis;
   }
 
-  /* The app's bottom tabs; the current one is aria-current="page". */
   :where(.dpk-tabbar) {
     position: sticky;
     bottom: 0;
@@ -292,7 +259,6 @@ export const mockAtom = css`
     font-weight: 650;
   }
 
-  /* A lock screen: the clock, then the notifications. */
   :where(.dpk-lockscreen) {
     display: grid;
     flex: 1 1 auto;
@@ -318,7 +284,6 @@ export const mockAtom = css`
     opacity: 0.8;
   }
 
-  /* A notification: the app's icon, then who sent it and what it says. */
   :where(.dpk-push) {
     display: grid;
     grid-template-columns: 32px minmax(0, 1fr);
@@ -353,9 +318,6 @@ export const mockAtom = css`
     font-size: 11px;
   }
 
-  /* ------------------------------------------------------------ agent chat */
-
-  /* A transcript between the user and an agent: a scrolling log, above an input bar. */
   :where(.dpk-agent-chat) {
     display: flex;
     flex-direction: column;
@@ -377,7 +339,6 @@ export const mockAtom = css`
     background: var(--dpk-paper-sunken);
   }
 
-  /* One turn: its step line (if any) above its bubble, both aligned the same way. */
   :where(.dpk-agent-chat-turn) {
     display: grid;
     gap: 4px;
@@ -417,7 +378,6 @@ export const mockAtom = css`
     color: var(--dpk-ink);
   }
 
-  /* A tool call or a working step: a quiet line above the turn's bubble, not a message of its own. */
   :where(.dpk-agent-chat-step) {
     display: flex;
     align-items: center;
@@ -448,7 +408,6 @@ export const mockAtom = css`
     background: var(--dpk-paper-raised);
   }
 
-  /* A drawn text field: this is a mock, not a working composer. */
   :where(.dpk-agent-chat-field) {
     flex: 1;
     min-width: 0;
@@ -463,9 +422,6 @@ export const mockAtom = css`
     text-overflow: ellipsis;
   }
 
-  /* ------------------------------------------------------------ terminal */
-
-  /* A terminal window: the title bar shares the browser's glass chrome and traffic lights. */
   :where(.dpk-terminal) {
     display: flex;
     flex-direction: column;
@@ -489,7 +445,6 @@ export const mockAtom = css`
     text-overflow: ellipsis;
   }
 
-  /* The output pane: a terminal reads the same dark palette regardless of the page's theme. */
   :where(.dpk-terminal-body) {
     flex: 1 1 auto;
     min-height: var(--dpk-screen-min-height, 0);
@@ -505,7 +460,6 @@ export const mockAtom = css`
     white-space: pre-wrap;
   }
 
-  /* The prompt is the user@host; the "$" is drawn here so authors never type it. */
   :where(.dpk-terminal-prompt) {
     color: #58d68d;
     font-weight: 600;
@@ -531,8 +485,6 @@ export const mockAtom = css`
     color: #ff6b7a;
   }
 
-  /* ------------------------------------------------------------ paper */
-
   /* A handwritten memo: a tilted sheet with its own fixed paper color and a
      handwriting webfont — Klee One for kana/kanji, Caveat for Latin, falling
      back to a system hand-like font if the request is blocked or offline.
@@ -557,7 +509,6 @@ export const mockAtom = css`
     line-height: 1.75;
   }
 
-  /* Ruled paper: faint horizontal lines, opt in with data-lines="ruled" (plain by default). */
   :where(.dpk-paper[data-lines='ruled']) {
     background-image: repeating-linear-gradient(
       to bottom,
@@ -582,7 +533,6 @@ export const mockAtom = css`
     font-weight: 700;
   }
 
-  /* A hand-written sign-off at the end of the note. */
   :where(.dpk-paper-signoff) {
     margin-top: 16px;
     text-align: right;
@@ -590,27 +540,15 @@ export const mockAtom = css`
   }
 `;
 
-/** The Google Fonts stylesheet `.dpk-paper` reads its handwriting faces from. */
 const PAPER_FONT_HREF =
   'https://fonts.googleapis.com/css2?family=Klee+One:wght@400;600&family=Caveat:wght@500;600&display=swap';
 
 let paperFontRequested = false;
 
 /**
- * Requests the paper mock's handwriting webfont, once, and only when the page
- * actually has a `.dpk-paper` on it — a page without the mock never makes the
- * request. This loads a `<link>` at the document level rather than an
- * `@font-face`/`@import` inside `mockAtom` itself: `mockAtom` is adopted into
- * shadow roots (e.g. the prototype template's shell), and a font face
- * declared inside a shadow root is not reliably applied there, while an
- * `@import` would also repeat the request once per adopting shadow root.
- *
- * Google Fonts is deliberately the only source: it is the one stylesheet/font
- * origin most CSP-restricted hosts (e.g. a Claude Artifact) allow, which is
- * also why this is the one webfont exception to the kit's otherwise
- * system-font-only styling (see `core/theme.ts`). `.dpk-paper`'s font stack
- * keeps a system hand-like fallback, so the mock still reads as handwriting
- * if the request is blocked or the page is offline.
+ * A document-level `<link>`, not an `@font-face` inside `mockAtom`: a face declared in a shadow
+ * root is not reliably applied there, and `@import` repeats once per adopting root. Google Fonts
+ * is the one font origin CSP-restricted hosts (e.g. a Claude Artifact) allow.
  */
 export const ensurePaperFont = (): void => {
   if (typeof document === 'undefined' || paperFontRequested) return;

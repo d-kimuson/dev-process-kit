@@ -10,13 +10,7 @@ export { ensurePaperFont, mockAtom } from './mock';
 
 const ADOPTED = Symbol.for('dev-process-kit:atom-styles');
 
-/**
- * Applies the CSS atoms (and the tokens they read) to the document, once.
- *
- * Atoms style author-owned light DOM, so they belong to the document, not to a
- * shadow root. Inside a template the template's own tokens take over, so the
- * atoms follow its color scheme.
- */
+/** Atoms style author-owned light DOM, so they go on the document, not a shadow root. */
 export const defineAtomStyles = (): void => {
   if (typeof document === 'undefined' || Reflect.get(document, ADOPTED) === true) return;
   Reflect.set(document, ADOPTED, true);

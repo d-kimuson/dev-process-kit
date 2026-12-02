@@ -7,7 +7,6 @@ import { controls, tokens } from '../../../core/theme';
 import { onCommit } from '../../../lib/dom/events';
 import { notePaletteStyle } from './note-card';
 
-/** What the detail asks of its board: each returns whether a template recorded it. */
 export type NoteDetailActions = {
   rename(name: string): boolean;
   describe(description: string): boolean;
@@ -84,11 +83,9 @@ export class DpkInternalEventStormingNoteDetail extends LitElement {
   };
 
   declare note: StickyNote | null;
-  /** The name of the bounded context the note belongs to, or `null` when it belongs to none. */
   declare contextName: string | null;
   declare messages: EventStormingMessages | null;
   declare actions: NoteDetailActions | null;
-  /** An edit from here that no template recorded. */
   declare failed: boolean;
 
   constructor() {

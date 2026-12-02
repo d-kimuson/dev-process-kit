@@ -4,12 +4,6 @@ import { tokens } from '../../core/theme';
 import { watchShortenedLabels } from '../../core/tooltip/watch';
 import { defineTooltip } from '../tooltip/index';
 
-/**
- * `<dpk-diagram-edge>` — one line of the enclosing `dpk-diagram`, from the
- * node `from` to the node `to`. The diagram draws the line; this element is
- * the line's label chip, holding the child content and placed by the diagram
- * on the line.
- */
 export class DpkDiagramEdge extends LitElement {
   static override styles: CSSResultGroup = [
     tokens,

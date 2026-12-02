@@ -106,7 +106,6 @@ describe('questions on any template', () => {
     expect(review?.querySelector('.dpk-grill')).not.toBeNull();
     expect(frameOf(element)?.shadowRoot?.querySelector('dpk-comment-panel')).toBeNull();
     expect(toggle(element, 'questions')?.getAttribute('aria-pressed')).toBe('true');
-    // The first question opens; the earlier round is a choice of its own.
     expect(review?.querySelector('[data-question="retry"] .dpk-grill-heading')?.getAttribute('aria-expanded')).toBe(
       'true',
     );
@@ -165,7 +164,6 @@ describe('questions on any template', () => {
     await settle(element);
     expect(element.api.snapshot().answers).toEqual({ retry: { kind: 'option', optionId: 'key' } });
     expect(toggle(element, 'questions')?.querySelector('.dpk-review-badge')?.textContent).toBe('1/2');
-    // Answers stay out of the changes count; they are counted on the questions.
     expect(toggle(element, 'changes')?.querySelector('.dpk-review-badge')).toBeNull();
     expect(
       questions(element)?.querySelector('[data-question="notify"] .dpk-grill-heading')?.getAttribute('aria-expanded'),
@@ -195,7 +193,6 @@ describe('questions on any template', () => {
     await settle(element);
     const badges = queryAllDeep(element, '.dpk-grill-badge') as HTMLButtonElement[];
     expect(badges.map((badge) => badge.textContent?.trim())).toEqual(['Q1', 'Q2']);
-    // The mark's own box carries the badges and reserves the gutter column.
     expect(queryAllDeep(element, '[data-dpk-badge-gutter]')).toHaveLength(1);
     badges[1]?.click();
     await settle(element);
@@ -213,7 +210,6 @@ describe('questions on any template', () => {
     const portal = queryAllDeep(element, '.dpk-grill-portal')[0];
     expect(mark).not.toBeUndefined();
     expect(portal).not.toBeUndefined();
-    // A child of the mark's own box moves with it: no scroll event has to move it.
     expect(portal?.parentElement?.contains(mark ?? null)).toBe(true);
     expect(document.querySelector('.dpk-grill-portal')?.parentElement).not.toBe(document.body);
   });

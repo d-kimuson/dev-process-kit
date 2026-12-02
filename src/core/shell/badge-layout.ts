@@ -1,17 +1,11 @@
 /**
- * Where the Q badges go, as plain geometry: the DOM is measured and written by
- * the relative portal (`./badge-portal`), the decision is here.
- *
- * A diagram node wears its badges on its top-right corner, like a notification
- * count; badges a node is too narrow for wrap into rows above it. The author's
- * own markup — prose, a table — would have its words covered that way, so its
- * badges sit in a gutter on the right of the stage instead, beside the line
- * they mark, each one below the last.
+ * A node wears its badges on its top-right corner like a notification count;
+ * the author's own markup — prose, a table — would have its words covered that
+ * way, so its badges sit in a gutter instead.
  */
 import { sortBy } from 'es-toolkit/array';
 import { clamp } from 'es-toolkit/math';
 
-/** A box in the layer's coordinates. */
 export type BadgeRect = {
   readonly left: number;
   readonly top: number;
@@ -21,9 +15,8 @@ export type BadgeRect = {
 
 export type BadgeGroup = {
   readonly target: BadgeRect;
-  /** One per badge, in render order. */
   readonly widths: readonly number[];
-  /** The author's markup (the gutter) rather than a node inside a component (the corner). */
+  /** The author's markup takes the gutter; a node inside a component takes the corner. */
   readonly gutter: boolean;
   /** Where a gutter badge lines up with the target's first line of text; the target's top without one. */
   readonly lineTop?: number;
@@ -37,11 +30,8 @@ export type BadgeLayer = {
 
 export type BadgePoint = { readonly x: number; readonly y: number };
 
-/** Between two badges in a row. */
 const GAP = 5;
-/** Between two rows, and between two badges in the gutter. */
 const ROW_GAP = 4;
-/** How far a corner badge hangs past its node's edges. */
 const OVERHANG = 8;
 /** Between the right edge of the marked text and the gutter's column. */
 const GUTTER_GAP = 12;
@@ -66,7 +56,6 @@ const cornerOf = (group: BadgeGroup, layer: BadgeLayer): BadgePoint[] => {
   return points;
 };
 
-/** The gutter badges, stacked from the top down; the others are left empty. */
 const gutterOf = (groups: readonly BadgeGroup[], layer: BadgeLayer): { points: BadgePoint[][]; bottom: number } => {
   const points: BadgePoint[][] = groups.map(() => []);
   const gutter = sortBy(
@@ -89,13 +78,12 @@ const gutterOf = (groups: readonly BadgeGroup[], layer: BadgeLayer): { points: B
 };
 
 /**
- * Where the gutter's column of badges ends, 0 without one: a stage shorter than
- * that grows to it, rather than piling the badges up at its bottom.
+ * A stage shorter than the gutter grows to it, rather than piling the badges up
+ * at its bottom.
  */
 export const gutterBottom = (groups: readonly BadgeGroup[], layer: BadgeLayer): number =>
   Math.max(0, gutterOf(groups, layer).bottom);
 
-/** Every group's badges, in the order given: one point per width, inside the layer. */
 export const layoutBadges = (groups: readonly BadgeGroup[], layer: BadgeLayer): BadgePoint[][] => {
   const gutter = gutterOf(groups, layer);
   const height = Math.max(layer.height, gutter.bottom);

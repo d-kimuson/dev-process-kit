@@ -198,26 +198,20 @@ describe('usm template', () => {
     const root = el.shadowRoot!;
     expect(root.querySelector('[data-testid="usm-map-group"]')).not.toBeNull();
     expect(root.querySelector('[data-testid="usm-map"]')).toBeNull();
-    // one tab bar, activity tab current
     const tabs = [...root.querySelectorAll('.view-tabs [role="tab"]')].map((t) => t.textContent?.trim());
     expect(tabs).toEqual([m.activityGroup, m.groupViewTab]);
     expect(root.querySelector('.view-tabs [role="tab"][aria-selected="true"]')?.textContent?.trim()).toBe(
       m.groupViewTab,
     );
-    // one header per activity, no step columns
     expect(root.querySelectorAll('.act-head[data-activity]').length).toBe(1);
-    // the head lists the steps the column holds
     expect([...root.querySelectorAll('.act-steps li')].map((li) => li.textContent?.trim())).toEqual(['S1', 'S2']);
     expect(root.querySelectorAll('.col-head').length).toBe(0);
-    // u1/u2 share the activity column and the unassigned + mvp rows resolve
     const cell = root.querySelector('[data-testid="group-cell-a1-mvp"]');
     expect(cell).not.toBeNull();
     expect(cell!.querySelectorAll('dpk-internal-usm-story-card').length).toBe(2);
-    // without step columns, each card names its step; it wears its activity's tone
     const groupCard = cell!.querySelector('dpk-internal-usm-story-card') as LitElement;
     await groupCard.updateComplete;
     expect(groupCard.shadowRoot!.querySelector('[data-kind="step"]')?.textContent?.trim()).toBe('S1');
-    // without statuses a card is neutral: color only ever means status
     expect(groupCard.style.getPropertyValue('--usm-tone').trim()).toBe('var(--dpk-ink-faint)');
     // dropping inside the activity view keeps the dragged story's own step.
     // jsdom has no DataTransfer/DragEvent, and it swallows a synthetic dragstart
@@ -225,7 +219,6 @@ describe('usm template', () => {
     // extracted drop logic is exercised directly.
     const dropInput = resolveGroupDrop(parseUsmBase(base), 'a1', 'mvp', 'u2', 'u1', 'before');
     expect(dropInput?.payload).toMatchObject({ activityId: 'a1', stepId: 's1', milestoneId: 'mvp', after: null });
-    // within its own column the dragged story takes the hovered slot, whichever half is hovered
     expect(resolveGroupDrop(parseUsmBase(base), 'a1', 'mvp', 'u2', 'u1', 'after')).toMatchObject({
       payload: { after: null },
     });
@@ -236,7 +229,6 @@ describe('usm template', () => {
       payload: { after: 'u1' },
     });
     expect(resolveGroupDrop(parseUsmBase(base), 'other', 'mvp', 'u2', null, 'end')).toBeNull();
-    // dispatching the resolved input moves the story and keeps its step
     el.api.dispatch(dropInput!);
     await settle(el);
     expect(el.api.state.stories.find((s) => s.id === 'u2')).toMatchObject({ stepId: 's1', milestoneId: 'mvp' });
@@ -260,7 +252,6 @@ describe('usm template', () => {
     const el = mount();
     await settle(el);
     const root = el.shadowRoot!;
-    // no per-milestone filter any more: every slice is always on the map
     expect(root.querySelector('.milestone-tabs')).toBeNull();
     const tabs = [...root.querySelectorAll('.page-tabs [role="tab"]')];
     // the tasks tab comes with the assignees feature, which this map does not turn on
@@ -277,7 +268,6 @@ describe('usm template', () => {
     expect(root.querySelector('[data-testid="usm-map"]')).toBeNull();
     expect(root.querySelector('.view-tabs')).toBeNull();
     expect(root.querySelector('[data-testid="usm-milestones"]')).not.toBeNull();
-    // switching tabs is navigation, not a draft action
     expect(el.api.actions).toHaveLength(0);
     document.body.innerHTML = '';
   });
@@ -296,7 +286,6 @@ describe('usm template', () => {
       expect(rowHandle(lead)?.getAttribute('draggable')).toBe('true');
       expect(lead.querySelectorAll('button').length).toBe(0);
     }
-    // the unassigned row is neither draggable nor a drop target
     const unassignedLead = root.querySelector('.row-head[data-unassigned="true"]')!.closest('.row-lead')!;
     expect(unassignedLead.textContent ?? '').toContain(m.unassigned);
     expect(rowHandle(unassignedLead)?.getAttribute('draggable')).toBe('false');
@@ -310,19 +299,16 @@ describe('usm template', () => {
     expect(root.querySelector('[data-testid="usm-map"]')).not.toBeNull();
     const corner = root.querySelector('.corner')?.textContent ?? '';
     expect(corner).toContain(m.groupAxisHeader);
-    // Empty cell has no placeholder text.
     const cells = Array.from(root.querySelectorAll('.cell'));
     const emptyCell = cells.find(
       (c) => c.querySelectorAll('dpk-internal-usm-story-card').length === 0 && c.textContent?.includes(m.addCellButton),
     );
     expect(emptyCell?.textContent).not.toContain('空マス');
-    // A card has no tools of its own: a click opens the story panel, where it is edited and commented on.
     // (Moving across activities goes through the drop-triggered dialog.)
     const cards = root.querySelectorAll('dpk-internal-usm-story-card');
     expect(cards.length).toBe(2);
     await Promise.all([...cards].map((card) => (card as LitElement).updateComplete));
     expect(cards[0]!.shadowRoot!.querySelectorAll('button')).toHaveLength(0);
-    // the step column already names the step
     expect(cards[0]!.shadowRoot!.querySelector('[data-kind="step"]')).toBeNull();
     expect((cards[0] as HTMLElement).style.getPropertyValue('--usm-tone').trim()).toBe('var(--dpk-ink-faint)');
     (cards[0] as HTMLElement).click();
@@ -333,14 +319,12 @@ describe('usm template', () => {
     await thread.updateComplete;
     const form = thread.shadowRoot!.querySelector('form') as HTMLFormElement;
     const textarea = form.querySelector('textarea')!;
-    // an empty comment is not added
     form.dispatchEvent(new Event('submit', { cancelable: true }));
     expect(el.api.actions.filter((a) => a.type === 'ADD_STORY_COMMENT')).toHaveLength(0);
     textarea.value = 'hello';
     form.dispatchEvent(new Event('submit', { cancelable: true }));
     await settle(el);
     await thread.updateComplete;
-    // A story comment is part of the map, not a review comment for the agent.
     expect(el.api.comments).toHaveLength(0);
     const added = el.api.actions.find((a) => a.type === 'ADD_STORY_COMMENT');
     expect(added?.target.id).toBe('u1');
@@ -348,11 +332,9 @@ describe('usm template', () => {
     expect(textarea.value).toBe('');
     const commentBodies = () => thread.shadowRoot!.querySelectorAll('.thread-item-body');
     expect([...commentBodies()].map((body) => body.textContent)).toEqual(['hello']);
-    // the card counts the comments kept on it
     await (cards[0] as LitElement).updateComplete;
     expect(cards[0]!.shadowRoot!.querySelector('[data-kind="comments"]')?.textContent?.trim()).toBe('1');
     expect(cards[0]!.shadowRoot!.querySelector('[data-kind="review"]')).toBeNull();
-    // a review comment on the story is written in the review rail, and the card shows it apart
     panelFrameOf(el)!.shadowRoot!.querySelector<HTMLButtonElement>('.detail-head button')!.click();
     await settle(el);
     expect(el.notesOpen).toBe(true);
@@ -361,12 +343,10 @@ describe('usm template', () => {
     await (cards[0] as LitElement).updateComplete;
     expect(cards[0]!.shadowRoot!.querySelector('[data-kind="review"]')?.textContent?.trim()).toBe('1');
     expect(cards[0]!.shadowRoot!.querySelector('[data-kind="comments"]')?.textContent?.trim()).toBe('1');
-    // a kept comment is deleted from the panel
     (thread.shadowRoot!.querySelector('[data-role="delete-comment"]') as HTMLButtonElement).click();
     await settle(el);
     await thread.updateComplete;
     expect(commentBodies()).toHaveLength(0);
-    // Navigation follows.
     el.api.navigate({ step: 's2', story: 'u2' });
     await settle(el);
     expect(location.hash).toContain('step=s2');
@@ -391,7 +371,6 @@ describe('usm template', () => {
       document.documentElement.removeAttribute('lang');
     }
 
-    // The template element's own `lang` wins over the page's.
     const own = mount('', 'ja');
     await settle(own);
     expect(own.locale).toBe('ja');
@@ -421,24 +400,18 @@ describe('usm template', () => {
     expect((mvp.querySelector('dpk-inline-edit') as unknown as { value: string }).value).toBe('MVP+');
     expect(mvp.querySelector('.ms-timeframe')?.textContent).toContain('2026-10');
     expect(mvp.querySelector('.ms-description')?.textContent?.trim()).toBe('Minimum feature set');
-    // the tab defines the slices; the stories themselves stay on the map
     expect(section.querySelector('dpk-internal-usm-story-card, a[href*="story="]')).toBeNull();
-    // a milestone without a description says so
     expect(cards[1]!.querySelector('.ms-description[data-empty="true"]')?.textContent?.trim()).toBe(
       m.milestoneNoDescription,
     );
-    // read as a timeline: one node per milestone on a single rail, in map order
     const timeline = section.querySelector('ol.ms-timeline')!;
     expect([...timeline.querySelectorAll('[data-milestone-card] .ms-node')].map((n) => n.textContent?.trim())).toEqual([
       '1',
       '2',
     ]);
-    // a milestone without a timeframe says it is not set yet
     expect(cards[1]!.querySelector('.ms-timeframe[data-empty="true"]')?.textContent?.trim()).toBe(m.timeframeUnset);
-    // without statuses there is no progress to show
     expect(mvp.querySelector('.ms-breakdown')).toBeNull();
     expect(cards[1]!.querySelector('.ms-breakdown')).toBeNull();
-    // the next milestone is added at the end of the rail
     const last = timeline.lastElementChild!;
     expect(last.classList.contains('ms-add')).toBe(true);
     expect(last.querySelector('button')?.textContent?.trim()).toBe(m.newMilestoneButton);
@@ -470,7 +443,6 @@ describe('usm template', () => {
     const dialog = root.querySelector('#move-dialog');
     expect(dialog).not.toBeNull();
     const trigger = dialog!.querySelector('.dpk-rich-select') as HTMLButtonElement;
-    // the dialog lists the target activity's steps (bare ids); the activity is fixed
     expect(trigger.textContent?.trim()).toBe('S3');
     trigger.click();
     await settle(el);

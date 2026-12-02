@@ -70,17 +70,10 @@ import { IDLE_MODE, type UsmUiMode } from './ui-mode';
 
 const MOVE_DIALOG_SIZE = { width: 300, height: 240 };
 
-/**
- * The settings' sections, after the kit's own: the statuses the
- * stories move through, the labels they carry and the members they are
- * assigned to. What the map is made of is defined there rather than on a page
- * of its own; `openSettings(id)` opens one of them.
- */
 const STATUSES_SECTION = 'statuses';
 const LABELS_SECTION = 'labels';
 const MEMBERS_SECTION = 'members';
 
-/** The settings section a target of the map's own model is defined in, for a change's "Show". */
 const SETTINGS_SECTION_OF: { readonly [type: string]: string | undefined } = {
   status: STATUSES_SECTION,
   label: LABELS_SECTION,
@@ -94,15 +87,6 @@ const FILTER_MENU_PADDING = 14;
 /** Room kept around a highlighted card brought into view: about the backbone's height and the milestone column's width. */
 const HIGHLIGHT_REVEAL_MARGIN = 160;
 
-/**
- * `<dpk-view-usm>` — the user story map.
- *
- * The element is the seam between the pure parts: it owns the one ephemeral
- * `mode` (which card is being edited / commented, or which drop is waiting
- * for a step), lends its `DragController` to the board template, and turns
- * card intents and drops into actions. Layout lives in `render/`, the card in
- * `components/`, and every drop decision in `drop.ts`.
- */
 export class DpkViewUsm extends ViewElement<UsmState> {
   static override styles = [
     ViewElement.styles,
@@ -131,7 +115,6 @@ export class DpkViewUsm extends ViewElement<UsmState> {
 
   readonly #drag = new DragController<UsmDragType>(this);
   readonly #popovers = new PopoverController(this);
-  /** Which page tabs do not fit on the bar's line, and so fold behind its more button. */
   readonly #tabsFit = new PriorityOverflowController(this, {
     row: () => this.renderRoot.querySelector('.page-nav'),
     items: (row) => [...row.querySelectorAll('.page-tabs [role="tab"]')],
@@ -143,7 +126,6 @@ export class DpkViewUsm extends ViewElement<UsmState> {
   #revealedHighlight = false;
   readonly #milestoneSelect = new SelectController(this);
   readonly #moveDialogSelect = new SelectController(this);
-  /** The step picked in the move dialog so far, reset once it opens or closes. */
   #moveDialogStepId: string | null = null;
 
   constructor() {
@@ -159,7 +141,6 @@ export class DpkViewUsm extends ViewElement<UsmState> {
         (path.includes(this) || path[0] === document.body || path[0] === document.documentElement),
       dismiss: () => this.context().navigate({ story: null }),
     });
-    // A filter menu closes on Escape and on a press outside it and its trigger (the trigger toggles it).
     new DismissController(this, {
       open: () => this.mode.kind === 'filtering',
       closesOn: (path) =>
@@ -169,7 +150,6 @@ export class DpkViewUsm extends ViewElement<UsmState> {
       ownsEscape: () => true,
       dismiss: () => (this.mode = IDLE_MODE),
     });
-    // And the menu of the folded page tabs.
     new DismissController(this, {
       open: () => this.mode.kind === 'choosing-tab',
       closesOn: (path) =>
@@ -185,13 +165,6 @@ export class DpkViewUsm extends ViewElement<UsmState> {
     return { main: this.#renderMain(context) };
   }
 
-  /**
-   * What the map is made of, in the settings after the kit's own sections:
-   * the statuses a story can stand in, the labels it may carry and the people
-   * it may be assigned to — each the overview it always was, rendered in its own
-   * `<dpk-usm-settings-section>` so it looks the same whichever panel draws
-   * the settings. The members are offered while the feature that uses them is on.
-   */
   protected override renderSettingsSections(
     context: ViewRenderContext<UsmState>,
   ): readonly SettingsSection<UsmState>[] {
@@ -207,10 +180,7 @@ export class DpkViewUsm extends ViewElement<UsmState> {
   }
 
   /**
-   * A change's "Show" for a status, a label or a member opens its section of
-   * the settings: that is where the map defines them, and navigation
-   * cannot reach into the panel. A member is part of a feature, so while that
-   * is off there is nowhere to show one.
+   * Navigation cannot reach into the settings panel, so "Show" opens the section the target is defined in; a member's section is part of its feature.
    */
   protected override showTarget(target: ActionTarget): void {
     const section = SETTINGS_SECTION_OF[target.type];
@@ -222,7 +192,6 @@ export class DpkViewUsm extends ViewElement<UsmState> {
   protected override updated(): void {
     super.updated();
     this.#revealHighlight();
-    // A filter's menu hangs off its trigger, as tall as its choices.
     if (this.mode.kind === 'filtering') {
       const menu = this.renderRoot.querySelector<HTMLElement>('#filter-menu');
       const trigger = this.renderRoot.querySelector(`[data-filter-trigger="${CSS.escape(this.mode.key)}"]`);
@@ -230,11 +199,9 @@ export class DpkViewUsm extends ViewElement<UsmState> {
       if (menu && trigger) this.#popovers.open(menu, trigger, { width: FILTER_MENU_WIDTH, height });
       return;
     }
-    // The folded page tabs hang below the more button, as many as there are.
     if (this.mode.kind === 'choosing-tab') {
       const menu = this.renderRoot.querySelector<HTMLElement>('#tabs-menu');
       const trigger = this.renderRoot.querySelector('[data-tabs-more-trigger]');
-      // Once every tab fits again there is nothing left to choose from.
       if (!menu) {
         this.mode = IDLE_MODE;
         return;
@@ -252,8 +219,6 @@ export class DpkViewUsm extends ViewElement<UsmState> {
   }
 
   /**
-   * Scrolls the map to the first highlighted card once the highlight turns on:
-   * on a wide map the path may start out of sight, leaving only dimmed cards.
    * The margin clears the backbone and the milestone column stuck over the map.
    */
   #revealHighlight(): void {
@@ -303,7 +268,6 @@ export class DpkViewUsm extends ViewElement<UsmState> {
     `;
   }
 
-  /** The map's filters and highlight, on the map only and once it has steps to show stories under. */
   #renderToolbar(m: UsmMessages, context: ViewRenderContext<UsmState>, tab: UsmTab): TemplateResult | typeof nothing {
     if (tab !== 'map' || flatSteps(context.state).length === 0) return nothing;
     return renderMapToolbar(m, context, {
@@ -360,7 +324,6 @@ export class DpkViewUsm extends ViewElement<UsmState> {
     });
   }
 
-  /** A click on a card or a row opens its story in the panel, the story already selected too. */
   #onSelectStory(storyId: string): void {
     const context = this.context();
     const story = findStory(context.state, storyId);
@@ -385,7 +348,6 @@ export class DpkViewUsm extends ViewElement<UsmState> {
     return true;
   }
 
-  /** The selected story is always the reader's pick (a card, a row, a link, the URL): it opens the panel. */
   protected override get panelDetailIntent(): DetailIntent {
     return 'open';
   }
@@ -421,8 +383,7 @@ export class DpkViewUsm extends ViewElement<UsmState> {
   }
 
   /**
-   * The activity column cannot name a step. Inside the same activity the story
-   * keeps its step; across activities the reader picks one where it was dropped.
+   * A drop on an activity column names no step: inside the same activity the story keeps it, across activities the reader picks one.
    */
   #onGroupDrop(activityId: string, milestoneId: string | undefined, drop: Drop<'story'>): void {
     const context = this.context();
@@ -461,7 +422,6 @@ export class DpkViewUsm extends ViewElement<UsmState> {
     }
   }
 
-  /** `<dpk-matrix>` already resolved the landing anchor; this only turns it into an action. */
   #onReorderMilestone(detail: MatrixReorderRowDetail): void {
     this.context().dispatch({
       type: 'REORDER_MILESTONE',

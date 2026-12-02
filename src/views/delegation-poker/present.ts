@@ -33,9 +33,6 @@ export const delegationParties = (
   };
 };
 
-// ------------------------------------------------------------------- board
-
-/** A card on the board, named by who played it. */
 export type BoardChip = {
   readonly label: string;
   readonly kind: 'you' | 'player';
@@ -44,9 +41,7 @@ export type BoardChip = {
 
 export type BoardCell = {
   readonly level: DelegationLevel;
-  /** The cards the reader may see at this level. */
   readonly chips: readonly BoardChip[];
-  /** The reader's card lies here. */
   readonly yours: boolean;
   readonly agreed: boolean;
 };
@@ -66,7 +61,6 @@ export type BoardRow = {
   readonly questions?: string;
 };
 
-/** A column head: the level, its name and who decides at it. */
 export type BoardLevel = {
   readonly level: DelegationLevel;
   readonly name: string;
@@ -82,10 +76,7 @@ export type BoardView = {
 
 type PlacedChip = BoardChip & { readonly level: DelegationLevel };
 
-/**
- * A row's cards stay face down until the reader has played on it (or the group
- * already agreed), so nobody anchors on them.
- */
+/** A row stays face down until the reader has played on it, so nobody anchors on the others' cards. */
 const isRevealed = (decision: DecisionArea): boolean => {
   return decision.yours !== undefined || decision.agreed !== undefined;
 };
@@ -136,7 +127,6 @@ const presentRow = (
   };
 };
 
-/** The delegation board: decision areas down the side, the seven levels across. */
 export const presentBoard = (m: DelegationPokerMessages, state: DelegationPokerState, mode: PlayMode): BoardView => {
   const { delegator, delegate } = delegationParties(m, state);
   return {
@@ -154,8 +144,6 @@ export const presentBoard = (m: DelegationPokerMessages, state: DelegationPokerS
     },
   };
 };
-
-// ---------------------------------------------------------------- describe
 
 type Summary = {
   readonly title: string;
@@ -264,8 +252,6 @@ export const delegationPokerTargetLabel = (
   }
 };
 
-// ---------------------------------------------------------------- comments
-
 export const delegationPokerCommentTargets = (
   m: DelegationPokerMessages,
   state: DelegationPokerState,
@@ -280,8 +266,6 @@ export const delegationPokerCommentTargets = (
     })),
   ];
 };
-
-// -------------------------------------------------------------- navigation
 
 export const delegationPokerTitle = (state: DelegationPokerState): string => {
   return state.title ?? 'Delegation Poker';

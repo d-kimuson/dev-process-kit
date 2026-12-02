@@ -10,19 +10,10 @@ export type NotesOptions = {
   readonly textFor: (slide: Slide) => string;
   readonly onDraft: (slide: Slide, text: string) => void;
   readonly onSave: (slideId: string) => void;
-  /** The page's text-submit key, shown beside the Save button. */
   readonly submitKey: string;
 };
 
-/**
- * The speaker notes of the slide on screen, under the stage and outside the
- * slide: what the presenter says is written here and is never projected.
- *
- * It is a place to write, so it submits explicitly — the Save button or the page's
- * text-submit key — rather than entering the draft on every keystroke. The field carries
- * `data-dpk-text-key`, so the text the reader has not sent yet comes back after a
- * reload, like any other field the kit renders (`data-dpk-text-key`).
- */
+/** Notes submit explicitly; `data-dpk-text-key` brings back text the reader has not sent yet. */
 export const renderNotes = (m: SlidesMessages, slide: Slide, options: NotesOptions): TemplateResult => {
   const text = options.textFor(slide);
   const canSave = text.trim() !== slide.notes;

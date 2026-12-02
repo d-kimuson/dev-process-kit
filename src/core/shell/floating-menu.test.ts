@@ -31,14 +31,12 @@ import {
 
 /** A 1200x800 screen. */
 const AREA: MenuArea = { left: 0, top: 0, width: 1_200, height: 800 };
-/** The menu as a row (docked to a horizontal edge) and as a column (a vertical one). */
 const ROW: MenuSize = { width: 240, height: 44 };
 const COLUMN: MenuSize = { width: 44, height: 240 };
 const { margin } = FLOATING_MENU;
 
 /**
- * Where a box placed by `insets` lands: the resolved inset on each axis, with
- * the box's own size taking the far side when the near one is not given.
+ * The box's own size takes the far side when the near one is not given.
  */
 const placedBy = (insets: readonly MenuInset[], size: MenuSize, area: MenuArea): { left: number; top: number } => {
   const at = (side: MenuInset['side']): number | undefined => insets.find((inset) => inset.side === side)?.value;
@@ -80,8 +78,7 @@ describe('floating menu placement', () => {
     });
   });
 
-  // Before the menu is measurable it is drawn by the dock's insets: wherever it
-  // hangs from, those insets put it exactly where its measured box would be.
+  // Wherever it hangs from, the insets put it exactly where its measured box is.
   it('places the menu by insets alone, the same place as its measured box', () => {
     for (const edge of ['top', 'right', 'bottom', 'left'] as const) {
       for (const size of [ROW, COLUMN]) {
@@ -115,7 +112,6 @@ describe('floating menu placement', () => {
     expect(nearestMenuEdge({ left: 4, top: 400 }, ROW, AREA)).toBe('left');
     expect(nearestMenuEdge({ left: 1000, top: 400 }, ROW, AREA)).toBe('right');
     expect(nearestMenuEdge({ left: 600, top: 760 }, ROW, AREA)).toBe('bottom');
-    // A menu near the top of a short screen is still nearest the top.
     const short: MenuArea = { left: 0, top: 0, width: 1_200, height: 200 };
     expect(nearestMenuEdge({ left: 400, top: 20 }, ROW, short)).toBe('top');
   });
@@ -152,7 +148,6 @@ describe('floating menu placement', () => {
     expect(keyedMenuDock(dock, { key: 'ArrowRight' }, COLUMN, AREA)).toEqual({ edge: 'right', offset: 300 });
     expect(keyedMenuDock(dock, { key: 'ArrowDown' }, ROW, AREA)).toEqual({ edge: 'bottom', offset: 300 });
     expect(keyedMenuDock(dock, { key: 'ArrowUp' }, ROW, AREA)).toEqual({ edge: 'top', offset: 300 });
-    // An offset from a longer edge is held inside a shorter one.
     const long: MenuDock = { edge: 'top', offset: 700 };
     expect(keyedMenuDock(long, { key: 'ArrowLeft' }, COLUMN, AREA)).toEqual({
       edge: 'left',
@@ -163,7 +158,6 @@ describe('floating menu placement', () => {
       edge: 'top',
       offset: AREA.width - ROW.width - margin,
     });
-    // Other keys belong to the page.
     expect(keyedMenuDock(dock, { key: 'Enter' }, ROW, AREA)).toBeNull();
     expect(keyedMenuDock(dock, { key: 'Escape' }, ROW, AREA)).toBeNull();
   });
@@ -216,7 +210,6 @@ describe('the room a docked menu takes', () => {
   it('is the menu plus its margin on the right edge, and nothing on the others', () => {
     expect(menuClearanceOf(at('right'), 44)).toBe(44 + FLOATING_MENU.margin);
     for (const edge of ['top', 'bottom', 'left'] as const) expect(menuClearanceOf(at(edge), 44)).toBe(0);
-    // Before measurement there is nothing to step aside for yet.
     expect(menuClearanceOf(at('right'), 0)).toBe(0);
   });
 });
@@ -234,7 +227,6 @@ describe('where a resting menu is drawn', () => {
 
 describe('the ghost of an edge drop', () => {
   it('is drawn at the dock, turned to lie along its edge and held inside it', () => {
-    // A column carried to the bottom edge lands as a row, clamped by the row's own width.
     const ghost = menuGhostOf({ edge: 'bottom', offset: 5_000 }, COLUMN, 'vertical', AREA);
     expect(ghost).toEqual({
       ...dockedMenuBox({ edge: 'bottom', offset: AREA.width - ROW.width - margin }, ROW, AREA),

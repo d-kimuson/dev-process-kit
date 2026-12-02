@@ -26,7 +26,6 @@ export type CommentPanelCallbacks = {
   readonly onDelete?: (id: string) => void;
   readonly onClear?: () => void;
   readonly onComment?: (target: string, body: string, quote?: string) => DispatchOutcome;
-  /** Rewrites a posted comment; without it the comments have no edit button. */
   readonly onEditComment?: (id: string, body: string) => DispatchOutcome;
   /** Moves the reader to a target a card names; without it a card's target is only a label. */
   readonly onShowTarget?: (ref: string) => void;
@@ -34,7 +33,6 @@ export type CommentPanelCallbacks = {
 
 const sectionOf = (value: string | null): PanelSection => (value === 'changes' || value === 'comments' ? value : 'all');
 
-/** Public adapter: owns state references, lifecycle and effects, not presentation rules. */
 export class DpkCommentPanel extends LitElement {
   static override styles = panelStyles;
   static override properties = {
@@ -82,14 +80,10 @@ export class DpkCommentPanel extends LitElement {
   /** Which targets `onShowTarget` can take: a card names its target as a button only for those. */
   declare canShowTarget: ((ref: string) => boolean) | undefined;
   declare exportBrief: (() => string) | undefined;
-  /** Who wrote an entry of a draft shared between readers; shown beside its target. */
   declare authorOf: ((id: string) => string | undefined) | undefined;
-  /** Which comments `onEditComment` takes; all of them when unset. */
   declare canEditComment: ((id: string) => boolean) | undefined;
-  /** Set by the template inside a Claude Artifact that can reach Claude; shows the send button. */
   declare sendToClaude: (() => Promise<HandoffOutcome>) | undefined;
   #ui = initialPanelState();
-  /** Where focus goes after the next render: an editor that just opened, or the edit button it closed into. */
   #focus: { readonly kind: 'editor' | 'edit-button'; readonly id: string } | null = null;
   readonly #i18n = new LocaleController(this);
   readonly #textSubmit = new TextSubmitKeyController(this);
@@ -193,7 +187,6 @@ export class DpkCommentPanel extends LitElement {
       case 'edit-save': {
         const edit = commentEditSubmission(this.#ui);
         if (!edit || !this.onEditComment) return;
-        // A rejected edit keeps the editor and its text, like a rejected comment.
         if (!this.onEditComment(edit.id, edit.body).ok) return;
         this.#focus = { kind: 'edit-button', id: edit.id };
         this.#update({ kind: 'edited' });
@@ -226,7 +219,6 @@ export class DpkCommentPanel extends LitElement {
     if (this.isConnected) this.#update({ kind: 'send-finished', request, outcome });
   }
 
-  /** The brief carries the canonical draft JSON too, so it is the one thing to copy. */
   async #copy(): Promise<void> {
     const inputs = this.#inputs();
     if (!inputs) return;

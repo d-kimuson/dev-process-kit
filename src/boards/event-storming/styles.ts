@@ -1,6 +1,5 @@
 import { css } from 'lit';
 
-/** Wall chrome of `<dpk-board-event-storming>`. Notes style themselves. */
 export const eventStormingStyles = css`
   /*
    * The shell (\`<dpk-dialog-panel class="event-storming">\`) is a panel: header, tag
@@ -14,22 +13,8 @@ export const eventStormingStyles = css`
     --dpk-dialog-panel-min-height: 260px;
   }
 
-  /* A board has no fixed height to fall back to: it takes all of what its
-     full-screen host (e.g. dpk-page) gives it, same as any other board. */
-  :host([variant='board']) .event-storming {
-    --dpk-dialog-panel-height: 100%;
-    flex: 1 1 0%;
-    min-height: 0;
-  }
-
-  /* ------------------------------------------------------------- viewport */
-
-  /* An infinite pannable surface; the dot grid scrolls with the content
-     (background-position/-size are set inline from the viewport state). A
-     quiet sunken tray reads as the working surface under the wall. */
   .board-viewport {
     position: relative;
-    /* The board's own floating controls stack inside it, under the page's overlays (the review rail). */
     isolation: isolate;
     flex: 1 1 auto;
     min-height: 0;
@@ -65,8 +50,6 @@ export const eventStormingStyles = css`
     will-change: transform;
   }
 
-  /* The wall is a fixed-size canvas: bands and the arrow layer are placed inside
-     it at explicit coordinates, so an arrow may span several bands. */
   .wall {
     position: relative;
   }
@@ -86,10 +69,6 @@ export const eventStormingStyles = css`
     --dpk-badge-layer-z: 8;
   }
 
-  /* ---------------------------------------------------------------- slices */
-
-  /* One causal slice: its notes framed together, read left to right.
-     The frame is also the drag handle for moving the whole slice. */
   .slice {
     position: absolute;
     z-index: 1;
@@ -118,12 +97,10 @@ export const eventStormingStyles = css`
       var(--dpk-shadow-sm);
   }
 
-  /* While a connection drag is out: everywhere it may land lights up dashed… */
   .slice--candidate {
     border: 1.5px dashed color-mix(in srgb, var(--dpk-blue) 55%, transparent);
   }
 
-  /* …and the slice under the cursor confirms the landing. */
   .slice--target {
     border: 1.5px solid var(--dpk-blue);
     background: color-mix(in srgb, var(--dpk-blue-soft) 55%, transparent);
@@ -132,14 +109,12 @@ export const eventStormingStyles = css`
       var(--dpk-shadow-sm);
   }
 
-  /* The slice being carried by a move drag. */
   .slice--lifted {
     opacity: 0.45;
     border-style: dashed;
     cursor: grabbing;
   }
 
-  /* Insertion bar on the side of the drop target the slice will land on. */
   .slice--insert-before::before,
   .slice--insert-after::after {
     content: '';
@@ -198,7 +173,6 @@ export const eventStormingStyles = css`
     transform: scale(1.08);
   }
 
-  /* Add-note chips under the hovered slice: the roles it is still missing. */
   .slice-chips {
     position: absolute;
     z-index: 6;
@@ -233,8 +207,6 @@ export const eventStormingStyles = css`
     transform: translateY(-1px);
   }
 
-  /* ------------------------------------------------------ bounded contexts */
-
   .context-region[data-hue='0'],
   .context-label[data-hue='0'] {
     --ctx-rgb: 51, 102, 204;
@@ -266,7 +238,6 @@ export const eventStormingStyles = css`
     pointer-events: none;
   }
 
-  /* The label rides the region's top edge and carries the rename/dissolve UI. */
   .context-label {
     position: absolute;
     z-index: 7;
@@ -332,12 +303,9 @@ export const eventStormingStyles = css`
     opacity: 1;
   }
 
-  /* ---------------------------------------------------------------- arrows */
-
   .links-layer {
     position: absolute;
     inset: 0;
-    /* Causality strokes are annotations drawn over the wall. */
     z-index: 4;
     pointer-events: none;
     overflow: visible;
@@ -354,8 +322,6 @@ export const eventStormingStyles = css`
     opacity: 0.65;
   }
 
-  /* Invisible fat stroke on top of the line: a mistaken connection is easy to
-     pick, and picking it never starts a wall gesture. */
   .link-hit {
     fill: none;
     stroke: transparent;
@@ -388,9 +354,6 @@ export const eventStormingStyles = css`
     opacity: 0.8;
   }
 
-  /* --------------------------------------------------------------- gesture */
-
-  /* Overlays live in viewport space, above the transformed content. */
   .gesture-layer {
     position: absolute;
     inset: 0;
@@ -420,8 +383,6 @@ export const eventStormingStyles = css`
     background: color-mix(in srgb, var(--dpk-blue-soft) 40%, transparent);
     pointer-events: none;
   }
-
-  /* ------------------------------------------------------------ floating UI */
 
   /* Keeps clear of the zoom control on the right: the hint's ellipsis gives way first. */
   .board-hud {
@@ -513,8 +474,6 @@ export const eventStormingStyles = css`
     font-size: 10.5px;
   }
 
-  /* ----------------------------------------------------------------- empty */
-
   .empty {
     border: 1.5px dashed var(--dpk-rule-strong);
     border-radius: var(--dpk-radius-xl);
@@ -528,13 +487,9 @@ export const eventStormingStyles = css`
     animation: dpk-hud-in 220ms var(--dpk-ease) backwards;
   }
 
-  /* --------------------------------------------------------------- pickers */
-
   .context-pop {
     min-width: 220px;
   }
-
-  /* -------------------------------------------------------- append picker */
 
   /* The palette travels in --es-note-bg/-ink, so a chip previews what it adds. */
   .append-menu {

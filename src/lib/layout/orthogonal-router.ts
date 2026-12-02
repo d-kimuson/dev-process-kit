@@ -1,59 +1,14 @@
 /**
- * A general-purpose orthogonal (Manhattan) router: finds a polyline from
- * `start` to `end` that never runs through the interior of any obstacle box,
- * for *any* relative position of `start` and `end` — left-to-right,
- * right-to-left, above, below, or anywhere in a 2D pack.
+ * A general-purpose orthogonal (Manhattan) router: finds a polyline from `start` to `end` that never runs through the
+ * interior of any obstacle box, for any relative position of the two ends.
  *
- * `layered.ts`'s own `routeEdges` only ever has to connect ranks that
- * increase left to right, so its routing picks a side (forward or backward)
- * and never checks for obstacles along the way. That stopped being a safe
- * assumption once nodes are placed by a 2D pack (`compoundLayout`) rather
- * than along one rank axis: two tables in different Bounded Context boxes
- * can end up anywhere relative to each other, including directly above or
- * below, and a straight or naively-jogged line between them can run straight
- * through a third table. This module is the fix: it is the one place that
- * actually avoids obstacles, reused by the ER view's real route (`view.ts`'s
- * `detourRoute`/`relationRoute`) and by the layout metric, so the metric
- * always scores exactly what gets drawn.
+ * Nodes placed by a 2D pack (`compoundLayout`) can sit anywhere relative to each other, so a straight or naively
+ * jogged line between two of them can run straight through a third box. This is the one place that avoids obstacles,
+ * reused by the ER view's real route so the metric always scores exactly what gets drawn.
  *
- * Strategy, cheapest first:
- * 1. A straight line, when the ports already line up.
- * 2. A single-bend L-shape, in whichever of its two orientations is clear.
- * 3. A 2-bend "lane" detour (#152 round 2): the mid-run's coordinate is one
- *    of a handful of candidates taken directly from the blocking obstacles'
- *    own (already margin-inflated) borders — not a coordinate-compressed
- *    pixel grid walked by Dijkstra. Checking a candidate costs the same
- *    handful of `horizontalBlocked`/`verticalBlocked` calls the L-shape path
- *    above already pays; there is no grid to build. See `laneDetour`.
- * 4. A tiny, rarely-reached Dijkstra over a small local grid, only for the
- *    pathological case where no 2-bend lane exists at all (obstacles packed
- *    densely enough that every single candidate line is itself blocked
- *    somewhere). See `rareFallbackRoute`. Kept only as a correctness net —
- *    `dev/layout-bench.ts`'s fixture corpus reaches it for exactly 2 of its
- *    541 edges (both in dense real/synthetic fixtures), so it is sized and
- *    implemented for correctness and brevity, not for speed: a plain
- *    linear-scan Dijkstra (no binary heap) is plenty fast at the handful of
- *    grid states this ever actually searches.
- *
- * Earlier shape (#150/#151 round 2) searched every blocked case with a full
- * grid-plus-Dijkstra fallback, steering away from already-routed traffic
- * (`AVOID_CROSSING_PENALTY`) and from hugging a border
- * (`OUTLINE_HUG_STEP_PENALTY`) via per-step cost penalties, with a conditional
- * second "richer" search when the first still hugged. Profiling (#152 round
- * 2) found that fallback was ~95% of all routing time on the densest fixture
- * (`er-complex`, 51 edges) — not because it ran often, but because building
- * its coordinate-compressed grid and its six same-shaped boolean/avoid/hug
- * arrays is quadratic in the number of nearby obstacles, paid again for every
- * edge that fell through to it. The idea itself, not just its cost, was the
- * problem: a dense per-pixel search with tuned steering penalties to avoid
- * hugging a border, when `margin` (the obstacle inflation every route is
- * already kept clear of, 20 in `er-diagram/element.ts`) is wider than
- * `OUTLINE_HUG_CLEARANCE` (6) — so a route that merely keeps its margin
- * clearance from an obstacle it detours around is *already* far enough from
- * that obstacle's true border to never count as hugging it, by construction,
- * with no penalty needed. `laneDetour` below is built on exactly that: its
- * candidate coordinates are the margin-inflated borders themselves, so a
- * lane that uses one is never a hug of the obstacle that produced it.
+ * Cheapest first: a straight line, a single-bend L-shape, a 2-bend "lane" detour whose candidate coordinates are the
+ * blocking obstacles' own (already margin-inflated) borders (see `laneDetour`), and last a small BFS over a local grid
+ * for the rare case where no 2-bend lane exists at all (see `rareFallbackRoute`).
  */
 
 import { MIN_HUG_OVERLAP, OUTLINE_HUG_CLEARANCE, routeHugsOutline } from './metrics';
@@ -64,22 +19,18 @@ export type RouteBox = { readonly x: number; readonly y: number; readonly width:
 export type RouteSegment = readonly [RoutePoint, RoutePoint];
 
 /**
- * A vertical run at `x` between `yTop` and `yBottom` passes through an
- * obstacle's open interior. Exported for `route-nudge.ts`, which must re-check
- * clearance itself before sliding an already-routed segment sideways.
+ * A vertical run at `x` between `yTop` and `yBottom` passes through an obstacle's open interior.
  */
 export const verticalBlocked = (x: number, yTop: number, yBottom: number, obstacles: readonly RouteBox[]): boolean =>
   obstacles.some(
     (box) => x > box.x && x < box.x + box.width && Math.max(box.y, yTop) < Math.min(box.y + box.height, yBottom) - 1e-6,
   );
 
-/** A horizontal run at `y` between `xLeft` and `xRight` passes through an obstacle's open interior. See `verticalBlocked`. */
 export const horizontalBlocked = (y: number, xLeft: number, xRight: number, obstacles: readonly RouteBox[]): boolean =>
   obstacles.some(
     (box) => y > box.y && y < box.y + box.height && Math.max(box.x, xLeft) < Math.min(box.x + box.width, xRight) - 1e-6,
   );
 
-/** Drops a point that only continues the previous direction, so a route reads as its real turns. */
 const simplify = (points: readonly RoutePoint[]): readonly RoutePoint[] => {
   const out: RoutePoint[] = [];
   for (const point of points) {
@@ -99,7 +50,6 @@ const simplify = (points: readonly RoutePoint[]): readonly RoutePoint[] => {
   return out;
 };
 
-/** A polyline's consecutive point pairs, as segments. */
 const segmentsOf = (points: readonly RoutePoint[]): readonly RouteSegment[] =>
   points.slice(1).map((point, i) => [points[i]!, point] as const);
 
@@ -120,13 +70,7 @@ const segmentsCross = (a: RouteSegment, b: RouteSegment): boolean => {
   return x > hLeft && x < hRight && y > vTop && y < vBottom;
 };
 
-/**
- * How many of `avoid`'s segments a candidate polyline would cross. The
- * crossing-awareness penalty this module's own shape selection uses to pick
- * between otherwise-equal candidates; exported for `view.ts`'s port-side
- * selection, which scores candidate ports the same way before any of them is
- * actually committed to.
- */
+/** How many of `avoid`'s segments a candidate polyline would cross. */
 export const crossingsAgainst = (points: readonly RoutePoint[], avoid: readonly RouteSegment[]): number => {
   if (avoid.length === 0) return 0;
   let count = 0;
@@ -139,7 +83,6 @@ const PARALLEL_EPSILON = 4;
 /** Ignore a shared run too short to read as the same lane (a port stub, not a corridor). */
 const MIN_PARALLEL_OVERLAP = 8;
 
-/** The shared length of two parallel segments at a given clearance, or 0 when perpendicular / too far apart. */
 const parallelOverlapAt = (a: RouteSegment, b: RouteSegment, epsilon: number): number => {
   const [a1, a2] = a;
   const [b1, b2] = b;
@@ -159,15 +102,11 @@ const parallelOverlapAt = (a: RouteSegment, b: RouteSegment, epsilon: number): n
   );
 };
 
-/** The shared length of two parallel segments, or 0 when perpendicular / further apart than `PARALLEL_EPSILON`. */
 const parallelOverlap = (a: RouteSegment, b: RouteSegment): number => parallelOverlapAt(a, b, PARALLEL_EPSILON);
 
 /**
- * How much of a candidate's length would share a lane with an already-routed
- * edge. Colour is not a separator: two relations drawn in the same lane read
- * as one stroke, which is the reader's fourth reported failure (v0.3 review).
- * Used as the tie-break immediately after crossings, not as a replacement for
- * them.
+ * How much of a candidate's length would share a lane with an already-routed edge: two lines drawn in the same lane
+ * read as one stroke, so this is the tie-break right after crossings.
  */
 export const parallelOverlapAgainst = (points: readonly RoutePoint[], avoid: readonly RouteSegment[]): number => {
   if (avoid.length === 0) return 0;
@@ -181,7 +120,6 @@ export const parallelOverlapAgainst = (points: readonly RoutePoint[], avoid: rea
   return shared;
 };
 
-/** A segment's axis-aligned bounds, for rejecting far-away segments before the exact tests. */
 type SegmentBounds = { readonly minX: number; readonly maxX: number; readonly minY: number; readonly maxY: number };
 
 const boundsOf = ([a, b]: RouteSegment): SegmentBounds => ({
@@ -194,7 +132,6 @@ const boundsOf = ([a, b]: RouteSegment): SegmentBounds => ({
 const boundsOverlap = (a: SegmentBounds, b: SegmentBounds): boolean =>
   a.maxX >= b.minX && b.maxX >= a.minX && a.maxY >= b.minY && b.maxY >= a.minY;
 
-/** Crossings and shared-lane length in one pass over `avoid`, instead of two identical scans per candidate. */
 const costsAgainst = (
   points: readonly RoutePoint[],
   avoid: readonly RouteSegment[],
@@ -220,15 +157,9 @@ const costsAgainst = (
 };
 
 /**
- * Candidate coordinates for a 2-bend detour's middle run, taken directly from
- * the obstacles that actually matter to it: every obstacle whose span on the
- * *other* axis overlaps the middle run's own span (e.g., for a vertical
- * middle run from `start.y` to `end.y`, every obstacle whose y-range
- * overlaps that span contributes its left and right edge as a candidate
- * x-coordinate — a lane right next to that obstacle, already a full `margin`
- * from its true border since `obstacles` here is margin-inflated). This is
- * the whole "corridor" idea: lanes come from the packed boxes themselves,
- * not from a pixel grid.
+ * Candidate coordinates for a 2-bend detour's middle run: every obstacle whose span on the other axis overlaps that
+ * run contributes its two edges on the run's axis (a lane beside itself, already a full `margin` off its true border,
+ * since `obstacles` here is margin-inflated). Lanes come from the packed boxes themselves, not a pixel grid.
  */
 const laneCandidates = (
   rangeLow: number,
@@ -255,11 +186,8 @@ const laneCandidates = (
 };
 
 /**
- * Lanes just outside a soft outline's border. Obstacles already contribute
- * their margin-inflated edges; frames are not obstacles (a cross-context line
- * has to cross them), but their *borders* are still not a place to run along.
- * Offering a lane a clear gap outside each border gives `pickBest` a
- * non-hugging alternative instead of accepting a border-following L-shape.
+ * Lanes a clear gap outside a soft outline's border: frames are not obstacles (a cross-context line has to cross
+ * them), but running along one of their borders is still not allowed.
  */
 const outlineLaneCandidates = (
   rangeLow: number,
@@ -302,10 +230,8 @@ const laneCandidatesWithOutlines = (
   ]),
 ];
 
-/** One candidate polyline with the qualities `pickBest` ranks. */
 type ShapeCandidate = { readonly points: readonly RoutePoint[]; readonly length: number };
 
-/** A candidate plus the cross-edge costs `pickBest` compares. */
 type RankedCandidate = ShapeCandidate & {
   readonly crossings: number;
   readonly parallel: number;
@@ -335,7 +261,7 @@ const bordersOf = (box: RouteBox): readonly RouteSegment[] => [
   ],
 ];
 
-/** Hug and zero-gap contact against every outline, in one pass (the two used to scan the same borders twice). */
+/** Hug and zero-gap contact against every outline, in one pass over the borders. */
 const outlineCosts = (
   points: readonly RoutePoint[],
   outlines: readonly RouteBox[],
@@ -367,12 +293,9 @@ const rankCandidate = (
 };
 
 /**
- * The candidate ranking, in the order the reader's failures were reported:
- * a zero-gap border contact is never acceptable; then fewer line-line
- * crossings (the top readability objective); then less border-hugging; then
- * less shared-lane length (colour alone cannot separate two lines); and
- * finally the shorter route. Length is a tie-break, never a reason to add a
- * crossing.
+ * The candidate ranking: a zero-gap border contact is never acceptable; then fewer line-line crossings; then less
+ * shared-lane length (colour alone cannot separate two lines); then less border-hugging; and finally the shorter
+ * route. Length is a tie-break, never a reason to add a crossing.
  */
 const betterCandidate = (a: RankedCandidate, b: RankedCandidate): boolean => {
   if (a.contact !== b.contact) return !a.contact;
@@ -385,14 +308,6 @@ const betterCandidate = (a: RankedCandidate, b: RankedCandidate): boolean => {
 const manhattanLength = (points: readonly RoutePoint[]): number =>
   segmentsOf(points).reduce((sum, [a, b]) => sum + Math.abs(a.x - b.x) + Math.abs(a.y - b.y), 0);
 
-/**
- * The "horizontal, then vertical, then horizontal" family of 2-bend
- * detours: `start` runs across to some `midX`, then the whole vertical gap
- * to `end`'s row, then across to `end`. Every valid `midX` is tried (there
- * are rarely more than a handful — one pair per obstacle actually in the
- * way), each checked clear with the same obstacle tests the L-shape path
- * uses; the caller picks among whatever this returns.
- */
 const horizontalVerticalHorizontal = (
   start: RoutePoint,
   end: RoutePoint,
@@ -419,7 +334,6 @@ const horizontalVerticalHorizontal = (
   return out;
 };
 
-/** The "vertical, then horizontal, then vertical" mirror of `horizontalVerticalHorizontal`. */
 const verticalHorizontalVertical = (
   start: RoutePoint,
   end: RoutePoint,
@@ -446,12 +360,6 @@ const verticalHorizontalVertical = (
   return out;
 };
 
-/**
- * Picks the best of a batch of candidate shapes by `betterCandidate`'s order:
- * no zero-gap border contact, then fewer crossings, then less hugging, then
- * less shared lane, then shorter. Returns the costs too, so the caller can
- * compare a lane detour against an L-shape with the same ranking.
- */
 const pickBest = (
   candidates: readonly ShapeCandidate[],
   avoid: readonly RouteSegment[],
@@ -468,12 +376,8 @@ const pickBest = (
 };
 
 /**
- * The 2-bend lane detour: tries both bend orientations (`horizontalVerticalHorizontal`,
- * `verticalHorizontalVertical`) and keeps the best candidate across both, by
- * `pickBest`'s preference order. `null` when neither orientation found even
- * one fully clear candidate — a dense pack where every lane the obstacles
- * themselves suggest is itself blocked by some other obstacle — in which
- * case the caller falls back to `rareFallbackRoute`.
+ * The 2-bend lane detour: both bend orientations, the best of both by `pickBest`'s order. `null` when neither found a
+ * clear candidate, in which case the caller falls back to `rareFallbackRoute`.
  */
 const laneDetour = (
   start: RoutePoint,
@@ -495,35 +399,12 @@ const laneDetour = (
 const clamp = (value: number, low: number, high: number): number => Math.min(high, Math.max(low, value));
 
 /**
- * The correctness net for the rare case `laneDetour` finds nothing: a plain
- * BFS over a coordinate-compressed grid built only from the obstacles near
- * `start`/`end` — no bend pricing, no `avoid` steering, no hug steering,
- * unlike the Dijkstra fallback this replaces. This only has to guarantee
- * *a* clear route exists; everything about which clear route reads best
- * (hug-avoidance, crossing-awareness) is already handled by `laneDetour`'s
- * candidate preference above whenever it finds a route at all, and a few
- * extra bends on the rare edge that falls through to this function (2 of
- * `dev/layout-bench.ts`'s 541-edge fixture corpus) cost nothing `scoreLayout`
- * weighs heavily. Dropping bend-awareness also drops the need to track a
- * direction per grid cell (the old fallback's ×3 state blow-up) and, with
- * it, the need for a priority queue at all: a plain FIFO queue finds the
- * fewest-hops path through an unweighted grid just as correctly, and BFS's
- * own hop count already favours fewer, longer-straight-run bends over many
- * short zig-zags without any penalty term to tune.
+ * The correctness net for the rare case `laneDetour` finds nothing: a plain BFS over a coordinate-compressed grid
+ * built from the obstacles near `start`/`end`. It only has to guarantee that *a* clear route exists; which clear route
+ * reads best is already decided above whenever a lane exists at all.
  *
- * The window is grown to fully contain every obstacle that pokes into the
- * initial `start`/`end`-centered buffer, not just clamped to it: a bug
- * found on `er-complex` (#152) showed what goes wrong otherwise — an
- * obstacle wider or taller than the buffer gets clamped into looking like
- * it fills the window edge-to-edge with no lane around it, so the grid
- * graph itself is disconnected even though a real detour exists just
- * outside the window. That made this function return `null` for a
- * genuinely routable case, and the caller's only other fallback is an
- * *unchecked* straight L-shape — silently reintroducing the exact "route
- * drawn straight through a table" bug this whole module exists to prevent.
- * Growing the window is the fix, not a tighter bail-out: shrinking the
- * buffer instead would only make this triggering obstacle smaller relative
- * to the window, not avoid the underlying problem for a larger one.
+ * The window is grown to fully contain every obstacle that pokes into the initial `start`/`end`-centered buffer: one
+ * clamped to the window edge would look like it fills the window with no lane around it, disconnecting the grid.
  */
 const rareFallbackRoute = (
   start: RoutePoint,
@@ -574,10 +455,6 @@ const rareFallbackRoute = (
     Array.from({ length: height - 1 }, (_, yi) => !verticalBlocked(xList[xi]!, yList[yi]!, yList[yi + 1]!, relevant)),
   );
 
-  // Plain BFS over grid cells (`encode`'s state is just `xi, yi` — no
-  // per-direction tags to blow the state count up 3x): a FIFO queue and a
-  // "visited" check are all that is needed to find a fewest-hops path
-  // through an unweighted grid.
   const encode = (xi: number, yi: number): number => xi * height + yi;
   const cellCount = width * height;
   const prev = new Int32Array(cellCount).fill(-1);
@@ -621,26 +498,16 @@ const rareFallbackRoute = (
 };
 
 /**
- * Routes `start` to `end` around `obstacles` (inflated by `margin` on every
- * side), trying the cheapest shape first. Always returns at least
- * `[start, end]`, even when no fully clear path was found, so a caller never
- * has to handle "no route" as a separate case — a crammed corner is a metric
- * score to drive down, not a crash.
+ * Routes `start` to `end` around `obstacles` (inflated by `margin` on every side), trying the cheapest shape first.
+ * Always returns at least `[start, end]`, even when no fully clear path was found: a crammed corner is a metric score
+ * to drive down, not a crash.
  *
- * `avoid` is a batch-routing concern, not an obstacle: segments from edges
- * already routed earlier in the same batch (see `view.ts`'s `relationRoutes`).
- * They never block a candidate shape outright — only `obstacles` do that —
- * but when more than one shape is equally obstacle-clear, the one crossing
- * fewer of them wins, so a batch of edges routed one at a time still comes
- * out mutually crossing-aware instead of each being blind to the others.
+ * `avoid`: segments of edges already routed earlier in the same batch. They never block a shape — only `obstacles` do
+ * that — but among equally clear shapes the one crossing fewer of them wins.
  *
- * `outlines`: every node's and every frame's *true* box, used to prefer a
- * non-hugging lane detour over a hugging one when both are obstacle-clear
- * (see `laneDetour`/`pickBest`). Kept separate from `obstacles` because the
- * box actually worth steering clear of hugging is typically the edge's own
- * table or its own aggregate frame, both deliberately excluded from
- * `obstacles` so the edge is never blocked by the very card or frame it
- * leaves from. Omitted entirely, this changes nothing but the hug preference.
+ * `outlines`: every node's and frame's *true* box, used to prefer a non-hugging lane detour. Kept apart from `obstacles`
+ * because the box worth not hugging is typically the edge's own table or frame, which `obstacles` excludes so the edge
+ * is never blocked by the very card it leaves from.
  */
 export const routeAroundObstacles = (
   start: RoutePoint,
@@ -658,12 +525,8 @@ export const routeAroundObstacles = (
     width: box.width + margin * 2,
     height: box.height + margin * 2,
   }));
-  // Boxes the route must never enter at all, with no margin applied: the
-  // edge's own card(s). They are deliberately absent from `obstacles` so the
-  // port escape stub is not blocked, but without this the detector could
-  // route straight through the very table it leaves (the layer-3 hard gate
-  // `edgeThroughNode`). `inflated` still supplies lane candidates, so this
-  // only removes forbidden paths, not usable gutters.
+  // Boxes the route must never enter at all, with no margin applied: the edge's own card(s), deliberately absent from
+  // `obstacles` so the port escape stub is not blocked. `inflated` still supplies lane candidates.
   const solid = blocked.length === 0 ? inflated : [...inflated, ...blocked];
 
   if (start.x === end.x) {
@@ -700,25 +563,17 @@ export const routeAroundObstacles = (
     if (!horizontalBlocked(start.y, Math.min(start.x, end.x), Math.max(start.x, end.x), solid))
       addCandidate([start, end]);
   }
-  // Tried in this order, not the reverse, because it measurably reduces
-  // edge-edge crossings across the layout-complexity bench's fixture corpus
-  // (`dev/layout-bench.ts`): ER cards read wider than tall, so two lines
-  // leaving nearby ports tend to separate from each other sooner — before
-  // the long horizontal run where they would otherwise run side by side —
-  // when each drops into its own lane first instead of fanning out
-  // horizontally right away. This is only the tie-break now: `pickBest`
-  // ranks crossings first and keeps the insertion order only when every cost
-  // is equal.
+  // Tried in this order because it measurably reduces edge-edge crossings on the bench's fixture corpus: ER cards read
+  // wider than tall, so two lines leaving nearby ports separate sooner when each drops into its own lane first. It is
+  // still only a tie-break: `pickBest` ranks crossings first and keeps insertion order only when every cost is equal.
   if (freeVia(verticalFirst)) addCandidate(simplify([start, verticalFirst, end]));
   if (freeVia(horizontalFirst)) addCandidate(simplify([start, horizontalFirst, end]));
 
   const bestShape = pickBest(candidates, avoid, outlines);
   if (bestShape !== null && !bestShape.contact && !bestShape.hugs) return bestShape.points;
 
-  // A zero-gap or hugging plain shape is not good enough while the lane
-  // search can find a cleaner 2-bend route. Comparing with `betterCandidate`
-  // (rather than blindly preferring the lane) keeps the ranking — crossings
-  // above hugging — intact instead of trading crossings away for a hug fix.
+  // A zero-gap or hugging plain shape is not good enough while the lane search can find a cleaner 2-bend route;
+  // comparing with `betterCandidate` keeps the ranking (crossings above hugging) intact.
   const lane = laneDetour(start, end, inflated, solid, avoid, outlines);
   if (lane !== null && (bestShape === null || betterCandidate(lane, bestShape))) return lane.points;
   if (bestShape !== null) return bestShape.points;

@@ -5,17 +5,10 @@ import { END_MARKERS, markerZone } from '../../components/diagram/edge/glyphs';
 import { endFrame } from '../../lib/layout/path-steps';
 
 /**
- * Where each link's label chip goes.
- *
  * A chip sits on its own link — that is what ties the two together without a
- * leader line — and on nothing else: not on a card, another chip, an arrowhead
- * or a boundary title, and if it can be helped not on another link or a
- * boundary's border either. A link too short to stay readable under its chip
- * gets the chip beside it instead. Where one line has no room the label wraps
- * onto two, and only when that fails too is it shortened (its text ends in an
- * ellipsis) rather than laid over something. What a chip still lies on is
- * reported with it, so the router can give the link a lane with more room
- * (see `withFacingRoutes`). Pure: routes and what is already drawn in, one box per label out.
+ * leader line. What a chip still lies on is reported with it, so the router can
+ * give the link a lane with more room (see `withFacingRoutes`). Pure: routes
+ * and what is already drawn in, one box per label out.
  */
 
 export type LabelledRoute = {
@@ -26,11 +19,8 @@ export type LabelledRoute = {
 
 export type LabelObstacles = {
   readonly cards: readonly RouteRect[];
-  /** Boundary titles. */
   readonly titles: readonly RouteRect[];
-  /** Boundary frames: a chip keeps off their borders when it can. */
   readonly frames: readonly RouteRect[];
-  /** Every drawn link, the labelled ones included. */
   readonly routes: readonly { readonly id: string; readonly points: readonly LayoutPoint[] }[];
 };
 
@@ -39,11 +29,7 @@ export const LINK_CHIP = { height: 20, tallHeight: 34, maxWidth: 176, minWidth: 
 /** Widths of a shortened chip, as a share of the label's full width, tried in turn until one fits. */
 const SHORTENED = [0.75, 0.55, 0.4] as const;
 
-/**
- * The arrowhead a chip keeps off, taken from the glyph the board draws. The
- * old constant here was 12 long and 6 half-wide; the inline `END_MARKERS.arrow`
- * is 10 long and 4.5 half-wide, so the reserved box now matches what is drawn.
- */
+/** Taken from the glyph the board draws, so the reserved box matches what is drawn. */
 const ARROW = { length: END_MARKERS.arrow.reach, half: END_MARKERS.arrow.halfWidth } as const;
 /** Gap between a link and a chip set beside it: clear of the arrowhead's width. */
 const BESIDE_GAP = 7;
@@ -53,7 +39,6 @@ const COVER_LIMIT = 0.4;
 
 const isWide = (char: string): boolean => (char.codePointAt(0) ?? 0) >= 0x2e80;
 
-/** The width a run of text takes at `wide` px per full-width glyph and `narrow` px per Latin one. */
 export const estimatedTextWidth = (text: string, wide: number, narrow: number): number => {
   let width = 0;
   for (const char of text) width += isWide(char) ? wide : narrow;
@@ -114,13 +99,11 @@ const lengthOf = (points: readonly LayoutPoint[]): number =>
     return sum + Math.abs(point.x - previous.x) + Math.abs(point.y - previous.y);
   }, 0);
 
-/** The box an arrowhead covers at the end of `points`, from the glyph's own zone. */
 const arrowBox = (points: readonly LayoutPoint[]): RouteRect | null => {
   if (points.length < 2) return null;
   return markerZone(END_MARKERS.arrow, endFrame(points, 'end'));
 };
 
-/** How much of the segment `a`–`b` lies under `box`. */
 const covered = (a: LayoutPoint, b: LayoutPoint, box: RouteRect): number => {
   if (a.y === b.y) {
     if (a.y <= box.y || a.y >= box.y + box.height) return 0;
@@ -141,7 +124,6 @@ type Candidate = {
   readonly offset: number;
 };
 
-/** Every place worth trying for a chip of `width` × `height` on `points`: on each run, and beside it. */
 const candidatesOf = (points: readonly LayoutPoint[], width: number, height: number): readonly Candidate[] => {
   const out: Candidate[] = [];
   let walked = 0;
@@ -188,7 +170,6 @@ const candidatesOf = (points: readonly LayoutPoint[], width: number, height: num
   return out;
 };
 
-/** A placed chip and what it could not keep off. */
 export type PlacedLabel = {
   readonly box: RouteRect;
   /** The other links running under the chip. */
@@ -210,7 +191,6 @@ const PENALTY = {
   beside: 30,
 } as const;
 
-/** Each labelled route's chip, with what the chip overlaps, keyed by link id. */
 export const rateLinkLabels = (
   labelled: readonly LabelledRoute[],
   obstacles: LabelObstacles,
@@ -264,7 +244,6 @@ export const rateLinkLabels = (
   return placed;
 };
 
-/** One chip box per labelled route, keyed by link id. */
 export const placeLinkLabels = (
   labelled: readonly LabelledRoute[],
   obstacles: LabelObstacles,
@@ -274,7 +253,6 @@ export const placeLinkLabels = (
 /** Boundary title metrics, matching `.arch-boundary-title` in `styles.ts`. */
 export const BOUNDARY_TITLE = { height: 22, inset: 14, padding: 9, wide: 11.8, narrow: 7.4 } as const;
 
-/** The box a boundary's title takes: a legend sitting on the frame's top border. */
 export const boundaryTitleBox = (frame: RouteRect, label: string): RouteRect => ({
   x: frame.x + BOUNDARY_TITLE.inset,
   y: frame.y - BOUNDARY_TITLE.height / 2,

@@ -1,7 +1,3 @@
-/**
- * The in-place text editor's one decision: what a finished edit commits.
- * Pure, so the textarea in `render/board.ts` stays a dumb field.
- */
 import { itemText, type WbItem } from './model';
 
 /** The text to commit for `raw`, or `undefined` when nothing should change. */

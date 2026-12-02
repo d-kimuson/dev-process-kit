@@ -45,7 +45,6 @@ describe('unsent text records', () => {
   it('restores only into a field that opens where the reader left it', () => {
     const texts = { a: { base: '', value: 'half written' } };
     expect(textToRestore(texts, 'a', '')).toBe('half written');
-    // The field already holds newer text of its own.
     expect(textToRestore(texts, 'a', 'something else')).toBeNull();
     expect(textToRestore(texts, 'missing', '')).toBeNull();
   });
@@ -88,7 +87,6 @@ describe('keeping unsent text through a reload', () => {
     await el.updateComplete;
   };
 
-  /** Opens the step name editor and returns its field, focused as a click would. */
   const openStepName = async (el: DpkViewPrototype): Promise<HTMLTextAreaElement> => {
     const editor = el.shadowRoot?.querySelector<DpkInlineEdit>('.detail dpk-inline-edit');
     if (!editor) throw new Error('no step name editor');
@@ -173,7 +171,6 @@ describe('keeping unsent text through a reload', () => {
       if (!surface) throw new Error('no notes list');
       return surface;
     };
-    /** Opens the editor of the note and returns its field, once any text kept for it is back. */
     const openEditor = async (): Promise<HTMLTextAreaElement> => {
       pop().querySelector<HTMLButtonElement>('[data-role="edit-note"]')?.click();
       await settle(el);
