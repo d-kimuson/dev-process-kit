@@ -4,7 +4,7 @@ A formal model read three ways, from one JSON: the Bounded Contexts and the mode
 
 The Model pane is the port of a hand-built "Quint model" page: one column of model cards per BC on a pan/zoom canvas, the cross-model invariants in a band under them, and the actions in a drawer docked on the right. Hovering an action previews what it touches; clicking it locks that view. The source of truth stays the formal text in **Code**; the other two panes are the reader's view of it, and can only show what the JSON declares.
 
-It is a board: it carries a meaning model of its own and its own comment targets, it can be a page's content or sit inside a view, and its State-diagram pane draws another board (`dpk-board-state-diagram`, by tag). The Model pane is a canvas, so pan/zoom, `resetView()` and `--diagram-height` (default `640px`) apply there; the State-diagram and Code panes read as documents in the panel. The shared contract (data paths, `id` / `heading` / `subject`, tags, comments, sizing): `docs/boards/index.md`.
+It is a board: it carries a meaning model of its own and its own comment targets, it can be a page's content or sit inside a view, and its State-diagram pane draws another board (`dpk-board-state-diagram`, by tag). The Model pane is a canvas, so pan/zoom, `resetView()` and `--diagram-height` (default `640px`) apply there; the State-diagram and Code panes read as documents in the panel. The shared contract (data paths, `id` / `heading`, tags, comments, sizing): `docs/boards/index.md`.
 
 ```html
 <dpk-page name="lending" label="Lending model">
@@ -193,7 +193,6 @@ A machine's states and transitions are the nested board's own targets (`element:
 | --------- | ----------------------------------------------------------------------------------------------- |
 | `id`      | Enables comments; keep it stable across revisions. The nested boards' ids are built from it.    |
 | `heading` | The board's name (default: `Model` / `モデル`).                                                 |
-| `subject` | The board's subtitle.                                                                           |
 | `pane`    | Which pane opens first: `model` (default), `states` or `code`.                                  |
 | `chrome`  | `full` \| `none`: the figure only (`docs/boards/index.md`, Figure only). The pane switch stays. |
 

@@ -1,6 +1,6 @@
 # Boards (`dpk-board-*`)
 
-A board is a visual surface: a pan/zoom canvas (a diagram) or a columned surface (the kanban) with its own meaning model, its own comment targets and its own element actions. Twelve boards ship; they share one public contract — data paths, `id` / `heading` / `subject`, tag filter, selection, comments, element actions, sizing — and differ only in their data and their meaning.
+A board is a visual surface: a pan/zoom canvas (a diagram) or a columned surface (the kanban) with its own meaning model, its own comment targets and its own element actions. Twelve boards ship; they share one public contract — data paths, `id` / `heading`, tag filter, selection, comments, element actions, sizing — and differ only in their data and their meaning.
 
 A board can be used two ways, and **placement** is the whole rule:
 
@@ -81,7 +81,6 @@ Each board documents its own shape on its page. The element already names the bo
 | --------- | -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `id`      | stable unique string | Enables element comments and element actions; preserve it across revisions                                                                                                                                                      |
 | `heading` | string               | The board's name: the page switcher and the review list read it, and the app's add-page catalog names the boards that can start empty with it (each element defaults to its kind, e.g. `State machine`). Not drawn on the board |
-| `subject` | string               | Used instead of `heading` for the board's comment groups, e.g. `v2 draft`. Not drawn on the board                                                                                                                               |
 | `chrome`  | `full` \| `none`     | `none` draws only the figure — no frame, header, tag filter or control menu (see [Figure only](#figure-only-chromenone))                                                                                                        |
 
 A board draws one control row and no title: its tag chips on the left, its own controls (the ERD's search, the dependency graph's direction toggle) at the right. The name is `heading` (above), which the page switcher and the review read; the drawing itself says which diagram it is.

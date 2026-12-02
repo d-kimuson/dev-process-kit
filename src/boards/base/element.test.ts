@@ -184,6 +184,23 @@ describe('BoardCanvasElement', () => {
     expect(element.commentTargets).toEqual(targets);
   });
 
+  it('groups comment targets under the heading, and ignores a subject attribute a page still writes', async () => {
+    const element = await mount('tiny-diagram', tinyData);
+    element.id = 'schema/one';
+    element.heading = 'Order lifecycle';
+    element.setAttribute('subject', 'v2 draft');
+    await element.updateComplete;
+    expect(new Set(element.commentTargets.map((target) => target.group))).toEqual(new Set(['Order lifecycle']));
+  });
+
+  it('names an unnamed board’s comment groups by its kind and id', async () => {
+    const element = await mount('tiny-diagram', tinyData);
+    element.id = 'schema/one';
+    element.setAttribute('subject', 'v2 draft');
+    await element.updateComplete;
+    expect(new Set(element.commentTargets.map((target) => target.group))).toEqual(new Set(['Tiny · schema/one']));
+  });
+
   it('draws one control row: no title, the tags on the left and no count summary', async () => {
     const element = await mount('tiny-diagram', tinyData);
     const { panel, filter } = shellOf(element);

@@ -801,7 +801,6 @@ export class DpkBoardFormalModelDiagram extends BoardChromeBase<FormalModelData,
           initial="actual"
           align="center"
           heading=${this.heading ?? this.defaultHeading()}
-          subject=${this.subject ?? nothing}
           @dpk-maximize-change=${this.#onMaximize}
           @dpk-canvas-dismiss=${this.#onDismiss}
           @keydown=${this.#onPanelKeydown}
@@ -1547,11 +1546,7 @@ export class DpkBoardFormalModelDiagram extends BoardChromeBase<FormalModelData,
     >
       <h3 class="fm-machine-name">${machine.name}</h3>
       ${machine.derive === null ? nothing : html`<p class="fm-machine-derive">${machine.derive}</p>`}
-      <dpk-board-state-diagram
-        id=${this.#nestedId(machine.id) ?? nothing}
-        chrome="none"
-        heading=${machine.name}
-        subject=${machine.name}
+      <dpk-board-state-diagram id=${this.#nestedId(machine.id) ?? nothing} chrome="none" heading=${machine.name}
         ><script type="application/json" .textContent=${this.#machineJson.get(machine.id) ?? ''}></script
       ></dpk-board-state-diagram>
       <dl class="fm-machine-meta">

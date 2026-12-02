@@ -164,12 +164,7 @@
               <p>
                 中心のトピックから左右に広がるツリー。トピックを選ぶと中心までの経路と配下が光り、枝はたたむと件数だけになります。
               </p>
-              <dpk-board-mind-map
-                id="checkout-mind-map"
-                class="diagram"
-                heading="Mind map"
-                subject="注文フロー刷新の論点"
-              >
+              <dpk-board-mind-map id="checkout-mind-map" class="diagram" heading="注文フロー刷新の論点">
                 <script type="application/json">
                   {
                     "root": {
@@ -318,12 +313,7 @@
                 </button>
               </div>
               <p>状態と遷移。状態を選ぶと出入りの遷移、遷移を選ぶと条件と副作用が出ます。</p>
-              <dpk-board-state-diagram
-                id="order-lifecycle"
-                class="diagram"
-                heading="State machine"
-                subject="注文ライフサイクル"
-              >
+              <dpk-board-state-diagram id="order-lifecycle" class="diagram" heading="注文ライフサイクル">
                 <script type="application/json">
                   {
                     "states": [
@@ -491,12 +481,7 @@
                 </button>
               </div>
               <p>参加者とメッセージ。分岐は個別に折りたためます。</p>
-              <dpk-board-sequence-diagram
-                id="order-sequence"
-                class="diagram--tall diagram"
-                heading="Sequence"
-                subject="注文・決済"
-              >
+              <dpk-board-sequence-diagram id="order-sequence" class="diagram--tall diagram" heading="注文・決済">
                 <script type="application/json">
                   {
                     "participants": [
@@ -663,12 +648,7 @@
                 </button>
               </div>
               <p>モジュールと依存。方向の切り替え、間接依存、循環依存の絞り込みができます。</p>
-              <dpk-board-dependency-graph
-                id="order-dependencies"
-                class="diagram"
-                heading="Dependencies"
-                subject="注文モジュール"
-              >
+              <dpk-board-dependency-graph id="order-dependencies" class="diagram" heading="注文モジュール">
                 <script type="application/json">
                   {
                     "modules": [
@@ -758,12 +738,7 @@
                 </button>
               </div>
               <p>before / after の 2 スナップショットから、追加・削除・変更を常時表示します。</p>
-              <dpk-board-er-diagram
-                id="order-schema"
-                class="diagram--tall diagram"
-                heading="ERD"
-                subject="注文スキーマ"
-              >
+              <dpk-board-er-diagram id="order-schema" class="diagram--tall diagram" heading="注文スキーマ">
                 <script type="application/json">
                   {
                     "before": {
@@ -901,12 +876,7 @@
                 </button>
               </div>
               <p>サービスと境界。アイコンは作者が <code>artwork.src</code> で渡します（バンドルには同梱しません）。</p>
-              <dpk-board-architecture-map
-                id="order-architecture"
-                class="diagram"
-                heading="Architecture"
-                subject="注文と決済"
-              >
+              <dpk-board-architecture-map id="order-architecture" class="diagram" heading="注文と決済">
                 <script type="application/json">
                   {
                     "boundaries": [
@@ -1084,7 +1054,7 @@
                 </button>
               </div>
               <p>プールとレーンに業務プロセスを描く。顧客・販売・倉庫がメッセージでつながります。</p>
-              <dpk-board-bpmn id="order-bpmn" class="diagram--tall" heading="BPMN" subject="注文処理">
+              <dpk-board-bpmn id="order-bpmn" class="diagram--tall" heading="注文処理">
                 <script type="application/json">
                   {
                     "pools": [
@@ -1174,7 +1144,7 @@
                 </button>
               </div>
               <p>列とカード。カードはドラッグで動かせ、動かした結果はドラフトに残ります。</p>
-              <dpk-board-kanban id="cancel-board" heading="Kanban" subject="注文のセルフキャンセル">
+              <dpk-board-kanban id="cancel-board" heading="注文のセルフキャンセル">
                 <script type="application/json">
                   {
                     "members": [

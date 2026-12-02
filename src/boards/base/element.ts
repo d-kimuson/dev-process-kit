@@ -138,7 +138,6 @@ export abstract class BoardChromeBase<D, S extends SelectionRef = GraphSelection
     data: { attribute: false },
     id: { type: String, reflect: true },
     heading: { type: String },
-    subject: { type: String },
     variant: { type: String, reflect: true, converter: VARIANT_CONVERTER },
     chrome: { type: String, reflect: true, converter: CHROME_CONVERTER },
   };
@@ -151,8 +150,6 @@ export abstract class BoardChromeBase<D, S extends SelectionRef = GraphSelection
    * its own, so nothing here appears in its control row.
    */
   declare heading: string | null;
-  /** Used instead of `heading` for the board's comment groups, e.g. `Order lifecycle`. */
-  declare subject: string | null;
   /** `embedded` (default) or `board`; see `DiagramVariant`. */
   declare variant: DiagramVariant;
   /**
@@ -199,7 +196,6 @@ export abstract class BoardChromeBase<D, S extends SelectionRef = GraphSelection
     this.id = this.getAttribute('id') ?? '';
     this.data = null;
     this.heading = null;
-    this.subject = null;
     this.variant = VARIANT_CONVERTER.fromAttribute(this.getAttribute('variant'));
     this.chrome = CHROME_CONVERTER.fromAttribute(this.getAttribute('chrome'));
   }
@@ -317,7 +313,7 @@ export abstract class BoardChromeBase<D, S extends SelectionRef = GraphSelection
     if (!this.id || this.#dataError !== null) return [];
     // A board the author named is told apart by that name; only an unnamed one
     // needs its id beside the kind of board it is.
-    const group = this.subject ?? this.heading ?? `${this.defaultHeading()} · ${this.id}`;
+    const group = this.heading ?? `${this.defaultHeading()} · ${this.id}`;
     return this.commentItems().map((item) => ({ ...item, group }));
   }
 

@@ -2,7 +2,7 @@
 
 Columns of cards, read left to right, with cards in priority order top to bottom. Reviewers move cards between and within columns and add new ones; each change is recorded as a draft action for the agent to fold into the JSON.
 
-A board, not a diagram: it sits in the page's normal flow at its natural height, not over a pan/zoom canvas. It shares most of the diagrams' public contract (data paths, tags, comments, element actions, the board's name — `heading`, `subject`): `docs/boards/index.md`, except the canvas-only parts — there is no `resetView()`, no pan/zoom, and no `--diagram-height` sizing. Embedded, maximize still works, lifting the board to fill the viewport as for any diagram; as a page's content it already fills the page.
+A board, not a diagram: it sits in the page's normal flow at its natural height, not over a pan/zoom canvas. It shares most of the diagrams' public contract (data paths, tags, comments, element actions, the board's name — `heading`): `docs/boards/index.md`, except the canvas-only parts — there is no `resetView()`, no pan/zoom, and no `--diagram-height` sizing. Embedded, maximize still works, lifting the board to fill the viewport as for any diagram; as a page's content it already fills the page.
 
 ```html
 <dpk-board-kanban id="checkout-board" heading="注文フロー刷新">
@@ -42,7 +42,7 @@ A board, not a diagram: it sits in the page's normal flow at its natural height,
 </dpk-board-kanban>
 ```
 
-`heading` names the board (the page switcher and the review list use it, and it groups the board's comment targets), so name it after what it shows — the model, aggregate or flow; without it the name is the diagram's kind (`Kanban` / `カンバン`). The board draws the name nowhere: its one row is controls only. `subject`, when given, names its comment groups instead of `heading`.
+`heading` names the board (the page switcher and the review list use it, and it groups the board's comment targets), so name it after what it shows — the model, aggregate or flow; without it the name is the diagram's kind (`Kanban` / `カンバン`). The board draws the name nowhere: its one row is controls only.
 
 ## Data
 

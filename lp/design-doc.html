@@ -178,8 +178,7 @@
               <dpk-board-state-diagram
                 id="cancel-lifecycle"
                 class="diagram"
-                heading="State machine"
-                subject="キャンセルを含む注文ライフサイクル"
+                heading="キャンセルを含む注文ライフサイクル"
               >
                 <script type="application/json">
                   {
@@ -259,12 +258,7 @@
 
               <h3>処理の流れ</h3>
               <p>お客様への応答は受付の時点で返す。返金の結果はメールで知らせる。</p>
-              <dpk-board-sequence-diagram
-                id="cancel-sequence"
-                class="diagram"
-                heading="Sequence"
-                subject="キャンセルから返金まで"
-              >
+              <dpk-board-sequence-diagram id="cancel-sequence" class="diagram" heading="キャンセルから返金まで">
                 <script type="application/json">
                   {
                     "participants": [
@@ -396,7 +390,7 @@
 
               <h3>データの変更</h3>
               <p>注文の状態に <code>refund_pending</code> を足し、返金の記録を別テーブルに持つ。</p>
-              <dpk-board-er-diagram id="cancel-schema" class="diagram" heading="ERD" subject="注文と返金">
+              <dpk-board-er-diagram id="cancel-schema" class="diagram" heading="注文と返金">
                 <script type="application/json">
                   {
                     "before": {

@@ -2,7 +2,7 @@
 
 Participants on a rail, messages as numbered rows, and `alt` / `opt` / `loop` / `par` fragments that fold individually.
 
-Shared contract (data paths, tags, comments, sizing, the board's name — `heading`, `subject`): `docs/boards/index.md`. Unlike the other diagrams it has no pan or zoom: its rows stay where the layout puts them and the canvas scrolls (see [Interaction](#interaction)).
+Shared contract (data paths, tags, comments, sizing, the board's name — `heading`): `docs/boards/index.md`. Unlike the other diagrams it has no pan or zoom: its rows stay where the layout puts them and the canvas scrolls (see [Interaction](#interaction)).
 
 ```html
 <dpk-board-sequence-diagram heading="注文と決済">
@@ -55,7 +55,7 @@ Shared contract (data paths, tags, comments, sizing, the board's name — `headi
 </dpk-board-sequence-diagram>
 ```
 
-`heading` names the board (the page switcher and the review list use it, and it groups the board's comment targets), so name it after what it shows — the model, aggregate or flow; without it the name is the diagram's kind (`Sequence` / `シーケンス図`). The board draws the name nowhere: its one row is controls only. `subject`, when given, names its comment groups instead of `heading`.
+`heading` names the board (the page switcher and the review list use it, and it groups the board's comment targets), so name it after what it shows — the model, aggregate or flow; without it the name is the diagram's kind (`Sequence` / `シーケンス図`). The board draws the name nowhere: its one row is controls only.
 
 ## Data
 

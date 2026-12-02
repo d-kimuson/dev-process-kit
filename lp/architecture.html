@@ -139,12 +139,7 @@
                   このセクションにコメント
                 </button>
               </div>
-              <dpk-board-architecture-map
-                id="system-map"
-                class="diagram"
-                heading="Architecture"
-                subject="注文システムの構成"
-              >
+              <dpk-board-architecture-map id="system-map" class="diagram" heading="注文システムの構成">
                 <script type="application/json">
                   {
                     "boundaries": [
@@ -436,12 +431,7 @@
               <p>
                 モジュール同士は公開インターフェースだけを呼び、他のモジュールのテーブルを直接読まない。依存は注文から他へ向かう一方向に揃え、逆向きの連絡はイベントで返す。
               </p>
-              <dpk-board-dependency-graph
-                id="module-deps"
-                class="diagram"
-                heading="Dependencies"
-                subject="アプリケーションのモジュール"
-              >
+              <dpk-board-dependency-graph id="module-deps" class="diagram" heading="アプリケーションのモジュール">
                 <script type="application/json">
                   {
                     "modules": [
@@ -501,12 +491,7 @@
                 <li>タイムアウトした要求は、結果を照会してから再送する。再試行は指数バックオフで最大 24 時間。</li>
                 <li>上限に達したメッセージは DLQ に移し、Backoffice の要対応一覧に出す。</li>
               </ul>
-              <dpk-board-sequence-diagram
-                id="async-flow"
-                class="diagram"
-                heading="Sequence"
-                subject="支払い完了から出荷指示まで"
-              >
+              <dpk-board-sequence-diagram id="async-flow" class="diagram" heading="支払い完了から出荷指示まで">
                 <script type="application/json">
                   {
                     "participants": [

@@ -41,8 +41,7 @@
       page.setAttribute('label', 'Dependency graph');
       const board = document.createElement('dpk-board-dependency-graph');
       board.id = `chaos-${name}`;
-      board.setAttribute('heading', 'Module dependencies');
-      board.setAttribute('subject', name);
+      board.setAttribute('heading', `Module dependencies — ${name}`);
       board.append(json(data));
       page.append(board);
       app.append(json({ title: `Dependency graph — ${name}` }), page);
