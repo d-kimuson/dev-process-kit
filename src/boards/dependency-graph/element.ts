@@ -1,12 +1,9 @@
-import { html, svg, nothing, type CSSResultGroup, type TemplateResult } from 'lit';
+import { nothing, type CSSResultGroup, type TemplateResult } from 'lit';
 
 import type { CommentTargetOption } from '../../core/types';
-import type { LayoutOptions, LayoutPoint, LayoutResult } from '../../lib/layout/layered';
+import type { LayoutOptions, LayoutResult } from '../../lib/layout/layered';
 import type { CanvasDetail } from '../base/detail-fields';
 
-import { END_MARKERS, edgeBody, edgeSteps, type EdgeEndView, type EdgeSpec } from '../../components/diagram/edge';
-import { jumpedPaths } from '../../lib/layout/line-jumps';
-import { endFrame, stepsData, type PathStep } from '../../lib/layout/path-steps';
 import { BoardCanvasElement } from '../base/element';
 import {
   cycleMembership,
@@ -27,25 +24,22 @@ import {
   parseDependencyData,
   type DependencyData,
   type DependencyDirection,
-  type DependencyLink,
   type DependencyModule,
 } from './model';
-import { branchPoint, withDependencyRoutes } from './route';
+import {
+  presentCanvas,
+  presentCommentLabel,
+  presentDetail,
+  presentDrawn,
+  presentLegend,
+  presentToolbar,
+  type DependencyCanvasView,
+  type DependencyDrawnLink,
+  type DependencyPathCache,
+} from './present';
+import { renderCanvas, renderLegend, renderToolbar, type DependencyHandlers } from './render/canvas';
+import { withDependencyRoutes } from './route';
 import { dependencyStyles } from './styles';
-
-type EdgeKind = 'neutral' | 'cycle' | 'outgoing' | 'incoming' | 'selected';
-
-/** Paint order: a highlighted edge is drawn over the plain ones it shares a trunk with. */
-const EDGE_KINDS: readonly EdgeKind[] = ['neutral', 'cycle', 'incoming', 'outgoing', 'selected'];
-
-/** Every dependency is a solid line ending in an arrowhead; the kind's colour comes from `--d-edge-line`. */
-const DEPENDENCY_SPEC: EdgeSpec = { line: 'solid', start: null, end: END_MARKERS.arrow, flow: 'active' };
-
-/**
- * A jump keeps clear of each end glyph's reach; the router already leaves
- * `ROUTE_CLEARANCE` in front of a port, so this never disturbs a drawn glyph.
- */
-const JUMP_CLEARANCE = END_MARKERS.arrow.reach;
 
 export class DpkBoardDependencyGraph extends BoardCanvasElement<DependencyData> {
   protected boardName(): string {
@@ -61,8 +55,8 @@ export class DpkBoardDependencyGraph extends BoardCanvasElement<DependencyData> 
   #outgoing: Reach = EMPTY_REACH;
   #incoming: Reach = EMPTY_REACH;
   #routed: { readonly key: string; readonly placement: LayoutResult } | null = null;
-  /** Jumped paths keyed by route signature; a hover or a selection reuses them. */
-  #paths: { readonly signature: string; readonly byId: ReadonlyMap<string, string> } | null = null;
+  /** Jumped paths keyed by route signature; a selection reuses them. */
+  #paths: DependencyPathCache | null = null;
 
   protected override parseData(input: unknown): DependencyData {
     return parseDependencyData(input);
@@ -106,12 +100,11 @@ export class DpkBoardDependencyGraph extends BoardCanvasElement<DependencyData> 
   /** Module names and a `from → to` summary, not raw ids, so "Review comment" reads like the graph does. */
   protected override commentItems(): readonly CommentTargetOption[] {
     const items = this.items();
-    const name = (id: string) => items.nodes.find((node) => node.id === id)?.name ?? id;
     return [
       ...items.nodes.map((node) => ({ value: this.commentRef('node', node.id), label: node.name })),
       ...items.edges.map((link) => ({
         value: this.commentRef('edge', link.id),
-        label: `${name(link.from)} → ${name(link.to)}`,
+        label: `${presentCommentLabel(items, link.from)} → ${presentCommentLabel(items, link.to)}`,
       })),
     ];
   }
@@ -154,81 +147,41 @@ export class DpkBoardDependencyGraph extends BoardCanvasElement<DependencyData> 
   }
 
   protected override renderToolbarActions(): TemplateResult {
-    const m = dependencyGraphMessages(this.locale);
-    const cycles = this.#allCycles.length;
-    return html`
-      <div class="dep-direction" role="group" aria-label=${m.directionGroup}>
-        ${(
-          [
-            ['outgoing', m.directionOutgoing],
-            ['incoming', m.directionIncoming],
-            ['both', m.directionBoth],
-          ] as const
-        ).map(
-          ([id, label]) => html`
-            <button
-              type="button"
-              data-direction=${id}
-              aria-pressed=${this.#direction === id ? 'true' : 'false'}
-              @click=${() => this.#setDirection(id)}
-            >
-              ${label}
-            </button>
-          `,
-        )}
-      </div>
-      <button
-        type="button"
-        class="dpk-btn dpk-btn--ghost dep-toggle"
-        data-toggle="transitive"
-        aria-pressed=${this.#transitive ? 'true' : 'false'}
-        @click=${() => {
-          this.#transitive = !this.#transitive;
-          this.requestUpdate();
-        }}
-      >
-        ${m.transitive}
-      </button>
-      <button
-        type="button"
-        class="dpk-btn dpk-btn--ghost dep-toggle"
-        data-toggle="cycles"
-        aria-pressed=${this.#cyclesOnly ? 'true' : 'false'}
-        aria-label=${m.cyclesToggleLabel(cycles)}
-        ?disabled=${!this.#cyclesOnly && cycles === 0}
-        @click=${() => {
-          this.#cyclesOnly = !this.#cyclesOnly;
-          this.requestUpdate();
-        }}
-      >
-        ${m.cyclesCount(cycles)}
-      </button>
-    `;
+    return renderToolbar(
+      presentToolbar(dependencyGraphMessages(this.locale), {
+        direction: this.#direction,
+        transitive: this.#transitive,
+        cyclesOnly: this.#cyclesOnly,
+        cycles: this.#allCycles.length,
+      }),
+      this.#handlers,
+    );
   }
 
   protected override renderLegend(): TemplateResult {
-    const m = dependencyGraphMessages(this.locale);
-    return html`<div class="diagram-legend">
-      <span><i class="dep-swatch-direction"></i>${m.legendDirection}</span>
-      <span><i class="dep-swatch-outgoing"></i>${m.legendOutgoing}</span>
-      <span><i class="dep-swatch-incoming"></i>${m.legendIncoming}</span>
-      <span><i class="dep-swatch-cycle"></i>${m.legendCycle}</span>
-    </div>`;
+    return renderLegend(presentLegend(dependencyGraphMessages(this.locale)));
   }
+
+  readonly #handlers: DependencyHandlers = {
+    edges: (content) => this.renderEdges(content),
+    setDirection: (direction) => this.#setDirection(direction),
+    toggleTransitive: () => {
+      this.#transitive = !this.#transitive;
+      this.requestUpdate();
+    },
+    toggleCycles: () => {
+      this.#cyclesOnly = !this.#cyclesOnly;
+      this.requestUpdate();
+    },
+    openNode: (id) => this.openSelection({ kind: 'node', id }),
+    openEdge: (id) => this.openSelection({ kind: 'edge', id }),
+    nodeDragStart: (event, id) => this.onNodeDragStart(event, id),
+    consumeDragClick: () => this.consumeDragClick(),
+  };
 
   #setDirection(direction: DependencyDirection): void {
     this.#direction = direction;
     this.requestUpdate();
-  }
-
-  /** What the selection says about an edge wins over what the graph says about it. */
-  #edgeKind(link: DependencyLink, membership: ReadonlyMap<string, number>): EdgeKind {
-    const selection = this.selection;
-    if (selection !== null && selection.kind === 'edge' && selection.id === link.id) return 'selected';
-    if (this.#outgoing.edges.has(link.id)) return 'outgoing';
-    if (this.#incoming.edges.has(link.id)) return 'incoming';
-    if (isCycleEdge(link, membership)) return 'cycle';
-    return 'neutral';
   }
 
   /**
@@ -236,32 +189,16 @@ export class DpkBoardDependencyGraph extends BoardCanvasElement<DependencyData> 
    * other. Memoised by route signature, so a hover or a selection, which only
    * changes classes, reuses its own paths; mid-drag the lines draw plain.
    */
-  #drawn(): ReadonlyMap<string, { readonly d: string; readonly end: EdgeEndView | null }> {
-    const lines = new Map<string, readonly PathStep[]>();
-    const ends = new Map<string, EdgeEndView>();
-    const bundles = new Map<string, string>();
-    for (const link of this.visible.edges) {
-      const route = this.routeOf(link.id);
-      lines.set(link.id, edgeSteps(route, DEPENDENCY_SPEC, { radius: CORNER_RADIUS }));
-      bundles.set(link.id, link.from);
-      if (route.length >= 2)
-        ends.set(link.id, { side: 'end', marker: END_MARKERS.arrow, frame: endFrame(route, 'end') });
-    }
-    const assemble = (
-      data: ReadonlyMap<string, string>,
-    ): Map<string, { readonly d: string; readonly end: EdgeEndView | null }> =>
-      new Map([...data].map(([id, d]) => [id, { d, end: ends.get(id) ?? null }] as const));
-    if (this.draggedNodeIds().size > 0) {
-      return assemble(new Map([...lines].map(([id, steps]) => [id, stepsData(steps)] as const)));
-    }
-    const signature = [...lines].map(([id, steps]) => `${id}:${stepsData(steps)}`).join('|');
-    if (this.#paths?.signature === signature) return assemble(this.#paths.byId);
-    const jumped = jumpedPaths(lines, new Set(lines.keys()), {
-      clearance: JUMP_CLEARANCE,
-      bundle: (id) => bundles.get(id) ?? null,
+  #drawn(): ReadonlyMap<string, DependencyDrawnLink> {
+    const result = presentDrawn({
+      links: this.visible.edges,
+      routeOf: (id) => this.routeOf(id),
+      dragging: this.draggedNodeIds().size > 0,
+      cache: this.#paths,
+      radius: CORNER_RADIUS,
     });
-    this.#paths = { signature, byId: jumped };
-    return assemble(jumped);
+    this.#paths = result.cache;
+    return result.drawn;
   }
 
   protected override get providesPanelDetail(): boolean {
@@ -269,123 +206,38 @@ export class DpkBoardDependencyGraph extends BoardCanvasElement<DependencyData> 
   }
 
   protected override detailFields(selection: GraphSelection): CanvasDetail | null {
-    const m = dependencyGraphMessages(this.locale);
-    const items = this.items();
-    const name = (id: string) => items.nodes.find((node) => node.id === id)?.name ?? id;
-    if (selection.kind === 'node') {
-      const module = items.nodes.find((candidate) => candidate.id === selection.id);
-      if (module === undefined) return null;
-      return {
-        kind: m.node,
-        name: module.name,
-        fields: [
-          { label: m.detailPath, value: module.path },
-          { label: m.detailLayer, value: module.layer },
-          { label: m.detailDescription, value: module.description },
-        ],
-      };
-    }
-    const link = items.edges.find((candidate) => candidate.id === selection.id);
-    if (link === undefined) return null;
-    return {
-      kind: m.edge,
-      name: m.edgeLabel(name(link.from), name(link.to)),
-      fields: [
-        { label: m.detailFrom, value: name(link.from) },
-        { label: m.detailTo, value: name(link.to) },
-        { label: m.detailContract, value: link.contract },
-        { label: m.detailDescription, value: link.description },
-      ],
-    };
+    return presentDetail(this.items(), selection, dependencyGraphMessages(this.locale));
   }
 
   protected override renderCanvas(): TemplateResult {
-    const m = dependencyGraphMessages(this.locale);
+    return renderCanvas(this.#canvasView(), this.#handlers);
+  }
+
+  #canvasView(): DependencyCanvasView {
+    const items = this.items();
     const visible = this.visible;
     const membership = cycleMembership(this.#allCycles);
-    const name = (id: string) => visible.nodes.find((node) => node.id === id)?.name ?? id;
-    const drawn = this.#drawn();
-    const routesBySource = new Map<string, (readonly LayoutPoint[])[]>();
-    const edges = visible.edges
-      .map((link) => {
-        const route = this.routeOf(link.id);
-        const siblings = routesBySource.get(link.from) ?? [];
-        routesBySource.set(link.from, [...siblings, route]);
-        return { link, route, junction: branchPoint(route, siblings), kind: this.#edgeKind(link, membership) };
-      })
-      .sort((a, b) => EDGE_KINDS.indexOf(a.kind) - EDGE_KINDS.indexOf(b.kind))
-      .map(({ link, junction, kind }) => {
-        const state = this.edgeState(link.id);
-        const body = drawn.get(link.id);
-        const select = () => this.openSelection({ kind: 'edge', id: link.id });
-        return svg`
-          <g
-            class=${this.elementClass(
-              state,
-              'd-edge',
-              'dep-edge',
-              `is-${kind}`,
-              (kind === 'outgoing' || kind === 'incoming') && 'is-flowing',
-            )}
-            data-dependency=${link.id}
-            data-dpk-target=${this.commentRef('edge', link.id)}
-            data-dpk-check="off"
-          >
-            <title>${[link.contract, link.description].filter((value) => value !== null).join('\n') || link.id}</title>
-            ${edgeBody({
-              d: body?.d ?? '',
-              ends: body?.end === null || body?.end === undefined ? [] : [body.end],
-              flow: true,
-              hit: { label: m.edgeLabel(name(link.from), name(link.to)), onSelect: select },
-            })}
-            ${
-              junction === null
-                ? nothing
-                : svg`<circle class="dep-junction" cx=${junction.x} cy=${junction.y} r="3"></circle>`
-            }
-          </g>
-        `;
-      });
-    const nodes = visible.nodes.map((node) => {
-      const placed = this.placedNode(node.id);
-      if (!placed) return nothing;
-      const state = this.nodeState(node.id);
-      const cyclic = membership.has(node.id);
-      const dependency = this.#outgoing.nodes.has(node.id);
-      const dependent = this.#incoming.nodes.has(node.id);
-      return html`
-        <button
-          type="button"
-          class=${this.elementClass(
-            state,
-            'd-node',
-            'dep-module',
-            cyclic && 'is-cyclic',
-            dependency && 'is-dependency',
-            dependent && 'is-dependent',
-            this.isDraggingNode(node.id) && 'is-dragging',
-          )}
-          data-module=${node.id}
-          data-grill-questions=${this.questionsOf(node)}
-          data-dpk-target=${this.commentRef('node', node.id)}
-          style="left:${placed.x}px; top:${placed.y}px; width:${node.width}px; height:${node.height}px"
-          aria-pressed=${state.selected ? 'true' : 'false'}
-          aria-label=${cyclic ? m.cyclicSuffix(node.name) : node.name}
-          title=${[node.path ?? node.name, node.description].filter((value) => value !== null).join('\n')}
-          @pointerdown=${(event: PointerEvent) => this.onNodeDragStart(event, node.id)}
-          @click=${() => {
-            if (!this.consumeDragClick()) this.openSelection({ kind: 'node', id: node.id });
-          }}
-        >
-          <span class="dep-head">
-            <span class="dep-layer">${node.layer ?? ''}</span>
-            ${cyclic ? html`<span class="dep-cycle-badge">${m.cycleBadge}</span>` : nothing}
-          </span>
-          <span class="dep-name">${node.name}</span>
-          <span class="dep-path">${node.path ?? ''}</span>
-        </button>
-      `;
+    return presentCanvas({
+      data: items,
+      visible: { ...items, nodes: visible.nodes, edges: visible.edges },
+      membership,
+      outgoing: this.#outgoing,
+      incoming: this.#incoming,
+      selection: this.selection,
+      drawn: this.#drawn(),
+      routeOf: (id) => this.routeOf(id),
+      placed: (id) => this.placedNode(id),
+      nodeState: (id) => this.nodeState(id),
+      edgeState: (id) => this.edgeState(id),
+      isDragging: (id) => this.isDraggingNode(id),
+      isCycleEdge,
+      commentRef: (kind, id) => this.commentRef(kind, id),
+      questionsOf: (item) => {
+        const questions = this.questionsOf(item);
+        return questions === nothing ? null : questions;
+      },
+      m: dependencyGraphMessages(this.locale),
+      layout: this.layout,
     });
-    return html`${this.renderEdges(edges)}${nodes}`;
   }
 }
