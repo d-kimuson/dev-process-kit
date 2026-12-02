@@ -203,7 +203,7 @@ Give a board a unique, stable HTML `id` and put it inside a view, for example:
 </dpk-view-plain>
 ```
 
-The enclosing view registers the board's targets and owns the comments and element actions. Requests open the view's normal review in the side panel (or its Questions section, when the page also asks questions about the board). A board's contextual composer posts directly without opening the review; submitted comments still appear in Review. All comments use the same storage, deletion, stale handling and agent brief as view actions. A board that is a page's content plays that role itself. A standalone board — in neither a view nor a page — emits events but does not own a comment store; a local submission needs an accepting consumer, otherwise its input is retained with an error.
+The enclosing view registers the board's targets and owns the comments and element actions. Requests open the view's normal review in the side panel (or its Questions section, when the page also asks questions about the board). A board's contextual composer posts directly without opening the review; submitted comments still appear in Review. All comments use the same storage, deletion, stale handling and agent brief as view actions. A board that is a page's content plays that role itself, for the components it nests and for those the author slots into it (their targets, line comments and suggested changes reach the page through the board). A standalone board — in neither a view nor a page — emits events but does not own a comment store; a local submission needs an accepting consumer, otherwise its input is retained with an error.
 
 Target references use `element:<board-id>/<kind>/<item-id>` (each segment is URI-encoded), and inside a page they end in `@<page>`:
 

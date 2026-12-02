@@ -6,7 +6,7 @@ import { entityIdSchema } from '../../core/schema';
  * The formal model a `<dpk-board-formal-model-diagram>` reads: Bounded
  * Contexts, the models (Quint state variables) each one owns, the invariants
  * over them, the actions that read and write them, and optionally the state
- * machines and the Quint source.
+ * machines.
  *
  * The keys are the ones a hand-built model page already writes (`bcs`,
  * `models`, `invariants`, `actions` with `guards` / `writes` and their `at`
@@ -119,7 +119,6 @@ export const formalModelSchema = v.strictObject({
   invariants: v.optional(v.array(invariantSchema), []),
   actions: v.optional(v.array(actionSchema), []),
   machines: v.optional(v.array(machineSchema), []),
-  code: v.optional(v.strictObject({ text, filename: v.optional(v.string()), language: v.optional(text, 'quint') })),
 });
 
 /* -------------------------------------------------------------------- types */
@@ -222,7 +221,6 @@ export type FormalModelData = {
   readonly invariants: readonly Invariant[];
   readonly actions: readonly Action[];
   readonly machines: readonly Machine[];
-  readonly code: { readonly text: string; readonly filename: string | null; readonly language: string } | null;
 };
 
 export type FormalModelSelection = { readonly kind: 'action'; readonly id: string };
@@ -237,7 +235,6 @@ export const EMPTY_FORMAL_MODEL: FormalModelData = {
   invariants: [],
   actions: [],
   machines: [],
-  code: null,
 };
 
 /* ----------------------------------------------------------------- parsing */
@@ -425,9 +422,5 @@ export const parseFormalModel = (input: unknown): FormalModelData => {
     invariants,
     actions,
     machines,
-    code:
-      parsed.code === undefined
-        ? null
-        : { text: parsed.code.text, filename: parsed.code.filename ?? null, language: parsed.code.language },
   };
 };

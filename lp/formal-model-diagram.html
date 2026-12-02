@@ -762,13 +762,80 @@
                     }
                   ]
                 }
-              ],
-              "code": {
-                "filename": "lending.qnt",
-                "text": "module lending {\n  type BookStatus = Available | OnLoan | OnHold | Lost\n  type HoldStatus = Waiting | Ready | Expired\n  type Fine = Unpaid({ amount: int, loanId: LoanId }) | Paid({ paidOn: Date }) | Waived\n\n  type Book = { id: BookId, status: BookStatus, title: str }\n  type Member = { id: MemberId, name: str, activeLoans: Set[LoanId], suspended: bool }\n  type Loan = { id: LoanId, bookId: BookId, memberId: MemberId, dueOn: Date, renewed: int }\n  type Hold = { id: HoldId, bookId: BookId, memberId: MemberId, status: HoldStatus }\n\n  pure val MAX_LOANS = 3\n  pure val TERM_DAYS = 14\n\n  var books: BookId -> Book\n  var members: MemberId -> Member\n  var loans: LoanId -> Loan\n  var holds: HoldId -> Hold\n  var fines: MemberId -> Fine\n\n  action init = all {\n    books' = Map(),\n    members' = Map(),\n    loans' = Map(),\n    holds' = Map(),\n    fines' = Map(),\n  }\n\n  action lend(loanId, bookId, memberId, today) = all {\n    books.get(bookId).status == Available,\n    not(members.get(memberId).suspended),\n    members.get(memberId).activeLoans.size() < MAX_LOANS,\n    books' = books.setBy(bookId, b => { ...b, status: OnLoan }),\n    loans' = loans.put(loanId, { id: loanId, bookId: bookId, memberId: memberId, dueOn: today + TERM_DAYS, renewed: 0 }),\n    members' = members.setBy(memberId, m => { ...m, activeLoans: m.activeLoans.setAdd(loanId) }),\n    holds' = holds,\n    fines' = fines,\n  }\n\n  val loanLimit: bool =\n    members.keys().forall(m => members.get(m).activeLoans.size() <= MAX_LOANS)\n\n  val loanBookExists: bool =\n    loans.keys().forall(l => loans.get(l).bookId.in(books.keys()))\n}\n"
-              }
+              ]
             }
           </script>
+          <dpk-code slot="code" language="quint" filename="lending.qnt">
+            <script type="text/plain">
+              module lending {
+                type BookStatus = Available | OnLoan | OnHold | Lost
+                type HoldStatus = Waiting | Ready | Expired
+                type Fine = Unpaid({ amount: int, loanId: LoanId }) | Paid({ paidOn: Date }) | Waived
+
+                type Book = { id: BookId, status: BookStatus, title: str }
+                type Member = { id: MemberId, name: str, activeLoans: Set[LoanId], suspended: bool }
+                type Loan = { id: LoanId, bookId: BookId, memberId: MemberId, dueOn: Date, renewed: int }
+                type Hold = { id: HoldId, bookId: BookId, memberId: MemberId, status: HoldStatus }
+
+                pure val MAX_LOANS = 3
+                pure val TERM_DAYS = 14
+
+                var books: BookId -> Book
+                var members: MemberId -> Member
+                var loans: LoanId -> Loan
+                var holds: HoldId -> Hold
+                var fines: MemberId -> Fine
+
+                action init = all {
+                  books' = Map(),
+                  members' = Map(),
+                  loans' = Map(),
+                  holds' = Map(),
+                  fines' = Map(),
+                }
+
+                action lend(loanId, bookId, memberId, today) = all {
+                  books.get(bookId).status == Available,
+                  not(members.get(memberId).suspended),
+                  members.get(memberId).activeLoans.size() < MAX_LOANS,
+                  books' = books.setBy(bookId, b => { ...b, status: OnLoan }),
+                  loans' = loans.put(loanId, { id: loanId, bookId: bookId, memberId: memberId, dueOn: today + TERM_DAYS, renewed: 0 }),
+                  members' = members.setBy(memberId, m => { ...m, activeLoans: m.activeLoans.setAdd(loanId) }),
+                  holds' = holds,
+                  fines' = fines,
+                }
+
+                val loanLimit: bool =
+                  members.keys().forall(m => members.get(m).activeLoans.size() <= MAX_LOANS)
+
+                val loanBookExists: bool =
+                  loans.keys().forall(l => loans.get(l).bookId.in(books.keys()))
+              }
+            </script>
+          </dpk-code>
+          <dpk-diff slot="code" id="lending-revision" heading="貸出規則の改訂">
+            <script type="text/x-diff">
+              diff --git a/models/lending.qnt b/models/lending.qnt
+              index 4f2a1c9..b7d0e83 100644
+              --- a/models/lending.qnt
+              +++ b/models/lending.qnt
+              @@ -9,10 +9,10 @@ module lending {
+              -  pure val MAX_LOANS = 3
+              -  pure val TERM_DAYS = 14
+              +  pure val MAX_LOANS = 5
+              +  pure val TERM_DAYS = 21
+
+                 var books: BookId -> Book
+                 var members: MemberId -> Member
+              @@ -44,6 +44,9 @@ module lending {
+                   books.get(bookId).status == Available,
+                   not(members.get(memberId).suspended),
+                   members.get(memberId).activeLoans.size() < MAX_LOANS,
+              +    // 延滞のある会員には貸さない
+              +    fines.get(memberId).forall(f => match f { Unpaid(_) => false | _ => true }),
+                   books' = books.setBy(bookId, b => { ...b, status: OnLoan }),
+            </script>
+          </dpk-diff>
         </dpk-board-formal-model-diagram>
       </dpk-page>
     </dpk-app>

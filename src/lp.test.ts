@@ -281,9 +281,13 @@ describe('lp pages', () => {
     expect(model.actions.some((action) => action.kind === 'init')).toBe(true);
     expect(model.invariants.some((invariant) => invariant.scope === 'cross')).toBe(true);
     expect(model.machines.length).toBeGreaterThan(1);
-    expect(model.code).not.toBeNull();
-    // The code names the module the data declares.
-    expect(model.code?.text).toContain(`module ${model.module}`);
+    // The Code pane is the author's: the sample slots the source and a revision diff into it.
+    expect(html).toContain('<dpk-code slot="code"');
+    expect(html).toContain('<dpk-diff slot="code"');
+    // The source names the module the data declares, and the diff revises the file the data names.
+    const source = /<script type="text\/plain">([\s\S]*?)<\/script>/.exec(html)?.[1] ?? '';
+    expect(source).toContain(`module ${model.module}`);
+    expect(/<script type="text\/x-diff">([\s\S]*?)<\/script>/.exec(html)?.[1] ?? '').toContain(`b/${model.source}`);
     // Every action reads or writes something, so picking it marks the cards.
     for (const action of model.actions) expect(action.guards.length + action.writes.length).toBeGreaterThan(0);
   });

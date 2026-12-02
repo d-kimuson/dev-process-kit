@@ -3,7 +3,7 @@ import { repeat } from 'lit/directives/repeat.js';
 
 import type { BoardChrome } from '../../base/element';
 import type { FormalModelMessages } from '../messages';
-import type { CodeView, Pane, StatesView, ToolbarView } from '../present';
+import type { Pane, StatesView, ToolbarView } from '../present';
 import type { CommentRef } from './world';
 
 import { searchIcon } from './icons';
@@ -197,17 +197,24 @@ export const renderStates = (
   }
 </section>`;
 
-export const renderCode = (view: CodeView, hidden: boolean, ref: CommentRef): TemplateResult => html`<section
+export type CodeHandlers = {
+  readonly ref: CommentRef;
+  /** The slot's assigned elements changed, so whether the pane exists may have too. */
+  readonly slotChange: () => void;
+};
+
+/**
+ * The Code pane is the author's: whatever is slotted into it, in the view's own
+ * light DOM. The whole pane stays one comment target.
+ */
+export const renderCode = (hidden: boolean, handlers: CodeHandlers): TemplateResult => html`<section
   id="fm-pane-code"
   role="tabpanel"
   aria-labelledby="fm-tab-code"
   class="fm-pane fm-code"
   ?hidden=${hidden}
 >
-  <dpk-code
-    language=${view.language}
-    filename=${view.filename}
-    data-dpk-target=${ref('code')}
-    .code=${view.text}
-  ></dpk-code>
+  <div class="fm-code-body" data-dpk-target=${handlers.ref('code')}>
+    <slot name="code" @slotchange=${handlers.slotChange}></slot>
+  </div>
 </section>`;

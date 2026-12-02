@@ -78,7 +78,6 @@ const base = {
       transitions: [{ id: 'lend', from: 'available', to: 'onLoan', title: '貸す' }],
     },
   ],
-  code: { text: 'module lending {}', filename: 'lending.qnt' },
 };
 
 describe('parseFormalModel', () => {
@@ -112,7 +111,6 @@ describe('parseFormalModel', () => {
     expect(loans?.variants).toBeNull();
     expect(data.invariants[0]?.status).toBe('planned');
     expect(data.invariants[1]?.model).toBeNull();
-    expect(data.code).toEqual({ text: 'module lending {}', filename: 'lending.qnt', language: 'quint' });
     expect(data.machines[0]?.transitions[0]?.kind).toBe('normal');
   });
 
@@ -124,9 +122,9 @@ describe('parseFormalModel', () => {
     ]);
   });
 
-  it('returns an empty model with no source or code', () => {
+  it('returns an empty model with no source', () => {
     expect(EMPTY_FORMAL_MODEL.models).toEqual([]);
-    expect(EMPTY_FORMAL_MODEL.code).toBeNull();
+    expect(EMPTY_FORMAL_MODEL.source).toBeNull();
   });
 
   it('rejects a model in a BC that does not exist', () => {

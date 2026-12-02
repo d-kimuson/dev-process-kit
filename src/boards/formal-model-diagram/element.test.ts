@@ -144,8 +144,10 @@ const raw = {
       transitions: [{ id: 'lend-t', from: 'available', to: 'onLoan', title: '貸す' }],
     },
   ],
-  code: { text: 'module lending {}', filename: 'lending.qnt', language: 'quint' },
 };
+
+/** What an author slots into the Code pane: the board knows nothing about it. */
+const CODE_SLOT = '<pre slot="code" class="slotted-source">module lending {}</pre>';
 
 afterEach(() => {
   document.body.replaceChildren();
@@ -155,12 +157,12 @@ const settle = async (element: DpkBoardFormalModelDiagram): Promise<void> => {
   for (let index = 0; index < 4; index++) await element.updateComplete;
 };
 
-const mount = async (data: unknown = raw, lang?: string): Promise<DpkBoardFormalModelDiagram> => {
+const mount = async (data: unknown = raw, lang?: string, slot = ''): Promise<DpkBoardFormalModelDiagram> => {
   const element = document.createElement('dpk-board-formal-model-diagram');
   if (!(element instanceof DpkBoardFormalModelDiagram)) throw new Error('did not upgrade');
   element.id = 'model';
   if (lang !== undefined) element.setAttribute('lang', lang);
-  element.innerHTML = `<script type="application/json">${JSON.stringify(data)}</script>`;
+  element.innerHTML = `<script type="application/json">${JSON.stringify(data)}</script>${slot}`;
   document.body.append(element);
   await settle(element);
   return element;
@@ -238,8 +240,8 @@ const revealIn = async (element: DpkBoardFormalModelDiagram, pane: string, ref: 
 };
 
 describe('dpk-board-formal-model-diagram', () => {
-  it('opens on the model, with the state diagram and the code waiting in the DOM', async () => {
-    const element = await mount();
+  it('opens on the model, with the state diagram hidden and the Code pane empty until something is slotted in', async () => {
+    const element = await mount(raw, undefined, CODE_SLOT);
     expect(paneHidden(element, 'model')).toBe(false);
     expect(paneHidden(element, 'states')).toBe(true);
     expect(paneHidden(element, 'code')).toBe(true);
@@ -398,7 +400,7 @@ describe('dpk-board-formal-model-diagram', () => {
   });
 
   it('puts the pane switch last in the one control row', async () => {
-    const element = await mount();
+    const element = await mount(raw, undefined, CODE_SLOT);
     const toolbar = query(element, '.fm-toolbar');
     expect(toolbar.lastElementChild?.classList.contains('fm-panes')).toBe(true);
     query(element, '#fm-tab-code').click();
@@ -419,7 +421,7 @@ describe('dpk-board-formal-model-diagram', () => {
   });
 
   it('opens the pane a revealed target lives in', async () => {
-    const element = await mount();
+    const element = await mount(raw, undefined, CODE_SLOT);
     expect(paneHidden(element, 'states')).toBe(true);
 
     await revealIn(element, 'states', 'element:model__bookStatus/node/available');
@@ -448,7 +450,7 @@ describe('dpk-board-formal-model-diagram', () => {
   });
 
   it('ignores a reveal for a pane it does not offer', async () => {
-    const element = await mount({ ...raw, machines: [], code: undefined });
+    const element = await mount({ ...raw, machines: [] });
     const model = query(element, '#fm-pane-model');
     model.insertAdjacentHTML('beforeend', '<span data-dpk-target="element:model/model/books"></span>');
     const target = query(element, '[data-dpk-target="element:model/model/books"]');
@@ -459,7 +461,7 @@ describe('dpk-board-formal-model-diagram', () => {
   });
 
   it('cycles the panes with the arrow keys and Home / End', async () => {
-    const element = await mount();
+    const element = await mount(raw, undefined, CODE_SLOT);
     const tablist = query(element, '.fm-panes');
     tablist.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
     await settle(element);
@@ -500,23 +502,42 @@ describe('dpk-board-formal-model-diagram', () => {
     expect(text(element, '.fm-stateless')).toContain('貸出記録');
   });
 
-  it('renders the source in the Code pane', async () => {
-    const element = await mount();
+  it('shows what the author slotted into the Code pane, and nothing the board assumed', async () => {
+    const element = await mount(raw, undefined, CODE_SLOT);
     query(element, '#fm-tab-code').click();
     await settle(element);
-    const code = element.renderRoot.querySelector('dpk-code');
-    expect(code?.getAttribute('language')).toBe('quint');
-    expect(code?.getAttribute('filename')).toBe('lending.qnt');
+    const slot = element.renderRoot.querySelector<HTMLSlotElement>('slot[name="code"]');
+    expect(slot?.assignedElements().map((child) => child.className)).toEqual(['slotted-source']);
+    expect(element.renderRoot.querySelector('dpk-code')).toBeNull();
+    expect(paneHidden(element, 'code')).toBe(false);
+  });
+
+  it('offers the Code pane while something is slotted in, and follows it coming and going', async () => {
+    const element = await mount();
+    expect(element.renderRoot.querySelector('#fm-tab-code')).toBeNull();
+    expect(paneHidden(element, 'code')).toBe(true);
+
+    const source = document.createElement('pre');
+    source.setAttribute('slot', 'code');
+    element.append(source);
+    await settle(element);
+    expect(query(element, '#fm-tab-code')).not.toBeNull();
+    expect(element.commentTargets.map((target) => target.value)).toContain('element:model/code');
+
+    source.remove();
+    await settle(element);
+    expect(element.renderRoot.querySelector('#fm-tab-code')).toBeNull();
+    expect(element.commentTargets.map((target) => target.value)).not.toContain('element:model/code');
   });
 
   it('offers only the panes that have something to show', async () => {
-    const element = await mount({ ...raw, machines: [], code: undefined });
+    const element = await mount({ ...raw, machines: [] });
     expect(element.renderRoot.querySelector('.fm-panes')).toBeNull();
     expect(element.renderRoot.querySelector('#fm-pane-states')).toBeNull();
   });
 
   it('registers every part as a comment target, and a nested state only when it is the page content', async () => {
-    const element = await mount();
+    const element = await mount(raw, undefined, CODE_SLOT);
     const values = element.commentTargets.map((target) => target.value);
     expect(values).toContain('element:model/bc/collection');
     expect(values).toContain('element:model/model/books');
@@ -614,6 +635,24 @@ describe('dpk-board-formal-model-diagram', () => {
     document.body.append(element);
     await settle(element);
     expect(paneHidden(element, 'states')).toBe(false);
+  });
+
+  it('holds the pane the author named back until something is slotted into the Code pane', async () => {
+    const element = document.createElement('dpk-board-formal-model-diagram');
+    if (!(element instanceof DpkBoardFormalModelDiagram)) throw new Error('did not upgrade');
+    element.id = 'model';
+    element.setAttribute('pane', 'code');
+    element.innerHTML = `<script type="application/json">${JSON.stringify(raw)}</script>`;
+    document.body.append(element);
+    await settle(element);
+    expect(paneHidden(element, 'model')).toBe(false);
+
+    element.insertAdjacentHTML('beforeend', CODE_SLOT);
+    await settle(element);
+    element.setAttribute('pane', 'code');
+    element.requestUpdate();
+    await settle(element);
+    expect(paneHidden(element, 'code')).toBe(false);
   });
 
   it('renders its own text in the page language', async () => {

@@ -15,9 +15,12 @@ export type Pane = 'model' | 'states' | 'code';
 
 export const PANES: readonly Pane[] = ['model', 'states', 'code'];
 
-/** States only with a machine, Code only with the source; Model always. */
-export const panesOf = (data: FormalModelData): readonly Pane[] =>
-  PANES.filter((pane) => pane === 'model' || (pane === 'states' ? data.machines.length > 0 : data.code !== null));
+/**
+ * States only with a machine, Code only while an element is slotted into it;
+ * Model always.
+ */
+export const panesOf = (data: FormalModelData, hasCode: boolean): readonly Pane[] =>
+  PANES.filter((pane) => pane === 'model' || (pane === 'states' ? data.machines.length > 0 : hasCode));
 
 /** The pane to open on: the wanted one when it exists, else the Model pane. */
 export const currentPane = (panes: readonly Pane[], wanted: Pane): Pane => (panes.includes(wanted) ? wanted : 'model');
@@ -380,9 +383,14 @@ export type FormalModelTarget = {
 
 /**
  * Every commentable part of the model, in reading order. The State-diagram
- * pane's own states and transitions are the nested board's targets.
+ * pane's own states and transitions are the nested board's targets, and only a
+ * filled Code pane is one.
  */
-export const targetsOf = (data: FormalModelData, m: FormalModelMessages): readonly FormalModelTarget[] => [
+export const targetsOf = (
+  data: FormalModelData,
+  m: FormalModelMessages,
+  hasCode: boolean,
+): readonly FormalModelTarget[] => [
   ...data.bcs.flatMap((bc) => [
     { kind: 'bc' as const, segments: [bc.id], label: `${BC_TAG}${bc.id}` },
     ...data.models
@@ -415,7 +423,7 @@ export const targetsOf = (data: FormalModelData, m: FormalModelMessages): readon
     })),
   ]),
   ...data.machines.map((machine) => ({ kind: 'machine' as const, segments: [machine.id], label: machine.name })),
-  ...(data.code === null ? [] : [{ kind: 'code' as const, segments: [], label: m.paneCode }]),
+  ...(hasCode ? [{ kind: 'code' as const, segments: [], label: m.paneCode }] : []),
 ];
 
 /* ------------------------------------------------------------------- picks */
@@ -845,11 +853,13 @@ export const presentToolbar = (
     readonly current: Pane;
     readonly ready: boolean;
     readonly chromeless: boolean;
+    /** Whether an element is slotted into the Code pane. */
+    readonly code: boolean;
     readonly tagFilter: TagState;
     readonly search: string;
   },
 ): ToolbarView => {
-  const panes = panesOf(data);
+  const panes = panesOf(data, state.code);
   const model = state.current === 'model' && state.ready;
   return {
     panes: panes.length < 2 ? [] : panes,
@@ -891,7 +901,6 @@ export type StatesView = {
   readonly machines: readonly MachineView[];
   readonly stateless: readonly { readonly label: string; readonly signature: string }[];
 };
-
 /**
  * The State-diagram pane, or `null` without a machine. Each nested board's id
  * is the outer provider plus the machine, so the two never collide.
@@ -916,11 +925,3 @@ export const presentStates = (
     stateless: statelessModels(data).map((model) => ({ label: model.label, signature: model.signature })),
   };
 };
-
-export type CodeView = { readonly language: string; readonly filename: string; readonly text: string };
-
-/** The Code pane, or `null` without a source; the file is named after the module unless the source names it. */
-export const presentCode = (data: FormalModelData): CodeView | null =>
-  data.code === null
-    ? null
-    : { language: data.code.language, filename: data.code.filename ?? `${data.module}.qnt`, text: data.code.text };
