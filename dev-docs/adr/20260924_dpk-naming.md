@@ -4,7 +4,9 @@ Every custom element, event, attribute and CSS custom property the framework shi
 
 ## Status
 
-accepted. Its component tag, `dpk-component-<name>`, is narrowed by [20261022_drop-component-role-word.md](20261022_drop-component-role-word.md) to `dpk-<name>`; the rest of this decision stands.
+accepted. Its inventory of roles is superseded by [20261025_app-page-content-tiers.md](20261025_app-page-content-tiers.md): page content is now `dpk-view-<name>` or `dpk-board-<name>`, components stay `dpk-<name>`, and a document adds `dpk-app` next to `dpk-page`. The `dpk` prefix, the class-in-PascalCase rule, "page" as the authoring noun, one name per element, and the checked tag convention stand.
+
+Its component tag, `dpk-component-<name>`, was already narrowed by [20261022_drop-component-role-word.md](20261022_drop-component-role-word.md) to `dpk-<name>`.
 
 ## Context
 

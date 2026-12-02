@@ -4,7 +4,9 @@ Every `dpk-<name>` diagram carries a `variant` attribute: `embedded` (default, c
 
 ## Status
 
-accepted. Settles, for whiteboard, the open question in [20261022_page-as-the-base-form.md](20261022_page-as-the-base-form.md) ("Whole-screen templates that own the full viewport... still need their own answer to how they sit inside a page's chrome"); slides is a presentation mode, not a canvas, and stays unsettled by this decision.
+accepted. The `variant` attribute and the `board="<id>"` hosting it introduced are superseded by [20261025_app-page-content-tiers.md](20261025_app-page-content-tiers.md): a board is embedded or fills a page by where it sits, and a page's content is the tag the page holds, so neither attribute exists. What stands is its finding that a screen which is only a canvas is a board rather than a view, and that a board owns its draft through the same core contract a view uses.
+
+For whiteboard it settled the open question [20261022_page-as-the-base-form.md](20261022_page-as-the-base-form.md) left — how a whole-viewport screen sits inside a page's chrome — by making that screen the page's content; slides is a presentation mode, not a canvas, and stays unsettled.
 
 ## Context
 

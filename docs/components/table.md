@@ -74,7 +74,7 @@ The toolbar offers a filter box (substring, case-insensitive, over every cell) a
 
 ## Selection
 
-Click a row, or focus it and press `Enter` / `Space`, to select it; the element dispatches `dpk-table-select` with `{ id: <row-id> }` and nothing is recorded. The hosting view decides what selection means — for example, the USM template opens the story panel for the row's story.
+Click a row, or focus it and press `Enter` / `Space`, to select it; the element dispatches `dpk-table-select` with `{ id: <row-id> }` and nothing is recorded. The hosting view decides what selection means — for example, the USM view opens the story panel for the row's story.
 
 ## Comments
 

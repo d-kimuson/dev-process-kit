@@ -2,9 +2,9 @@
 /**
  * Headless screenshot matrix for the chaos harness (`lp/chaos/`).
  *
- * For each selected template x fixture x theme x lang, opens the chaos page once and,
- * for every viewport, takes a screenshot — then records whether the template rendered
- * its error banner, `data-chaos-error`, and any page/console errors, into `<out>/report.json`.
+ * For each selected content x fixture x theme x lang, opens the chaos page once and,
+ * for every viewport, takes a screenshot — then records whether the document rendered its
+ * error banner, `data-chaos-error`, and any page/console errors, into `<out>/report.json`.
  *
  * This is NOT a regression test: it has no expectations and never fails the process on
  * a rendering difference. It is a tool for *looking* at arbitrary data patterns.
@@ -12,7 +12,7 @@
  * Usage:
  *   pnpm dev                                            # already running; do not start/stop it
  *   node dev/qa/chaos-capture.ts <lp-url> --out <dir> \
- *     [--template a,b] [--fixture x,y] \
+ *     [--content a,b] [--fixture x,y] \
  *     [--viewport 1440x900,390x844] [--theme light,dark] [--lang ja,en]
  *
  * Fixtures are discovered from the chaos index page's `window.chaosFixtures`
@@ -27,14 +27,14 @@ import * as v from 'valibot';
 
 const USAGE =
   'usage: node dev/qa/chaos-capture.ts <lp-url> --out <dir> ' +
-  '[--template a,b] [--fixture x,y] [--viewport 1440x900,390x844] [--theme light,dark] [--lang ja,en]';
+  '[--content a,b] [--fixture x,y] [--viewport 1440x900,390x844] [--theme light,dark] [--lang ja,en]';
 
 type Viewport = { readonly width: number; readonly height: number };
 
 type Args = {
   readonly base: string;
   readonly out: string;
-  readonly templates: readonly string[] | null;
+  readonly contents: readonly string[] | null;
   readonly fixtures: readonly string[] | null;
   readonly viewports: readonly Viewport[];
   readonly themes: readonly string[];
@@ -63,7 +63,7 @@ const parseArgs = (argv: readonly string[]): Args => {
   if (base === undefined || base.startsWith('--')) throw new Error(USAGE);
 
   let out: string | undefined;
-  let templates: readonly string[] | null = null;
+  let contents: readonly string[] | null = null;
   let fixtures: readonly string[] | null = null;
   let viewports: readonly string[] = DEFAULT_VIEWPORTS;
   let themes: readonly string[] = DEFAULT_THEMES;
@@ -75,7 +75,7 @@ const parseArgs = (argv: readonly string[]): Args => {
     const value = argv[index + 1];
     if (flag === undefined || value === undefined) throw new Error(`flag ${flag ?? ''} needs a value\n${USAGE}`);
     if (flag === '--out') out = value;
-    else if (flag === '--template') templates = parseCsv(value);
+    else if (flag === '--content') contents = parseCsv(value);
     else if (flag === '--fixture') fixtures = parseCsv(value);
     else if (flag === '--viewport') viewports = parseCsv(value);
     else if (flag === '--theme') themes = parseCsv(value);
@@ -88,7 +88,7 @@ const parseArgs = (argv: readonly string[]): Args => {
   return {
     base: base.replace(/\/+$/u, ''),
     out,
-    templates,
+    contents,
     fixtures,
     viewports: viewports.map(parseViewport),
     themes,
@@ -125,7 +125,7 @@ const evalJson = <T>(schema: v.GenericSchema<unknown, T>, script: string): T => 
   return v.parse(schema, JSON.parse(resultText));
 };
 
-// Entries, not `v.record`: valibot's record drops a `prototype` key, which is a template name here.
+// Entries, not `v.record`: valibot's record drops a `prototype` key, which is a content name here.
 const fixturesSchema = v.array(v.tuple([v.string(), v.array(v.string())]));
 
 /** Reads `window.chaosFixtures` off the chaos index page — the one place this list is defined. */
@@ -140,7 +140,8 @@ const probe = (): v.InferOutput<typeof probeSchema> =>
   evalJson(
     probeSchema,
     `JSON.stringify({
-      banner: !!document.querySelector('[data-template]')?.shadowRoot?.querySelector('.dpk-banner'),
+      // The banner is the shell's, and the app draws the shell; a page content draws none of its own.
+      banner: !!document.querySelector('dpk-app')?.shadowRoot?.querySelector('.dpk-banner'),
       chaosError: document.documentElement.dataset.chaosError ?? null,
       chaosStale: document.documentElement.dataset.chaosStale ?? null,
     })`,
@@ -228,7 +229,7 @@ const newPageErrors = (): readonly string[] => {
 
 const discoverFixtures = async (): Promise<Record<string, readonly string[]>> => {
   ab(['open', `${args.base}/chaos/`]);
-  // The index imports every fixture module before it publishes the list; reading it earlier drops templates.
+  // The index imports every fixture module before it publishes the list; reading it earlier drops contents.
   if (!(await waitForReady(READY_TIMEOUT_MS))) throw new Error('the chaos index never became ready');
   for (const message of consoleMessages().filter((m) => m.type === 'error')) console.error(message.text);
   return Object.fromEntries(evalJson(fixturesSchema, 'JSON.stringify(Object.entries(window.chaosFixtures ?? {}))'));
@@ -239,7 +240,7 @@ const settle = (): void => {
 };
 
 type CaptureResult = {
-  readonly template: string;
+  readonly content: string;
   readonly fixture: string;
   readonly theme: string;
   readonly lang: string;
@@ -261,11 +262,11 @@ const results: CaptureResult[] = [];
 // in a way no try/catch inside it anticipated. Recording that as one flagged result and moving
 // on — rather than letting the exception escape — is what keeps one bad combination from losing
 // every result captured before it and skipping the `close` + report.json write below.
-const recordCrash = (template: string, fixture: string, theme: string, lang: string, error: unknown): void => {
+const recordCrash = (content: string, fixture: string, theme: string, lang: string, error: unknown): void => {
   const message = error instanceof Error ? error.message : String(error);
-  console.error(`CRASHED ${template}/${fixture} ${theme} ${lang}: ${message}`);
+  console.error(`CRASHED ${content}/${fixture} ${theme} ${lang}: ${message}`);
   results.push({
-    template,
+    content,
     fixture,
     theme,
     lang,
@@ -283,11 +284,11 @@ const recordCrash = (template: string, fixture: string, theme: string, lang: str
 
 try {
   const discovered = await discoverFixtures();
-  const templates = (args.templates ?? Object.keys(discovered)).filter((template) => template in discovered);
+  const contents = (args.contents ?? Object.keys(discovered)).filter((content) => content in discovered);
   console.log(`discovered fixtures for: ${Object.keys(discovered).join(', ') || '(none)'}`);
 
-  for (const template of templates) {
-    const allFixtures = discovered[template] ?? [];
+  for (const content of contents) {
+    const allFixtures = discovered[content] ?? [];
     const selectedFixtures =
       args.fixtures === null ? allFixtures : allFixtures.filter((f) => args.fixtures?.includes(f));
 
@@ -299,7 +300,7 @@ try {
         for (const lang of langPasses) {
           try {
             const url = new URL(`${args.base}/chaos/`);
-            url.searchParams.set('template', template);
+            url.searchParams.set('content', content);
             url.searchParams.set('fixture', fixture);
             url.searchParams.set('theme', theme);
             if (lang !== null) url.searchParams.set('lang', lang);
@@ -320,12 +321,12 @@ try {
               ab(['set', 'viewport', String(viewport.width), String(viewport.height)]);
               settle();
               const name = `${viewport.width}x${viewport.height}-${theme}-${effectiveLang}.png`;
-              const path = join(args.out, template, fixture, name);
+              const path = join(args.out, content, fixture, name);
               mkdirSync(dirname(path), { recursive: true });
               ab(['screenshot', path]);
 
               const result: CaptureResult = {
-                template,
+                content,
                 fixture,
                 theme,
                 lang: effectiveLang,
@@ -341,11 +342,11 @@ try {
               };
               results.push(result);
               console.log(
-                `${timedOut ? 'TIMEOUT' : state.chaosError !== null ? 'ERROR' : 'OK'} ${template}/${fixture} ${theme} ${effectiveLang} ${result.viewport}`,
+                `${timedOut ? 'TIMEOUT' : state.chaosError !== null ? 'ERROR' : 'OK'} ${content}/${fixture} ${theme} ${effectiveLang} ${result.viewport}`,
               );
             }
           } catch (error) {
-            recordCrash(template, fixture, theme, lang ?? '(fixture default)', error);
+            recordCrash(content, fixture, theme, lang ?? '(fixture default)', error);
           }
         }
       }

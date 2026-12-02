@@ -13,12 +13,6 @@ export const whiteboardStyles = css`
     --dpk-dialog-panel-min-height: 260px;
   }
 
-  :host([variant='board']) .whiteboard {
-    --dpk-dialog-panel-height: 100%;
-    flex: 1 1 0%;
-    min-height: 0;
-  }
-
   .wb-canvas {
     position: relative;
     /* The board's own floating controls stack inside it, under the page's overlays (the review rail). */

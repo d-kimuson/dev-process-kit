@@ -7,7 +7,7 @@ import { defineTaskBoardElement } from './task-board';
 import { defineUsmElement } from './usm';
 
 /**
- * Registers every template element (the all-in-one `index.js` entry uses it). Adding a template means
+ * Registers every view element (the all-in-one `index.js` entry uses it). Adding a view means
  * adding its element here and its entry to `ENTRIES` in `vite.config.ts` and `exports` in `package.json`.
  */
 export const registerViewElements = (): void => {

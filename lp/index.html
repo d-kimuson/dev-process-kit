@@ -2347,12 +2347,12 @@
     -->
             <!--
             No data-template here: a demo's elements are real providers of this page's own
-            dpk-view-plain (`board="catalog"`) via findComponentProviders
+            dpk-view-plain via findComponentProviders
             (src/core/shell/comment-targets.ts), so an edit inside a demo (an ER diagram column,
             a table row, a comment, …) is recorded in this page's own draft and reaches the fixed
             header's change history exactly like any other page (#94). "Reset demo" removes that
             demo's own draft entries (element actions and comments alike) first
-            (TemplateElement#removeAction / el.api.removeAction), then rebuilds the demo's markup,
+            (ViewElement#removeAction / el.api.removeAction), then rebuilds the demo's markup,
             so a reset does not leave stale entries that silently reapply, or stay posted, against
             the fresh instance on the next sync.
           -->

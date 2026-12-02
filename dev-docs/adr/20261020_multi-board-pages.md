@@ -4,7 +4,9 @@ A page can hold several templates, of different kinds, as boards. A new page hos
 
 ## Status
 
-accepted. Its guidance that a single template on its own is the simpler page is superseded by [20261022_page-as-the-base-form.md](20261022_page-as-the-base-form.md). Its guidance that a left icon rail switches the visible board is superseded by [20261023_header-board-switcher.md](20261023_header-board-switcher.md).
+superseded by [20261025_app-page-content-tiers.md](20261025_app-page-content-tiers.md) for every mechanism it introduced: the document's root is the app, a page holds one view or board instead of several template boards, and the board attribute, the board ids and `ADD_BOARD`/`REMOVE_BOARD`/`RENAME_BOARD` give way to a page's name and the app's `ADD_PAGE`/`REMOVE_PAGE`/`RENAME_PAGE`. What still describes the product is its intent: one document reviews, drafts and hands off several subjects at once, a comment can point from one subject to another, and the core never interprets one subject's actions against another's base.
+
+Its guidance that a single template on its own is the simpler page was already superseded by [20261022_page-as-the-base-form.md](20261022_page-as-the-base-form.md), and its guidance that a left icon rail switches the visible board by [20261023_header-board-switcher.md](20261023_header-board-switcher.md).
 
 ## Context
 

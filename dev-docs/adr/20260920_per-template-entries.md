@@ -4,7 +4,9 @@ Publish several ESM entries in a release instead of one: `templates/<name>.js` f
 
 ## Status
 
-accepted
+superseded by [20261025_app-page-content-tiers.md](20261025_app-page-content-tiers.md) for the entries it names: there is no template entry any more, because a page holds a view or a board. Views ship one entry each, boards ship as one entry, and the union entry stays.
+
+What stands is the reason for splitting by purpose — a page downloads only the tier it uses, shared code travels as chunks inside the release, and the entry list is one decision that the build checks — which the later record keeps. The dated addenda below stay as the record of what the entries were.
 
 ## Context
 

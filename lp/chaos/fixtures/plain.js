@@ -1,9 +1,9 @@
 /**
- * Chaos fixtures for `dpk-template-plain`.
+ * Chaos fixtures for the plain view.
  *
- * `plain` has no action vocabulary and no navigation (see docs/templates/plain.md):
+ * `plain` has no action vocabulary and no navigation (see docs/views/plain.md):
  * everything a reader produces is a comment, targeting `page:plain`, `section:<id>`
- * or `element:<diagram-id>/...`. These fixtures stress the one thing the template
+ * or `element:<diagram-id>/...`. These fixtures stress the one thing the view
  * owns outside the author's `slot="main"` content: the header/chrome text, and the
  * review rail with a large, adversarial comment set.
  *

@@ -1,6 +1,6 @@
 # dpk-inline-edit
 
-Small inline editor used throughout every template for "local edits": a title, a description, a label. The shown text and the field are the same element: a `<textarea>` that is `readonly` at rest, so editing never swaps in a different box, font, or wrapping — only a caret appears. Click (or Enter/Space) starts editing in place; Enter (or blur) commits, Escape cancels (a `multiline` field commits on the page's [text submit key](../index.md#text-submit-key) instead). It never writes anything itself — it only emits `dpk-commit`, so the edit still travels through the host's own draft action.
+Small inline editor used throughout every view and board for "local edits": a title, a description, a label. The shown text and the field are the same element: a `<textarea>` that is `readonly` at rest, so editing never swaps in a different box, font, or wrapping — only a caret appears. Click (or Enter/Space) starts editing in place; Enter (or blur) commits, Escape cancels (a `multiline` field commits on the page's [text submit key](../index.md#text-submit-key) instead). It never writes anything itself — it only emits `dpk-commit`, so the edit still travels through the host's own draft action.
 
 ```html
 <dpk-inline-edit value="Sign in with Google" placeholder="Untitled"></dpk-inline-edit>
@@ -39,4 +39,4 @@ Small inline editor used throughout every template for "local edits": a title, a
 
 ## Where it is used today
 
-Every template uses `<dpk-inline-edit>` for its text fields: story titles and descriptions (USM), task titles (Task Board), slide text, step and activity names, and more. It is registered by every template entry alongside the review panel, so pages rarely need to register it by hand.
+Every view uses `<dpk-inline-edit>` for its text fields: story titles and descriptions (USM), task titles (Task Board), slide text, step and activity names, and more. It is registered by every view entry alongside the review panel, so pages rarely need to register it by hand.

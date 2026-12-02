@@ -212,7 +212,7 @@ content element whenever that page's part of the navigation changes — from its
 `api.navigate()`, a `data-dpk-navigate` click inside it, a patch or link that names this page from
 another page, or the hash — with the page's own navigation as `detail.navigation`
 (`{ "step": "s2" }`, not `{ "demo.step": "s2" }`). Slot content that listens on the view or board
-it is written in keeps re-rendering when the template becomes a page.
+it is written in keeps re-rendering when the view or board becomes a page's content.
 
 `dpk-change` is the app's: it fires on `<dpk-app>` (and bubbles to `document`) with the document's
 snapshot, because one change can touch several pages. Listen for it there rather than on the

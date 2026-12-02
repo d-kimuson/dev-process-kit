@@ -20,7 +20,7 @@ Some behavior is a matter of degree rather than pass/fail — a generated layout
 
 Follow the shared `browser-ops` skill for browser lifecycle, profiles, and authentication. Start development servers through `pueue`, and use the repository's browser smoke script for the repeatable baseline. Add direct browser interaction only for behavior outside that script's coverage.
 
-To look at how a template or component actually renders an arbitrary data pattern — the analog of swapping a backend response — rather than asserting pass/fail, use the chaos harness (`lp/chaos/`, driven headlessly by `dev/qa/chaos-capture.ts`). It is not a regression test; see its own header comment for usage.
+To look at how a view, board or component actually renders an arbitrary data pattern — the analog of swapping a backend response — rather than asserting pass/fail, use the chaos harness (`lp/chaos/`, driven headlessly by `dev/qa/chaos-capture.ts`). It is not a regression test; see its own header comment for usage.
 
 Draft sharing (`docs/sync.md`) needs several readers at once, which the smoke script does not cover. `pnpm demo:sync` (`dev/sync-demo/`, usage in its `server.ts`) serves the samples behind a local server that follows the protocol's server rules, with a per-tab offline switch, polling or a live channel, and a viewer of the server's log. Open it as two readers, from two browsers or from `localhost` and `127.0.0.1`, to check that changes reach the other reader, survive going offline and a reload, and carry their author. Its `hub.ts` is also the reference for what a server must do; keep it in step with `docs/sync.md`.
 

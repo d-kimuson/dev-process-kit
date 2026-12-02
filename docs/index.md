@@ -292,7 +292,7 @@ el.api.navigate({ step: 'google-auth' });
 el.api.hashFor({ step: 'google-auth' }); // canonical "#activity=…&step=…"
 
 el.api.snapshot(); // { base, state, navigation, actions, comments, stale, issues }
-el.api.exportDraft(); // { view, frameworkVersion, exportedAt, actions }
+el.api.exportDraft(); // { template, frameworkVersion, exportedAt, actions }
 el.api.exportBrief(); // markdown hand-off for the agent
 el.api.subscribe(fn); // returns an unsubscribe function
 ```
@@ -499,7 +499,7 @@ Inside a Claude Artifact published with the `comments` capability, the rail also
 
 ## Questions (grill)
 
-Any view can ask the reader questions — decisions you still need from them — alongside its usual content ([ADR](../dev-docs/adr/20261016_grill-in-core.md)). Put them in a script of their own, another child of the content element, **after** its [base data](#base-data) (base data first, always):
+Any view can ask the reader questions — decisions you still need from them — alongside its usual content. Put them in a script of their own, another child of the content element, **after** its [base data](#base-data) (base data first, always):
 
 ```html
 <dpk-app storage-key="checkout-usm">
@@ -583,7 +583,7 @@ When you revise the page with the next round of questions, move the answered rou
 
 ### Marking what a question is about
 
-Mark page content a question is about with `data-grill-questions="Q1 Q4"` (space-separated refs), either in your own light DOM markup or, inside a board's data, on a node, field or message that supports it (see `docs/boards/index.md`, `docs/components/kanban.md`, `docs/components/mind-map.md`, `docs/components/table.md`), or on a card a view or board renders from its base data: give the card `questions` (`"Q1 Q4"`) as its own page lists (usm, task-board, delegation-poker; event-storming, example-mapping, whiteboard). The shell lays a badge for each reference over the main column — on the right, level with the element, for your own markup; on the corner of a board node (following its pan and zoom) or of a view's card. A reference no question matches is ignored, and pressing a badge opens that question.
+Mark page content a question is about with `data-grill-questions="Q1 Q4"` (space-separated refs), either in your own light DOM markup or, inside a board's data, on a node, field or message that supports it (see `docs/boards/index.md`, `docs/boards/kanban.md`, `docs/boards/mind-map.md`, `docs/components/table.md`), or on a card a view or board renders from its base data: give the card `questions` (`"Q1 Q4"`) as its own page lists (usm, task-board, delegation-poker; event-storming, example-mapping, whiteboard). The shell lays a badge for each reference over the main column — on the right, level with the element, for your own markup; on the corner of a board node (following its pan and zoom) or of a view's card. A reference no question matches is ignored, and pressing a badge opens that question.
 
 ### The questions toggle
 
@@ -664,7 +664,7 @@ The floating menu gets a bell (after Check Mode), and each reader is told only w
 
 A toggle in the floating menu, before the review's own sections, lets the reader tally what they have already looked over during a long review, independent of comments or questions. Turning it on shows a small badge at the corner of every element already marked `data-dpk-target` — the same marker [Change notices](#change-notices)' **Show** and the [context menu](#context-menu) use, so most views need no change to support it: a content page's own [targets](#targets) list is what Check Mode covers. Clicking a badge marks it checked; clicking again clears it.
 
-A badge is a child of the box its target is laid out in, so it travels with the target — a scroll of its own column, a diagram pan, a zoom, a maximized panel — instead of being pinned over the page ([ADR](../dev-docs/adr/20261026_badge-portals.md)). A target panned out of a diagram's canvas takes its badge out of view with it.
+A badge is a child of the box its target is laid out in, so it travels with the target — a scroll of its own column, a diagram pan, a zoom, a maximized panel — instead of being pinned over the page. A target panned out of a diagram's canvas takes its badge out of view with it.
 
 Not everything marked for **Show** is a unit the reader works through. A diagram's relation lines and links, a message, and a board's axis heads — a USM activity's column head, a step's head, a milestone row's head — keep the target so **Show** can point at them, and say `data-dpk-check="off"` to opt out of Check Mode; a badge on a header that stays on screen while its cards scroll under it would tally the axis, not the work. The attribute opts out the whole subtree below the element that carries it, and any other value still counts as a target. In your own markup, use it the same way — checkable items do not need it, and a container of them must not carry it.
 
