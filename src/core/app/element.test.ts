@@ -12,7 +12,7 @@ import { deepActiveElement } from '../../lib/dom/focus';
 import { DpkViewPlain } from '../../views/plain';
 import { DpkViewUsm } from '../../views/usm';
 import { contextMenuStyles } from '../context-menu/styles';
-import { shownCommentPanelOf } from '../layouts/review/element.testing';
+import { shownCommentPanelOf, shownLogOf } from '../layouts/review/element.testing';
 import { shownSettingsOf } from '../layouts/settings/element.testing';
 import { coreMessages } from '../messages';
 import { floatingMenuStyles } from '../shell/floating-menu-view';
@@ -1960,6 +1960,83 @@ describe('<dpk-page>', () => {
       await page.updateComplete;
       expect(warn.mock.calls.some(([message]) => String(message).includes('change log inside <dpk-page>'))).toBe(true);
       warn.mockRestore();
+    });
+  });
+
+  describe('a page takes its content’s actions into its own draft', () => {
+    const USM = `<script type="application/json">${JSON.stringify({
+      activities: [{ id: 'a1', name: 'A1', steps: [{ id: 's1', name: 'S1' }] }],
+      stories: [{ id: 'u1', name: 'U1', activityId: 'a1', stepId: 's1' }],
+    })}</script>`;
+
+    type UsmView = HTMLElement & {
+      readonly api: { readonly navigation: Readonly<Record<string, string>>; dispatch(input: unknown): unknown };
+      closePanel(): void;
+    };
+
+    const mountUsm = async () => {
+      const app = document.createElement('dpk-app');
+      if (!(app instanceof AppElement)) throw new Error('not upgraded');
+      app.storage = 'memory';
+      app.innerHTML = `<dpk-page name="map" label="Map"><dpk-view-usm>${USM}</dpk-view-usm></dpk-page>`;
+      document.body.append(app);
+      await app.api.ready;
+      await app.updateComplete;
+      const map = app.querySelector<PageElement>('dpk-page[name="map"]');
+      const view = app.querySelector<UsmView>('dpk-view-usm');
+      if (map === null || view === null || view.shadowRoot === null) throw new Error('no usm page');
+      const settle = async (): Promise<void> => {
+        await app.updateComplete;
+        await new Promise((resolve) => setTimeout(resolve, 0));
+        await app.updateComplete;
+      };
+      await settle();
+      return { app, map, view, root: view.shadowRoot, settle };
+    };
+
+    it('records an activity and a step it adds as applicable changes, with no unsupported badge', async () => {
+      const { app, view, settle } = await mountUsm();
+      // The page element connects after the app's draft starts; its actions are
+      // still the page's own, not a vocabulary the app froze before it arrived.
+      view.api.dispatch({ type: 'ADD_ACTIVITY', target: 'page:usm', payload: { id: 'a2', name: 'A2' } });
+      view.api.dispatch({ type: 'ADD_STEP', target: 'activity:a2', payload: { id: 's3', name: 'S3' } });
+      await settle();
+
+      expect(app.api.stale).toEqual([]);
+      expect(app.api.state.pages['map']).toMatchObject({
+        activities: [{ id: 'a1' }, { id: 'a2', steps: [{ id: 's3' }] }],
+      });
+      // The change log draws the badge from the same derivation.
+      const log = await shownLogOf(app);
+      expect(log.querySelectorAll('.stale-badge')).toHaveLength(0);
+      expect(log.querySelectorAll('.item')).toHaveLength(2);
+    });
+
+    it('opens the detail of a story it added a moment ago, from that story’s card', async () => {
+      const { app, map, view, root, settle } = await mountUsm();
+      (root.querySelector('.add-cell') as HTMLElement).click();
+      await settle();
+
+      const added = (app.api.state.pages['map'] as { stories: readonly { id: string }[] }).stories.find((story) =>
+        story.id.startsWith('new-story'),
+      );
+      if (added === undefined) throw new Error('the story was not added');
+      expect(view.api.navigation['story']).toBe(added.id);
+
+      map.closePanel();
+      await settle();
+      expect(map.panelOpen).toBe(false);
+
+      (root.querySelector(`dpk-internal-usm-story-card[data-story="${added.id}"]`) as HTMLElement).click();
+      await settle();
+
+      expect(map.panelOpen).toBe(true);
+      expect(map.panelSection).toBe('detail');
+      const frame = map.shadowRoot?.querySelector('dpk-internal-layout-panel');
+      const detail = frame?.shadowRoot?.querySelector('dpk-internal-usm-story-detail');
+      expect(detail?.shadowRoot?.querySelector('[data-testid="usm-story-detail"]')?.getAttribute('data-story')).toBe(
+        added.id,
+      );
     });
   });
 });

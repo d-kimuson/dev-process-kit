@@ -83,6 +83,17 @@ describe('usm template', () => {
     expect(el.api.state.activities[0]?.steps.find((step) => step.id === 's2')?.name).toBe('S2');
   });
 
+  it('records the activity and the step it adds as applicable changes, on its own as in a page', async () => {
+    const el = mount();
+    await settle(el);
+    el.api.dispatch({ type: 'ADD_ACTIVITY', target: 'page:usm', payload: { id: 'a2', name: 'A2' } });
+    el.api.dispatch({ type: 'ADD_STEP', target: 'activity:a2', payload: { id: 's3', name: 'S3' } });
+    await settle(el);
+    expect(el.api.stale).toEqual([]);
+    expect(el.api.state.activities.map((activity) => activity.id)).toEqual(['a1', 'a2']);
+    expect(el.api.state.activities[1]?.steps.map((step) => step.id)).toEqual(['s3']);
+  });
+
   it('rejects unknown keys (strict base parsing)', () => {
     expect(() => parseUsmBase({ ...base, stories: [{ ...base.stories[0], oops: true }] })).toThrow();
     expect(() =>
