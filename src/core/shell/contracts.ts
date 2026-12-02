@@ -41,6 +41,16 @@ export type ViewRenderContext<S> = {
   readonly requestComment: (target: string | ActionTarget) => void;
 };
 
+/**
+ * What a content's templates receive: the view model its presentation derived,
+ * and the intents the templates emit. A template cannot reach the draft, the
+ * navigation or the dispatch pipeline on its own.
+ */
+export type ViewSurface<VM, Intents> = {
+  readonly vm: VM;
+  readonly intents: Intents;
+};
+
 export type ViewApi<S> = {
   readonly version: string;
   readonly template: string;

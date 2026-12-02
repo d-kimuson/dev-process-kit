@@ -203,7 +203,7 @@ const hostsSettingsSections = (
 
 type BadgeRegion = 'main' | 'sidebar';
 
-export abstract class ViewElement<S> extends LitElement {
+export abstract class ViewElement<S, Surface = ViewRenderContext<S>> extends LitElement {
   static readonly dpkRole = 'view';
 
   static override styles: CSSResultGroup = [
@@ -1064,7 +1064,10 @@ export abstract class ViewElement<S> extends LitElement {
   }
 
   /** Layout hook. The base provides the page's chrome (the title bar, the floating menu) and its body regions. */
-  protected abstract renderRegions(context: ViewRenderContext<S>): ShellRegions;
+  protected abstract renderRegions(input: Surface): ShellRegions;
+
+  /** What `renderRegions` receives: the shell's context for a host that draws the screen, the narrower surface a content's presentation derives. */
+  protected abstract renderSurface(context: ViewRenderContext<S>): Surface;
 
   /**
    * The sections the settings offer after the kit's own `display` and
@@ -1885,7 +1888,7 @@ export abstract class ViewElement<S> extends LitElement {
   protected override render(): TemplateResult | typeof nothing {
     if (!this.#controller) return nothing;
     const context = this.#renderContext();
-    return html`${this.renderChrome(context, this.renderRegions(context))}${this.#renderContextMenu()}${this.#renderElementComment()}${this.#renderSettingsDialog()}`;
+    return html`${this.renderChrome(context, this.renderRegions(this.renderSurface(context)))}${this.#renderContextMenu()}${this.#renderElementComment()}${this.#renderSettingsDialog()}`;
   }
 
   /** A content ended its own element comment mode (Escape): the rail's toggle follows it. */

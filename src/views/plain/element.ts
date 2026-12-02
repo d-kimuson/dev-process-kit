@@ -11,6 +11,11 @@ export class DpkViewPlain extends ViewElement<PlainState> {
     return plainDefinitionFor(locale);
   }
 
+  /** The author draws every region, so the template derives no view model of its own. */
+  protected override renderSurface(context: ViewRenderContext<PlainState>): ViewRenderContext<PlainState> {
+    return context;
+  }
+
   protected override renderRegions(_context: ViewRenderContext<PlainState>): ShellRegions {
     return {};
   }
