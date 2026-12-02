@@ -42,7 +42,7 @@ Board-element requests use the same composer, with component labels and stable `
 | `Copy changes & comments` | the brief — markdown: template, version, navigation, comments, requested changes, then the canonical JSON |
 | `Clear all`               | asks first, then removes every draft action, changes and review comments alike; not undoable              |
 
-A comment card leads with the target it was left on; under that line, a comment written on a selection shows the quoted words, quieter than the comment itself and clamped to three lines, and the brief repeats them on a `quote:` line above the comment body.
+A comment card leads with the target it was left on, on one line: a long label gives up the context it starts with — the page, the section — before the part that names the target, so a diff line keeps its file and line number, and the whole label is the line's tooltip. Under that line, a comment written on a selection shows the quoted words, quieter than the comment itself and clamped to three lines, and the brief repeats them on a `quote:` line above the comment body.
 
 The hand-off and `Clear all` act on the whole draft whichever section the panel shows. `Copy changes & comments` and `Send to Claude` are disabled while the draft is empty. While the side panel shows no part of the review and there is a draft, the shell floats the same two buttons at the bottom right, so the review can be handed off without opening it.
 

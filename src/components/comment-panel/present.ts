@@ -34,7 +34,10 @@ export type PanelGroup = { readonly kind: 'changes' | 'comments'; readonly items
 export type PanelItem = {
   readonly id: string;
   readonly title: string;
+  /** The whole label of the target, for the tooltip and for a host that has room for it. */
   readonly targetLabel: string;
+  /** The label as one line of a card shows it, giving up its leading context when it is long. */
+  readonly targetLine: string;
   /** The draft's target, for moving to what the card names. */
   readonly target: string;
   /** Whether the host can take the reader there. */
@@ -79,6 +82,22 @@ export type PanelViewModel = {
 
 const labelOf = (option: CommentTargetOption): string =>
   option.group ? `${option.group} · ${option.label}` : option.label;
+
+/** What one line of a card's target holds before it gives up its leading context. */
+const TARGET_LINE_CHARS = 48;
+
+/**
+ * A comment card names where it was left on one line, and a long label is cut
+ * at its start: the context it opens with (the page, the section) goes before
+ * the part that names the target itself, so a comment on a diff line keeps the
+ * file and the line number in view. The whole label stays in the tooltip.
+ */
+const oneLine = (label: string): string => {
+  if (label.length <= TARGET_LINE_CHARS) return label;
+  const parts = label.split(' · ');
+  while (parts.length > 1 && parts.join(' · ').length > TARGET_LINE_CHARS) parts.shift();
+  return parts.join(' · ');
+};
 
 type ResolvedTarget = { readonly ref: string; readonly label: string };
 
@@ -152,6 +171,7 @@ export const presentPanel = <S>(inputs: PanelInputs<S>, ui: PanelState): PanelVi
       id: action.id,
       title: comment ? m.comment : description.title,
       targetLabel: description.targetLabel,
+      targetLine: oneLine(description.targetLabel),
       target: targetRef(action.target),
       canShow: inputs.canShow?.(targetRef(action.target)) === true,
       author: inputs.authorOf?.(action.id) ?? null,

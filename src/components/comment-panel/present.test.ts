@@ -115,6 +115,24 @@ describe('panel presentation', () => {
       { target: 'item:a', canShow: true },
     ]);
   });
+  it('gives up the leading context of a long target, so a file and its line stay on the card', () => {
+    const actions = [
+      { id: 'c', type: 'comment', target: { type: 'item', id: 'a' }, payload: { body: 'hi' }, createdAt: 'now' },
+    ];
+    const label = 'Plain · Order totals · src/order/total.ts:3 export const lineTotal = (line: OrderLine)…';
+    const item = allItems(
+      presentPanel(
+        {
+          ...inputs,
+          derivation: derive(definition, base, actions),
+          definition: { ...definition, describe: () => ({ title: 'Comment', targetLabel: label, tone: 'comment' }) },
+        },
+        initialPanelState(),
+      ),
+    )[0];
+    expect(item?.targetLine).toBe('src/order/total.ts:3 export const lineTotal = (line: OrderLine)…');
+    expect(item?.targetLabel).toBe(label);
+  });
   it('shows the serialized line for a change but not for a comment, whose body is already shown', () => {
     const actions = [
       { id: 'c', type: 'comment', target: { type: 'page', id: 'tiny' }, payload: { body: 'hi' }, createdAt: 'now' },

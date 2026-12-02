@@ -223,7 +223,8 @@ const renderItemActions = (m: PanelMessages, item: PanelItem, send: PanelSend): 
 /**
  * Where a comment was left. The host that can take the reader there makes it a
  * button — the move a change's “Show” makes — and leaves it a plain label when
- * the target has nowhere to go, like the whole page.
+ * the target has nowhere to go, like the whole page. The line holds what names
+ * the target; the tooltip holds the whole of it.
  */
 const renderTarget = (item: PanelItem, send: PanelSend): TemplateResult =>
   item.canShow
@@ -233,9 +234,9 @@ const renderTarget = (item: PanelItem, send: PanelSend): TemplateResult =>
         title=${item.targetLabel}
         @click=${() => send({ kind: 'show', ref: item.target })}
       >
-        <bdi>${item.targetLabel}</bdi>
+        <bdi>${item.targetLine}</bdi>
       </button>`
-    : html`<span class="item-target" title=${item.targetLabel}><bdi>${item.targetLabel}</bdi></span>`;
+    : html`<span class="item-target" title=${item.targetLabel}><bdi>${item.targetLine}</bdi></span>`;
 
 /**
  * What the comment is about, under its target line: the words the reader
