@@ -81,7 +81,8 @@ const erRows = (): readonly BenchRow[] =>
       name: fixture.name,
       nodeCount: data.nodes.length,
       edgeCount: data.edges.length,
-      ...measured,
+      layoutMs: measured.layoutMs,
+      routingMs: measured.routingMs,
       ...scoreLayout(measured.geometry),
     };
   });
@@ -94,7 +95,8 @@ const boardRows = (): readonly BenchRow[] =>
       name: fixture.name,
       nodeCount: measured.geometry.nodes.length,
       edgeCount: measured.geometry.edges.length,
-      ...measured,
+      layoutMs: measured.layoutMs,
+      routingMs: measured.routingMs,
       ...scoreLayout(measured.geometry),
     };
   });
