@@ -50,7 +50,7 @@ const source = (overrides: Partial<DependencySource> = {}): DependencySource => 
     outgoing: { nodes: new Map([['core', 1]]), edges: new Set(['ui-core']) },
     incoming: { nodes: new Map<string, number>(), edges: new Set<string>() },
     selection: null,
-    drawn: presentDrawn({ links: items.edges, routeOf, dragging: false, cache: null, radius: 8 }).drawn,
+    drawn: presentDrawn({ links: items.edges, routeOf, dragging: false, cache: null }).drawn,
     routeOf,
     placed: (id) => ({ x: id === 'ui' ? 200 : 0, y: 0 }),
     nodeState: () => ({ selected: false, related: false, dimmed: false, depth: null }),
@@ -109,12 +109,12 @@ describe('dependency-graph presentation', () => {
 
   it('keeps the signed routes in the drawn path set and reuses its cache', () => {
     const items = data();
-    const first = presentDrawn({ links: items.edges, routeOf, dragging: false, cache: null, radius: 8 });
+    const first = presentDrawn({ links: items.edges, routeOf, dragging: false, cache: null });
     expect(first.cache).not.toBeNull();
     expect(first.drawn.get('ui-core')?.d).toMatch(/^M0 0/);
-    const second = presentDrawn({ links: items.edges, routeOf, dragging: false, cache: first.cache, radius: 8 });
+    const second = presentDrawn({ links: items.edges, routeOf, dragging: false, cache: first.cache });
     expect(second.cache).toBe(first.cache);
-    const dragged = presentDrawn({ links: items.edges, routeOf, dragging: true, cache: first.cache, radius: 8 });
+    const dragged = presentDrawn({ links: items.edges, routeOf, dragging: true, cache: first.cache });
     expect(dragged.cache).toBeNull();
   });
 

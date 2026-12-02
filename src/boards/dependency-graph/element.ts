@@ -17,7 +17,6 @@ import {
   type Reach,
 } from '../base/model';
 import { diagramStyles } from '../base/styles';
-import { CORNER_RADIUS } from '../base/view';
 import { dependencyGraphMessages } from './messages';
 import {
   emptyDependencyData,
@@ -195,7 +194,6 @@ export class DpkBoardDependencyGraph extends BoardCanvasElement<DependencyData> 
       routeOf: (id) => this.routeOf(id),
       dragging: this.draggedNodeIds().size > 0,
       cache: this.#paths,
-      radius: CORNER_RADIUS,
     });
     this.#paths = result.cache;
     return result.drawn;

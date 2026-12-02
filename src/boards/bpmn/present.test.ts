@@ -87,7 +87,6 @@ describe('bpmn presentation', () => {
         { x: 0, y: 0 },
         { x: 100, y: 0 },
       ],
-      radius: 8,
     };
     const jumped = presentFlowPaths({ ...input, dragging: false });
     expect(jumped.get('f1')).toMatch(/^M0 0/);

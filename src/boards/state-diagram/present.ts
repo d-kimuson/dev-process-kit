@@ -6,6 +6,7 @@ import type { StateDiagramData, StateNode, StateTransition } from './model';
 import { END_MARKERS, edgeSteps, lineStyleClass, type EdgeEndView, type EdgeSpec } from '../../components/diagram/edge';
 import { jumpedPaths } from '../../lib/layout/line-jumps';
 import { endFrame, stepsData, type PathStep } from '../../lib/layout/path-steps';
+import { CORNER_RADIUS } from '../base/geometry';
 import { classNames, routeLabelPoint, type ElementState } from '../base/model';
 import { stateLabelPoint, stateLabelSize } from './route';
 
@@ -33,10 +34,9 @@ export const presentPaths = (input: {
   readonly routeOf: (id: string) => readonly LayoutPoint[];
   readonly dragging: boolean;
   readonly cache: StatePathCache | null;
-  readonly radius: number;
 }): { readonly cache: StatePathCache | null; readonly paths: ReadonlyMap<string, string> } => {
   const lines = new Map<string, readonly PathStep[]>(
-    input.edges.map((edge) => [edge.id, edgeSteps(input.routeOf(edge.id), TRANSITION_SPEC, { radius: input.radius })]),
+    input.edges.map((edge) => [edge.id, edgeSteps(input.routeOf(edge.id), TRANSITION_SPEC, { radius: CORNER_RADIUS })]),
   );
   if (input.dragging) {
     return {

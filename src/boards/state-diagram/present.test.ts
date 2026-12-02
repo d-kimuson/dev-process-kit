@@ -35,7 +35,7 @@ const source = (overrides: Partial<StateSource> = {}): StateSource => {
   return {
     data: items,
     visible: items,
-    paths: presentPaths({ edges: items.edges, routeOf, dragging: false, cache: null, radius: 8 }).paths,
+    paths: presentPaths({ edges: items.edges, routeOf, dragging: false, cache: null }).paths,
     layout: null,
     routeOf,
     placed: (id) => ({ x: id === 'paid' ? 300 : 0, y: id === 'cancelled' ? 200 : 0 }),
@@ -90,12 +90,12 @@ describe('state-diagram presentation', () => {
 
   it('reuses the jumped paths while the routes hold still, and draws them plain mid-drag', () => {
     const items = data();
-    const first = presentPaths({ edges: items.edges, routeOf, dragging: false, cache: null, radius: 8 });
+    const first = presentPaths({ edges: items.edges, routeOf, dragging: false, cache: null });
     expect(first.cache).not.toBeNull();
     expect(first.paths.get('pending-paid')).toMatch(/^M100 0/);
-    const second = presentPaths({ edges: items.edges, routeOf, dragging: false, cache: first.cache, radius: 8 });
+    const second = presentPaths({ edges: items.edges, routeOf, dragging: false, cache: first.cache });
     expect(second.cache).toBe(first.cache);
-    const dragged = presentPaths({ edges: items.edges, routeOf, dragging: true, cache: first.cache, radius: 8 });
+    const dragged = presentPaths({ edges: items.edges, routeOf, dragging: true, cache: first.cache });
     expect(dragged.cache).toBeNull();
   });
 

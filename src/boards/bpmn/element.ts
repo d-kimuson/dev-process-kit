@@ -7,7 +7,6 @@ import type { CanvasDetail } from '../base/detail-fields';
 import { BoardCanvasElement } from '../base/element';
 import { EMPTY_REACH, tagStateMatches, type DiagramSelection, type GraphSelection, type Reach } from '../base/model';
 import { diagramStyles } from '../base/styles';
-import { CORNER_RADIUS } from '../base/view';
 import { bpmnPlacement, type BpmnBands, type BpmnLayout } from './layout';
 import { bpmnMessages } from './messages';
 import { emptyBpmnData, parseBpmnData, type BpmnData } from './model';
@@ -172,7 +171,6 @@ export class DpkBoardBpmn extends BoardCanvasElement<BpmnData> {
       nodeOf: (id) => this.items().nodes.find((node) => node.id === id),
       routeOf: (id) => this.routeOf(id),
       dragging,
-      radius: CORNER_RADIUS,
     });
     if (!dragging) PATHS.set(layout, result);
     return result;

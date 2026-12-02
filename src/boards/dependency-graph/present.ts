@@ -6,6 +6,7 @@ import type { DependencyData, DependencyDirection, DependencyLink, DependencyMod
 import { END_MARKERS, edgeSteps, type EdgeEndView, type EdgeSpec } from '../../components/diagram/edge';
 import { jumpedPaths } from '../../lib/layout/line-jumps';
 import { endFrame, stepsData, type PathStep } from '../../lib/layout/path-steps';
+import { CORNER_RADIUS } from '../base/geometry';
 import { classNames, type ElementState, type Reach } from '../base/model';
 import { branchPoint } from './route';
 
@@ -107,14 +108,13 @@ export const presentDrawn = (input: {
   readonly routeOf: (id: string) => readonly LayoutPoint[];
   readonly dragging: boolean;
   readonly cache: DependencyPathCache | null;
-  readonly radius: number;
 }): { readonly cache: DependencyPathCache | null; readonly drawn: ReadonlyMap<string, DependencyDrawnLink> } => {
   const lines = new Map<string, readonly PathStep[]>();
   const ends = new Map<string, EdgeEndView>();
   const bundles = new Map<string, string>();
   for (const link of input.links) {
     const route = input.routeOf(link.id);
-    lines.set(link.id, edgeSteps(route, DEPENDENCY_SPEC, { radius: input.radius }));
+    lines.set(link.id, edgeSteps(route, DEPENDENCY_SPEC, { radius: CORNER_RADIUS }));
     bundles.set(link.id, link.from);
     if (route.length >= 2) ends.set(link.id, { side: 'end', marker: END_MARKERS.arrow, frame: endFrame(route, 'end') });
   }

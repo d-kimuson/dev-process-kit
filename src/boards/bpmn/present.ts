@@ -13,6 +13,7 @@ import {
 } from '../../components/diagram/edge';
 import { jumpedPaths } from '../../lib/layout/line-jumps';
 import { endFrame, stepsData, type PathStep } from '../../lib/layout/path-steps';
+import { CORNER_RADIUS } from '../base/geometry';
 import { classNames, type ElementState } from '../base/model';
 import { flowSpec } from './markers';
 import { bpmnFlowLabelPoint, bpmnNodeLabelBox } from './route';
@@ -90,14 +91,13 @@ export const presentFlowPaths = (input: {
   readonly nodeOf: (id: string) => BpmnNode | undefined;
   readonly routeOf: (id: string) => readonly LayoutPoint[];
   readonly dragging: boolean;
-  readonly radius: number;
 }): ReadonlyMap<string, string> => {
   void input.layout;
   const specs = new Map(input.flows.map((flow) => [flow.id, flowSpec(flow, input.nodeOf(flow.from) ?? null)] as const));
   const plain = new Map<string, readonly PathStep[]>(
     input.flows.map((flow) => [
       flow.id,
-      edgeSteps(input.routeOf(flow.id), specs.get(flow.id) ?? flowSpec(flow, null), { radius: input.radius }),
+      edgeSteps(input.routeOf(flow.id), specs.get(flow.id) ?? flowSpec(flow, null), { radius: CORNER_RADIUS }),
     ]),
   );
   if (input.dragging) return new Map([...plain].map(([id, steps]) => [id, stepsData(steps)] as const));

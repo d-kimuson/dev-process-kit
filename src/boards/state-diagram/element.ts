@@ -7,7 +7,6 @@ import type { CanvasDetail } from '../base/detail-fields';
 import { BoardCanvasElement } from '../base/element';
 import { EMPTY_REACH, reach, type DiagramSelection, type GraphSelection, type Reach } from '../base/model';
 import { diagramStyles } from '../base/styles';
-import { CORNER_RADIUS } from '../base/view';
 import { stateDiagramMessages } from './messages';
 import { emptyStateData, hasAuthoredPositions, parseStateData, type StateDiagramData } from './model';
 import {
@@ -154,7 +153,6 @@ export class DpkBoardStateDiagram extends BoardCanvasElement<StateDiagramData> {
       routeOf: (id) => this.routeOf(id),
       dragging: this.draggedNodeIds().size > 0,
       cache: this.#jumps,
-      radius: CORNER_RADIUS,
     });
     this.#jumps = result.cache;
     return result.paths;
