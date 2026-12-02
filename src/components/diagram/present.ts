@@ -1,6 +1,7 @@
+import type { Box } from '../../lib/layout/box';
 import type { Diagram, DiagramEdge, DiagramTone, EdgeLine, EdgeMarkerName, NodeShape } from './model';
 
-import { placeEdgeLabels, type LabelBox } from '../../lib/layout/edge-labels';
+import { placeEdgeLabels } from '../../lib/layout/edge-labels';
 import { gridPositions } from '../../lib/layout/grid';
 import { layeredLayout, type LayoutPoint } from '../../lib/layout/layered';
 import { jumpedPaths, LINE_JUMP_RADIUS } from '../../lib/layout/line-jumps';
@@ -12,7 +13,7 @@ import { END_MARKERS, markerZone, type EndMarker } from './edge/glyphs';
 import { edgeSteps, type EdgeSpec } from './edge/spec';
 
 export type Size = { readonly width: number; readonly height: number };
-export type Box = LabelBox;
+export type { Box };
 
 export type DiagramEndView = { readonly side: EndSide; readonly marker: EndMarker; readonly frame: EndFrame };
 

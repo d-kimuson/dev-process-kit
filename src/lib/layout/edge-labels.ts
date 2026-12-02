@@ -1,17 +1,11 @@
 import type { LayoutPoint } from './layered';
 
+import { runsOf, type Box, type RouteRun } from './box';
+
 /**
  * Placing an edge's label along its own route: the cheapest spot that covers nothing else, preferring a spot *on* its
  * own line, where the chip reads as `----(label)---->`, over one beside it.
  */
-
-/** An axis-aligned box in route coordinates; a state, a frame, or an end zone. */
-export type LabelBox = {
-  readonly x: number;
-  readonly y: number;
-  readonly width: number;
-  readonly height: number;
-};
 
 export type EdgeLabelRequest = {
   readonly id: string;
@@ -22,8 +16,8 @@ export type EdgeLabelRequest = {
 };
 
 export type EdgeLabelWorld = {
-  readonly boxes: readonly LabelBox[];
-  readonly zones: readonly LabelBox[];
+  readonly boxes: readonly Box[];
+  readonly zones: readonly Box[];
   /** Every route the labels' own lines may cross, keyed the same way as `EdgeLabelRequest.id`. */
   readonly lines: ReadonlyMap<string, readonly LayoutPoint[]>;
 };
@@ -59,14 +53,6 @@ const PENALTY = 2000;
 
 type Rect = { readonly left: number; readonly top: number; readonly right: number; readonly bottom: number };
 
-type Segment = {
-  readonly edge: string;
-  readonly horizontal: boolean;
-  readonly at: number;
-  readonly lo: number;
-  readonly hi: number;
-};
-
 /** A candidate spot: the centre, the run it sits on (or -1 when beside the line), and its positional cost. */
 type Candidate = { readonly center: LayoutPoint; readonly host: number; readonly cost: number };
 
@@ -80,34 +66,23 @@ const rectAround = (center: LayoutPoint, width: number, height: number): Rect =>
 const rectsOverlap = (a: Rect, b: Rect, margin: number): boolean =>
   a.left < b.right + margin && a.right > b.left - margin && a.top < b.bottom + margin && a.bottom > b.top - margin;
 
-const boxRect = (box: LabelBox): Rect => ({
+const boxRect = (box: Box): Rect => ({
   left: box.x,
   top: box.y,
   right: box.x + box.width,
   bottom: box.y + box.height,
 });
 
-const segmentInRect = (segment: Segment, rect: Rect, margin: number): boolean =>
-  segment.horizontal
-    ? segment.at > rect.top - margin &&
-      segment.at < rect.bottom + margin &&
-      segment.hi > rect.left - margin &&
-      segment.lo < rect.right + margin
-    : segment.at > rect.left - margin &&
-      segment.at < rect.right + margin &&
-      segment.hi > rect.top - margin &&
-      segment.lo < rect.bottom + margin;
-
-const segmentsOf = (edge: string, points: readonly LayoutPoint[]): Segment[] => {
-  const out: Segment[] = [];
-  for (let index = 0; index + 1 < points.length; index++) {
-    const a = points[index]!;
-    const b = points[index + 1]!;
-    if (a.y === b.y) out.push({ edge, horizontal: true, at: a.y, lo: Math.min(a.x, b.x), hi: Math.max(a.x, b.x) });
-    else out.push({ edge, horizontal: false, at: a.x, lo: Math.min(a.y, b.y), hi: Math.max(a.y, b.y) });
-  }
-  return out;
-};
+const runInRect = (run: RouteRun, rect: Rect, margin: number): boolean =>
+  run.horizontal
+    ? run.at > rect.top - margin &&
+      run.at < rect.bottom + margin &&
+      run.hi > rect.left - margin &&
+      run.lo < rect.right + margin
+    : run.at > rect.left - margin &&
+      run.at < rect.right + margin &&
+      run.hi > rect.top - margin &&
+      run.lo < rect.bottom + margin;
 
 const routeLength = (points: readonly LayoutPoint[]): number => {
   let total = 0;
@@ -201,8 +176,7 @@ export const placeEdgeLabels = (
     minRun: options.minRun ?? DEFAULT_MIN_RUN,
     ratios: options.ratios ?? DEFAULT_RATIOS,
   };
-  const segments = new Map<string, Segment[]>();
-  for (const [id, points] of world.lines) segments.set(id, segmentsOf(id, points));
+  const runs = new Map([...world.lines].map(([id, points]) => [id, runsOf(id, points)] as const));
   const boxRects = world.boxes.map(boxRect);
   const zoneRects = world.zones.map(boxRect);
 
@@ -228,10 +202,10 @@ export const placeEdgeLabels = (
       for (const box of boxRects) if (rectsOverlap(rect, box, BOX_MARGIN)) cost += PENALTY;
       for (const other of placedRects) if (rectsOverlap(rect, other, LABEL_MARGIN)) cost += PENALTY;
       for (const zone of zoneRects) if (rectsOverlap(rect, zone, 0)) cost += 1500;
-      for (const [id, list] of segments) {
-        for (const [index, segment] of list.entries()) {
+      for (const [id, list] of runs) {
+        for (const [index, run] of list.entries()) {
           if (id === request.id && index === candidate.host) continue;
-          if (segmentInRect(segment, rect, LINE_MARGIN)) cost += id === request.id ? 200 : 600;
+          if (runInRect(run, rect, LINE_MARGIN)) cost += id === request.id ? 200 : 600;
         }
       }
       if (cost < bestCost) {

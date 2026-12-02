@@ -1,6 +1,7 @@
 /**
  * The layout-complexity ratchet: the best total score measured for each
- * fixture in `./run.ts`'s `FIXTURES`, as of the last time someone deliberately
+ * fixture in `./run.ts`'s `FIXTURES` and `BOARD_FIXTURES`, as of the last time
+ * someone deliberately
  * improved layout/routing. `dev/layout-bench.test.ts` asserts the current
  * score never exceeds this, so a regression fails CI instead of quietly
  * shipping.
@@ -429,6 +430,10 @@ export const LAYOUT_BENCH_BASELINE: Readonly<Record<string, number>> = {
   'synthetic-self-reference': 328.5345323741007,
   'synthetic-random-1': 4562.875239490461,
   'synthetic-random-2': 5301.674502986938,
+  'bpmn-order': 468.3461859858939,
+  'bpmn-retry': 109.32995328872617,
+  'state-checkout': 253.3154066985646,
+  'arch-map-checkout': 718.0095152423787,
 };
 
 /**
@@ -523,6 +528,10 @@ export const LAYOUT_BENCH_CROSSINGS_BASELINE: Readonly<Record<string, number>> =
   'synthetic-self-reference': 2,
   'synthetic-random-1': 31,
   'synthetic-random-2': 40,
+  'bpmn-order': 3,
+  'bpmn-retry': 0,
+  'state-checkout': 1,
+  'arch-map-checkout': 6,
 };
 
 /**
@@ -622,6 +631,10 @@ export const LAYOUT_BENCH_OUTLINE_HUGGING_BASELINE: Readonly<Record<string, numb
   'synthetic-self-reference': 0,
   'synthetic-random-1': 5,
   'synthetic-random-2': 15,
+  'bpmn-order': 0,
+  'bpmn-retry': 0,
+  'state-checkout': 0,
+  'arch-map-checkout': 0,
 };
 
 /**
@@ -709,4 +722,11 @@ export const LAYOUT_BENCH_TIME_BASELINE: Readonly<
   'synthetic-self-reference': { layoutMs: 20, routingMs: 20 },
   'synthetic-random-1': { layoutMs: 60, routingMs: 30 },
   'synthetic-random-2': { layoutMs: 60, routingMs: 30 },
+  // The boards' own routers. Their placement is either a layered layout or a
+  // fixed one from authored positions, so `layoutMs` is the smaller half; the
+  // map's lane search over frames is the one that costs real time per fixture.
+  'bpmn-order': { layoutMs: 20, routingMs: 40 },
+  'bpmn-retry': { layoutMs: 20, routingMs: 20 },
+  'state-checkout': { layoutMs: 20, routingMs: 40 },
+  'arch-map-checkout': { layoutMs: 20, routingMs: 120 },
 };

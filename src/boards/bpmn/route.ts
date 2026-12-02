@@ -2,7 +2,17 @@ import type { LayoutPoint, LayoutResult, PlacedNode } from '../../lib/layout/lay
 import type { BpmnData, BpmnFlow, BpmnNode } from './model';
 
 import { edgeReach, markerZone, type EdgeSpec } from '../../components/diagram/edge';
-import { placeEdgeLabels, type LabelBox } from '../../lib/layout/edge-labels';
+import {
+  boxOf,
+  centreOf,
+  inflate,
+  overlaps,
+  segmentsOf,
+  segmentEntersBox,
+  segmentTouchesBox,
+  type Box,
+} from '../../lib/layout/box';
+import { placeEdgeLabels } from '../../lib/layout/edge-labels';
 import {
   horizontalBlocked,
   routeAroundObstacles,
@@ -12,39 +22,27 @@ import {
 import { endFrame } from '../../lib/layout/path-steps';
 import { staggeredEdgePorts, type EdgePorts, type PortSide } from '../../lib/layout/ports';
 import { nudgeParallelRoutes } from '../../lib/layout/route-nudge';
+import { simplifyRoute } from '../../lib/layout/simplify';
 import { BPMN_PAD_X, type BpmnBands, type BpmnPoolBand } from './layout';
 import { flowSpec } from './markers';
 import { externalLabel, flowLabelSize, nodeShape, outlinePoint } from './shapes';
 
 /** Sequence flows stay inside their pool, message flows cross the gap between two pools, and associations reach an artifact from the node it annotates. */
 const CLEAR = 14;
-const STUB = Math.max(17, 0);
+/** The least straight run a flow keeps at a port: the end glyph and its trim are laid out along it. */
+const MIN_PORT_RUN = 17;
 const LABEL_MARGIN = 4;
-
-type Box = { readonly x: number; readonly y: number; readonly width: number; readonly height: number };
-
-export type BpmnRouteExtra = {
-  readonly labels: ReadonlyMap<string, LayoutPoint>;
-  readonly nodeLabels: ReadonlyMap<string, Box>;
-};
-
-const EXTRA = new WeakMap<LayoutResult, BpmnRouteExtra>();
+/** The square kept clear around a flow's end, so a caption never lands on an arrowhead. */
+const END_ZONE = 24;
 
 export const bpmnFlowLabelPoint = (layout: LayoutResult | null, id: string): LayoutPoint | null =>
-  (layout === null ? undefined : EXTRA.get(layout)?.labels.get(id)) ?? null;
+  layout?.labels?.get(id) ?? null;
 
 export const bpmnNodeLabelBox = (layout: LayoutResult | null, id: string): Box | null =>
-  (layout === null ? undefined : EXTRA.get(layout)?.nodeLabels.get(id)) ?? null;
+  layout?.nodeLabels?.get(id) ?? null;
 
 const clamp = (value: number, low: number, high: number): number => Math.min(high, Math.max(low, value));
-const boxOf = (node: PlacedNode): Box => ({ x: node.x, y: node.y, width: node.width, height: node.height });
-const centreOf = (node: PlacedNode): LayoutPoint => ({ x: node.x + node.width / 2, y: node.y + node.height / 2 });
-const inflate = (box: Box, by: number): Box => ({
-  x: box.x - by,
-  y: box.y - by,
-  width: box.width + by * 2,
-  height: box.height + by * 2,
-});
+const centreOfNode = (node: PlacedNode): LayoutPoint => centreOf(boxOf(node));
 
 const directionOf = (side: PortSide): LayoutPoint => {
   if (side === 'left') return { x: -1, y: 0 };
@@ -57,37 +55,9 @@ const stepOut = (point: LayoutPoint, side: PortSide, distance: number): LayoutPo
   return { x: point.x + dir.x * distance, y: point.y + dir.y * distance };
 };
 
-const simplify = (points: readonly LayoutPoint[]): LayoutPoint[] => {
-  const out: LayoutPoint[] = [];
-  for (const point of points) {
-    const last = out.at(-1);
-    if (last !== undefined && last.x === point.x && last.y === point.y) continue;
-    const before = out.at(-2);
-    if (last !== undefined && before !== undefined) {
-      const collinear = (before.x === last.x && last.x === point.x) || (before.y === last.y && last.y === point.y);
-      if (collinear) {
-        out.pop();
-        const previous = out.at(-1);
-        if (previous !== undefined && previous.x === point.x && previous.y === point.y) continue;
-      }
-    }
-    out.push({ x: Math.round(point.x * 100) / 100, y: Math.round(point.y * 100) / 100 });
-  }
-  return out;
-};
-
-const segmentsOf = (points: readonly LayoutPoint[]): RouteSegment[] =>
-  points.slice(1).map((point, index) => [points[index]!, point] as RouteSegment);
-
-const segmentHitsBox = (segment: RouteSegment, box: Box, margin = 0): boolean => {
-  const [a, b] = segment;
-  return (
-    Math.max(a.x, b.x) > box.x - margin &&
-    Math.min(a.x, b.x) < box.x + box.width + margin &&
-    Math.max(a.y, b.y) > box.y - margin &&
-    Math.min(a.y, b.y) < box.y + box.height + margin
-  );
-};
+/** BPMN shapes sit on fractional outlines, so a route keeps its points to two decimals. */
+const SIMPLIFY = { precision: 2 } as const;
+const simplify = (points: readonly LayoutPoint[]): readonly LayoutPoint[] => simplifyRoute(points, SIMPLIFY);
 
 const poolWalls = (pool: BpmnPoolBand, width: number, contentLeft: number): Box[] => [
   { x: -1000, y: pool.y - 1000, width: width + 2000, height: 1000 },
@@ -108,8 +78,8 @@ const sideFor = (
 ): EndSide => {
   if (flow.kind === 'association') {
     const sideForBox = (own: PlacedNode, other: PlacedNode): PortSide => {
-      const start = centreOf(own);
-      const finish = centreOf(other);
+      const start = centreOfNode(own);
+      const finish = centreOfNode(other);
       const ddx = finish.x - start.x;
       const ddy = finish.y - start.y;
       if (Math.abs(ddx) >= Math.abs(ddy)) return ddx >= 0 ? 'right' : 'left';
@@ -126,24 +96,24 @@ const sideFor = (
     return ownPool !== null && otherPool !== null && ownPool === otherPool
       ? 'bottom'
       : (() => {
-          const ownY = centreOf(end === 'from' ? from : to).y;
-          const otherY = centreOf(end === 'from' ? to : from).y;
+          const ownY = centreOfNode(end === 'from' ? from : to).y;
+          const otherY = centreOfNode(end === 'from' ? to : from).y;
           return otherY < ownY ? 'top' : 'bottom';
         })();
   }
-  const forward = centreOf(to).x >= centreOf(from).x;
+  const forward = centreOfNode(to).x >= centreOfNode(from).x;
   if (!forward) return 'bottom';
   const facing = (own: PlacedNode, other: PlacedNode): PortSide => {
-    const dx = centreOf(other).x - centreOf(own).x;
-    const dy = centreOf(other).y - centreOf(own).y;
+    const dx = centreOfNode(other).x - centreOfNode(own).x;
+    const dy = centreOfNode(other).y - centreOfNode(own).y;
     if (Math.abs(dx) >= Math.abs(dy)) return dx >= 0 ? 'right' : 'left';
     return dy >= 0 ? 'bottom' : 'top';
   };
   const facingEntry = (own: PlacedNode, other: PlacedNode): PortSide => {
     // `own` is the gateway/event being entered; the side that faces `other`
     // is the side pointing at it, not away from it.
-    const dx = centreOf(other).x - centreOf(own).x;
-    const dy = centreOf(other).y - centreOf(own).y;
+    const dx = centreOfNode(other).x - centreOfNode(own).x;
+    const dy = centreOfNode(other).y - centreOfNode(own).y;
     if (Math.abs(dx) >= Math.abs(dy)) return dx >= 0 ? 'right' : 'left';
     return dy >= 0 ? 'bottom' : 'top';
   };
@@ -151,7 +121,7 @@ const sideFor = (
     if (toNode.kind === 'gateway' || toNode.kind === 'event') return facingEntry(to, from);
     return 'left';
   }
-  const dy = centreOf(to).y - centreOf(from).y;
+  const dy = centreOfNode(to).y - centreOfNode(from).y;
   if (fromNode.kind === 'gateway' || fromNode.kind === 'event') return facing(from, to);
   if (Math.abs(dy) < from.height / 2) return 'right';
   return 'right';
@@ -260,13 +230,13 @@ const routeSequence = (context: RouteContext, flow: BpmnFlow, spec: EdgeSpec): r
   const from = context.placed.get(flow.from)!;
   const to = context.placed.get(flow.to)!;
   const pool = poolBandOf(context, flow.from);
-  if (pool === null) return [centreOf(from), centreOf(to)];
-  const forward = centreOf(to).x >= centreOf(from).x;
+  if (pool === null) return [centreOfNode(from), centreOfNode(to)];
+  const forward = centreOfNode(to).x >= centreOfNode(from).x;
   const fromSide = sideFor(flow, 'from', from, to, fromNode, toNode);
   const toSide = sideFor(flow, 'to', from, to, fromNode, toNode);
-  const reach = Math.max(STUB, edgeReach(spec));
-  const fromCentre = centreOf(from);
-  const toCentre = centreOf(to);
+  const reach = Math.max(MIN_PORT_RUN, edgeReach(spec));
+  const fromCentre = centreOfNode(from);
+  const toCentre = centreOfNode(to);
 
   if (!forward) {
     const lane = [...pool.lanes].find((band) => from.y >= band.y && from.y < band.y + band.height);
@@ -279,7 +249,7 @@ const routeSequence = (context: RouteContext, flow: BpmnFlow, spec: EdgeSpec): r
         return (
           source !== undefined &&
           target !== undefined &&
-          centreOf(target).x < centreOf(source).x &&
+          centreOfNode(target).x < centreOfNode(source).x &&
           (context.nodeById.get(edge.from)?.pool ?? null) === fromNode.pool
         );
       })
@@ -433,11 +403,11 @@ const verticalLeg = (
   end: LayoutPoint,
   blockers: readonly Box[],
   preference: 'left' | 'right',
-): LayoutPoint[] => {
+): readonly LayoutPoint[] => {
   if (start.x === end.x && verticalClear(start.x, start.y, end.y, blockers)) return [start, end];
   const sign = Math.sign(end.y - start.y) || 1;
   const span = Math.abs(end.y - start.y);
-  const mids = [...new Set([Math.min(STUB, span / 2), Math.min(16, span / 2), Math.min(24, span / 2)])]
+  const mids = [...new Set([Math.min(MIN_PORT_RUN, span / 2), Math.min(16, span / 2), Math.min(24, span / 2)])]
     .map((distance) => start.y + sign * distance)
     .filter((mid) => Math.abs(mid - start.y) >= 8 && Math.abs(mid - end.y) >= 8);
   const crossing = blockers.filter(
@@ -492,9 +462,11 @@ const routeMessage = (context: RouteContext, flow: BpmnFlow): readonly LayoutPoi
 
   const offset = context.messageOffsets.get(flow.id) ?? 0;
   const wantedSource =
-    (from !== undefined ? centreOf(from).x : to !== undefined ? centreOf(to).x : context.placement.width / 2) + offset;
+    (from !== undefined ? centreOfNode(from).x : to !== undefined ? centreOfNode(to).x : context.placement.width / 2) +
+    offset;
   const wantedTarget =
-    (to !== undefined ? centreOf(to).x : from !== undefined ? centreOf(from).x : context.placement.width / 2) + offset;
+    (to !== undefined ? centreOfNode(to).x : from !== undefined ? centreOfNode(from).x : context.placement.width / 2) +
+    offset;
 
   const sourceX =
     from !== undefined && fromNode !== undefined
@@ -558,13 +530,13 @@ const routeAssociation = (context: RouteContext, flow: BpmnFlow, spec: EdgeSpec)
     fromNode,
     from,
     fromEnd?.side ?? fromSide,
-    projectPort(fromNode, from, fromEnd?.side ?? fromSide, fromEnd?.point ?? centreOf(from)),
+    projectPort(fromNode, from, fromEnd?.side ?? fromSide, fromEnd?.point ?? centreOfNode(from)),
     toNode,
     to,
     toEnd?.side ?? toSide,
-    projectPort(toNode, to, toEnd?.side ?? toSide, toEnd?.point ?? centreOf(to)),
+    projectPort(toNode, to, toEnd?.side ?? toSide, toEnd?.point ?? centreOfNode(to)),
   );
-  const reach = Math.max(STUB, edgeReach(spec));
+  const reach = Math.max(MIN_PORT_RUN, edgeReach(spec));
   const start = stepOut(fromPort, fromEnd?.side ?? fromSide, reach);
   const goal = stepOut(toPort, toEnd?.side ?? toSide, reach);
   const obstacles = [
@@ -611,12 +583,12 @@ const placeNodeLabels = (context: RouteContext, width: number, height: number): 
       box.y + box.height <= height - LABEL_MARGIN;
     const free = (box: Box): boolean =>
       inside(box) &&
-      !nodeBoxes.some((other) => overlap(box, other, 3)) &&
-      ![...placed.values()].some((other) => overlap(box, other, LABEL_MARGIN)) &&
-      !routes.some((segments) => segments.some((segment) => segmentHitsBox(segment, box, 2)));
+      !nodeBoxes.some((other) => overlaps(box, other, 3)) &&
+      ![...placed.values()].some((other) => overlaps(box, other, LABEL_MARGIN)) &&
+      !routes.some((segments) => segments.some((segment) => segmentTouchesBox(segment, box, 2)));
     const score = (box: Box): number =>
       routes.reduce(
-        (total, segments) => total + segments.filter((segment) => segmentHitsBox(segment, box, 2)).length,
+        (total, segments) => total + segments.filter((segment) => segmentTouchesBox(segment, box, 2)).length,
         0,
       );
     const ranked = candidates
@@ -627,12 +599,6 @@ const placeNodeLabels = (context: RouteContext, width: number, height: number): 
   }
   return placed;
 };
-
-const overlap = (a: Box, b: Box, margin: number): boolean =>
-  a.x < b.x + b.width + margin &&
-  a.x + a.width > b.x - margin &&
-  a.y < b.y + b.height + margin &&
-  a.y + a.height > b.y - margin;
 
 const headBoxes = (bands: BpmnBands): Box[] =>
   bands.pools.flatMap((pool) => [
@@ -672,12 +638,6 @@ const laneSegments = (id: string, points: readonly LayoutPoint[]): LaneSegment[]
       },
     ];
   });
-
-const enterBox = (a: LayoutPoint, b: LayoutPoint, box: Box): boolean =>
-  Math.max(a.x, b.x) > box.x + 0.01 &&
-  Math.min(a.x, b.x) < box.x + box.width - 0.01 &&
-  Math.max(a.y, b.y) > box.y + 0.01 &&
-  Math.min(a.y, b.y) < box.y + box.height - 0.01;
 
 /**
  * Pulls apart two routes that ended up sharing one drawn line after the shared
@@ -723,7 +683,8 @@ const separateLanes = (
         const simplified = simplify(moved);
         let safe = true;
         for (let index = 0; index + 1 < simplified.length; index++) {
-          if (obstacles.some((box) => enterBox(simplified[index]!, simplified[index + 1]!, box))) safe = false;
+          if (obstacles.some((box) => segmentEntersBox([simplified[index]!, simplified[index + 1]!], box)))
+            safe = false;
         }
         const stubStart = Math.hypot(simplified[1]!.x - simplified[0]!.x, simplified[1]!.y - simplified[0]!.y);
         const stubEnd = Math.hypot(
@@ -867,7 +828,7 @@ const clearBorderHugs = (
             simplified.slice(1).every((point, segment) => {
               const start = simplified[segment]!;
               if (lengthOf(start, point) < 12) return false;
-              return !boxes.some((box) => enterBox(start, point, box));
+              return !boxes.some((box) => segmentEntersBox([start, point], box));
             }) &&
             Math.hypot(simplified[1]!.x - simplified[0]!.x, simplified[1]!.y - simplified[0]!.y) >= 12.5 &&
             Math.hypot(simplified.at(-1)!.x - simplified.at(-2)!.x, simplified.at(-1)!.y - simplified.at(-2)!.y) >=
@@ -888,6 +849,7 @@ const clearBorderHugs = (
 
 export const withBpmnRoutes = (placement: LayoutResult, data: BpmnData, bands: BpmnBands): LayoutResult => {
   const nodeById = new Map(data.nodes.map((node) => [node.id, node]));
+  const flowById = new Map(data.edges.map((flow) => [flow.id, flow] as const));
   const placed = new Map(placement.nodes.map((node) => [node.id, node]));
   const poolById = new Map(bands.pools.map((pool) => [pool.id, pool]));
 
@@ -985,7 +947,7 @@ export const withBpmnRoutes = (placement: LayoutResult, data: BpmnData, bands: B
     sideOf: ({ node, edge, end }) => {
       const special = specialSides.get(`${node.id}|${edge.id}|${end}`);
       if (special !== undefined) return special;
-      const flow = data.edges.find((candidate) => candidate.id === edge.id);
+      const flow = flowById.get(edge.id);
       const from = placed.get(edge.from);
       const to = placed.get(edge.to);
       const fromNode = nodeById.get(edge.from);
@@ -1007,7 +969,7 @@ export const withBpmnRoutes = (placement: LayoutResult, data: BpmnData, bands: B
     if (flow.kind !== 'message') continue;
     const source = placed.get(flow.from);
     if (source === undefined) continue;
-    const key = String(Math.round(centreOf(source).x));
+    const key = String(Math.round(centreOfNode(source).x));
     const bucket = messageColumns.get(key) ?? [];
     bucket.push(flow);
     messageColumns.set(key, bucket);
@@ -1050,7 +1012,7 @@ export const withBpmnRoutes = (placement: LayoutResult, data: BpmnData, bands: B
   const separationObstacles = [...placed.values()].map(boxOf);
   const nudged = nudgeParallelRoutes(
     [...context.routes].map(([id, points]) => ({ id, points, obstacles })),
-    { trackSpacing: 16, frameClearance: 6, minPortRun: STUB },
+    { trackSpacing: 16, frameClearance: 6, minPortRun: MIN_PORT_RUN },
   );
   for (const [id, points] of nudged) context.routes.set(id, simplify(points));
   for (let round = 0; round < 2; round++) {
@@ -1069,18 +1031,21 @@ export const withBpmnRoutes = (placement: LayoutResult, data: BpmnData, bands: B
     if (label === null || label === '' || points === undefined || points.length < 2) return [];
     return [{ id: flow.id, points, size: flowLabelSize(label) }];
   });
-  const zones: LabelBox[] = data.edges.flatMap((flow) => {
+  const zones: Box[] = data.edges.flatMap((flow) => {
     const points = context.routes.get(flow.id);
     if (points === undefined || points.length < 2) return [];
     const source = nodeById.get(flow.from) ?? null;
     const spec = flowSpec(flow, source);
-    const parts: LabelBox[] = [];
+    const parts: Box[] = [];
     if (spec.start !== null) parts.push(markerZone(spec.start, endFrame(points, 'start')));
     if (spec.end !== null) parts.push(markerZone(spec.end, endFrame(points, 'end')));
     // Keep a caption clear of every end, not only a marked one: the probe
     // treats the whole arrowhead box as the glyph.
     for (const end of [points[0], points.at(-1)]) {
-      if (end !== undefined) parts.push({ x: end.x - 12, y: end.y - 12, width: 24, height: 24 });
+      if (end !== undefined) {
+        const half = END_ZONE / 2;
+        parts.push({ x: end.x - half, y: end.y - half, width: END_ZONE, height: END_ZONE });
+      }
     }
     return parts;
   });
@@ -1104,7 +1069,7 @@ export const withBpmnRoutes = (placement: LayoutResult, data: BpmnData, bands: B
     }
   }
   for (const [id, center] of labels) {
-    const flow = data.edges.find((edge) => edge.id === id);
+    const flow = flowById.get(id);
     if (flow === undefined) continue;
     const size = flowLabelSize(flow.label ?? flow.condition ?? '');
     width = Math.max(width, center.x + size.width / 2 + 16);
@@ -1115,12 +1080,12 @@ export const withBpmnRoutes = (placement: LayoutResult, data: BpmnData, bands: B
     height = Math.max(height, box.y + box.height + 16);
   }
 
-  const result: LayoutResult = {
+  return {
     ...placement,
     width,
     height,
     routes: data.edges.map((flow) => ({ id: flow.id, points: context.routes.get(flow.id) ?? [] })),
+    labels,
+    nodeLabels,
   };
-  EXTRA.set(result, { labels, nodeLabels });
-  return result;
 };

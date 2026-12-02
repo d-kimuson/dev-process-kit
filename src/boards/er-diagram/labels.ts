@@ -1,6 +1,7 @@
 import type { LayoutPoint } from '../../lib/layout/layered';
 import type { ErRelation } from './model';
 
+import { type Box, overlaps } from '../../lib/layout/box';
 import { endDirection } from './notation';
 
 /**
@@ -8,8 +9,6 @@ import { endDirection } from './notation';
  * different boxes. A label goes beyond the crow's-foot along the line, then a
  * clear distance to one side, chosen by what the candidates would overlap.
  */
-
-export type LabelBox = { readonly x: number; readonly y: number; readonly width: number; readonly height: number };
 
 export type LabelPlan = {
   readonly id: string;
@@ -20,7 +19,7 @@ export type LabelPlan = {
   readonly x: number;
   readonly y: number;
   readonly anchor: 'start' | 'middle' | 'end';
-  readonly box: LabelBox;
+  readonly box: Box;
 };
 
 export type RelationLabelPlan = {
@@ -30,8 +29,8 @@ export type RelationLabelPlan = {
 };
 
 export type LabelWorld = {
-  readonly nodes: readonly { readonly id: string; readonly box: LabelBox }[];
-  readonly frames: readonly { readonly box: LabelBox }[];
+  readonly nodes: readonly { readonly id: string; readonly box: Box }[];
+  readonly frames: readonly { readonly box: Box }[];
   readonly edges?: readonly (readonly LayoutPoint[])[];
   readonly width: number;
   readonly height: number;
@@ -48,10 +47,7 @@ const estimatedWidth = (text: string): number => {
 const widthText = (current: string, previous: string | null | undefined): string =>
   previous !== undefined && previous !== null && previous !== current ? `${previous} ${current}` : current;
 
-const boxesOverlap = (a: LabelBox, b: LabelBox): boolean =>
-  a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
-
-const segmentInBox = (a: LayoutPoint, b: LayoutPoint, box: LabelBox): number => {
+const segmentInBox = (a: LayoutPoint, b: LayoutPoint, box: Box): number => {
   if (a.x === b.x) {
     if (a.x <= box.x || a.x >= box.x + box.width) return 0;
     return Math.max(0, Math.min(Math.max(a.y, b.y), box.y + box.height) - Math.max(Math.min(a.y, b.y), box.y));
@@ -60,7 +56,7 @@ const segmentInBox = (a: LayoutPoint, b: LayoutPoint, box: LabelBox): number => 
   return Math.max(0, Math.min(Math.max(a.x, b.x), box.x + box.width) - Math.max(Math.min(a.x, b.x), box.x));
 };
 
-const borderSegments = (box: LabelBox): readonly (readonly [LayoutPoint, LayoutPoint])[] => [
+const borderSegments = (box: Box): readonly (readonly [LayoutPoint, LayoutPoint])[] => [
   [
     { x: box.x, y: box.y },
     { x: box.x + box.width, y: box.y },
@@ -83,7 +79,7 @@ type Candidate = {
   readonly x: number;
   readonly y: number;
   readonly anchor: 'start' | 'middle' | 'end';
-  readonly box: LabelBox;
+  readonly box: Box;
   readonly along: number;
   readonly across: number;
 };
@@ -115,7 +111,7 @@ const candidatesFor = (
       const x = tip.x + u.x * along + normal.x * across;
       const y = tip.y + u.y * along + normal.y * across;
       let anchor: Candidate['anchor'];
-      let box: LabelBox;
+      let box: Box;
       if (horizontal) {
         // Extend along the line, away from the card, not centred back over the
         // edge it just left.
@@ -133,11 +129,11 @@ const candidatesFor = (
   return out;
 };
 
-const scoreCandidate = (candidate: Candidate, world: LabelWorld, occupied: readonly LabelBox[]): number => {
+const scoreCandidate = (candidate: Candidate, world: LabelWorld, occupied: readonly Box[]): number => {
   const { box } = candidate;
   let score = 0;
   if (box.x < 0 || box.y < 0 || box.x + box.width > world.width || box.y + box.height > world.height) score += 1e7;
-  for (const node of world.nodes) if (boxesOverlap(box, node.box)) score += 1e6;
+  for (const node of world.nodes) if (overlaps(box, node.box)) score += 1e6;
   for (const frame of world.frames) {
     for (const [a, b] of borderSegments(frame.box)) {
       if (segmentInBox(a, b, box) > 0) {
@@ -146,7 +142,7 @@ const scoreCandidate = (candidate: Candidate, world: LabelWorld, occupied: reado
       }
     }
   }
-  for (const other of occupied) if (boxesOverlap(box, other)) score += 1e5;
+  for (const other of occupied) if (overlaps(box, other)) score += 1e5;
   for (const points of world.edges ?? []) {
     for (let index = 1; index < points.length; index++) {
       if (segmentInBox(points[index - 1]!, points[index]!, box) > 0.5) {
@@ -167,7 +163,7 @@ const place = (
   text: string,
   widthOf: string,
   world: LabelWorld,
-  occupied: readonly LabelBox[],
+  occupied: readonly Box[],
 ): LabelPlan => {
   let best = candidatesFor(points, end, widthOf, false)[0]!;
   let bestScore = Number.POSITIVE_INFINITY;
@@ -206,7 +202,7 @@ export const relationLabelPlans = (
   routes: ReadonlyMap<string, readonly LayoutPoint[]>,
   world: LabelWorld,
 ): ReadonlyMap<string, RelationLabelPlan> => {
-  const occupied: LabelBox[] = [];
+  const occupied: Box[] = [];
   const plans = new Map<string, RelationLabelPlan>();
   for (const relation of [...relations].sort((a, b) => a.id.localeCompare(b.id))) {
     const points = routes.get(relation.id);

@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 
-import { type RouteBox, type RoutePoint, routeAroundObstacles } from './orthogonal-router';
+import type { Box } from './box';
+
+import { type RoutePoint, routeAroundObstacles } from './orthogonal-router';
 
 const isOrthogonal = (points: readonly RoutePoint[]): boolean =>
   points.every((p, i) => {
@@ -8,7 +10,7 @@ const isOrthogonal = (points: readonly RoutePoint[]): boolean =>
     return prev === undefined || prev.x === p.x || prev.y === p.y;
   });
 
-const segmentHitsBox = (a: RoutePoint, b: RoutePoint, box: RouteBox): boolean => {
+const segmentHitsBox = (a: RoutePoint, b: RoutePoint, box: Box): boolean => {
   if (a.x === b.x) {
     const x = a.x;
     const top = Math.min(a.y, b.y);
@@ -21,7 +23,7 @@ const segmentHitsBox = (a: RoutePoint, b: RoutePoint, box: RouteBox): boolean =>
   return y > box.y && y < box.y + box.height && Math.max(box.x, left) < Math.min(box.x + box.width, right);
 };
 
-const routeHitsBox = (points: readonly RoutePoint[], box: RouteBox): boolean =>
+const routeHitsBox = (points: readonly RoutePoint[], box: Box): boolean =>
   points.some((p, i) => {
     const prev = points[i - 1];
     return prev !== undefined && segmentHitsBox(prev, p, box);
@@ -87,7 +89,7 @@ describe('routeAroundObstacles', () => {
   });
 
   it('finds a path through a corridor between several obstacles packed in 2D', () => {
-    const boxes: RouteBox[] = [
+    const boxes: Box[] = [
       { x: 100, y: 0, width: 80, height: 120 },
       { x: 100, y: 160, width: 80, height: 120 },
       { x: 240, y: 40, width: 80, height: 200 },

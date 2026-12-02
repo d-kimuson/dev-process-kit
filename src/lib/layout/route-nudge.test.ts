@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
+import type { Box } from './box';
 import type { LayoutPoint } from './layered';
-import type { RouteBox } from './orthogonal-router';
 
 import { nudgeParallelRoutes, type NudgeInput } from './route-nudge';
 
@@ -232,7 +232,7 @@ describe('nudgeParallelRoutes', () => {
     return points;
   };
 
-  const randomObstacles = (rand: () => number, count: number): RouteBox[] =>
+  const randomObstacles = (rand: () => number, count: number): Box[] =>
     Array.from({ length: count }, () => ({
       x: Math.floor(rand() * 400),
       y: Math.floor(rand() * 400),

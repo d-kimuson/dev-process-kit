@@ -1,6 +1,6 @@
 /**
- * Prints the ER layout-complexity bench as a table: one row per fixture in
- * `dev/layout-bench/run.ts`'s `FIXTURES`, scored by `scoreLayout`
+ * Prints the layout-complexity bench as a table: one row per fixture in
+ * `dev/layout-bench/run.ts`'s `FIXTURES` and `BOARD_FIXTURES`, scored by `scoreLayout`
  * (`src/lib/layout/metrics.ts`). Run with `pnpm bench:layout`.
  *
  * This is a plain Node script, not a Vite-bundled one, so it loads the
@@ -19,7 +19,7 @@ const formatNumber = (value: number, digits = 2): string =>
 const printTable = (rows: readonly BenchRow[]): void => {
   const columns: readonly { readonly header: string; readonly value: (row: BenchRow) => string }[] = [
     { header: 'fixture', value: (row) => row.name },
-    { header: 'tables', value: (row) => String(row.tableCount) },
+    { header: 'nodes', value: (row) => String(row.nodeCount) },
     { header: 'edges', value: (row) => String(row.edgeCount) },
     { header: 'layoutMs', value: (row) => formatNumber(row.layoutMs) },
     { header: 'routingMs', value: (row) => formatNumber(row.routingMs) },

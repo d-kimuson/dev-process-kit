@@ -10,9 +10,12 @@
 import type { LayoutPoint, LayoutResult, PlacedNode } from '../../lib/layout/layered';
 
 import { END_MARKERS, markerZone } from '../../components/diagram/edge/glyphs';
-import { placeEdgeLabels, type LabelBox } from '../../lib/layout/edge-labels';
+import { centreOf, runsOf, segmentTouchesBox, type Box, type RouteRun } from '../../lib/layout/box';
+import { placeEdgeLabels } from '../../lib/layout/edge-labels';
+import { gridSearch } from '../../lib/layout/grid-search';
 import { routeAroundObstacles } from '../../lib/layout/orthogonal-router';
 import { endFrame } from '../../lib/layout/path-steps';
+import { simplifyRoute } from '../../lib/layout/simplify';
 
 /** A transition, as far as routing it cares. `title` sizes the label. */
 export type StateRouteEdge = {
@@ -23,14 +26,6 @@ export type StateRouteEdge = {
 };
 
 type Side = 'right' | 'bottom' | 'left' | 'top';
-type Box = { readonly x: number; readonly y: number; readonly width: number; readonly height: number };
-type Segment = {
-  readonly edge: string;
-  readonly horizontal: boolean;
-  readonly at: number;
-  readonly lo: number;
-  readonly hi: number;
-};
 
 /** Clearance a route keeps from a state it does not join. */
 const CLEAR = 10;
@@ -85,36 +80,6 @@ const stepOut = (point: LayoutPoint, side: Side, distance: number): LayoutPoint 
   const direction = directionOf(side);
   return { x: point.x + DX[direction]! * distance, y: point.y + DY[direction]! * distance };
 };
-
-const simplify = (points: readonly LayoutPoint[]): LayoutPoint[] => {
-  const out: LayoutPoint[] = [];
-  for (const point of points) {
-    const last = out.at(-1);
-    if (last && last.x === point.x && last.y === point.y) continue;
-    const before = out.at(-2);
-    if (last && before && ((before.x === last.x && last.x === point.x) || (before.y === last.y && last.y === point.y)))
-      out.pop();
-    out.push(point);
-  }
-  return out;
-};
-
-const segmentsOf = (edge: string, points: readonly LayoutPoint[]): Segment[] => {
-  const out: Segment[] = [];
-  for (let index = 0; index + 1 < points.length; index++) {
-    const a = points[index]!;
-    const b = points[index + 1]!;
-    if (a.y === b.y) out.push({ edge, horizontal: true, at: a.y, lo: Math.min(a.x, b.x), hi: Math.max(a.x, b.x) });
-    else out.push({ edge, horizontal: false, at: a.x, lo: Math.min(a.y, b.y), hi: Math.max(a.y, b.y) });
-  }
-  return out;
-};
-
-const segmentHitsBox = (a: LayoutPoint, b: LayoutPoint, box: Box, margin: number): boolean =>
-  Math.max(a.x, b.x) > box.x - margin &&
-  Math.min(a.x, b.x) < box.x + box.width + margin &&
-  Math.max(a.y, b.y) > box.y - margin &&
-  Math.min(a.y, b.y) < box.y + box.height + margin;
 
 type Line = { readonly at: number; readonly priority: number; readonly weight: number };
 
@@ -219,7 +184,7 @@ const search = (
   grid: Grid,
   starts: readonly Terminal[],
   goals: readonly Terminal[],
-  avoid: readonly Segment[],
+  avoid: readonly RouteRun[],
   self: string,
   /** Off while only the sides are being chosen: every candidate shares the side's midpoint then. */
   separateLanes: boolean,
@@ -278,108 +243,71 @@ const search = (
     return penalty;
   };
 
-  const size = nx * ny * 8;
-  const best = new Float64Array(size).fill(Infinity);
-  const previous = new Int32Array(size).fill(-1);
-  const origin = new Int32Array(size).fill(-1);
-  const heapCost: number[] = [];
-  const heapState: number[] = [];
-  const push = (cost: number, state: number): void => {
-    let index = heapCost.length;
-    heapCost.push(cost);
-    heapState.push(state);
-    while (index > 0) {
-      const parent = (index - 1) >> 1;
-      if (heapCost[parent]! <= cost) break;
-      heapCost[index] = heapCost[parent]!;
-      heapState[index] = heapState[parent]!;
-      index = parent;
-    }
-    heapCost[index] = cost;
-    heapState[index] = state;
-  };
-  const pop = (): number => {
-    const top = heapState[0]!;
-    const cost = heapCost.pop()!;
-    const state = heapState.pop()!;
-    const length = heapCost.length;
-    if (length > 0) {
-      let index = 0;
-      for (;;) {
-        let child = index * 2 + 1;
-        if (child >= length) break;
-        if (child + 1 < length && heapCost[child + 1]! < heapCost[child]!) child++;
-        if (heapCost[child]! >= cost) break;
-        heapCost[index] = heapCost[child]!;
-        heapState[index] = heapState[child]!;
-        index = child;
-      }
-      heapCost[index] = cost;
-      heapState[index] = state;
-    }
-    return top;
-  };
-
+  const stateCount = nx * ny * 8;
+  const startsFrom: { readonly state: number; readonly cost: number }[] = [];
+  const originOf = new Map<number, number>();
+  const startCost = new Map<number, number>();
   for (const [index, start] of starts.entries()) {
     const cell = cellOf(start.point);
     if (cell < 0) continue;
     const state = (cell * 4 + start.direction) * 2;
-    if (start.cost >= best[state]!) continue;
-    best[state] = start.cost;
-    origin[state] = index;
-    push(start.cost + heuristic(cell), state);
+    const known = startCost.get(state);
+    if (known !== undefined && start.cost >= known) continue;
+    startCost.set(state, start.cost);
+    originOf.set(state, index);
+    startsFrom.push({ state, cost: start.cost });
   }
 
-  let found: { state: number; goal: number; cost: number } | null = null;
-  while (heapCost.length > 0) {
-    if (found !== null && heapCost[0]! >= found.cost) break;
-    const state = pop();
-    const fresh = state % 2 === 1;
-    const direction = ((state - (state % 2)) / 2) % 4;
-    const cell = (state - (state % 8)) / 8;
-    const cost = best[state]!;
+  const outcome = gridSearch({
+    stateCount,
+    starts: startsFrom,
+    goalPolicy: 'cheapest',
+    heuristic: (state) => heuristic(state >> 3),
+    goal: (state, cost) => {
+      const cell = state >> 3;
+      const direction = (state >> 1) & 3;
+      const fresh = (state & 1) === 1;
+      let reached: { readonly goal: number; readonly cost: number } | null = null;
+      for (const index of goalsAt.get(cell) ?? []) {
+        const goal = goals[index]!;
+        const turns = goal.direction !== direction;
+        if (turns && (fresh || (goal.direction + 2) % 4 === direction)) continue;
+        const total = cost + goal.cost + (turns ? BEND_COST : 0);
+        if (reached === null || total < reached.cost) reached = { goal: index, cost: total };
+      }
+      return reached;
+    },
+    expand: (state, cost, _from, open) => {
+      const fresh = (state & 1) === 1;
+      const direction = (state >> 1) & 3;
+      const cell = state >> 3;
+      const xi = cell % nx;
+      const yi = (cell - xi) / nx;
+      for (let next = 0; next < 4; next++) {
+        if ((next + 2) % 4 === direction) continue;
+        const turns = next !== direction;
+        if (turns && fresh) continue;
+        const nxi = xi + DX[next]!;
+        const nyi = yi + DY[next]!;
+        if (nxi < 0 || nyi < 0 || nxi >= nx || nyi >= ny) continue;
+        const horizontal = next % 2 === 0;
+        const stepCell = horizontal ? yi * nx + Math.min(xi, nxi) : Math.min(yi, nyi) * nx + xi;
+        if ((horizontal ? grid.hBlocked : grid.vBlocked)[stepCell] === 1) continue;
+        const length = horizontal ? Math.abs(xs[nxi]! - xs[xi]!) : Math.abs(ys[nyi]! - ys[yi]!);
+        const weight = horizontal ? grid.yWeight[yi]! : grid.xWeight[xi]!;
+        const total = cost + length * weight + stepPenalty(stepCell, horizontal) + (turns ? BEND_COST : 0);
+        const nextCell = nyi * nx + nxi;
+        open((nextCell * 4 + next) * 2 + (turns && length < MIN_JOG ? 1 : 0), total);
+      }
+    },
+  });
+  if (outcome === null) return null;
 
-    for (const index of goalsAt.get(cell) ?? []) {
-      const goal = goals[index]!;
-      const turns = goal.direction !== direction;
-      if (turns && (fresh || (goal.direction + 2) % 4 === direction)) continue;
-      const total = cost + goal.cost + (turns ? BEND_COST : 0);
-      if (found === null || total < found.cost) found = { state, goal: index, cost: total };
-    }
-
-    const xi = cell % nx;
-    const yi = (cell - xi) / nx;
-    for (let next = 0; next < 4; next++) {
-      if ((next + 2) % 4 === direction) continue;
-      const turns = next !== direction;
-      if (turns && fresh) continue;
-      const nxi = xi + DX[next]!;
-      const nyi = yi + DY[next]!;
-      if (nxi < 0 || nyi < 0 || nxi >= nx || nyi >= ny) continue;
-      const horizontal = next % 2 === 0;
-      const stepCell = horizontal ? yi * nx + Math.min(xi, nxi) : Math.min(yi, nyi) * nx + xi;
-      if ((horizontal ? grid.hBlocked : grid.vBlocked)[stepCell] === 1) continue;
-      const length = horizontal ? Math.abs(xs[nxi]! - xs[xi]!) : Math.abs(ys[nyi]! - ys[yi]!);
-      const weight = horizontal ? grid.yWeight[yi]! : grid.xWeight[xi]!;
-      const total = cost + length * weight + stepPenalty(stepCell, horizontal) + (turns ? BEND_COST : 0);
-      const nextCell = nyi * nx + nxi;
-      const nextState = (nextCell * 4 + next) * 2 + (turns && length < MIN_JOG ? 1 : 0);
-      if (total >= best[nextState]!) continue;
-      best[nextState] = total;
-      previous[nextState] = state;
-      origin[nextState] = origin[state]!;
-      push(total + heuristic(nextCell), nextState);
-    }
-  }
-  if (found === null) return null;
-
-  const points: LayoutPoint[] = [];
-  for (let state = found.state; state >= 0; state = previous[state]!) {
-    const cell = (state - (state % 8)) / 8;
-    points.push({ x: xs[cell % nx]!, y: ys[(cell - (cell % nx)) / nx]! });
-  }
-  points.reverse();
-  return { points, start: origin[found.state]!, goal: found.goal, cost: found.cost };
+  const points = outcome.states.map((state) => {
+    const cell = state >> 3;
+    return { x: xs[cell % nx]!, y: ys[(cell - (cell % nx)) / nx]! };
+  });
+  return { points, start: originOf.get(outcome.states[0]!)!, goal: outcome.goal, cost: outcome.cost };
 };
 
 type Link = StateRouteEdge & { readonly a: Box; readonly b: Box };
@@ -425,7 +353,7 @@ const loadCost = (loads: Loads, id: string, box: Box, side: Side): number => {
 const stubClear = (point: LayoutPoint, side: Side, boxes: readonly Box[], own: Box): boolean => {
   const end = stepOut(point, side, STUB);
   if (end.x < CANVAS_MIN || end.y < CANVAS_MIN) return false;
-  return !boxes.some((box) => box !== own && segmentHitsBox(point, end, box, CLEAR));
+  return !boxes.some((box) => box !== own && segmentTouchesBox([point, end], box, CLEAR));
 };
 
 type SideEnd = { readonly side: Side; readonly port: LayoutPoint; readonly stub: LayoutPoint };
@@ -442,11 +370,9 @@ const axisLines = (points: readonly LayoutPoint[], weight: number): { readonly x
   y: points.map((point) => ({ at: point.y, priority: 0, weight })),
 });
 
-const centerOf = (box: Box): LayoutPoint => ({ x: box.x + box.width / 2, y: box.y + box.height / 2 });
-
 const chooseSides = (links: readonly Link[], boxes: readonly Box[], loads: Loads): Map<string, SideChoice> => {
   const distance = (link: Link): number =>
-    Math.abs(centerOf(link.a).x - centerOf(link.b).x) + Math.abs(centerOf(link.a).y - centerOf(link.b).y);
+    Math.abs(centreOf(link.a).x - centreOf(link.b).x) + Math.abs(centreOf(link.a).y - centreOf(link.b).y);
   const candidates = [...links]
     .sort((p, q) => distance(p) - distance(q) || byId(p.id, q.id))
     .map((link) => ({
@@ -459,7 +385,7 @@ const chooseSides = (links: readonly Link[], boxes: readonly Box[], loads: Loads
     1,
   );
   const grid = buildGrid(boxes, stubs.x, stubs.y);
-  const avoid: Segment[] = [];
+  const avoid: RouteRun[] = [];
   const chosen = new Map<string, SideChoice>();
   for (const { link, starts, goals } of candidates) {
     const found = search(
@@ -484,12 +410,12 @@ const chooseSides = (links: readonly Link[], boxes: readonly Box[], loads: Loads
     const to = goal?.side ?? 'left';
     const points =
       found === null || !start || !goal
-        ? [centerOf(link.a), centerOf(link.b)]
-        : simplify([start.port, ...found.points, goal.port]);
+        ? [centreOf(link.a), centreOf(link.b)]
+        : simplifyRoute([start.port, ...found.points, goal.port]);
     chosen.set(link.id, { from, to, points, cost: found?.cost ?? Infinity });
     loadOf(loads, link.from)[from]++;
     loadOf(loads, link.to)[to]++;
-    avoid.push(...segmentsOf(link.id, points));
+    avoid.push(...runsOf(link.id, points));
   }
   return chosen;
 };
@@ -637,7 +563,7 @@ const straightAnchors = (
     const corridorClear = coordinates.every((at) => {
       const p = portPoint(link.a, side, at);
       const q = portPoint(link.b, FACING[side], at);
-      return !boxes.some((box) => box !== link.a && box !== link.b && segmentHitsBox(p, q, box, CLEAR));
+      return !boxes.some((box) => box !== link.a && box !== link.b && segmentTouchesBox([p, q], box, CLEAR));
     });
     if (!corridorClear) continue;
     for (const [index, member] of members.entries()) anchors.set(member.link.id, coordinates[index]!);
@@ -768,7 +694,7 @@ export const stateLabelSize = (title: string): { readonly width: number; readonl
 
 const LABEL_RATIOS = [0.5, 0.4, 0.6, 0.3, 0.7, 0.2, 0.8, 0.1, 0.9, 0, 1] as const;
 
-const arrowZonesOf = (routes: ReadonlyMap<string, readonly LayoutPoint[]>): LabelBox[] =>
+const arrowZonesOf = (routes: ReadonlyMap<string, readonly LayoutPoint[]>): Box[] =>
   [...routes.values()].flatMap((points) => {
     if (points.length < 2) return [];
     return [markerZone(END_MARKERS.arrow, endFrame(points, 'end'))];
@@ -800,10 +726,8 @@ const placeLabels = (
   return new Map([...placed].map(([id, placement]) => [id, placement.center] as const));
 };
 
-const LABELS = new WeakMap<LayoutResult, ReadonlyMap<string, LayoutPoint>>();
-
 export const stateLabelPoint = (layout: LayoutResult | null, id: string): LayoutPoint | null =>
-  (layout === null ? undefined : LABELS.get(layout)?.get(id)) ?? null;
+  layout?.labels?.get(id) ?? null;
 
 const loopRoute = (from: LayoutPoint, to: LayoutPoint, side: Side): LayoutPoint[] => [
   from,
@@ -837,7 +761,7 @@ export const withStateRoutes = (placement: LayoutResult, edges: readonly StateRo
   const ports = assignPorts(links, loops, sides, boxes, loads);
 
   const routes = new Map<string, readonly LayoutPoint[]>();
-  let avoid: Segment[] = [];
+  let avoid: RouteRun[] = [];
   for (const loop of loops) {
     const from = ports.points.get(`${loop.id}:from`);
     const to = ports.points.get(`${loop.id}:to`);
@@ -845,7 +769,7 @@ export const withStateRoutes = (placement: LayoutResult, edges: readonly StateRo
     if (!from || !to || !side) continue;
     const points = loopRoute(from, to, side);
     routes.set(loop.id, points);
-    avoid.push(...segmentsOf(loop.id, points));
+    avoid.push(...runsOf(loop.id, points));
   }
 
   const pending: Pending[] = [];
@@ -856,13 +780,13 @@ export const withStateRoutes = (placement: LayoutResult, edges: readonly StateRo
     if (!choice || !from || !to) continue;
     if (ports.straight.has(link.id)) {
       routes.set(link.id, [from, to]);
-      avoid.push(...segmentsOf(link.id, [from, to]));
+      avoid.push(...runsOf(link.id, [from, to]));
       continue;
     }
     const start = stepOut(from, choice.from, STUB);
     const goal = stepOut(to, choice.to, STUB);
     pending.push({ link, choice, from, to, start, goal });
-    avoid.push(...segmentsOf(link.id, [from, start]), ...segmentsOf(link.id, [goal, to]));
+    avoid.push(...runsOf(link.id, [from, start]), ...runsOf(link.id, [goal, to]));
   }
   const portLines = axisLines(
     pending.flatMap((entry) => [entry.from, entry.to]),
@@ -891,9 +815,9 @@ export const withStateRoutes = (placement: LayoutResult, edges: readonly StateRo
             boxes.filter((box) => box !== link.a && box !== link.b),
             CLEAR,
           )
-        : simplify([from, ...found.points, to]);
+        : simplifyRoute([from, ...found.points, to]);
     routes.set(link.id, points);
-    avoid.push(...segmentsOf(link.id, points));
+    avoid.push(...runsOf(link.id, points));
   }
   // The first pass routes each transition blind to the ones after it; the second one lets it step around them.
   for (const { link, choice, from, to, start, goal } of pending) {
@@ -906,9 +830,9 @@ export const withStateRoutes = (placement: LayoutResult, edges: readonly StateRo
       true,
     );
     if (found === null) continue;
-    const points = simplify([from, ...found.points, to]);
+    const points = simplifyRoute([from, ...found.points, to]);
     routes.set(link.id, points);
-    avoid = [...avoid.filter((segment) => segment.edge !== link.id), ...segmentsOf(link.id, points)];
+    avoid = [...avoid.filter((segment) => segment.edge !== link.id), ...runsOf(link.id, points)];
   }
 
   const labels = placeLabels(usable, routes, boxes);
@@ -929,12 +853,11 @@ export const withStateRoutes = (placement: LayoutResult, edges: readonly StateRo
     height = Math.max(height, center.y + size.height / 2 + margin);
   }
 
-  const result: LayoutResult = {
+  return {
     ...placement,
     width,
     height,
     routes: edges.map((edge) => ({ id: edge.id, points: routes.get(edge.id) ?? [] })),
+    labels,
   };
-  LABELS.set(result, labels);
-  return result;
 };

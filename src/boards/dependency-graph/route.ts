@@ -6,6 +6,9 @@
 
 import type { LayoutPoint, LayoutResult, PlacedNode } from '../../lib/layout/layered';
 
+import { gridSearch, type GridSearchStart } from '../../lib/layout/grid-search';
+import { simplifyRoute } from '../../lib/layout/simplify';
+
 export type DependencyRouteEdge = { readonly id: string; readonly from: string; readonly to: string };
 
 /** Grid pitch: the gap between two parallel lanes, and the shortest run between two bends. */
@@ -59,55 +62,6 @@ type TreePoint = { readonly port: Port; readonly cells: readonly number[]; reado
 
 type Routed = { readonly from: Port; readonly to: Port; readonly cells: readonly number[] };
 
-class MinHeap {
-  readonly #keys: number[] = [];
-  readonly #values: number[] = [];
-
-  get size(): number {
-    return this.#keys.length;
-  }
-
-  push(key: number, value: number): void {
-    const keys = this.#keys;
-    const values = this.#values;
-    let at = keys.length;
-    keys.push(key);
-    values.push(value);
-    while (at > 0) {
-      const parent = (at - 1) >> 1;
-      if (keys[parent]! <= key) break;
-      keys[at] = keys[parent]!;
-      values[at] = values[parent]!;
-      at = parent;
-    }
-    keys[at] = key;
-    values[at] = value;
-  }
-
-  pop(): number {
-    const keys = this.#keys;
-    const values = this.#values;
-    const top = values[0]!;
-    const key = keys.pop()!;
-    const value = values.pop()!;
-    const size = keys.length;
-    if (size === 0) return top;
-    let at = 0;
-    for (;;) {
-      let child = at * 2 + 1;
-      if (child >= size) break;
-      if (child + 1 < size && keys[child + 1]! < keys[child]!) child++;
-      if (keys[child]! >= key) break;
-      keys[at] = keys[child]!;
-      values[at] = values[child]!;
-      at = child;
-    }
-    keys[at] = key;
-    values[at] = value;
-    return top;
-  }
-}
-
 /** Which side of `node` faces `other`: sideways unless the two share a column. */
 const facingDirection = (node: PlacedNode, other: PlacedNode): number => {
   const dx = other.x + other.width / 2 - (node.x + node.width / 2);
@@ -118,25 +72,6 @@ const facingDirection = (node: PlacedNode, other: PlacedNode): number => {
 
 const sideCost = (direction: number, facing: number): number =>
   direction === facing ? SIDE_COST.facing : (direction ^ facing) === 2 ? SIDE_COST.away : SIDE_COST.across;
-
-const simplify = (points: readonly LayoutPoint[]): readonly LayoutPoint[] => {
-  const result: LayoutPoint[] = [];
-  for (const point of points) {
-    const last = result.at(-1);
-    if (last !== undefined && last.x === point.x && last.y === point.y) continue;
-    const before = result.at(-2);
-    if (
-      last !== undefined &&
-      before !== undefined &&
-      ((before.x === last.x && last.x === point.x) || (before.y === last.y && last.y === point.y))
-    ) {
-      result[result.length - 1] = point;
-      continue;
-    }
-    result.push(point);
-  }
-  return result;
-};
 
 /**
  * Replaces the placement's routes with grid routes; an edge the search cannot
@@ -207,8 +142,6 @@ export const withDependencyRoutes = (placement: LayoutResult, edges: readonly De
   /** Per axis, the net (1-based) whose line runs through a grid point; 0 while free. */
   const occupied = [new Int32Array(cellCount), new Int32Array(cellCount)] as const;
   const trees = new Map<number, Map<number, TreePoint>>();
-  const cost = new Float64Array(cellCount * 4);
-  const previous = new Int32Array(cellCount * 4);
 
   const route = (source: number, target: number): Routed | null => {
     const net = source + 1;
@@ -234,30 +167,6 @@ export const withDependencyRoutes = (placement: LayoutResult, edges: readonly De
       return (dx + dy) / ROUTE_PITCH;
     };
 
-    cost.fill(Number.POSITIVE_INFINITY);
-    previous.fill(-1);
-    const heap = new MinHeap();
-    const startPorts = new Map<number, Port>();
-    const open = (state: number, value: number, from: number): void => {
-      if (value >= cost[state]!) return;
-      cost[state] = value;
-      previous[state] = from;
-      heap.push(value + estimate(state >> 2), state);
-    };
-    for (const cell of tree.keys()) {
-      for (let direction = 0; direction < 4; direction++) open(cell * 4 + direction, BRANCH_COST, -1);
-    }
-    for (const index of portsOf[source]!) {
-      const port = ports[index]!;
-      if (port.owner !== 0 || occupied[port.direction & 1]![port.pin] !== 0) continue;
-      const value = portCost(port, exitFacing) + (tree.size === 0 ? 0 : NEW_PORT_COST);
-      if (!Number.isFinite(value)) continue;
-      const state = port.pin * 4 + port.direction;
-      if (value >= cost[state]!) continue;
-      open(state, value, -1);
-      startPorts.set(state, port);
-    }
-
     const goals = new Map<number, Port[]>();
     for (const index of portsOf[target]!) {
       const port = ports[index]!;
@@ -268,70 +177,80 @@ export const withDependencyRoutes = (placement: LayoutResult, edges: readonly De
     }
     if (goals.size === 0) return null;
 
-    /** Goal candidates share the heap with the search states, offset past them. */
+    /** Goal candidates share the state space with the search states, offset past them. */
     const goalBase = cellCount * 4;
-    const goalCost = new Map<number, number>();
-    const goalFrom = new Map<number, number>();
-
-    while (heap.size > 0) {
-      const state = heap.pop();
-      if (state >= goalBase) {
-        const end = ports[state - goalBase]!;
-        const cells: number[] = [];
-        let at = goalFrom.get(state)!;
-        let first = at;
-        while (at >= 0) {
-          cells.push(at >> 2);
-          first = at;
-          at = previous[at]!;
-        }
-        cells.reverse();
-        const startPort = startPorts.get(first);
-        if (startPort !== undefined) return { from: startPort, to: end, cells };
-        const branch = tree.get(first >> 2)!;
-        return { from: branch.port, to: end, cells: [...branch.cells.slice(0, branch.index), ...cells] };
-      }
-      const cell = state >> 2;
-      const direction = state & 3;
-      const reached = cost[state]!;
-
-      for (const port of goals.get(cell) ?? []) {
-        const inward = port.direction ^ 2;
-        if (direction === port.direction || occupied[port.direction & 1]![cell] !== 0) continue;
-        if (startPorts.get(state) === port) continue;
-        const total = reached + portCost(port, entryFacing) + (direction === inward ? 0 : BEND_COST);
-        const goal = goalBase + port.index;
-        if (total >= (goalCost.get(goal) ?? Number.POSITIVE_INFINITY)) continue;
-        goalCost.set(goal, total);
-        goalFrom.set(goal, state);
-        heap.push(total, goal);
-      }
-
-      const cx = Math.floor(cell / rows);
-      const cy = cell % rows;
-      const fromTree = tree.has(cell);
-      for (let next = 0; next < 4; next++) {
-        if ((next ^ direction) === 2) continue;
-        const nx = cx + DX[next]!;
-        const ny = cy + DY[next]!;
-        if (nx < 0 || ny < 0 || nx >= cols || ny >= rows) continue;
-        const neighbour = cell + STEP[next]!;
-        if (zone[neighbour] === 2 || tree.has(neighbour)) continue;
-        const axis = next & 1;
-        if (occupied[axis]![neighbour] !== 0) continue;
-        if (occupied[axis]![cell] !== 0 && !fromTree) continue;
-        open(
-          neighbour * 4 + next,
-          reached +
-            1 +
-            (next === direction ? 0 : BEND_COST) +
-            (occupied[1 - axis]![neighbour] === 0 ? 0 : CROSSING_COST) +
-            (zone[neighbour] === 1 ? NEAR_COST : 0),
-          state,
-        );
+    const starts: GridSearchStart[] = [];
+    for (const cell of tree.keys()) {
+      for (let direction = 0; direction < 4; direction++) {
+        starts.push({ state: cell * 4 + direction, cost: BRANCH_COST });
       }
     }
-    return null;
+    const startPorts = new Map<number, Port>();
+    const startCost = new Map<number, number>();
+    for (const index of portsOf[source]!) {
+      const port = ports[index]!;
+      if (port.owner !== 0 || occupied[port.direction & 1]![port.pin] !== 0) continue;
+      const value = portCost(port, exitFacing) + (tree.size === 0 ? 0 : NEW_PORT_COST);
+      if (!Number.isFinite(value)) continue;
+      const state = port.pin * 4 + port.direction;
+      const treeStart = tree.has(state >> 2) ? BRANCH_COST : Number.POSITIVE_INFINITY;
+      if (value >= (startCost.get(state) ?? treeStart)) continue;
+      startCost.set(state, value);
+      startPorts.set(state, port);
+      starts.push({ state, cost: value });
+    }
+
+    const found = gridSearch({
+      stateCount: goalBase + ports.length,
+      starts,
+      heuristic: (state) => (state >= goalBase ? 0 : estimate(state >> 2)),
+      goal: (state, value) => (state >= goalBase ? { goal: state - goalBase, cost: value } : null),
+      expand: (state, reached, _from, open) => {
+        if (state >= goalBase) return;
+        const cell = state >> 2;
+        const direction = state & 3;
+
+        for (const port of goals.get(cell) ?? []) {
+          const inward = port.direction ^ 2;
+          if (direction === port.direction || occupied[port.direction & 1]![cell] !== 0) continue;
+          if (startPorts.get(state) === port) continue;
+          const total = reached + portCost(port, entryFacing) + (direction === inward ? 0 : BEND_COST);
+          open(goalBase + port.index, total);
+        }
+
+        const cx = Math.floor(cell / rows);
+        const cy = cell % rows;
+        const fromTree = tree.has(cell);
+        for (let next = 0; next < 4; next++) {
+          if ((next ^ direction) === 2) continue;
+          const nx = cx + DX[next]!;
+          const ny = cy + DY[next]!;
+          if (nx < 0 || ny < 0 || nx >= cols || ny >= rows) continue;
+          const neighbour = cell + STEP[next]!;
+          if (zone[neighbour] === 2 || tree.has(neighbour)) continue;
+          const axis = next & 1;
+          if (occupied[axis]![neighbour] !== 0) continue;
+          if (occupied[axis]![cell] !== 0 && !fromTree) continue;
+          open(
+            neighbour * 4 + next,
+            reached +
+              1 +
+              (next === direction ? 0 : BEND_COST) +
+              (occupied[1 - axis]![neighbour] === 0 ? 0 : CROSSING_COST) +
+              (zone[neighbour] === 1 ? NEAR_COST : 0),
+          );
+        }
+      },
+    });
+    if (found === null) return null;
+
+    const cells = found.states.slice(0, -1).map((state) => state >> 2);
+    const first = found.states[0]!;
+    const end = ports[found.goal]!;
+    const startPort = startPorts.get(first);
+    if (startPort !== undefined) return { from: startPort, to: end, cells };
+    const branch = tree.get(first >> 2)!;
+    return { from: branch.port, to: end, cells: [...branch.cells.slice(0, branch.index), ...cells] };
   };
 
   const commit = (net: number, routed: Routed): void => {
@@ -375,7 +294,7 @@ export const withDependencyRoutes = (placement: LayoutResult, edges: readonly De
     commit(source + 1, routed);
     drawn.set(
       edge.id,
-      simplify([
+      simplifyRoute([
         routed.from.border,
         ...routed.cells.map((cell) => ({ x: cellX(cell), y: cellY(cell) })),
         routed.to.border,

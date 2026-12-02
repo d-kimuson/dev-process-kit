@@ -5,20 +5,21 @@
  * re-routed, which keeps every safety check local to one segment and one obstacle list.
  */
 
+import type { Box } from './box';
 import type { LayoutPoint } from './layered';
 
-import { horizontalBlocked, verticalBlocked, type RouteBox } from './orthogonal-router';
+import { horizontalBlocked, verticalBlocked } from './orthogonal-router';
 
 export type NudgeInput = {
   readonly id: string;
   readonly points: readonly LayoutPoint[];
   /** The exact obstacle set this route was already computed clear of — re-checked before sliding it. */
-  readonly obstacles: readonly RouteBox[];
+  readonly obstacles: readonly Box[];
   /**
    * This edge's own table(s) and frame(s) — excluded from `obstacles` so the edge is never blocked by the card or
    * frame it leaves from — nudged away from when hugged.
    */
-  readonly ownFrames?: readonly RouteBox[];
+  readonly ownFrames?: readonly Box[];
 };
 
 export type NudgeOptions = {
@@ -47,7 +48,7 @@ type Candidate = {
   coord: number;
   readonly rangeMin: number;
   readonly rangeMax: number;
-  readonly obstacles: readonly RouteBox[];
+  readonly obstacles: readonly Box[];
 };
 
 const longestInteriorSegment = (
@@ -73,7 +74,7 @@ const rangesOverlap = (aMin: number, aMax: number, bMin: number, bMax: number): 
  */
 const clearBorders = (
   candidate: Candidate,
-  boxes: readonly RouteBox[],
+  boxes: readonly Box[],
   clearance: number,
   checkBlocked: boolean,
 ): number => {
@@ -104,7 +105,7 @@ const isBlocked = (candidate: Candidate, coord: number): boolean =>
     ? verticalBlocked(coord, candidate.rangeMin, candidate.rangeMax, candidate.obstacles)
     : horizontalBlocked(coord, candidate.rangeMin, candidate.rangeMax, candidate.obstacles);
 
-const hugsBorder = (candidate: Candidate, coord: number, boxes: readonly RouteBox[], clearance: number): boolean =>
+const hugsBorder = (candidate: Candidate, coord: number, boxes: readonly Box[], clearance: number): boolean =>
   boxes.some((box) => {
     const borders =
       candidate.orientation === 'vertical'
@@ -127,7 +128,7 @@ const safeCoord = (
   candidate: Candidate,
   original: number,
   desired: number,
-  hugBoxes: readonly RouteBox[] = [],
+  hugBoxes: readonly Box[] = [],
   hugClearance = 0,
 ): number => {
   const unsafe = (coord: number): boolean =>
@@ -207,7 +208,7 @@ export const nudgeParallelRoutes = (
   const minPortRun = options.minPortRun ?? 0;
 
   const candidates: Candidate[] = [];
-  const ownFramesById = new Map<string, readonly RouteBox[]>();
+  const ownFramesById = new Map<string, readonly Box[]>();
   for (const edge of edges) {
     const found = longestInteriorSegment(edge.points);
     if (found === null) continue;

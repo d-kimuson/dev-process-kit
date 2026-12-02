@@ -6,6 +6,8 @@
  * what makes diagram snapshots stable across reloads.
  */
 
+import type { Box } from './box';
+
 export type LayoutPoint = { readonly x: number; readonly y: number };
 
 /** Port offsets are relative to the node's top-left corner. */
@@ -59,6 +61,10 @@ export type LayoutResult = {
   readonly height: number;
   readonly nodes: readonly PlacedNode[];
   readonly routes: readonly LayoutRoute[];
+  /** Where the router put each edge's caption, keyed by the edge. */
+  readonly labels?: ReadonlyMap<string, LayoutPoint>;
+  /** The caption box the router put beside each node, keyed by the node. */
+  readonly nodeLabels?: ReadonlyMap<string, Box>;
 };
 
 export type LayoutOptions = {
@@ -625,7 +631,7 @@ export const layeredLayout = (
   );
 };
 
-type Box = { readonly id: string; readonly width: number; readonly height: number };
+type PackBox = { readonly id: string; readonly width: number; readonly height: number };
 
 export type LayoutSide = 'left' | 'right' | 'top' | 'bottom';
 
@@ -689,7 +695,7 @@ export const portOnSide = (
  * Used to decide the order boxes go into the pack's rows, not to place them.
  */
 const sequenceByLayeredOrder = (
-  boxes: readonly Box[],
+  boxes: readonly PackBox[],
   edges: readonly LayoutEdgeSpec[],
   sweeps: number,
 ): readonly string[] => {
@@ -711,7 +717,7 @@ export type Packed = {
   readonly height: number;
 };
 
-const rowWidth = (list: readonly Box[], from: number, to: number, spacing: number): number => {
+const rowWidth = (list: readonly PackBox[], from: number, to: number, spacing: number): number => {
   let sum = 0;
   for (let i = from; i < to; i++) sum += list[i]!.width;
   return sum + spacing * Math.max(0, to - from - 1);
@@ -722,7 +728,7 @@ const rowWidth = (list: readonly Box[], from: number, to: number, spacing: numbe
  * array into k parts, minimize the largest part" problem, by DP over (prefix length, row count). Breaking greedily at a
  * shared budget instead strands one box alone in a row with everything else crammed into the rest.
  */
-const packForRowCount = (list: readonly Box[], spacing: number, rowCount: number): Packed => {
+const packForRowCount = (list: readonly PackBox[], spacing: number, rowCount: number): Packed => {
   const n = list.length;
   const k = Math.max(1, Math.min(rowCount, n));
   const INF = Number.POSITIVE_INFINITY;
@@ -743,7 +749,7 @@ const packForRowCount = (list: readonly Box[], spacing: number, rowCount: number
       }
     }
   }
-  const rows: Box[][] = [];
+  const rows: PackBox[][] = [];
   let i = n;
   for (let j = k; j > 0; j--) {
     const p = splitAt[i]![j]!;
@@ -806,7 +812,10 @@ const segmentsCrossEstimate = (
  * A box's port on the side facing `other`, at the middle of that side: the arrangement proxy's stand-in for a real
  * route, since boxes tie on centre-to-centre crossings that differ by dozens of real ones once routed.
  */
-const facingPoint = (box: Box & { x: number; y: number }, other: Box & { x: number; y: number }): LayoutPoint => {
+const facingPoint = (
+  box: PackBox & { x: number; y: number },
+  other: PackBox & { x: number; y: number },
+): LayoutPoint => {
   const cx = box.x + box.width / 2;
   const cy = box.y + box.height / 2;
   const ox = other.x + other.width / 2;
@@ -826,7 +835,7 @@ export const estimatePackedCrossings = (
   sizeOf: ReadonlyMap<string, { readonly width: number; readonly height: number }>,
   edges: readonly { readonly from: string; readonly to: string }[],
 ): number => {
-  const boxOf = (id: string): (Box & { x: number; y: number }) | null => {
+  const boxOf = (id: string): (PackBox & { x: number; y: number }) | null => {
     const position = packed.positions.get(id);
     const size = sizeOf.get(id);
     if (!position || !size) return null;
@@ -1044,7 +1053,7 @@ const LOCAL_SEARCH_EPSILON = 1e-6;
  * bounded adjacent-swap local search, scored by the same real cost function.
  */
 export const arrangeBoxes = (
-  boxes: readonly Box[],
+  boxes: readonly PackBox[],
   edges: readonly LayoutEdgeSpec[],
   spacing: number,
   targetAspect: number,

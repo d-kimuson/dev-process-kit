@@ -2,6 +2,7 @@ import type { LayoutPoint } from '../../lib/layout/layered';
 import type { ErDiagramMessages } from './messages';
 import type { ErCardinality, ErData, ErField, ErFieldDiff, ErRelation, ErTableDiff } from './model';
 
+import { centreOf, segmentsOf, type Box } from '../../lib/layout/box';
 import {
   crossingsAgainst,
   horizontalBlocked,
@@ -12,6 +13,7 @@ import {
 } from '../../lib/layout/orthogonal-router';
 import { roundedSteps, stepsData, type PathStep } from '../../lib/layout/path-steps';
 import { nudgeParallelRoutes, type NudgeInput } from '../../lib/layout/route-nudge';
+import { simplifyRoute } from '../../lib/layout/simplify';
 import { END_GLYPH_REACH } from './notation';
 
 export type ColumnEditor =
@@ -229,8 +231,6 @@ export const concealedRelations = (
   return new Set(edges.filter(leaves).map((edge) => edge.id));
 };
 
-export type ErBox = { readonly x: number; readonly y: number; readonly width: number; readonly height: number };
-
 export const cardinalityValue = (cardinality: ErCardinality): string => `${cardinality.parent}:${cardinality.child}`;
 
 export type CardinalityEditor = {
@@ -239,7 +239,7 @@ export type CardinalityEditor = {
   readonly failed: boolean;
 };
 
-export type AggregateGroup = { readonly aggregate: string; readonly box: ErBox; readonly tables: readonly string[] };
+export type AggregateGroup = { readonly aggregate: string; readonly box: Box; readonly tables: readonly string[] };
 
 /** Also sizes the layout's `groupSpacing`, so a dragged frame has room to breathe. */
 export const GROUP_PADDING = 18;
@@ -252,7 +252,7 @@ export const GROUP_LABEL_SPACE = 22;
 
 export type BoundedContextGroup = {
   readonly boundedContext: string;
-  readonly box: ErBox;
+  readonly box: Box;
   readonly tables: readonly string[];
 };
 
@@ -279,7 +279,7 @@ export const BC_GAP_ROW = 160;
 export const BC_GAP_COLUMN = 120;
 
 /** Shared by every grouping (aggregate, Bounded Context, …). */
-const paddedBox = (boxes: readonly ErBox[], padding: number, labelSpace: number): ErBox => {
+const paddedBox = (boxes: readonly Box[], padding: number, labelSpace: number): Box => {
   const left = Math.min(...boxes.map((box) => box.x));
   const top = Math.min(...boxes.map((box) => box.y));
   const right = Math.max(...boxes.map((box) => box.x + box.width));
@@ -292,13 +292,13 @@ const paddedBox = (boxes: readonly ErBox[], padding: number, labelSpace: number)
   };
 };
 
-const groupsOf = <T extends { readonly id: string; readonly box: ErBox | null }>(
+const groupsOf = <T extends { readonly id: string; readonly box: Box | null }>(
   tables: readonly T[],
   keyOf: (table: T) => string | null,
   padding: number,
   labelSpace: number,
-): readonly { readonly key: string; readonly box: ErBox; readonly tables: readonly string[] }[] => {
-  const byKey = new Map<string, { readonly id: string; readonly box: ErBox }[]>();
+): readonly { readonly key: string; readonly box: Box; readonly tables: readonly string[] }[] => {
+  const byKey = new Map<string, { readonly id: string; readonly box: Box }[]>();
   for (const table of tables) {
     const key = keyOf(table);
     if (key === null || table.box === null) continue;
@@ -320,7 +320,7 @@ const groupsOf = <T extends { readonly id: string; readonly box: ErBox | null }>
  * measured, takes part in no group.
  */
 export const aggregateGroups = (
-  tables: readonly { readonly id: string; readonly aggregate: string | null; readonly box: ErBox | null }[],
+  tables: readonly { readonly id: string; readonly aggregate: string | null; readonly box: Box | null }[],
 ): readonly AggregateGroup[] =>
   groupsOf(tables, (table) => table.aggregate, GROUP_PADDING, GROUP_LABEL_SPACE).map((group) => ({
     aggregate: group.key,
@@ -334,7 +334,7 @@ export const aggregateGroups = (
  * group.
  */
 export const boundedContextGroups = (
-  tables: readonly { readonly id: string; readonly boundedContext: string | null; readonly box: ErBox | null }[],
+  tables: readonly { readonly id: string; readonly boundedContext: string | null; readonly box: Box | null }[],
 ): readonly BoundedContextGroup[] =>
   groupsOf(tables, (table) => table.boundedContext, BC_PADDING, BC_LABEL_SPACE).map((group) => ({
     boundedContext: group.key,
@@ -348,12 +348,10 @@ export const boundedContextGroups = (
  */
 type RouteSide = 'left' | 'right' | 'top' | 'bottom';
 
-const centreOf = (box: ErBox): LayoutPoint => ({ x: box.x + box.width / 2, y: box.y + box.height / 2 });
-
 const clampPort = (value: number, low: number, high: number): number => Math.min(high, Math.max(low, value));
 
 /** The dominant axis first, so a mostly horizontal relation leaves sideways. */
-const facingSide = (from: ErBox, to: ErBox): RouteSide => {
+const facingSide = (from: Box, to: Box): RouteSide => {
   const a = centreOf(from);
   const b = centreOf(to);
   const dx = b.x - a.x;
@@ -370,7 +368,7 @@ const PORT_INSET = 12;
  * top/bottom the same row fraction picks an x, so two relations leaving
  * different columns still separate.
  */
-const portOnSide = (box: ErBox, side: RouteSide, anchor: LayoutPoint): LayoutPoint => {
+const portOnSide = (box: Box, side: RouteSide, anchor: LayoutPoint): LayoutPoint => {
   const innerY = clampPort(anchor.y - box.y, PORT_INSET, Math.max(PORT_INSET, box.height - PORT_INSET));
   const rowFraction = box.height <= 0 ? 0.5 : innerY / box.height;
   const alongEdge =
@@ -392,14 +390,14 @@ const portOnSide = (box: ErBox, side: RouteSide, anchor: LayoutPoint): LayoutPoi
 const directedPorts = (
   relation: { readonly from: string; readonly to: string },
   points: readonly LayoutPoint[],
-  tables: readonly { readonly id: string; readonly box: ErBox }[],
+  tables: readonly { readonly id: string; readonly box: Box }[],
 ): {
   readonly start: LayoutPoint;
   readonly end: LayoutPoint;
   readonly startSide: RouteSide;
   readonly endSide: RouteSide;
-  readonly source: ErBox;
-  readonly target: ErBox;
+  readonly source: Box;
+  readonly target: Box;
 } | null => {
   const start = points[0];
   const end = points.at(-1);
@@ -451,31 +449,12 @@ const outward = (side: RouteSide): LayoutPoint => {
 export const detourRoute = (
   start: LayoutPoint,
   end: LayoutPoint,
-  boxes: readonly ErBox[],
+  boxes: readonly Box[],
   margin: number,
   avoid: readonly RouteSegment[] = [],
-  outlines: readonly ErBox[] = [],
-  blocked: readonly ErBox[] = [],
+  outlines: readonly Box[] = [],
+  blocked: readonly Box[] = [],
 ): readonly LayoutPoint[] => routeAroundObstacles(start, end, boxes, margin, avoid, outlines, blocked);
-
-const simplifyRoute = (points: readonly LayoutPoint[]): readonly LayoutPoint[] => {
-  const out: LayoutPoint[] = [];
-  for (const point of points) {
-    const a = out.at(-2);
-    const b = out.at(-1);
-    if (a !== undefined && b !== undefined && a.x === b.x && b.x === point.x) {
-      out[out.length - 1] = point;
-      continue;
-    }
-    if (a !== undefined && b !== undefined && a.y === b.y && b.y === point.y) {
-      out[out.length - 1] = point;
-      continue;
-    }
-    if (b !== undefined && b.x === point.x && b.y === point.y) continue;
-    out.push(point);
-  }
-  return out;
-};
 
 /**
  * The layered layout's default loop wraps around the card and crosses every other
@@ -486,7 +465,7 @@ const simplifyRoute = (points: readonly LayoutPoint[]): readonly LayoutPoint[] =
 const selfLoopRoute = (
   relation: { readonly from: string; readonly to: string },
   points: readonly LayoutPoint[],
-  tables: readonly { readonly id: string; readonly box: ErBox }[],
+  tables: readonly { readonly id: string; readonly box: Box }[],
   margin: number,
   avoid: readonly RouteSegment[],
 ): readonly LayoutPoint[] => {
@@ -555,9 +534,9 @@ const selfLoopRoute = (
 export const relationRoute = (
   relation: { readonly from: string; readonly to: string },
   points: readonly LayoutPoint[],
-  tables: readonly { readonly id: string; readonly box: ErBox }[],
+  tables: readonly { readonly id: string; readonly box: Box }[],
   margin: number,
-  frames: readonly { readonly box: ErBox; readonly members: readonly string[] }[] = [],
+  frames: readonly { readonly box: Box; readonly members: readonly string[] }[] = [],
   avoid: readonly RouteSegment[] = [],
 ): readonly LayoutPoint[] => {
   if (relation.from === relation.to) return selfLoopRoute(relation, points, tables, margin, avoid);
@@ -609,9 +588,6 @@ export const relationRoute = (
   return simplifyRoute([ports.start, ...middle, ports.end]);
 };
 
-const segmentsOf = (points: readonly LayoutPoint[]): readonly RouteSegment[] =>
-  points.slice(1).map((point, i) => [points[i]!, point] as const);
-
 /** Manhattan port-to-port distance: the proxy for routing order. */
 const manhattanSpan = (points: readonly LayoutPoint[]): number => {
   const start = points[0];
@@ -633,9 +609,9 @@ const manhattanSpan = (points: readonly LayoutPoint[]): number => {
 export const relationRoutes = (
   relations: readonly { readonly id: string; readonly from: string; readonly to: string }[],
   pointsById: ReadonlyMap<string, readonly LayoutPoint[]>,
-  tables: readonly { readonly id: string; readonly box: ErBox }[],
+  tables: readonly { readonly id: string; readonly box: Box }[],
   margin: number,
-  frames: readonly { readonly box: ErBox; readonly members: readonly string[] }[] = [],
+  frames: readonly { readonly box: Box; readonly members: readonly string[] }[] = [],
 ): ReadonlyMap<string, readonly LayoutPoint[]> => {
   // Group by source table, then route the farthest target of each source first:
   // edges leaving one card share its exit corridor, so the one that turns last
@@ -676,10 +652,10 @@ export const relationRoutes = (
       .filter((table) => table.id !== relation.from && table.id !== relation.to)
       .map((table) => table.box);
     // Own table(s) first, same as `relationRoute`'s own `outlines`.
-    const ownFrames: ErBox[] = tables
+    const ownFrames: Box[] = tables
       .filter((table) => table.id === relation.from || table.id === relation.to)
       .map((table) => table.box);
-    const frameObstacles: ErBox[] = [];
+    const frameObstacles: Box[] = [];
     for (const frame of frames) {
       const owns = frame.members.includes(relation.from) || frame.members.includes(relation.to);
       (owns ? ownFrames : frameObstacles).push(frame.box);

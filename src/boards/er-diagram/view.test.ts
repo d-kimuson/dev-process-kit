@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
+import type { Box } from '../../lib/layout/box';
 import type { PathStep } from '../../lib/layout/path-steps';
 
 import { layeredLayout, type LayoutPoint } from '../../lib/layout/layered';
@@ -13,7 +14,6 @@ import {
   columnIcon,
   concealedRelations,
   detourRoute,
-  type ErBox,
   editorVerdict,
   fieldChanges,
   fieldDetail,
@@ -31,7 +31,7 @@ import {
   type RelationScope,
 } from './view';
 
-const routeHitsBox = (points: readonly { readonly x: number; readonly y: number }[], box: ErBox): boolean =>
+const routeHitsBox = (points: readonly { readonly x: number; readonly y: number }[], box: Box): boolean =>
   points.some((p, i) => {
     const prev = points[i - 1];
     if (prev === undefined) return false;

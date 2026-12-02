@@ -1,7 +1,7 @@
 import type { LayoutPoint } from '../../lib/layout/layered';
-import type { RouteRect } from './route';
 
 import { END_MARKERS, markerZone } from '../../components/diagram/edge/glyphs';
+import { inflate, overlaps, type Box } from '../../lib/layout/box';
 import { endFrame } from '../../lib/layout/path-steps';
 
 /**
@@ -18,9 +18,9 @@ export type LabelledRoute = {
 };
 
 export type LabelObstacles = {
-  readonly cards: readonly RouteRect[];
-  readonly titles: readonly RouteRect[];
-  readonly frames: readonly RouteRect[];
+  readonly cards: readonly Box[];
+  readonly titles: readonly Box[];
+  readonly frames: readonly Box[];
   readonly routes: readonly { readonly id: string; readonly points: readonly LayoutPoint[] }[];
 };
 
@@ -77,17 +77,7 @@ const chipSizes = (label: string): readonly { readonly width: number; readonly h
   ];
 };
 
-const overlaps = (a: RouteRect, b: RouteRect): boolean =>
-  a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
-
-const inflate = (box: RouteRect, by: number): RouteRect => ({
-  x: box.x - by,
-  y: box.y - by,
-  width: box.width + by * 2,
-  height: box.height + by * 2,
-});
-
-const contains = (outer: RouteRect, inner: RouteRect): boolean =>
+const contains = (outer: Box, inner: Box): boolean =>
   inner.x >= outer.x &&
   inner.y >= outer.y &&
   inner.x + inner.width <= outer.x + outer.width &&
@@ -99,12 +89,12 @@ const lengthOf = (points: readonly LayoutPoint[]): number =>
     return sum + Math.abs(point.x - previous.x) + Math.abs(point.y - previous.y);
   }, 0);
 
-const arrowBox = (points: readonly LayoutPoint[]): RouteRect | null => {
+const arrowBox = (points: readonly LayoutPoint[]): Box | null => {
   if (points.length < 2) return null;
   return markerZone(END_MARKERS.arrow, endFrame(points, 'end'));
 };
 
-const covered = (a: LayoutPoint, b: LayoutPoint, box: RouteRect): number => {
+const covered = (a: LayoutPoint, b: LayoutPoint, box: Box): number => {
   if (a.y === b.y) {
     if (a.y <= box.y || a.y >= box.y + box.height) return 0;
     return Math.max(0, Math.min(Math.max(a.x, b.x), box.x + box.width) - Math.max(Math.min(a.x, b.x), box.x));
@@ -113,11 +103,11 @@ const covered = (a: LayoutPoint, b: LayoutPoint, box: RouteRect): number => {
   return Math.max(0, Math.min(Math.max(a.y, b.y), box.y + box.height) - Math.max(Math.min(a.y, b.y), box.y));
 };
 
-const coveredLength = (points: readonly LayoutPoint[], box: RouteRect): number =>
+const coveredLength = (points: readonly LayoutPoint[], box: Box): number =>
   points.slice(1).reduce((sum, point, index) => sum + covered(points[index]!, point, box), 0);
 
 type Candidate = {
-  readonly box: RouteRect;
+  readonly box: Box;
   readonly beside: boolean;
   readonly along: number;
   /** How far the chip's centre is from its link, for a chip on the link. */
@@ -144,7 +134,7 @@ const candidatesOf = (points: readonly LayoutPoint[], width: number, height: num
       const onLine = !besideOnly.includes(at);
       const centre = horizontal ? { x: from.x + direction * at, y: from.y } : { x: from.x, y: from.y + direction * at };
       const along = walked + at;
-      const boxAt = (dx: number, dy: number): RouteRect => ({
+      const boxAt = (dx: number, dy: number): Box => ({
         x: centre.x + dx - width / 2,
         y: centre.y + dy - height / 2,
         width,
@@ -171,7 +161,7 @@ const candidatesOf = (points: readonly LayoutPoint[], width: number, height: num
 };
 
 export type PlacedLabel = {
-  readonly box: RouteRect;
+  readonly box: Box;
   /** The other links running under the chip. */
   readonly crossing: readonly string[];
   /** How many boundary borders the chip lies across. */
@@ -247,13 +237,13 @@ export const rateLinkLabels = (
 export const placeLinkLabels = (
   labelled: readonly LabelledRoute[],
   obstacles: LabelObstacles,
-): ReadonlyMap<string, RouteRect> =>
+): ReadonlyMap<string, Box> =>
   new Map([...rateLinkLabels(labelled, obstacles)].map(([id, label]) => [id, label.box] as const));
 
 /** Boundary title metrics, matching `.arch-boundary-title` in `styles.ts`. */
 export const BOUNDARY_TITLE = { height: 22, inset: 14, padding: 9, wide: 11.8, narrow: 7.4 } as const;
 
-export const boundaryTitleBox = (frame: RouteRect, label: string): RouteRect => ({
+export const boundaryTitleBox = (frame: Box, label: string): Box => ({
   x: frame.x + BOUNDARY_TITLE.inset,
   y: frame.y - BOUNDARY_TITLE.height / 2,
   width: Math.max(
