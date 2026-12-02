@@ -78,6 +78,28 @@ const create = (document: Document): LabelTooltip => {
     closePopover(host);
   };
 
+  /**
+   * The width the content asks for on one line, up to {@link MAX_WIDTH}: a
+   * short label draws a short pill rather than the widest one with empty space
+   * beside it, and a long one keeps that width and wraps.
+   *
+   * A closed popover has no box to measure, so the host is laid out for the
+   * measurement and put back before the bubble is opened — it is still
+   * transparent at this point, so nothing is drawn at that size.
+   */
+  const naturalWidth = (): number => {
+    host.style.display = 'block';
+    host.style.width = 'max-content';
+    text.style.whiteSpace = 'nowrap';
+    detail.style.whiteSpace = 'nowrap';
+    const measured = bubble.getBoundingClientRect().width;
+    text.style.removeProperty('white-space');
+    detail.style.removeProperty('white-space');
+    host.style.removeProperty('display');
+    host.style.removeProperty('width');
+    return Math.min(MAX_WIDTH, Math.ceil(measured));
+  };
+
   const show = (anchor: Element, content: LabelTooltipContent): void => {
     if (shown?.anchor === anchor && shown.content.text === content.text && shown.content.detail === content.detail)
       return;
@@ -89,14 +111,10 @@ const create = (document: Document): LabelTooltip => {
     const scheme = schemeOf(anchor);
     if (scheme === null) host.style.removeProperty('color-scheme');
     else host.style.setProperty('color-scheme', scheme);
+    const width = naturalWidth();
     host.dataset['shown'] = '';
     stop?.();
-    stop = openPopover(
-      host,
-      anchor,
-      { width: MAX_WIDTH, height: MAX_HEIGHT },
-      { placement: 'top', trackTransform: true },
-    );
+    stop = openPopover(host, anchor, { width, height: MAX_HEIGHT }, { placement: 'top', trackTransform: true });
   };
 
   return { show, hide };
