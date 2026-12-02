@@ -511,7 +511,8 @@ const pageStyles = css`
     position: absolute;
     top: 50%;
     left: calc(var(--dpk-page-nav-rail) - 4px);
-    right: 28px;
+    /* and stops short of the count that closes the row: 12px of badge and gap plus 6px a digit, none without one */
+    right: calc(28px + 12px + var(--dpk-page-tab-count-digits, -2) * 6px);
     transform: translateY(-50%);
     --dpk-inline-edit-lines: 1;
   }
@@ -545,6 +546,7 @@ const pageStyles = css`
 
   .dpk-page-tab-count {
     flex: none;
+    margin-left: auto;
     min-width: 16px;
     height: 16px;
     margin-right: 4px;

@@ -57,7 +57,12 @@ export const railKeyTarget = (key: string, current: number, count: number): numb
 
 const renderTab = (tab: RailTab, on: RailIntents, expanded: boolean): TemplateResult => {
   const editing = expanded && tab.rename !== undefined;
-  return html`<div class="dpk-page-tab-item" role="presentation" ?data-selected=${tab.selected}>
+  return html`<div
+    class="dpk-page-tab-item"
+    role="presentation"
+    ?data-selected=${tab.selected}
+    style=${tab.pending > 0 ? `--dpk-page-tab-count-digits: ${String(tab.pending).length}` : nothing}
+  >
     <button
       class="dpk-page-tab"
       type="button"

@@ -978,6 +978,22 @@ describe('<dpk-page>', () => {
       expect(count('before')).toBeUndefined();
     });
 
+    it('keeps the renamed-in-place name of a page short of its count', async () => {
+      const page = await mountNav('sidebar');
+      const digits = (name: string): string | undefined =>
+        page.renderRoot
+          .querySelector(`[data-page="${name}"]`)
+          ?.closest<HTMLElement>('.dpk-page-tab-item')
+          ?.style.getPropertyValue('--dpk-page-tab-count-digits') || undefined;
+      expect(digits('after')).toBeUndefined();
+      const content = page.querySelector('dpk-page[name="after"] > dpk-view-prototype');
+      if (!isBoard(content)) throw new Error('no page content');
+      for (let index = 0; index < 10; index += 1) content.api.comment('page:prototype', `Note ${index}`);
+      await page.updateComplete;
+      expect(digits('after')).toBe('2');
+      expect(digits('before')).toBeUndefined();
+    });
+
     it('adds a page from the "+" under the tabs, its popover taking the focus', async () => {
       const page = await mountNav('sidebar');
       const add = page.renderRoot.querySelector<HTMLElement>('#dpk-page-list .dpk-page-add');
