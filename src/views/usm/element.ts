@@ -15,7 +15,9 @@ import type { ActionTarget } from '../../core/types';
 import { cardAtom } from '../../components/atoms/card';
 import { controlAtom } from '../../components/atoms/controls';
 import { linkStyles } from '../../components/atoms/link';
-import { defineDialogPanel } from '../../components/dialog-panel/index';
+import { defineDiagramEdge } from '../../components/diagram-edge/index';
+import { defineDiagramNode } from '../../components/diagram-node/index';
+import { defineDiagram } from '../../components/diagram/index';
 import { ViewElement } from '../../core/element';
 import { PopoverController } from '../../core/popover-controller';
 import { SelectController } from '../../core/select/controller';
@@ -318,13 +320,15 @@ export class DpkViewUsm extends ViewElement<UsmState> {
     switch (tab) {
       case 'list':
         return renderStoryTable(m, context, (storyId) => this.#onSelectStory(storyId));
-      case 'dependencies':
-        return renderDependencyGraph(
-          m,
-          presentDependencyGraph(context.state),
-          (storyId) => this.#onSelectStory(storyId),
-          context.navigation['story'],
-        );
+      case 'dependencies': {
+        const storyId = context.navigation['story'];
+        const graph = presentDependencyGraph(context.state, {
+          critical: highlightOf(context.navigation) === 'critical-path',
+        });
+        // Only a story the figure draws can be focused in it.
+        const selection = storyId !== undefined && graph.nodes.some((node) => node.id === storyId) ? storyId : null;
+        return renderDependencyGraph(m, context, graph, selection, (id) => this.#onSelectStory(id));
+      }
       case 'tasks':
         return renderTaskBoard(m, context, presentTaskBoard(context.state), this.#drag, (storyId) =>
           this.#onSelectStory(storyId),
@@ -478,8 +482,10 @@ export class DpkViewUsm extends ViewElement<UsmState> {
 }
 
 export const defineUsmElement = (): void => {
-  // The dependency graph sits in the kit's canvas panel, so the view carries it.
-  defineDialogPanel();
+  // The dependencies tab is drawn by the kit's diagram, so the view carries it.
+  defineDiagram();
+  defineDiagramNode();
+  defineDiagramEdge();
   defineUsmStoryCard();
   defineInternalUsmStoryDetail();
   defineInternalUsmSettingsSection();

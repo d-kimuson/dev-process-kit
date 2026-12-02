@@ -1,27 +1,35 @@
-import { html, nothing, svg, type TemplateResult } from 'lit';
+import { html, nothing, type TemplateResult } from 'lit';
 import { repeat } from 'lit/directives/repeat.js';
 
-import type { DependencyEdge, DependencyGraph, DependencyNode } from '../dependency-graph';
+import type { ViewRenderContext } from '../../../core/shell/contracts';
+import type { DependencyGraph, DependencyNode } from '../dependency-graph';
 import type { UsmMessages } from '../messages';
+import type { StatusTone, UsmState } from '../model';
 
+import { renderHighlightToggle } from './highlight';
 import { statusIcon, statusToneStyle } from './tone';
 
+/** The diagram's own tone for a status tone: only `gray` has another name there. */
+const diagramTone = (tone: StatusTone | undefined): string =>
+  tone === undefined || tone === 'gray' ? 'neutral' : tone;
+
 /**
- * The dependencies tab: every story in a relation as a box, every blocking relation as an
- * arrow from the story that must come first to the one waiting on it. The
- * figure sits in the kit's canvas panel (`dpk-dialog-panel canvas`), so it pans,
- * zooms and fits like the boards do, and a box is a button that opens its story
- * in the panel beside the map.
+ * The dependencies tab: the map's blocking relations drawn by the kit's
+ * diagram component — the same figure the dependency graph board and the
+ * catalog use. It lays the boxes out, routes the lines, bridges their
+ * crossings, and (on a click) focuses the selected story's lines while the
+ * rest fades, so what depends on what can be followed instead of guessed.
  *
- * The boxes and lines come laid out from `presentDependencyGraph`; this only
- * draws them. A finished story is dimmed — it holds no one up any more — and
- * the arrows and boxes on the critical path are brought forward.
+ * What is the map's own is the face of a box (status, key, place), the dimming
+ * of a finished story, and the critical path: its boxes and arrows are marked
+ * only while the map's own toggle is on, which the figure offers in its head.
  */
 export const renderDependencyGraph = (
   m: UsmMessages,
+  context: ViewRenderContext<UsmState>,
   graph: DependencyGraph,
+  selection: string | null,
   open: (storyId: string) => void,
-  selected: string | undefined,
 ): TemplateResult => {
   if (graph.dependencies === 0) {
     return html`<section class="usm-dependencies" data-testid="usm-dependencies">
@@ -31,99 +39,80 @@ export const renderDependencyGraph = (
       </div>
     </section>`;
   }
-  const title = m.dependenciesCanvas;
+  const highlighting = selection !== null && graph.nodes.some((node) => node.id === selection);
   return html`<section class="usm-dependencies" data-testid="usm-dependencies">
-    <dpk-dialog-panel
-      class="dep-panel"
-      canvas
-      label=${title}
-      align="start"
-      initial="fit"
-      content-width=${graph.width}
-      content-height=${graph.height}
-    >
-      <div slot="heading" class="dep-head">
-        <span class="dep-summary">${m.dependencySummary(graph.nodes.length, graph.dependencies)}</span>
-        ${graph.unrelated === 0 ? nothing : html`<span class="dep-unrelated">${m.dependenciesUnrelated(graph.unrelated)}</span>`}
-        <span class="dep-legend">
-          <span class="dep-legend-item" data-kind="critical">${m.dependenciesCriticalLegend}</span>
-          <span class="dep-legend-item" data-kind="finished">${m.dependenciesFinishedLegend}</span>
-        </span>
-      </div>
-      <div class="dep-hint">${m.dependenciesArrowHint}</div>
-      <svg class="dep-lines" width=${graph.width} height=${graph.height} aria-hidden="true">
-        <defs>
-          <marker
-            id="usm-dep-arrow"
-            viewBox="0 0 8 8"
-            refX="7"
-            refY="4"
-            markerWidth="8"
-            markerHeight="8"
-            orient="auto-start-reverse"
-          >
-            <path class="dep-arrow" d="M0,0 L8,4 L0,8 z"></path>
-          </marker>
-          <marker
-            id="usm-dep-arrow-critical"
-            viewBox="0 0 8 8"
-            refX="7"
-            refY="4"
-            markerWidth="8"
-            markerHeight="8"
-            orient="auto-start-reverse"
-          >
-            <path class="dep-arrow" data-kind="critical" d="M0,0 L8,4 L0,8 z"></path>
-          </marker>
-        </defs>
+    <div class="dep-bar">
+      <span class="dep-summary">${m.dependencySummary(graph.nodes.length, graph.dependencies)}</span>
+      ${
+        graph.unrelated === 0
+          ? nothing
+          : html`<span class="dep-unrelated">${m.dependenciesUnrelated(graph.unrelated)}</span>`
+      }
+      ${
+        // The legend says what the marks mean, so it is there only while they are drawn.
+        graph.nodes.some((node) => node.critical) || graph.edges.some((edge) => edge.critical)
+          ? html`<span class="dep-legend">
+              <span class="dep-legend-item" data-kind="critical">${m.dependenciesCriticalLegend}</span>
+            </span>`
+          : nothing
+      }
+      ${renderHighlightToggle(m, context)}
+    </div>
+    <div class="dep-figure">
+      <dpk-diagram
+        label=${m.dependenciesCanvas}
+        direction="right"
+        layout="auto"
+        .selection=${highlighting ? { kind: 'node', id: selection } : null}
+        @dpk-diagram-select=${(event: CustomEvent<{ readonly selection: { kind: string; id: string } | null }>) => {
+          const picked = event.detail.selection;
+          if (picked?.kind === 'node') open(picked.id);
+        }}
+      >
+        ${repeat(
+          graph.nodes,
+          (node) => node.id,
+          (node) => renderNode(m, node),
+        )}
         ${repeat(
           graph.edges,
           (edge) => edge.id,
-          (edge) => renderEdge(edge),
+          (edge) =>
+            html`<dpk-diagram-edge
+              id=${edge.id}
+              from=${edge.from}
+              to=${edge.to}
+              end="arrow"
+              tone=${edge.critical ? 'accent' : 'neutral'}
+            ></dpk-diagram-edge>`,
         )}
-      </svg>
-      ${repeat(
-        graph.nodes,
-        (node) => node.id,
-        (node) => renderNode(m, node, node.id === selected, open),
-      )}
-    </dpk-dialog-panel>
+      </dpk-diagram>
+    </div>
+    ${
+      graph.nodes.some((node) => node.finished)
+        ? html`<p class="dep-finished-note">${m.dependenciesFinishedLegend}</p>`
+        : nothing
+    }
   </section>`;
 };
 
-const pointsOf = (edge: DependencyEdge): string => edge.points.map((point) => `${point.x},${point.y}`).join(' ');
-
-const renderEdge = (edge: DependencyEdge): TemplateResult => svg`<polyline
-  class="dep-line"
-  data-critical=${String(edge.critical)}
-  points=${pointsOf(edge)}
-  marker-end=${`url(#${edge.critical ? 'usm-dep-arrow-critical' : 'usm-dep-arrow'})`}
-></polyline>`;
-
-const renderNode = (
-  m: UsmMessages,
-  node: DependencyNode,
-  selected: boolean,
-  open: (storyId: string) => void,
-): TemplateResult => html`<button
-  class="dep-node"
-  type="button"
+const renderNode = (m: UsmMessages, node: DependencyNode): TemplateResult => html`<dpk-diagram-node
+  id=${node.id}
+  tone=${diagramTone(node.status?.tone)}
   data-story=${node.id}
   data-finished=${String(node.finished)}
   data-critical=${String(node.critical)}
-  aria-current=${selected ? 'true' : nothing}
   aria-label=${`${node.key} ${node.name}`}
-  style=${`${statusToneStyle(node.status?.tone)};left:${node.x}px;top:${node.y}px;width:${node.width}px;height:${node.height}px`}
-  title=${node.name}
-  @click=${() => open(node.id)}
 >
-  <span class="dep-node-head">
-    ${node.status === null ? nothing : statusIcon(node.status)}
-    <span class="dep-node-name">${node.name}</span>
+  <span class="dep-node">
+    <span class="dep-node-head">
+      ${node.status === null ? nothing : statusIcon(node.status)}
+      <span class="dep-node-name">${node.name}</span>
+    </span>
+    <span class="dep-node-meta" style=${statusToneStyle(node.status?.tone)}>
+      <span class="dep-node-key">${node.key}</span>
+      ${node.place === '' ? nothing : html`<span class="dep-node-place">${node.place}</span>`}
+    </span>
+    ${node.critical ? html`<span class="dep-node-mark" title=${m.dependenciesCriticalLegend}></span>` : nothing}
   </span>
-  <span class="dep-node-meta"
-    ><span class="dep-node-key">${node.key}</span>
-    ${node.place === '' ? nothing : html`<span class="dep-node-place">${node.place}</span>`}</span
-  >
-  ${node.critical ? html`<span class="dep-node-mark" title=${m.dependenciesCriticalLegend}></span>` : nothing}
-</button>`;
+</dpk-diagram-node>`;

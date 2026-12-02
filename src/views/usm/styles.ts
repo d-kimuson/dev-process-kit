@@ -934,4 +934,143 @@ export const usmStyles = css`
     color: var(--dpk-ink-faint);
     font-size: 12px;
   }
+  /* ------------------------------------------------- dependencies tab */
+
+  /*
+   * The figure is the kit's diagram: it fits the column and scrolls sideways
+   * when it cannot, so the tab takes the height it needs instead of a canvas.
+   */
+  .usm-dependencies {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 12px 0 40px;
+  }
+  /* The head says how big the figure is and offers the map's own highlight:
+     the counts, then the toggle at the end of the row. */
+  .dep-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 14px;
+    min-width: 0;
+  }
+  .dep-summary {
+    color: var(--dpk-ink-soft);
+    font-family: var(--dpk-mono);
+    font-size: 11.5px;
+  }
+  .dep-unrelated {
+    color: var(--dpk-ink-faint);
+    font-size: 12px;
+  }
+  .dep-legend {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px;
+    color: var(--dpk-ink-soft);
+    font-size: 11.5px;
+  }
+  .dep-legend-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+  }
+  .dep-legend-item::before {
+    content: '';
+    width: 8px;
+    height: 8px;
+    border-radius: 999px;
+    background: var(--dpk-blue);
+  }
+  .dep-figure {
+    min-width: 0;
+    /* Wide enough for a story's name and its key, narrow enough to keep a
+       chain from running off the column. */
+    --dpk-diagram-node-max: 248px;
+    --dpk-diagram-edge-line: color-mix(in srgb, var(--dpk-ink-faint) 78%, transparent);
+  }
+  /* The box's own face: the status, the story's name, then its key and place.
+     The diagram centers a label; a story reads from the left. */
+  .dep-figure dpk-diagram-node {
+    place-items: stretch;
+    padding: 9px 12px;
+    text-align: left;
+  }
+  /* A finished story no longer holds anyone up: it reads as background. */
+  .dep-figure dpk-diagram-node[data-finished='true'] {
+    opacity: 0.5;
+  }
+  .dep-figure dpk-diagram-node[data-finished='true']:hover,
+  .dep-figure dpk-diagram-node[data-finished='true']:focus-visible {
+    opacity: 0.9;
+  }
+  /* On the critical path: the same accent the map's own highlight uses. */
+  .dep-figure dpk-diagram-node[data-critical='true'] {
+    outline: 2px solid color-mix(in srgb, var(--dpk-blue) 70%, transparent);
+    outline-offset: 2px;
+  }
+  .dep-node {
+    position: relative;
+    display: grid;
+    gap: 3px;
+    min-width: 0;
+  }
+  .dep-node-head {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+  }
+  .dep-node-name {
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1.3;
+    overflow-wrap: anywhere;
+  }
+  .dep-node-meta {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+    color: var(--dpk-ink-soft);
+    font-family: var(--dpk-mono);
+    font-size: 11px;
+  }
+  .dep-node-key {
+    flex: none;
+  }
+  .dep-node-place {
+    overflow: hidden;
+    font-family: var(--dpk-body);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  /* The critical-path mark: one dot where the arrow leaves the box. */
+  .dep-node-mark {
+    position: absolute;
+    top: 0;
+    right: 0;
+    width: 6px;
+    height: 6px;
+    border-radius: 999px;
+    background: var(--dpk-blue);
+  }
+  /* The legend under the figure names what the dimming means. */
+  .dep-finished-note {
+    margin: 0;
+    color: var(--dpk-ink-faint);
+    font-size: 11.5px;
+  }
+  .dep-finished-note::before {
+    content: '';
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+    margin-right: 5px;
+    border-radius: 999px;
+    background: var(--dpk-ink-faint);
+    opacity: 0.45;
+  }
 `;
