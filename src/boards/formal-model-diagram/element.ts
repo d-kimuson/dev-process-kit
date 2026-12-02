@@ -5,6 +5,7 @@ import type { CommentTargetOption } from '../../core/types';
 
 import { defineCode } from '../../components/code/index';
 import { defineTagFilter } from '../../components/tag-filter/index';
+import { REVEAL_TARGET_EVENT } from '../../core/shell/reveal';
 import { BoardChromeBase } from '../base/element';
 import { formalModelMessages, type FormalModelMessages } from './messages';
 import {
@@ -180,6 +181,7 @@ export class DpkBoardFormalModelDiagram extends BoardChromeBase<FormalModelData,
     super.connectedCallback();
     this.#buildMachineJson();
     this.addEventListener('dpk-comment-submit', this.#onNestedComment);
+    this.addEventListener(REVEAL_TARGET_EVENT, this.#onRevealTarget);
     document.addEventListener('pointerdown', this.#onDocumentPointerDown, true);
     document.addEventListener('keydown', this.#onDocumentKeydown, true);
     void document.fonts?.ready.then(() => {
@@ -191,6 +193,7 @@ export class DpkBoardFormalModelDiagram extends BoardChromeBase<FormalModelData,
   override disconnectedCallback(): void {
     super.disconnectedCallback();
     this.removeEventListener('dpk-comment-submit', this.#onNestedComment);
+    this.removeEventListener(REVEAL_TARGET_EVENT, this.#onRevealTarget);
     document.removeEventListener('pointerdown', this.#onDocumentPointerDown, true);
     document.removeEventListener('keydown', this.#onDocumentKeydown, true);
     this.#resize?.disconnect();
@@ -330,13 +333,36 @@ export class DpkBoardFormalModelDiagram extends BoardChromeBase<FormalModelData,
     return currentPane(panesOf(this.items()), this.#pane ?? this.pane);
   }
 
-  async #selectPane(pane: Pane): Promise<void> {
+  async #selectPane(pane: Pane, focus: boolean = true): Promise<void> {
     if (pane === this.#currentPane()) return;
     this.#pane = pane;
     this.requestUpdate();
+    if (!focus) return;
     await this.updateComplete;
     this.renderRoot.querySelector<HTMLElement>(`#fm-tab-${pane}`)?.focus();
   }
+
+  /** The pane the target is drawn in, from where it sits: the panes that are not Model carry their own id. */
+  #paneHolding(path: readonly EventTarget[]): Pane {
+    for (const pane of ['states', 'code'] as const) {
+      const holder = this.renderRoot.querySelector(`#fm-pane-${pane}`);
+      if (holder !== null && path.includes(holder)) return pane;
+    }
+    return 'model';
+  }
+
+  /**
+   * Opens the pane a target lives in before the reveal scrolls to it
+   * (`dpk-reveal-target`): a comment on a state node or on the source moves the
+   * reader to that pane. The pick is still the reader's view state, not a
+   * draft action, and the pane switch does not take focus from the review.
+   */
+  readonly #onRevealTarget = (event: Event): void => {
+    const pane = this.#paneHolding(event.composedPath());
+    if (pane === this.#currentPane() || !panesOf(this.items()).includes(pane)) return;
+    event.preventDefault();
+    void this.#selectPane(pane, false);
+  };
 
   readonly #onPaneKeydown = (event: KeyboardEvent): void => {
     const next = nextPane(event.key, this.#currentPane(), panesOf(this.items()));

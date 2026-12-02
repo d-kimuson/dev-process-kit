@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import type { ContextMenuRequest } from '../../core/context-menu/types';
 
+import { askToShow, findTarget } from '../../core/shell/reveal';
 import { DpkBoardFormalModelDiagram } from './element';
 import { defineFormalModelDiagram } from './index';
 import { formalModelMessages } from './messages';
@@ -213,6 +214,29 @@ const button = (element: DpkBoardFormalModelDiagram, label: string): HTMLElement
 const opacity = (element: DpkBoardFormalModelDiagram, model: string): string =>
   query(element, `.qc-card[data-model="${model}"]`).style.opacity;
 
+const RECTS = (): DOMRectList => [new DOMRect(0, 0, 40, 20)] as unknown as DOMRectList;
+const NO_RECTS = (): DOMRectList => [] as unknown as DOMRectList;
+
+/**
+ * A target in one pane, drawn only while that pane is open, then the reveal a
+ * comment in the review runs: ask the board to show it, as `reveal` does, and
+ * let the answer land. A pane that already marks the target is used as it is;
+ * a state node (drawn by the nested board) is stood in for by a marked span.
+ */
+const revealIn = async (element: DpkBoardFormalModelDiagram, pane: string, ref: string): Promise<HTMLElement> => {
+  const holder = query(element, `#fm-pane-${pane}`);
+  if (holder.querySelector(`[data-dpk-target="${ref}"]`) === null) {
+    holder.insertAdjacentHTML('beforeend', `<span data-dpk-target="${ref}"></span>`);
+  }
+  const target = holder.querySelector<HTMLElement>(`[data-dpk-target="${ref}"]`);
+  if (target === null) throw new Error(`no target ${ref}`);
+  vi.spyOn(target, 'getClientRects').mockImplementation(() => (paneHidden(element, pane) ? NO_RECTS() : RECTS()));
+  expect(findTarget(element, ref)).toBe(target);
+  await expect(askToShow(target, ref)).resolves.toBe(true);
+  await settle(element);
+  return target;
+};
+
 describe('dpk-board-formal-model-diagram', () => {
   it('opens on the model, with the state diagram and the code waiting in the DOM', async () => {
     const element = await mount();
@@ -338,6 +362,46 @@ describe('dpk-board-formal-model-diagram', () => {
     expect(paneHidden(element, 'model')).toBe(true);
     expect(query(element, '#fm-tab-states').getAttribute('aria-selected')).toBe('true');
     expect(query(element, '#fm-tab-model').getAttribute('tabindex')).toBe('-1');
+  });
+
+  it('opens the pane a revealed target lives in', async () => {
+    const element = await mount();
+    expect(paneHidden(element, 'states')).toBe(true);
+
+    await revealIn(element, 'states', 'element:model__bookStatus/node/available');
+    expect(paneHidden(element, 'states')).toBe(false);
+    expect(paneHidden(element, 'model')).toBe(true);
+    expect(paneHidden(element, 'code')).toBe(true);
+    expect(query(element, '#fm-tab-states').getAttribute('aria-selected')).toBe('true');
+
+    await revealIn(element, 'code', 'element:model/code');
+    expect(paneHidden(element, 'code')).toBe(false);
+    expect(paneHidden(element, 'states')).toBe(true);
+
+    await revealIn(element, 'model', 'element:model/model/books');
+    expect(paneHidden(element, 'model')).toBe(false);
+    expect(paneHidden(element, 'code')).toBe(true);
+  });
+
+  it('leaves focus in the review when it opens a pane for a target', async () => {
+    const element = await mount();
+    const elsewhere = document.createElement('button');
+    document.body.append(elsewhere);
+    elsewhere.focus();
+
+    await revealIn(element, 'states', 'element:model__bookStatus/node/available');
+    expect(document.activeElement).toBe(elsewhere);
+  });
+
+  it('ignores a reveal for a pane it does not offer', async () => {
+    const element = await mount({ ...raw, machines: [], code: undefined });
+    const model = query(element, '#fm-pane-model');
+    model.insertAdjacentHTML('beforeend', '<span data-dpk-target="element:model/model/books"></span>');
+    const target = query(element, '[data-dpk-target="element:model/model/books"]');
+
+    const event = new CustomEvent('dpk-reveal-target', { bubbles: true, composed: true, cancelable: true });
+    target.dispatchEvent(event);
+    expect(event.defaultPrevented).toBe(false);
   });
 
   it('cycles the panes with the arrow keys and Home / End', async () => {
