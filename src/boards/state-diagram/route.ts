@@ -744,10 +744,8 @@ const placeLabels = (
   return new Map([...placed].map(([id, placement]) => [id, placement.center] as const));
 };
 
-const LABELS = new WeakMap<LayoutResult, ReadonlyMap<string, LayoutPoint>>();
-
 export const stateLabelPoint = (layout: LayoutResult | null, id: string): LayoutPoint | null =>
-  (layout === null ? undefined : LABELS.get(layout)?.get(id)) ?? null;
+  layout?.labels?.find((label) => label.id === id)?.center ?? null;
 
 const loopRoute = (from: LayoutPoint, to: LayoutPoint, side: Side): LayoutPoint[] => [
   from,
@@ -873,12 +871,11 @@ export const withStateRoutes = (placement: LayoutResult, edges: readonly StateRo
     height = Math.max(height, center.y + size.height / 2 + margin);
   }
 
-  const result: LayoutResult = {
+  return {
     ...placement,
     width,
     height,
     routes: edges.map((edge) => ({ id: edge.id, points: routes.get(edge.id) ?? [] })),
+    labels: [...labels].map(([id, center]) => ({ id, center })),
   };
-  LABELS.set(result, labels);
-  return result;
 };
