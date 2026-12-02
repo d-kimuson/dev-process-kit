@@ -1712,6 +1712,32 @@ describe('<dpk-page>', () => {
   });
 
   describe('hash="off"', () => {
+    const USM = `<script type="application/json">${JSON.stringify({
+      title: 'Map',
+      activities: [
+        { id: 'cancel', name: 'Cancel', steps: [{ id: 'find', name: 'Find the order' }] },
+        { id: 'refund', name: 'Refund', steps: [{ id: 'see', name: 'See the refund' }] },
+      ],
+    })}</script>`;
+
+    /** A page content draws its navigation as `hashFor` links; a tab is one of them. */
+    const mountUsm = async (): Promise<{ app: AppElement; usm: DpkViewUsm }> => {
+      window.location.hash = '#foo=bar';
+      const app = document.createElement('dpk-app');
+      if (!(app instanceof AppElement)) throw new Error('not upgraded');
+      app.storage = 'memory';
+      app.hash = 'off';
+      app.innerHTML = `<dpk-page name="scope" label="Scope"><dpk-view-usm>${USM}</dpk-view-usm></dpk-page>`;
+      document.body.append(app);
+      await app.api.ready;
+      await app.updateComplete;
+      const usm = app.querySelector('dpk-view-usm');
+      if (!(usm instanceof DpkViewUsm)) throw new Error('not upgraded');
+      await usm.api.ready;
+      await usm.updateComplete;
+      return { app, usm };
+    };
+
     it('leaves location.hash untouched; boards still switch in memory', async () => {
       window.location.hash = '#foo=bar';
       const page = document.createElement('dpk-app');
@@ -1728,6 +1754,21 @@ describe('<dpk-page>', () => {
       page.api.navigate({ page: 'after' });
       await page.updateComplete;
       expect(page.api.navigation).toMatchObject({ page: 'after' });
+      expect(window.location.hash).toBe('#foo=bar');
+    });
+
+    it('switches a tab of a page content from its link', async () => {
+      const { app, usm } = await mountUsm();
+      const tab = (name: string): HTMLAnchorElement | null =>
+        usm.shadowRoot?.querySelector<HTMLAnchorElement>(`a[role="tab"][data-tab="${name}"]`) ?? null;
+      expect(tab('map')?.getAttribute('aria-selected')).toBe('true');
+
+      tab('list')?.click();
+      await app.updateComplete;
+      await usm.updateComplete;
+
+      expect(tab('list')?.getAttribute('aria-selected')).toBe('true');
+      expect(app.api.navigation).toMatchObject({ page: 'scope', 'scope.tab': 'list' });
       expect(window.location.hash).toBe('#foo=bar');
     });
   });

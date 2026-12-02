@@ -124,6 +124,7 @@ import {
   findComponentProviders,
   readComponentSnapshot,
 } from './shell/comment-targets';
+import { navigationLinkOf } from './shell/dom/navigation-link';
 import { menuAreaOf, menuClearanceOf, type MenuArea } from './shell/floating-menu';
 import { FloatingMenuController } from './shell/floating-menu-controller';
 import { floatingMenuStyles, renderFloatingMenu } from './shell/floating-menu-view';
@@ -989,9 +990,20 @@ export abstract class ViewElement<S, Surface = ViewRenderContext<S>> extends Lit
       this.#boardHost()?.navigate(this.#pagePatch(patch), options);
       return;
     }
+    this.#moveTo(
+      patchNavigation(this.#navigation, patch, this.definition.navigationHierarchy),
+      options.replace ?? false,
+    );
+  }
+
+  /**
+   * Moves to a navigation the caller holds whole — a patch already applied.
+   * `hashFor` answers one, so following a navigation link is this same move.
+   */
+  #moveTo(navigation: Navigation, replace: boolean): void {
     const before = formatHash(this.#effectiveNavigation());
-    this.#navigation = patchNavigation(this.#navigation, patch, this.definition.navigationHierarchy);
-    this.#canonicalizeNavigation(options.replace ?? false);
+    this.#navigation = navigation;
+    this.#canonicalizeNavigation(replace);
     const after = formatHash(this.#effectiveNavigation());
     this.requestUpdate();
     if (before === after) return;
@@ -2353,6 +2365,13 @@ export abstract class ViewElement<S, Surface = ViewRenderContext<S>> extends Lit
         return;
       }
     }
+    // A content's `hashFor` link is read back from the URL, which a root under
+    // `hash="off"` neither writes nor hears; follow the navigation it carries.
+    if (this.#boardId !== null || this.hashMode !== 'off') return;
+    const link = navigationLinkOf(event);
+    if (link === null) return;
+    event.preventDefault();
+    this.#moveTo(parseHash(link.getAttribute('href') ?? ''), false);
   };
 
   #routePreviews(): void {
