@@ -5,7 +5,8 @@ import type { DraftAction } from '../../core/types';
 import type { DiffMessages } from './messages';
 
 import { elementRefSegments } from '../../core/board-model';
-import { lineIdOf, type DiffData, type DiffLine } from './model';
+import { replayElementActions, type ElementActionStep } from '../../core/replay';
+import { lineIdOf, type DiffData } from './model';
 
 export const SUGGEST_CHANGE = 'SUGGEST_CHANGE';
 
@@ -18,6 +19,38 @@ export type Suggestion = {
 
 export const lineKey = (path: string, line: string): string => `${path}\n${line}`;
 
+/** One action applied to the suggestions so far, keyed by line; `null` leaves a type outside the vocabulary unsupported. */
+export const applySuggestion = (
+  m: DiffMessages,
+  data: DiffData,
+  byLine: ReadonlyMap<string, readonly Suggestion[]>,
+  action: DraftAction,
+): ElementActionStep<ReadonlyMap<string, readonly Suggestion[]>> | null => {
+  if (action.type !== SUGGEST_CHANGE) return null;
+  const segments = elementRefSegments(action.target.id);
+  const [, kind, path, line] = segments ?? [];
+  const title = m.suggestTitle(path ?? action.target.id, line?.startsWith('R') ? line.slice(1) : (line ?? ''));
+  const payload = v.safeParse(suggestionPayload, action.payload);
+  if (kind !== 'line' || path === undefined || line === undefined || !line.startsWith('R')) {
+    return { stale: 'target-missing', title };
+  }
+  if (!payload.success) return { stale: 'constraint-violated', title };
+  const key = lineKey(path, line);
+  if (
+    !data.files.some((file) =>
+      file.hunks.some((hunk) => hunk.lines.some((item) => lineKey(file.path, lineIdOf(item)) === key)),
+    )
+  ) {
+    return { stale: 'target-missing', title };
+  }
+  return {
+    data: new Map(byLine).set(key, [...(byLine.get(key) ?? []), { action: action.id, text: payload.output.text }]),
+    title,
+    summary: payload.output.text,
+    tone: 'update',
+  };
+};
+
 export const replaySuggestions = (
   m: DiffMessages,
   data: DiffData,
@@ -26,26 +59,7 @@ export const replaySuggestions = (
   readonly byLine: ReadonlyMap<string, readonly Suggestion[]>;
   readonly results: readonly ElementActionResult[];
 } => {
-  const lines = new Map<string, DiffLine>(
-    data.files.flatMap((file) =>
-      file.hunks.flatMap((hunk) => hunk.lines.map((line) => [lineKey(file.path, lineIdOf(line)), line] as const)),
-    ),
-  );
-  const byLine = new Map<string, Suggestion[]>();
-  const results = actions.map((action): ElementActionResult => {
-    if (action.type !== SUGGEST_CHANGE) return { id: action.id, title: action.type, stale: 'unsupported-action-type' };
-    const segments = elementRefSegments(action.target.id);
-    const [, kind, path, line] = segments ?? [];
-    const title = m.suggestTitle(path ?? action.target.id, line?.startsWith('R') ? line.slice(1) : (line ?? ''));
-    const payload = v.safeParse(suggestionPayload, action.payload);
-    if (kind !== 'line' || path === undefined || line === undefined || !line.startsWith('R')) {
-      return { id: action.id, title, stale: 'target-missing' };
-    }
-    if (!payload.success) return { id: action.id, title, stale: 'constraint-violated' };
-    const key = lineKey(path, line);
-    if (!lines.has(key)) return { id: action.id, title, stale: 'target-missing' };
-    byLine.set(key, [...(byLine.get(key) ?? []), { action: action.id, text: payload.output.text }]);
-    return { id: action.id, title, summary: payload.output.text, tone: 'update' };
-  });
-  return { byLine, results };
+  const initial: ReadonlyMap<string, readonly Suggestion[]> = new Map();
+  const replayed = replayElementActions(initial, actions, (byLine, action) => applySuggestion(m, data, byLine, action));
+  return { byLine: replayed.data, results: replayed.results };
 };

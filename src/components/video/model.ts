@@ -4,6 +4,7 @@ import type { ElementActionResult } from '../../core/element-actions';
 import type { DraftAction } from '../../core/types';
 
 import { elementRefSegments } from '../../core/board-model';
+import { replayElementActions, type ElementActionStep } from '../../core/replay';
 
 export type VideoCue = {
   readonly id?: string;
@@ -327,30 +328,48 @@ export type NoteTitles = {
   readonly noteTitle: (scene: string) => string;
 };
 
+/** One action applied to the notes so far; `null` leaves a type outside the vocabulary unsupported. */
+export const applyNote = (
+  m: NoteTitles,
+  data: VideoData,
+  notes: ReadonlyMap<string, readonly VideoNote[]>,
+  action: DraftAction,
+): ElementActionStep<ReadonlyMap<string, readonly VideoNote[]>> | null => {
+  if (action.type !== ADD_NOTE) return null;
+  const segments = elementRefSegments(action.target.id);
+  const sceneId = segments?.length === 3 && segments[1] === 'scene' ? segments[2] : undefined;
+  const scene = data.scenes.find((candidate) => candidate.id === sceneId);
+  const list = scene === undefined ? undefined : notes.get(scene.id);
+  if (scene === undefined || list === undefined) {
+    return { stale: 'target-missing', title: m.noteTitle(sceneId ?? action.target.id) };
+  }
+  const payload = v.safeParse(addNotePayload, action.payload);
+  const title = m.noteTitle(scene.title);
+  if (!payload.success) return { stale: 'constraint-violated', title };
+  const taken = [...notes.values()].some((items) => items.some((note) => note.id === payload.output.id));
+  if (taken) return { stale: 'constraint-violated', title };
+  return {
+    data: new Map(notes).set(scene.id, [...list, payload.output]),
+    title,
+    summary: payload.output.body,
+    tone: 'create',
+  };
+};
+
 export const replayNotes = (
   m: NoteTitles,
   data: VideoData,
   actions: readonly DraftAction[],
 ): { readonly data: VideoData; readonly results: readonly ElementActionResult[] } => {
-  const notes = new Map(data.scenes.map((scene) => [scene.id, [...scene.notes]]));
-  const ids = new Set(data.scenes.flatMap((scene) => scene.notes.map((note) => note.id)));
-  const results = actions.map((action): ElementActionResult => {
-    if (action.type !== ADD_NOTE) return { id: action.id, title: action.type, stale: 'unsupported-action-type' };
-    const segments = elementRefSegments(action.target.id);
-    const sceneId = segments?.length === 3 && segments[1] === 'scene' ? segments[2] : undefined;
-    const scene = data.scenes.find((candidate) => candidate.id === sceneId);
-    const list = scene === undefined ? undefined : notes.get(scene.id);
-    if (scene === undefined || list === undefined)
-      return { id: action.id, title: m.noteTitle(sceneId ?? action.target.id), stale: 'target-missing' };
-    const payload = v.safeParse(addNotePayload, action.payload);
-    const title = m.noteTitle(scene.title);
-    if (!payload.success || ids.has(payload.output.id)) return { id: action.id, title, stale: 'constraint-violated' };
-    ids.add(payload.output.id);
-    list.push(payload.output);
-    return { id: action.id, title, summary: payload.output.body, tone: 'create' };
-  });
+  const notes: ReadonlyMap<string, readonly VideoNote[]> = new Map(
+    data.scenes.map((scene) => [scene.id, [...scene.notes]]),
+  );
+  const replayed = replayElementActions(notes, actions, (state, action) => applyNote(m, data, state, action));
   return {
-    data: { ...data, scenes: data.scenes.map((scene) => ({ ...scene, notes: notes.get(scene.id) ?? scene.notes })) },
-    results,
+    data: {
+      ...data,
+      scenes: data.scenes.map((scene) => ({ ...scene, notes: replayed.data.get(scene.id) ?? scene.notes })),
+    },
+    results: replayed.results,
   };
 };

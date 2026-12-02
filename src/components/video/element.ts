@@ -2,8 +2,10 @@ import { LitElement, html, nothing, type CSSResultGroup, type PropertyValues, ty
 import { repeat } from 'lit/directives/repeat.js';
 
 import type { ElementActionResult } from '../../core/element-actions';
+import type { ElementActionReplay } from '../../core/replay';
 import type { CommentTargetOption, DraftAction } from '../../core/types';
 
+import { ElementActionHost } from '../../core/element-action-host';
 import {
   iconClose,
   iconComment,
@@ -35,13 +37,14 @@ import {
   layoutTimeline,
   momentOf,
   momentTarget,
+  applyNote,
   parseVideoData,
-  replayNotes,
   sceneIndexAt,
   sceneTarget,
   type Moment,
   type Timeline,
   type VideoData,
+  type VideoNote,
 } from './model';
 import { videoStyles } from './styles';
 
@@ -188,8 +191,8 @@ export class DpkVideo extends LitElement {
   declare private _unrecorded: boolean;
 
   readonly #i18n = new LocaleController(this, () => {
-    this.#targetSignature = '';
-    this.#replay();
+    this.#actions.reset();
+    this.#actions.replay();
   });
   readonly #mixer = new VideoMixer();
   readonly #clock = new AnimationClock();
@@ -205,8 +208,14 @@ export class DpkVideo extends LitElement {
   #sourceElement: Element | null = null;
   #authored: VideoData = emptyVideoData();
   #data: VideoData = emptyVideoData();
-  #actions: readonly DraftAction[] = [];
-  #results: readonly ElementActionResult[] = [];
+  readonly #actions = new ElementActionHost<ReadonlyMap<string, readonly VideoNote[]>>(this, {
+    targets: () => this.#announcedTargets(),
+    source: {
+      base: () => this.#notes(),
+      handle: (notes, action) => applyNote(this.#m, this.#authored, notes, action),
+      onReplay: (replay) => this.#applyReplay(replay),
+    },
+  });
   #source: string | null = null;
   #anchor = { time: 0, now: 0 };
   #raf = 0;
@@ -214,7 +223,6 @@ export class DpkVideo extends LitElement {
   #loading = 0;
   #comments: readonly DraftAction[] = [];
   #submitted: ReadonlySet<string> = new Set();
-  #targetSignature = '';
   #targetsDirty = true;
   #scrubbing = false;
   #stageWidth = 0;
@@ -248,7 +256,7 @@ export class DpkVideo extends LitElement {
 
   override connectedCallback(): void {
     super.connectedCallback();
-    this.#targetSignature = '';
+    this.#actions.reset();
     this.#targetsDirty = true;
     document.addEventListener('fullscreenchange', this.#onFullscreenChange);
     this.toggleAttribute('playing', this._playing);
@@ -276,7 +284,7 @@ export class DpkVideo extends LitElement {
   protected override updated(changed: PropertyValues): void {
     if (this.#targetsDirty || changed.has('_timeline') || changed.has('id') || changed.has('heading')) {
       this.#targetsDirty = false;
-      this.#syncTargets();
+      this.#actions.announce();
     }
     this.toggleAttribute('controls-visible', !this._playing || !this._idle);
     if (changed.has('_timeline')) this.#paint();
@@ -377,16 +385,15 @@ export class DpkVideo extends LitElement {
   }
 
   get elementActions(): readonly DraftAction[] {
-    return this.#actions;
+    return this.#actions.actions;
   }
 
   set elementActions(actions: readonly DraftAction[]) {
-    this.#actions = actions;
-    this.#replay();
+    this.#actions.actions = actions;
   }
 
   get elementActionResults(): readonly ElementActionResult[] {
-    return this.#results;
+    return this.#actions.results;
   }
 
   get #m(): VideoMessages {
@@ -416,12 +423,23 @@ export class DpkVideo extends LitElement {
     return [...comments, ...notes].sort((a, b) => a.time - b.time);
   }
 
-  #replay(): void {
-    const replayed = replayNotes(this.#m, this.#authored, this.#actions);
-    this.#data = replayed.data;
-    this.#results = replayed.results;
+  #notes(): ReadonlyMap<string, readonly VideoNote[]> {
+    return new Map(this.#authored.scenes.map((scene) => [scene.id, scene.notes]));
+  }
+
+  #applyReplay(replay: ElementActionReplay<ReadonlyMap<string, readonly VideoNote[]> | null>): void {
+    this.#data = {
+      ...this.#authored,
+      scenes: this.#authored.scenes.map((scene) => ({
+        ...scene,
+        notes: replay.data?.get(scene.id) ?? scene.notes,
+      })),
+    };
     this.#targetsDirty = true;
-    this.requestUpdate();
+  }
+
+  #announcedTargets(): readonly unknown[] {
+    return [this.commentTargets, this.#actions.results];
   }
 
   async #read(): Promise<void> {
@@ -446,13 +464,13 @@ export class DpkVideo extends LitElement {
     } catch (error) {
       this.pause();
       this.#authored = emptyVideoData();
-      this.#replay();
+      this.#actions.replay();
       this._dataError = error instanceof Error ? error.message : String(error);
       this._timeline = null;
       console.error('[dev-process-kit] invalid video data:', this._dataError);
       return;
     }
-    this.#replay();
+    this.#actions.replay();
     const lengths = await this.#mixer.measure(audioSources(this.#data), (src) => new URL(src, document.baseURI).href);
     if (loading !== this.#loading) return;
     const timeline = layoutTimeline(this.#data, (src) => lengths.get(src) ?? null);
@@ -530,13 +548,6 @@ export class DpkVideo extends LitElement {
   #reflect(name: string, value: string | null): void {
     if (value === null) this.removeAttribute(name);
     else if (this.getAttribute(name) !== value) this.setAttribute(name, value);
-  }
-
-  #syncTargets(): void {
-    const signature = JSON.stringify([this.commentTargets, this.#results]);
-    if (signature === this.#targetSignature) return;
-    this.#targetSignature = signature;
-    this.dispatchEvent(new CustomEvent('dpk-comment-targets-change', { bubbles: true, composed: true }));
   }
 
   #submit(): void {

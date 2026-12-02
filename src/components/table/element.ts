@@ -3,9 +3,11 @@ import { repeat } from 'lit/directives/repeat.js';
 
 import type { ContextMenuGroup, ContextMenuRequest } from '../../core/context-menu/types';
 import type { ElementActionResult } from '../../core/element-actions';
+import type { ElementActionReplay } from '../../core/replay';
 import type { CommentTargetOption, DraftAction } from '../../core/types';
 
 import { contextMenuMessages } from '../../core/context-menu/messages';
+import { ElementActionHost } from '../../core/element-action-host';
 import { iconArrowDown, iconArrowUp, iconGrip, iconTrash } from '../../core/icons';
 import { LocaleController } from '../../core/locale-controller';
 import { SelectController } from '../../core/select/controller';
@@ -17,11 +19,11 @@ import { reviewCommentMenuGroup } from '../comment-composer/controller';
 import { tableMessages, type TableMessages } from './messages';
 import {
   ADD_ROW,
+  applyTableAction,
   DELETE_ROW,
   emptyTableData,
   INITIAL_VIEW_STATE,
   parseTableData,
-  reduceTableActions,
   REORDER_ROW,
   rowTarget,
   SET_CELL,
@@ -59,8 +61,14 @@ export class DpkTable extends LitElement {
   #authored: TableData | null = null;
   #error: string | null = null;
   #data: TableData = emptyTableData();
-  #elementActions: readonly DraftAction[] = [];
-  #results: readonly ElementActionResult[] = [];
+  readonly #actions = new ElementActionHost<TableData>(this, {
+    targets: () => this.commentTargets,
+    source: {
+      base: () => this.#authored,
+      handle: (data, action) => applyTableAction(this.#m, data, action),
+      onReplay: (replay) => this.#applyReplay(replay),
+    },
+  });
   #view: TableViewState = INITIAL_VIEW_STATE;
   #selection: string | null = null;
   #editing: { readonly row: string; readonly column: string } | null = null;
@@ -87,8 +95,8 @@ export class DpkTable extends LitElement {
         this.#authored = null;
         this.#error = result.error;
       }
-      this.#replay();
-      this.dispatchEvent(new CustomEvent('dpk-comment-targets-change', { bubbles: true, composed: true }));
+      this.#actions.replay();
+      this.#actions.announce();
     });
   }
 
@@ -102,7 +110,7 @@ export class DpkTable extends LitElement {
     if (changed.has('data') && this.data !== null) {
       this.#authored = this.data;
       this.#error = null;
-      this.#replay();
+      this.#actions.replay();
     }
   }
 
@@ -130,16 +138,15 @@ export class DpkTable extends LitElement {
   }
 
   get elementActions(): readonly DraftAction[] {
-    return this.#elementActions;
+    return this.#actions.actions;
   }
 
   set elementActions(actions: readonly DraftAction[]) {
-    this.#elementActions = actions;
-    this.#replay();
+    this.#actions.actions = actions;
   }
 
   get elementActionResults(): readonly ElementActionResult[] {
-    return this.#results;
+    return this.#actions.results;
   }
 
   get selection(): string | null {
@@ -529,22 +536,10 @@ export class DpkTable extends LitElement {
     return event.defaultPrevented;
   }
 
-  #replay(): void {
-    if (this.#authored === null) {
-      this.#data = emptyTableData();
-      this.#results = this.#elementActions.map((action) => ({
-        id: action.id,
-        title: action.type,
-        stale: 'target-missing',
-      }));
-    } else {
-      const replayed = reduceTableActions(this.#m, this.#authored, this.#elementActions);
-      this.#data = replayed.data;
-      this.#results = replayed.results;
-    }
+  #applyReplay(replay: ElementActionReplay<TableData | null>): void {
+    this.#data = replay.data ?? emptyTableData();
     if (this.#selection !== null && !this.#data.rows.some((row) => row.id === this.#selection)) {
       this.#selection = null;
     }
-    this.requestUpdate();
   }
 }

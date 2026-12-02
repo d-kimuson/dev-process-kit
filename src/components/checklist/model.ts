@@ -5,6 +5,7 @@ import type { DraftAction } from '../../core/types';
 import type { ChecklistMessages } from './messages';
 
 import { elementRefSegments } from '../../core/board-model';
+import { replayElementActions, type ElementActionStep } from '../../core/replay';
 
 export const SET_CHECKED = 'SET_CHECKED';
 
@@ -51,34 +52,49 @@ export const parseChecklistData = (input: unknown): ChecklistData => {
 
 const checkedPayload = v.object({ checked: v.boolean() });
 
+/** The authored check of every item: the baseline an action replays over. */
+export const checkedByItem = (data: ChecklistData): ReadonlyMap<string, boolean> =>
+  new Map(data.items.map((item) => [item.id, item.checked]));
+
+/** The checklist a replayed set of checks produces, against the authored data it started from. */
+export const withChecks = (data: ChecklistData, checks: ReadonlyMap<string, boolean>): ChecklistData => ({
+  items: data.items.map((item) => {
+    const checked = checks.get(item.id) ?? item.checked;
+    return { ...item, checked, changed: checked !== item.checked };
+  }),
+});
+
+/** One action applied to the checks so far; `null` leaves a type outside the vocabulary unsupported. */
+export const applyChecklistAction = (
+  m: ChecklistMessages,
+  authored: ChecklistData,
+  checks: ReadonlyMap<string, boolean>,
+  action: DraftAction,
+): ElementActionStep<ReadonlyMap<string, boolean>> | null => {
+  if (action.type !== SET_CHECKED) return null;
+  const segments = elementRefSegments(action.target.id);
+  const itemId = segments?.[1] === 'item' ? segments[2] : undefined;
+  const payload = v.safeParse(checkedPayload, action.payload);
+  if (itemId === undefined || !checks.has(itemId) || !payload.success) {
+    return { stale: 'target-missing', title: m.actionTitle(itemId ?? action.target.id, true) };
+  }
+  const label = authored.items.find((item) => item.id === itemId)?.label ?? itemId;
+  return {
+    data: new Map(checks).set(itemId, payload.output.checked),
+    title: m.actionTitle(label, payload.output.checked),
+    tone: 'update',
+  };
+};
+
 export const reduceChecklistActions = (
   m: ChecklistMessages,
   data: ChecklistData,
   actions: readonly DraftAction[],
 ): { readonly data: ChecklistData; readonly results: readonly ElementActionResult[] } => {
-  const authored = new Map(data.items.map((item) => [item.id, item.checked]));
-  const current = new Map(authored);
-  const results = actions.map((action): ElementActionResult => {
-    if (action.type !== SET_CHECKED) return { id: action.id, title: action.type, stale: 'unsupported-action-type' };
-    const segments = elementRefSegments(action.target.id);
-    const itemId = segments?.[1] === 'item' ? segments[2] : undefined;
-    const payload = v.safeParse(checkedPayload, action.payload);
-    if (itemId === undefined || !current.has(itemId) || !payload.success) {
-      return { id: action.id, title: m.actionTitle(itemId ?? action.target.id, true), stale: 'target-missing' };
-    }
-    current.set(itemId, payload.output.checked);
-    const label = data.items.find((item) => item.id === itemId)?.label ?? itemId;
-    return { id: action.id, title: m.actionTitle(label, payload.output.checked), tone: 'update' };
-  });
-  return {
-    data: {
-      items: data.items.map((item) => {
-        const checked = current.get(item.id) ?? item.checked;
-        return { ...item, checked, changed: checked !== authored.get(item.id) };
-      }),
-    },
-    results,
-  };
+  const replayed = replayElementActions(checkedByItem(data), actions, (checks, action) =>
+    applyChecklistAction(m, data, checks, action),
+  );
+  return { data: withChecks(data, replayed.data), results: replayed.results };
 };
 
 export const checklistProgress = (data: ChecklistData): { readonly done: number; readonly total: number } => ({

@@ -2,19 +2,23 @@ import { LitElement, css, html, nothing, type CSSResultGroup } from 'lit';
 import { repeat } from 'lit/directives/repeat.js';
 
 import type { ElementActionResult } from '../../core/element-actions';
+import type { ElementActionReplay } from '../../core/replay';
 import type { CommentTargetOption, DraftAction } from '../../core/types';
 
+import { ElementActionHost } from '../../core/element-action-host';
 import { iconCheck, iconComment } from '../../core/icons';
 import { LocaleController } from '../../core/locale-controller';
 import { tokens } from '../../core/theme';
 import { observeJsonChild } from '../../lib/dom/base-data';
 import { checklistMessages, type ChecklistMessages } from './messages';
 import {
+  applyChecklistAction,
+  checkedByItem,
   checklistProgress,
   emptyChecklistData,
   parseChecklistData,
-  reduceChecklistActions,
   SET_CHECKED,
+  withChecks,
   type ChecklistData,
   type ChecklistItem,
 } from './model';
@@ -236,8 +240,14 @@ export class DpkChecklist extends LitElement {
   #authored: ChecklistData | null = null;
   #error: string | null = null;
   #data: ChecklistData = emptyChecklistData();
-  #elementActions: readonly DraftAction[] = [];
-  #results: readonly ElementActionResult[] = [];
+  readonly #actions = new ElementActionHost<ReadonlyMap<string, boolean>>(this, {
+    targets: () => this.commentTargets,
+    source: {
+      base: () => (this.#authored === null ? null : checkedByItem(this.#authored)),
+      handle: (checks, action) => applyChecklistAction(this.#m, this.#authored ?? emptyChecklistData(), checks, action),
+      onReplay: (replay) => this.#applyReplay(replay),
+    },
+  });
   #unrecorded: string | null = null;
 
   constructor() {
@@ -256,8 +266,8 @@ export class DpkChecklist extends LitElement {
         this.#authored = null;
         this.#error = result.error;
       }
-      this.#replay();
-      this.dispatchEvent(new CustomEvent('dpk-comment-targets-change', { bubbles: true, composed: true }));
+      this.#actions.replay();
+      this.#actions.announce();
     });
   }
 
@@ -274,16 +284,15 @@ export class DpkChecklist extends LitElement {
   }
 
   get elementActions(): readonly DraftAction[] {
-    return this.#elementActions;
+    return this.#actions.actions;
   }
 
   set elementActions(actions: readonly DraftAction[]) {
-    this.#elementActions = actions;
-    this.#replay();
+    this.#actions.actions = actions;
   }
 
   get elementActionResults(): readonly ElementActionResult[] {
-    return this.#results;
+    return this.#actions.results;
   }
 
   protected override render(): unknown {
@@ -391,19 +400,8 @@ export class DpkChecklist extends LitElement {
     return `element:${encodeURIComponent(this.id)}/item/${encodeURIComponent(itemId)}`;
   }
 
-  #replay(): void {
-    if (this.#authored === null) {
-      this.#data = emptyChecklistData();
-      this.#results = this.#elementActions.map((action) => ({
-        id: action.id,
-        title: action.type,
-        stale: 'target-missing',
-      }));
-    } else {
-      const replayed = reduceChecklistActions(this.#m, this.#authored, this.#elementActions);
-      this.#data = replayed.data;
-      this.#results = replayed.results;
-    }
-    this.requestUpdate();
+  #applyReplay(replay: ElementActionReplay<ReadonlyMap<string, boolean> | null>): void {
+    const authored = this.#authored;
+    this.#data = authored === null || replay.data === null ? emptyChecklistData() : withChecks(authored, replay.data);
   }
 }
