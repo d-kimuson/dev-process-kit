@@ -3,7 +3,9 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import type { DpkViewPlain } from './element';
 
+import { panelMessages } from '../../components/comment-panel/messages';
 import { shownCommentPanelOf } from '../../core/layouts/review/element.testing';
+import { coreMessages } from '../../core/messages';
 import '../../index';
 import { plainDefinitionFor, plainHasTarget } from './definition';
 import { plainMessages } from './messages';
@@ -185,5 +187,31 @@ describe('<dpk-view-plain>', () => {
     const labels = [...panel.querySelectorAll('.item-target')];
     expect(labels.length).toBeGreaterThan(0);
     expect(panel.querySelector('.item-target--link')).toBeNull();
+  });
+
+  it('asks before clearing the whole draft, and clears only once the reader agrees', async () => {
+    const element = mount(base, diagram, 'en');
+    await settle(element);
+    element.api.comment('section:decision', '残る');
+    element.notesOpen = true;
+    await settle(element);
+    const panel = await shownCommentPanelOf(element);
+    const clickClear = async (): Promise<HTMLDialogElement | null> => {
+      [...panel.querySelectorAll('button')]
+        .find((button) => button.textContent?.trim() === panelMessages('en').clear)
+        ?.click();
+      await settle(element);
+      return element.renderRoot.querySelector<HTMLDialogElement>('dialog.dpk-confirm-dialog');
+    };
+
+    const cancelled = await clickClear();
+    expect(cancelled?.textContent).toContain(coreMessages('en').clearBody);
+    cancelled?.querySelector<HTMLButtonElement>('button[value="cancel"]')?.click();
+    await settle(element);
+    expect(element.api.actions).toHaveLength(1);
+
+    (await clickClear())?.querySelector<HTMLButtonElement>('button[value="confirm"]')?.click();
+    await settle(element);
+    expect(element.api.actions).toEqual([]);
   });
 });

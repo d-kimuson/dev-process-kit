@@ -12,6 +12,8 @@
  */
 import { html, nothing, type TemplateResult } from 'lit';
 
+import type { ContextMenuActions } from '../../context-menu/types';
+
 import { onCommit } from '../../../lib/dom/events';
 import { iconClose, iconPanelLeftClose, iconPanelLeftOpen, iconPlus } from '../../render/icons';
 import { PAGE_LIST_ID } from '../page-nav';
@@ -24,8 +26,8 @@ export type RailTab = {
   readonly icon: () => TemplateResult;
   readonly selected: boolean;
   readonly pending: number;
-  /** The page shown now: its name is edited in place while the sidebar is expanded. */
-  readonly rename?: { readonly label: string; readonly commit: (name: string) => void };
+  /** How this row's page is renamed; the row shows an input only while it is the one being renamed. */
+  readonly rename: { readonly label: string; readonly commit: (name: string) => void };
   readonly remove?: { readonly label: string; readonly activate: () => void };
 };
 
@@ -40,7 +42,25 @@ export type RailIntents = {
   readonly select: (id: string, options: { readonly focus: boolean }) => void;
   /** Folds or expands the sidebar. */
   readonly toggle: () => void;
+  /** Turns the row into the name's input; the sidebar opens first when it was folded. */
+  readonly rename: (id: string) => void;
+  /** Puts the row back to a link. `focus` when a key ended the rename, so the row takes the focus back. */
+  readonly renameEnd: (id: string, options: { readonly focus: boolean }) => void;
   readonly add?: { readonly label: string; readonly open: boolean; readonly toggle: () => void };
+};
+
+/**
+ * What the row answers to a right-click: its own "Rename". The row is the only
+ * element that knows which page it lists, so it is what offers the action.
+ */
+const rowActions = (tab: RailTab, on: RailIntents): ContextMenuActions => ({
+  renamePage: { enabled: true, run: () => on.rename(tab.id) },
+});
+
+/** A key that ends the rename hands the row its focus back; a blur (the reader pressed elsewhere) leaves it. */
+const endRename = (on: RailIntents, id: string, event: Event): void => {
+  const current = event.currentTarget;
+  on.renameEnd(id, { focus: current instanceof Element && current.matches(':focus-within') });
 };
 
 /** The index a key moves to in a vertical tab list of `count` tabs, or `null` for a key the sidebar leaves alone. */
@@ -53,12 +73,14 @@ export const railKeyTarget = (key: string, current: number, count: number): numb
   return null;
 };
 
-const renderTab = (tab: RailTab, on: RailIntents, expanded: boolean): TemplateResult => {
-  const editing = expanded && tab.rename !== undefined;
+const renderTab = (tab: RailTab, on: RailIntents, expanded: boolean, renaming: boolean): TemplateResult => {
+  const editing = expanded && renaming;
   return html`<div
     class="dpk-page-tab-item"
     role="presentation"
+    data-page=${tab.id}
     ?data-selected=${tab.selected}
+    .contextMenuActions=${rowActions(tab, on)}
     style=${tab.pending > 0 ? `--dpk-page-tab-count-digits: ${String(tab.pending).length}` : nothing}
   >
     <button
@@ -77,15 +99,23 @@ const renderTab = (tab: RailTab, on: RailIntents, expanded: boolean): TemplateRe
       ${tab.pending > 0 ? html`<span class="dpk-page-tab-count">${tab.pending}</span>` : nothing}
     </button>
     ${
-      editing && tab.rename !== undefined
+      editing
         ? html`<dpk-inline-edit
             class="dpk-page-tab-label"
+            data-page=${tab.id}
             truncate
             seamless
             title=${tab.label}
             .value=${tab.label}
             .label=${tab.rename.label}
-            @dpk-commit=${onCommit(tab.rename.commit)}
+            @dpk-commit=${(event: Event) => {
+              onCommit(tab.rename.commit)(event);
+              endRename(on, tab.id, event);
+            }}
+            @keydown=${(event: KeyboardEvent) => {
+              if (event.key !== 'Escape' || event.isComposing) return;
+              on.renameEnd(tab.id, { focus: true });
+            }}
           ></dpk-inline-edit>`
         : nothing
     }
@@ -116,9 +146,10 @@ export const renderRail = (
   tabs: readonly RailTab[],
   m: RailMessages,
   on: RailIntents,
-  expanded: boolean,
+  view: { readonly expanded: boolean; readonly renaming: string | null },
   frame: RailFrame,
 ): TemplateResult => {
+  const { expanded } = view;
   const toggleLabel = expanded ? m.collapsePages : m.expandPages;
   return html`<nav class="dpk-page-nav" id=${PAGE_LIST_ID} ?data-expanded=${expanded} aria-label=${m.pages}>
     <div class="dpk-page-nav-head">
@@ -156,7 +187,7 @@ export const renderRail = (
         on.select(tab.id, { focus: true });
       }}
     >
-      ${tabs.map((tab) => renderTab(tab, on, expanded))}
+      ${tabs.map((tab) => renderTab(tab, on, expanded, tab.id === view.renaming))}
     </div>
     ${
       on.add === undefined

@@ -3,7 +3,8 @@ import type { HandoffFailure, HandoffOutcome } from '../../core/claude-handoff';
 export type Attachment =
   | { readonly kind: 'page' }
   | { readonly kind: 'current' }
-  | { readonly kind: 'explicit'; readonly ref: string; readonly resume: 'page' | 'current' };
+  | { readonly kind: 'whole' }
+  | { readonly kind: 'explicit'; readonly ref: string; readonly resume: 'page' | 'current' | 'whole' };
 
 export type CopyStatus = { readonly kind: 'idle' | 'pending' | 'copied' | 'failed' };
 
@@ -28,7 +29,7 @@ export type PanelState = {
 export type PanelEdit =
   | { readonly kind: 'input'; readonly body: string }
   | { readonly kind: 'quote'; readonly quote: string | null }
-  | { readonly kind: 'attach'; readonly current: boolean }
+  | { readonly kind: 'attach'; readonly target: 'current' | 'whole'; readonly on: boolean }
   | { readonly kind: 'clear-target' }
   | { readonly kind: 'edit-start'; readonly id: string; readonly body: string }
   | { readonly kind: 'edit-input'; readonly body: string }
@@ -76,7 +77,7 @@ export const reducePanel = (state: PanelState, event: PanelEvent): PanelState =>
     case 'quote':
       return { ...state, quote: event.quote };
     case 'attach':
-      return { ...state, attachment: { kind: event.current ? 'current' : 'page' } };
+      return { ...state, attachment: { kind: event.on ? event.target : 'page' } };
     case 'clear-target':
       return { ...state, attachment: clearExplicit(state.attachment) };
     case 'edit-start':

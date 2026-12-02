@@ -1118,6 +1118,7 @@ describe('dpk-board-er-diagram', () => {
       const reports: { readonly detail: PanelDetail | null; readonly report: DetailReport }[] = [];
       const detailRoot = document.createElement('div');
       const host: PanelHost = {
+        room: 0,
         provideDetail: () => () => undefined,
         showDetail: (_source, detail, report) => {
           reports.push({ detail, report });

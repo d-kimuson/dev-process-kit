@@ -2,6 +2,7 @@ import { nothing, type CSSResultGroup, type TemplateResult } from 'lit';
 
 import type { SelectionBarActionDetail } from '../../components/selection-bar/index';
 import type { ContextMenuGroup, ContextMenuRequest } from '../../core/context-menu/types';
+import type { Locale } from '../../core/i18n';
 import type { PanelDetail } from '../../core/panel/dom/host';
 import type { ElementActionStep } from '../../core/replay';
 import type { BoundSettingsSection } from '../../core/shell/contracts';
@@ -85,13 +86,19 @@ export class DpkBoardKanban extends BoardChromeBase<KanbanData, KanbanSelection>
   #picked: readonly string[] = [];
   #anchor: string | null = null;
   #drop: KanbanPosition | null = null;
+  /** The columns a board with no data of its own shows, kept stable so a render does not drop the card being typed. */
+  #empty: { readonly locale: Locale; readonly data: KanbanData } | null = null;
 
   protected override parseData(input: unknown): KanbanData {
     return parseKanbanData(input);
   }
 
   protected override emptyData(): KanbanData {
-    return emptyKanbanData();
+    const locale = this.locale;
+    if (this.#empty?.locale !== locale) {
+      this.#empty = { locale, data: emptyKanbanData(kanbanMessages(locale)) };
+    }
+    return this.#empty.data;
   }
 
   protected override reduceElementAction(data: KanbanData, action: DraftAction): ElementActionStep<KanbanData> | null {

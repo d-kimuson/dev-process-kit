@@ -11,6 +11,7 @@ const messages: ContextMenuMessages = {
   feedback: 'Give feedback',
   reviewComment: 'Review comment',
   resetView: 'Reset view',
+  renamePage: 'Rename',
   resetPositions: 'Reset positions',
   duplicate: 'Duplicate',
   delete: 'Delete',
@@ -37,6 +38,7 @@ describe('buildCommonContextMenuGroup', () => {
       target: null,
       targetElement: null,
       resetView: null,
+      renamePage: null,
       messages,
     });
     expect(group).toBeNull();
@@ -51,6 +53,7 @@ describe('buildCommonContextMenuGroup', () => {
       target: { type: 'item', id: 'a' },
       targetElement: el,
       resetView: null,
+      renamePage: null,
       messages,
     });
     expect(group?.entries.map((e) => e.id)).toEqual(['copy-text']);
@@ -65,6 +68,7 @@ describe('buildCommonContextMenuGroup', () => {
       target: { type: 'item', id: 'a' },
       targetElement: null,
       resetView: null,
+      renamePage: null,
       messages,
     });
     expect(group?.entries.map((e) => e.id)).toEqual(['feedback']);
@@ -81,6 +85,7 @@ describe('buildCommonContextMenuGroup', () => {
       target: { type: 'item', id: 'a' },
       targetElement: null,
       resetView: null,
+      renamePage: null,
       selection: { quote: 'Pay now', target: { type: 'item', id: 'a' } },
       messages,
     });
@@ -95,6 +100,7 @@ describe('buildCommonContextMenuGroup', () => {
       target: null,
       targetElement: null,
       resetView: null,
+      renamePage: null,
       selection: { quote: 'Pay now', target: null },
       messages,
     });
@@ -112,6 +118,7 @@ describe('buildCommonContextMenuGroup', () => {
       target: { type: 'item', id: 'a' },
       targetElement: null,
       resetView: null,
+      renamePage: null,
       selection: { quote: 'Pay now', target: { type: 'item', id: 'a' } },
       reviewCommentOffered: true,
       messages,
@@ -129,6 +136,7 @@ describe('buildCommonContextMenuGroup', () => {
       target: null,
       targetElement: null,
       resetView: { run: resetView, enabled: true },
+      renamePage: null,
       messages,
     });
     expect(group?.entries.map((e) => e.id)).toEqual(['reset-view']);
@@ -148,8 +156,26 @@ describe('buildCommonContextMenuGroup', () => {
       target: { type: 'item', id: 'a' },
       targetElement: el,
       resetView: { run: resetView, enabled: true },
+      renamePage: null,
       messages,
     });
     expect(group?.entries.map((e) => e.id)).toEqual(['copy-text', 'feedback', 'reset-view']);
+  });
+
+  it('offers the rename of the row the pointer is on, between the target entries and the view', () => {
+    const rename = vi.fn();
+    const group = buildCommonContextMenuGroup({
+      host: host(definition()),
+      state: {},
+      target: null,
+      targetElement: null,
+      resetView: { run: vi.fn(), enabled: true },
+      renamePage: { run: rename, enabled: true },
+      messages,
+    });
+    expect(group?.entries.map((e) => e.id)).toEqual(['rename', 'reset-view']);
+    const entry = group?.entries.find((item) => item.id === 'rename');
+    if (entry?.kind === 'item') entry.run();
+    expect(rename).toHaveBeenCalledOnce();
   });
 });

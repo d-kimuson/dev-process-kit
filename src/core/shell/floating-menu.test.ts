@@ -9,6 +9,7 @@ import {
   droppedMenuDock,
   FLOATING_MENU,
   keyedMenuDock,
+  menuAreaOf,
   menuClearanceOf,
   menuPlacedAt,
   nearestMenuEdge,
@@ -201,6 +202,15 @@ describe('floating menu placement', () => {
     expect(parseMenuSpot({ kind: 'header' })).toBeNull();
     expect(parseMenuSpot({ kind: 'nowhere' })).toBeNull();
     expect(parseMenuSpot(null)).toBeNull();
+  });
+});
+
+describe('the room the menu has', () => {
+  it('is the viewport, less the side panel an open one keeps at the right', () => {
+    expect(menuAreaOf(AREA, 0)).toEqual(AREA);
+    expect(menuAreaOf(AREA, 360)).toEqual({ ...AREA, width: 840 });
+    // A room measured wider than the screen leaves nothing, never a negative width.
+    expect(menuAreaOf(AREA, 1_600)).toEqual({ ...AREA, width: 0 });
   });
 });
 

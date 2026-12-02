@@ -58,6 +58,8 @@ A board, not a diagram: it sits in the page's normal flow at its natural height,
 | `done`        | no       | `true` for the column a finished card sits in: what a card's blockers are measured against. At most one column may be done. |
 | `cards`       | no       | Cards, in priority order (top to bottom).                                                                                   |
 
+A board with no data starts from three columns — `To do` / `In progress` / `Done` (ToDo / 作業中 / 完了), the last one done — so a page added from the app's **+** menu is a board to fill rather than an empty one. The board has no way to add a column, so write `columns` to choose your own.
+
 | Card field    | Required | Meaning                                                                                                                                                                            |
 | ------------- | -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `id`          | yes      | Stable id, unique across the whole board. It is the comment target (`element:<board-id>/card/<id>`).                                                                               |

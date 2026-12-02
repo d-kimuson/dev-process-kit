@@ -2,6 +2,7 @@ import * as v from 'valibot';
 
 import type { CommentTargetOption, ViewDefinition } from './types';
 
+import { layerDefinition } from './definition-layer';
 import { elementActionResultSchema, isElementAction, type ElementActionResult } from './element-actions';
 import { targetRef } from './target';
 
@@ -40,8 +41,7 @@ export const withComponentSnapshot = <S>(
   results: ReadonlyMap<string, ElementActionResult>,
 ): ViewDefinition<S> => {
   const byRef = new Map(targets.map((target) => [target.value, target]));
-  return {
-    ...definition,
+  return layerDefinition(definition, {
     hasTarget: (state, target) => definition.hasTarget(state, target) || byRef.has(targetRef(target)),
     commentTargets: (state, navigation) => {
       const native = definition.commentTargets(state, navigation);
@@ -70,5 +70,5 @@ export const withComponentSnapshot = <S>(
       isElementAction(action)
         ? `${action.type} ${targetRef(action.target)} ${JSON.stringify(action.payload)}`
         : definition.serialize(action),
-  };
+  });
 };

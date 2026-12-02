@@ -1,6 +1,7 @@
 import type { Locale } from './i18n';
 import type { ActionDescription, ActionTone, DraftAction, ViewDefinition } from './types';
 
+import { layerDefinition } from './definition-layer';
 import { answerPayload, findQuestion, GRILL_TARGET_TYPE, isAnswerAction, questionLabel, type Grill } from './grill';
 import { coreMessages, type CoreMessages } from './messages';
 import { targetRef } from './target';
@@ -28,8 +29,7 @@ const summarize = (
 export const withGrill = <S>(definition: ViewDefinition<S>, layer: GrillLayer): ViewDefinition<S> => {
   const { grill } = layer;
   const m = coreMessages(layer.locale);
-  return {
-    ...definition,
+  return layerDefinition(definition, {
     hasTarget: (state, target) =>
       target.type === GRILL_TARGET_TYPE
         ? findQuestion(grill, target.id) !== undefined
@@ -55,5 +55,5 @@ export const withGrill = <S>(definition: ViewDefinition<S>, layer: GrillLayer): 
       isAnswerAction(action)
         ? `${action.type} ${targetRef(action.target)} ${JSON.stringify(action.payload)}`
         : definition.serialize(action),
-  };
+  });
 };

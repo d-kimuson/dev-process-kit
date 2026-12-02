@@ -4,13 +4,16 @@ import { describe, expect, it } from 'vitest';
 import { initialPanelState, reducePanel, commentEditSubmission, commentSubmission } from './model';
 
 describe('comment panel state', () => {
-  it('preserves the follow-current preference underneath an explicit target', () => {
+  it('preserves the attached target underneath an explicit one', () => {
     const initial = initialPanelState();
-    const current = reducePanel(initial, { kind: 'attach', current: true });
+    const current = reducePanel(initial, { kind: 'attach', target: 'current', on: true });
     const explicit = reducePanel(current, { kind: 'target-requested', ref: 'step:a' });
     expect(explicit.attachment).toEqual({ kind: 'explicit', ref: 'step:a', resume: 'current' });
     expect(reducePanel(explicit, { kind: 'clear-target' }).attachment).toEqual({ kind: 'current' });
     expect(initial.attachment).toEqual({ kind: 'page' });
+    const whole = reducePanel(initial, { kind: 'attach', target: 'whole', on: true });
+    expect(whole.attachment).toEqual({ kind: 'whole' });
+    expect(reducePanel(whole, { kind: 'attach', target: 'whole', on: false }).attachment).toEqual({ kind: 'page' });
   });
   it('does not clear text until submission is acknowledged', () => {
     const state = reducePanel(initialPanelState(), { kind: 'input', body: '  note  ' });

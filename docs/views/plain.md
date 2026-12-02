@@ -65,7 +65,7 @@ Text in `slot="main"` is set at reading sizes: body 16px, `h1` 30px, `h2` 24px, 
 | Target                   | How the reader reaches it                                                       |
 | ------------------------ | ------------------------------------------------------------------------------- |
 | `page:plain`             | The review composer, with nothing attached (the view as a whole)                |
-| `section:<id>`           | `data-dpk-comment="section:<id>"` on your markup, or the composer's target list |
+| `section:<id>`           | `data-dpk-comment="section:<id>"` on your markup                                |
 | `element:<board-id>/...` | A board's element comment icon (see `docs/boards/index.md`); needs a board `id` |
 
 Inside a page the app qualifies each of these with the page's name (`section:decision@notes`); write the bare form in the view's own markup.

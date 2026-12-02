@@ -254,7 +254,7 @@ The path states _where_ the target lives, which is the difference between "renam
 - **Applicability** is checked at derive time: an action that cannot apply is not applied. Once the page has read everything its targets live in (its base, its questions, every page of a `<dpk-app>`), an action whose target no longer exists (`target-missing`) is dropped from the draft automatically — comments included. The exception is a target inside a component (`element:<component>/…`, such as a checklist item or a formal-spec clause), which a component registers on its own schedule: that action stays as **stale**. A stale action (`target-missing`, `constraint-violated`, `unsupported-action-type`) is greyed out in the review with its reason, and the brief lists it in a section of its own ("Not applicable to the current base"), apart from the pending comments and changes.
 - A no-op patch — the base already says exactly that — is dropped automatically on the next derive. That is how a draft cleans itself when the agent applies it and regenerates the HTML.
 - The draft is the **plain log** of what the reader did, in order: adding a note and deleting it again shows both steps, and so does moving a story away and back. Adjacent patches to the same target still replace one another, so editing a field twice in a row leaves one entry, not one per keystroke.
-- The reader can **undo and redo** this log — Cmd+Z/Ctrl+Z and Shift+Cmd+Z/Ctrl+Shift+Z/Ctrl+Y, or the buttons in the floating menu — ignored while focus is in a text field so native text-editing undo keeps working. Undo removes the draft's last entry (comments included) and redo replays it; the entries one `dispatchBatch()` recorded (a Kanban bulk move, say) are undone and redone together; dispatching a new action clears the redo stack. The redo stack does not survive a reload.
+- The reader can **undo and redo** this log — Cmd+Z/Ctrl+Z and Shift+Cmd+Z/Ctrl+Shift+Z/Ctrl+Y, or the buttons in the floating menu — ignored while focus is in a text field so native text-editing undo keeps working. Undo removes the draft's last entry (comments included) and redo replays it; the entries one `dispatchBatch()` recorded (a Kanban bulk move, say) are undone and redone together; dispatching a new action clears the redo stack. The redo stack does not survive a reload. **Clear all** is not part of the log: it asks first, and neither undo nor redo brings the draft back.
 - `comment` actions accumulate. They are draft actions, not a second channel, and their targets are the page's meaning elements — plus, from [element comment mode](#element-comment-mode), one `node:` target per element the reader picked, named by a locator rather than by the page's own model.
 
 ## Persistence
@@ -381,9 +381,15 @@ draft action.
   content (`localStorage` key `dev-process-kit:menu:<content>`) and clamped into the window on
   restore and on resize; it is the reader's own state, never part of the draft and never sent to
   the agent. While it is docked to the right edge, the shell publishes the room it takes as
-  `--dpk-floating-menu-clearance` (`0px` elsewhere): the title bar and the side panel keep a gutter
-  of that width on the right, and so does a filled main column on a screen wider than 720px, so
-  the menu does not cover them. Use the same property to keep your own right-hand controls clear of it.
+  `--dpk-floating-menu-clearance` (`0px` elsewhere): the title bar keeps a gutter of that width on
+  the right, and so does a filled main column on a screen wider than 720px, so the menu does not
+  cover them. Use the same property to keep your own right-hand controls clear of it.
+
+  An open [side panel](components/panel-section.md) reaches the right edge of the screen, so the
+  menu comes in with it and rests along the panel's left edge, at the right end of the main column:
+  the column keeps the menu's room as a gutter there, so neither the menu nor the panel covers the
+  page. Closing the panel — or docking the menu to another edge — puts the menu back at the edge of
+  the screen.
 
 A page inside `<dpk-app>` draws neither of them: the app owns the screen. Its own header controls
 sit in a bar at the top of the page instead, with no title of their own, since the app's title

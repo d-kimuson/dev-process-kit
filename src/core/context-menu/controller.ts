@@ -207,6 +207,7 @@ export class ContextMenuController implements ReactiveController {
       target,
       targetElement: findMarkedElement(path),
       resetView: findContextMenuAction(path, 'resetView'),
+      renamePage: findContextMenuAction(path, 'renamePage'),
       selection,
       reviewCommentOffered: providerGroups.some((group) => group.id === REVIEW_COMMENT_GROUP),
       messages: this.#options.messages(),

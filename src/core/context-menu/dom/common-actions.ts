@@ -18,6 +18,8 @@ export type CommonActionsParams = {
   readonly target: ActionTarget | null;
   readonly targetElement: Element | null;
   readonly resetView: ContextMenuAction | null;
+  /** The rename the element under the pointer offers, or `null`. */
+  readonly renamePage: ContextMenuAction | null;
   /** The words the reader selected under the pointer, and the target that contains them. */
   readonly selection?: ContextMenuSelection | null;
   /**
@@ -31,7 +33,7 @@ export type CommonActionsParams = {
 
 /** `null` when there is nothing this group can offer (nothing marked, no reset-able view under the pointer). */
 export const buildCommonContextMenuGroup = (params: CommonActionsParams): ContextMenuGroup | null => {
-  const { host, state, target, targetElement, resetView, messages } = params;
+  const { host, state, target, targetElement, resetView, renamePage, messages } = params;
   const selection = params.selection ?? null;
   const entries: ContextMenuItem[] = [];
 
@@ -86,6 +88,17 @@ export const buildCommonContextMenuGroup = (params: CommonActionsParams): Contex
     });
   }
 
+  // The element under the pointer turns into its editable form: the reader
+  // renames the page on its own row, then the row is a link again.
+  if (renamePage !== null) {
+    entries.push({
+      kind: 'item',
+      id: 'rename',
+      label: messages.renamePage,
+      run: () => renamePage.run(),
+    });
+  }
+
   if (resetView !== null) {
     entries.push({
       kind: 'item',
@@ -94,7 +107,6 @@ export const buildCommonContextMenuGroup = (params: CommonActionsParams): Contex
       run: () => resetView.run(),
     });
   }
-
   if (entries.length === 0) return null;
   return { id: 'common', entries };
 };

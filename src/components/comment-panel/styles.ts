@@ -364,12 +364,11 @@ export const panelStyles = [
 
     /*
      * Above a comment the target is one line: where it was left, not what it
-     * says. The label runs from the page down to the element, so a long one
-     * gives up its start and keeps the element the comment is on.
+     * says. The label runs from the page down to the element, so the line shows
+     * the part that names the target (the file and the line of a diff, say);
+     * the tooltip carries the whole label for a line still too narrow for it.
      */
     .item-head .item-target {
-      direction: rtl;
-      text-align: left;
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;

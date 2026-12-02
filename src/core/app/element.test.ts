@@ -12,7 +12,7 @@ import { deepActiveElement } from '../../lib/dom/focus';
 import { DpkViewPlain } from '../../views/plain';
 import { DpkViewUsm } from '../../views/usm';
 import { contextMenuStyles } from '../context-menu/styles';
-import { shownCommentPanelOf } from '../layouts/review/element.testing';
+import { shownCommentPanelOf, shownLogOf } from '../layouts/review/element.testing';
 import { shownSettingsOf } from '../layouts/settings/element.testing';
 import { coreMessages } from '../messages';
 import { floatingMenuStyles } from '../shell/floating-menu-view';
@@ -94,6 +94,41 @@ const answerRemoval = async (page: AppElement, answer: 'confirm' | 'cancel'): Pr
   if (!button) throw new Error('no dialog asking about the removal');
   button.click();
   await page.updateComplete;
+};
+
+/** The right-click menu of one row of the page sidebar, as the reader opens it. */
+const openRowMenu = async (page: AppElement, id: string): Promise<void> => {
+  const row = page.renderRoot.querySelector(`.dpk-page-tab-item[data-page="${id}"]`);
+  if (row === null) throw new Error(`no row for ${id}`);
+  row.dispatchEvent(
+    new MouseEvent('contextmenu', { bubbles: true, composed: true, cancelable: true, clientX: 8, clientY: 8 }),
+  );
+  await page.updateComplete;
+};
+
+const menuItems = (page: AppElement): readonly string[] =>
+  Array.from(
+    page.renderRoot.querySelectorAll<HTMLElement>('#dpk-context-menu button[role="menuitem"]'),
+    (item) => item.textContent?.trim() ?? '',
+  );
+
+const chooseMenuItem = async (page: AppElement, label: string): Promise<void> => {
+  const item = Array.from(
+    page.renderRoot.querySelectorAll<HTMLElement>('#dpk-context-menu button[role="menuitem"]'),
+  ).find((candidate) => candidate.textContent?.trim() === label);
+  if (item === undefined) throw new Error(`no "${label}" in the row menu`);
+  item.click();
+  // The row's input is opened once it has rendered, so it takes one more update.
+  await page.updateComplete;
+  await page.updateComplete;
+};
+
+/** The name's input on one row, while that row is the one being renamed. */
+const rowField = (page: AppElement, id: string): HTMLTextAreaElement => {
+  const edit = page.renderRoot.querySelector(`.dpk-page-tab-item[data-page="${id}"] dpk-inline-edit`);
+  const field = edit?.shadowRoot?.querySelector<HTMLTextAreaElement>('.field');
+  if (!field) throw new Error(`no name field on the row of ${id}`);
+  return field;
 };
 
 const mount = async () => {
@@ -180,21 +215,37 @@ describe('<dpk-page>', () => {
     expect(after.api.actions).toEqual([]);
   });
 
-  it('takes a comment the review attaches to the whole document as one on the app', async () => {
+  it('leaves an unnamed comment on the page it shows, and on the whole document when attached to it', async () => {
     const { page } = await mount();
     page.notesOpen = true;
     await page.updateComplete;
     // The review shows in the side panel of the page shown.
     const shown = page.querySelector('dpk-page[name="before"]');
     if (shown === null) throw new Error('no page');
-    const area = (await shownCommentPanelOf(shown)).querySelector('textarea');
+    const panel = await shownCommentPanelOf(shown);
+    const area = panel.querySelector('textarea');
     if (!area) throw new Error('missing composer');
-    area.value = 'about the whole thing';
-    area.dispatchEvent(new Event('input', { bubbles: true }));
+    const submit = async (text: string): Promise<void> => {
+      area.value = text;
+      area.dispatchEvent(new Event('input', { bubbles: true }));
+      await page.updateComplete;
+      area.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', ctrlKey: true }));
+      await page.updateComplete;
+    };
+
+    await submit('about this page');
+    expect(page.api.actions.map((action) => action.target)).toEqual([{ type: 'page', id: 'prototype@before' }]);
+
+    const box = panel.querySelector('input[type="checkbox"]');
+    if (!(box instanceof HTMLInputElement)) throw new Error('missing attach checkbox');
+    box.checked = true;
+    box.dispatchEvent(new Event('change', { bubbles: true }));
     await page.updateComplete;
-    area.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', ctrlKey: true }));
-    await page.updateComplete;
-    expect(page.api.actions.map((action) => action.target)).toEqual([{ type: 'app', id: 'app' }]);
+    await submit('about the whole thing');
+    expect(page.api.actions.map((action) => action.target)).toEqual([
+      { type: 'page', id: 'prototype@before' },
+      { type: 'app', id: 'app' },
+    ]);
     expect(page.api.stale).toEqual([]);
   });
 
@@ -921,32 +972,66 @@ describe('<dpk-page>', () => {
     expect(shownPage(page)).toBe('Page 2');
   });
 
-  describe('rename the page in place from its tab', () => {
-    /** The page shown now is renamed on its tab, which shows its name only while the sidebar is expanded. */
+  describe('rename the page in place from its row', () => {
+    /** The row's name is edited only on request: the expanded sidebar lists the pages as links until then. */
     const expandSidebar = async (page: AppElement): Promise<void> => {
       const toggle = page.renderRoot.querySelector<HTMLElement>('.dpk-page-nav-toggle');
       if (!toggle) throw new Error('no sidebar toggle');
       if (toggle.getAttribute('aria-expanded') === 'false') toggle.click();
       await page.updateComplete;
     };
-    const pageEdit = (page: AppElement): Element => {
-      const element = page.renderRoot.querySelector('.dpk-page-tab-item[data-selected] dpk-inline-edit');
-      if (!element) throw new Error('no page inline edit');
-      return element;
-    };
-    const startEditing = (page: AppElement): void => {
-      const edit = pageEdit(page);
-      const resting = edit.shadowRoot?.querySelector<HTMLElement>('.field');
-      if (!resting) throw new Error('no page field');
-      resting.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, composed: true, cancelable: true }));
-      resting.dispatchEvent(new MouseEvent('click', { bubbles: true, composed: true }));
-    };
-    const field = (page: AppElement): HTMLTextAreaElement => {
-      const edit = pageEdit(page);
-      const input = edit.shadowRoot?.querySelector<HTMLTextAreaElement>('.field');
-      if (!input) throw new Error('no page field');
-      return input;
-    };
+
+    it('lists the pages as links until the reader asks to rename one', async () => {
+      const { page, shadow } = await mount();
+      await expandSidebar(page);
+      expect(page.renderRoot.querySelector('#dpk-page-list dpk-inline-edit')).toBeNull();
+      shadow('.dpk-page-tab[data-page="after"]').click();
+      await page.updateComplete;
+      // A row brings the reader to its page; it does not put its name in an input.
+      expect(page.api.navigation).toMatchObject({ page: 'after' });
+      expect(page.renderRoot.querySelector('#dpk-page-list dpk-inline-edit')).toBeNull();
+    });
+
+    it('offers the rename of the row the reader right-clicks', async () => {
+      const { page } = await mount();
+      await expandSidebar(page);
+      await openRowMenu(page, 'after');
+      expect(menuItems(page)).toContain('Rename');
+      expect(page.renderRoot.querySelector('#dpk-page-list dpk-inline-edit')).toBeNull();
+    });
+
+    it('renames the page of the row the menu was opened on, and the row is a link again after it', async () => {
+      const { page } = await mount();
+      await expandSidebar(page);
+      await openRowMenu(page, 'after');
+      await chooseMenuItem(page, 'Rename');
+      const input = rowField(page, 'after');
+      expect(input.value).toBe('After');
+      // The whole name is taken, so the first keystroke replaces it.
+      expect([input.selectionStart, input.selectionEnd]).toEqual([0, 'After'.length]);
+      input.value = 'Later';
+      input.dispatchEvent(new Event('input'));
+      input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, composed: true }));
+      await page.updateComplete;
+      expect(page.api.actions.map((action) => [action.type, action.payload])).toEqual([
+        ['RENAME_PAGE', { page: 'after', label: 'Later' }],
+      ]);
+      expect(
+        page.renderRoot.querySelector('.dpk-page-tab-item[data-page="after"] .dpk-page-tab-label')?.textContent?.trim(),
+      ).toBe('Later');
+      expect(page.renderRoot.querySelector('#dpk-page-list dpk-inline-edit')).toBeNull();
+      // The focus stays on the row it renamed, not on the page body.
+      expect(deepActiveElement()?.getAttribute('data-page')).toBe('after');
+    });
+
+    it('opens the sidebar for a rename asked from the folded one', async () => {
+      const { page } = await mount();
+      expect(page.renderRoot.querySelector('#dpk-page-list')?.hasAttribute('data-expanded')).toBe(false);
+      await openRowMenu(page, 'before');
+      await chooseMenuItem(page, 'Rename');
+      expect(page.renderRoot.querySelector('#dpk-page-list')?.hasAttribute('data-expanded')).toBe(true);
+      expect(rowField(page, 'before').value).toBe('Before');
+    });
 
     it('keeps a board added just before: renaming it must not drop its ADD_PAGE', async () => {
       const { page, pageOf, settle } = await mount();
@@ -955,12 +1040,12 @@ describe('<dpk-page>', () => {
       page.renderRoot.querySelector<HTMLElement>('[data-key="content:view:usm"]')?.click();
       await settle();
       await expandSidebar(page);
-      startEditing(page);
-      await page.updateComplete;
-      const input = field(page);
+      await openRowMenu(page, 'usm');
+      await chooseMenuItem(page, 'Rename');
+      const input = rowField(page, 'usm');
       input.value = 'Roadmap';
       input.dispatchEvent(new Event('input'));
-      input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
+      input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, composed: true }));
       await settle();
       expect(page.api.actions.map((action) => action.type)).toEqual(['ADD_PAGE', 'RENAME_PAGE']);
       expect(pageOf('usm').hidden).toBe(false);
@@ -973,12 +1058,12 @@ describe('<dpk-page>', () => {
       page.renderRoot.querySelector<HTMLElement>('[data-key="content:view:usm"]')?.click();
       await settle();
       await expandSidebar(page);
-      startEditing(page);
-      await page.updateComplete;
-      const input = field(page);
+      await openRowMenu(page, 'usm');
+      await chooseMenuItem(page, 'Rename');
+      const input = rowField(page, 'usm');
       input.value = 'Roadmap';
       input.dispatchEvent(new Event('input'));
-      input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
+      input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, composed: true }));
       await settle();
       expect(page.api.actions.map((action) => action.type)).toEqual(['ADD_PAGE', 'RENAME_PAGE']);
       await expandSidebar(page);
@@ -993,12 +1078,12 @@ describe('<dpk-page>', () => {
     it('commits a rename on Enter, recorded in the draft and undoable', async () => {
       const { page } = await mount();
       await expandSidebar(page);
-      startEditing(page);
-      await page.updateComplete;
-      const input = field(page);
+      await openRowMenu(page, 'before');
+      await chooseMenuItem(page, 'Rename');
+      const input = rowField(page, 'before');
       input.value = 'Checkout flow';
       input.dispatchEvent(new Event('input'));
-      input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
+      input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, composed: true }));
       await page.updateComplete;
       expect(shownPage(page)).toBe('Checkout flow');
       expect(page.api.actions.map((action) => [action.type, action.payload])).toEqual([
@@ -1012,9 +1097,9 @@ describe('<dpk-page>', () => {
     it('commits a rename on blur', async () => {
       const { page } = await mount();
       await expandSidebar(page);
-      startEditing(page);
-      await page.updateComplete;
-      const input = field(page);
+      await openRowMenu(page, 'before');
+      await chooseMenuItem(page, 'Rename');
+      const input = rowField(page, 'before');
       input.value = 'Renamed on blur';
       input.dispatchEvent(new Event('input'));
       input.dispatchEvent(new FocusEvent('blur'));
@@ -1022,20 +1107,23 @@ describe('<dpk-page>', () => {
       await page.updateComplete;
       expect(shownPage(page)).toBe('Renamed on blur');
       expect(page.api.actions.map((action) => action.type)).toEqual(['RENAME_PAGE']);
+      expect(page.renderRoot.querySelector('#dpk-page-list dpk-inline-edit')).toBeNull();
     });
 
-    it('cancels on Escape, leaving the draft untouched', async () => {
+    it('cancels on Escape, leaving the draft untouched and the row a link', async () => {
       const { page } = await mount();
       await expandSidebar(page);
-      startEditing(page);
-      await page.updateComplete;
-      const input = field(page);
+      await openRowMenu(page, 'before');
+      await chooseMenuItem(page, 'Rename');
+      const input = rowField(page, 'before');
       input.value = 'Should not stick';
       input.dispatchEvent(new Event('input'));
-      input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+      input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, composed: true }));
       await page.updateComplete;
       expect(shownPage(page)).toBe('Before');
       expect(page.api.actions).toEqual([]);
+      expect(page.renderRoot.querySelector('#dpk-page-list dpk-inline-edit')).toBeNull();
+      expect(deepActiveElement()?.getAttribute('data-page')).toBe('before');
     });
   });
 
@@ -1325,15 +1413,12 @@ describe('<dpk-page>', () => {
       expect(toggle(page).getAttribute('aria-label')).toBe('Collapse the page list');
       expect(page.renderRoot.querySelector('.dpk-page-list-resizer')).not.toBeNull();
 
-      const edit = page.renderRoot.querySelector('#dpk-page-list dpk-inline-edit');
-      if (!(edit instanceof DpkInlineEdit)) throw new Error('no tab edit');
-      edit.startEditing();
-      await edit.updateComplete;
-      const input = edit.shadowRoot?.querySelector<HTMLTextAreaElement>('.field');
-      if (!input) throw new Error('no field');
+      await openRowMenu(page, 'before');
+      await chooseMenuItem(page, 'Rename');
+      const input = rowField(page, 'before');
       input.value = 'Checkout flow';
       input.dispatchEvent(new Event('input'));
-      input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
+      input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, composed: true }));
       await page.updateComplete;
       expect(page.api.actions.map((action) => [action.type, action.payload])).toEqual([
         ['RENAME_PAGE', { page: 'before', label: 'Checkout flow' }],
@@ -1494,15 +1579,12 @@ describe('<dpk-page>', () => {
 
     it('renames the page shown in place, on its row', async () => {
       const page = await mountWide();
-      const edit = page.renderRoot.querySelector('#dpk-page-list dpk-inline-edit');
-      if (!(edit instanceof DpkInlineEdit)) throw new Error('no row edit');
-      edit.startEditing();
-      await edit.updateComplete;
-      const input = edit.shadowRoot?.querySelector<HTMLTextAreaElement>('.field');
-      if (!input) throw new Error('no field');
+      await openRowMenu(page, 'before');
+      await chooseMenuItem(page, 'Rename');
+      const input = rowField(page, 'before');
       input.value = 'Checkout flow';
       input.dispatchEvent(new Event('input'));
-      input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
+      input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, composed: true }));
       await page.updateComplete;
       expect(page.api.actions.map((action) => [action.type, action.payload])).toEqual([
         ['RENAME_PAGE', { page: 'before', label: 'Checkout flow' }],
@@ -1513,9 +1595,9 @@ describe('<dpk-page>', () => {
     it('keeps the whole of a long name in the row title, since the row cuts it to one line', async () => {
       const page = await mountWide();
       expect(rows(page)[2]?.getAttribute('title')).toBe(LONG);
-      rows(page)[2]?.click();
-      await page.updateComplete;
-      const shown = page.renderRoot.querySelector('#dpk-page-list dpk-inline-edit');
+      await openRowMenu(page, 'notes');
+      await chooseMenuItem(page, 'Rename');
+      const shown = page.renderRoot.querySelector('.dpk-page-tab-item[data-page="notes"] dpk-inline-edit');
       expect(shown?.getAttribute('title')).toBe(LONG);
     });
 
@@ -1878,6 +1960,83 @@ describe('<dpk-page>', () => {
       await page.updateComplete;
       expect(warn.mock.calls.some(([message]) => String(message).includes('change log inside <dpk-page>'))).toBe(true);
       warn.mockRestore();
+    });
+  });
+
+  describe('a page takes its content’s actions into its own draft', () => {
+    const USM = `<script type="application/json">${JSON.stringify({
+      activities: [{ id: 'a1', name: 'A1', steps: [{ id: 's1', name: 'S1' }] }],
+      stories: [{ id: 'u1', name: 'U1', activityId: 'a1', stepId: 's1' }],
+    })}</script>`;
+
+    type UsmView = HTMLElement & {
+      readonly api: { readonly navigation: Readonly<Record<string, string>>; dispatch(input: unknown): unknown };
+      closePanel(): void;
+    };
+
+    const mountUsm = async () => {
+      const app = document.createElement('dpk-app');
+      if (!(app instanceof AppElement)) throw new Error('not upgraded');
+      app.storage = 'memory';
+      app.innerHTML = `<dpk-page name="map" label="Map"><dpk-view-usm>${USM}</dpk-view-usm></dpk-page>`;
+      document.body.append(app);
+      await app.api.ready;
+      await app.updateComplete;
+      const map = app.querySelector<PageElement>('dpk-page[name="map"]');
+      const view = app.querySelector<UsmView>('dpk-view-usm');
+      if (map === null || view === null || view.shadowRoot === null) throw new Error('no usm page');
+      const settle = async (): Promise<void> => {
+        await app.updateComplete;
+        await new Promise((resolve) => setTimeout(resolve, 0));
+        await app.updateComplete;
+      };
+      await settle();
+      return { app, map, view, root: view.shadowRoot, settle };
+    };
+
+    it('records an activity and a step it adds as applicable changes, with no unsupported badge', async () => {
+      const { app, view, settle } = await mountUsm();
+      // The page element connects after the app's draft starts; its actions are
+      // still the page's own, not a vocabulary the app froze before it arrived.
+      view.api.dispatch({ type: 'ADD_ACTIVITY', target: 'page:usm', payload: { id: 'a2', name: 'A2' } });
+      view.api.dispatch({ type: 'ADD_STEP', target: 'activity:a2', payload: { id: 's3', name: 'S3' } });
+      await settle();
+
+      expect(app.api.stale).toEqual([]);
+      expect(app.api.state.pages['map']).toMatchObject({
+        activities: [{ id: 'a1' }, { id: 'a2', steps: [{ id: 's3' }] }],
+      });
+      // The change log draws the badge from the same derivation.
+      const log = await shownLogOf(app);
+      expect(log.querySelectorAll('.stale-badge')).toHaveLength(0);
+      expect(log.querySelectorAll('.item')).toHaveLength(2);
+    });
+
+    it('opens the detail of a story it added a moment ago, from that story’s card', async () => {
+      const { app, map, view, root, settle } = await mountUsm();
+      (root.querySelector('.add-cell') as HTMLElement).click();
+      await settle();
+
+      const added = (app.api.state.pages['map'] as { stories: readonly { id: string }[] }).stories.find((story) =>
+        story.id.startsWith('new-story'),
+      );
+      if (added === undefined) throw new Error('the story was not added');
+      expect(view.api.navigation['story']).toBe(added.id);
+
+      map.closePanel();
+      await settle();
+      expect(map.panelOpen).toBe(false);
+
+      (root.querySelector(`dpk-internal-usm-story-card[data-story="${added.id}"]`) as HTMLElement).click();
+      await settle();
+
+      expect(map.panelOpen).toBe(true);
+      expect(map.panelSection).toBe('detail');
+      const frame = map.shadowRoot?.querySelector('dpk-internal-layout-panel');
+      const detail = frame?.shadowRoot?.querySelector('dpk-internal-usm-story-detail');
+      expect(detail?.shadowRoot?.querySelector('[data-testid="usm-story-detail"]')?.getAttribute('data-story')).toBe(
+        added.id,
+      );
     });
   });
 });

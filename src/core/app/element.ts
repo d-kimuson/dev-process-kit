@@ -158,6 +158,11 @@ const isPopoverOpen = (element: Element): boolean => {
 };
 
 const iconPage = lucide(LayoutTemplate);
+/**
+ * `<dpk-inline-edit>` as the rename uses it: core reaches the field by its tag,
+ * so it names only the one method it calls.
+ */
+type InlineEditField = HTMLElement & { startEditing: (options?: { readonly select?: boolean }) => void };
 const SWITCHER_SIZE = { width: 240, height: 420 } as const;
 /** Long enough for the pointer to cross the gap from the trigger into the popover. */
 const SWITCHER_CLOSE_DELAY_MS = 220;
@@ -738,6 +743,8 @@ export class AppElement extends ViewElement<AppState> {
   #expandedPreference: boolean | null = null;
   readonly #expandedStore = defaultJsonStore(parseExpanded);
   #switcherCloseTimer: ReturnType<typeof setTimeout> | undefined;
+  /** The row whose name is being edited, or `null`: the context menu's "Rename" starts it, Enter or Escape ends it. */
+  #renamingPage: string | null = null;
   readonly #popovers = new PopoverController(this);
   /**
    * Kept with the document's own view state, not in its draft: how wide a column
@@ -1181,11 +1188,18 @@ export class AppElement extends ViewElement<AppState> {
   }
 
   #toggleExpanded(): void {
-    const next = !this.#expanded();
+    this.#setExpanded(!this.#expanded());
+  }
+
+  #setExpanded(next: boolean): void {
     this.#expandedPreference = next;
     const key = this.persistKey;
     if (key !== null) this.#expandedStore.write(`${key}:page-nav-expanded`, next);
-    if (!next) this.#closeSwitcher();
+    if (!next) {
+      this.#closeSwitcher();
+      // A folded sidebar has no names on its rows, so a name being edited stops.
+      this.#renamingPage = null;
+    }
     this.requestUpdate();
   }
 
@@ -1225,10 +1239,13 @@ export class AppElement extends ViewElement<AppState> {
     const addable = this.#addableContents();
     if (!this.#hasPageColumn(addable)) return nothing;
     const messages = appMessages(this.locale);
-    const nav = renderRail(this.#pageTabs(context, messages), messages, this.#pageIntents(messages), expanded, {
-      title: this.definition.title(context.state),
-      controls: this.renderPageControls(),
-    });
+    const nav = renderRail(
+      this.#pageTabs(context, messages),
+      messages,
+      this.#pageIntents(messages),
+      { expanded, renaming: this.#renamingPage },
+      { title: this.definition.title(context.state), controls: this.renderPageControls() },
+    );
     const menu = this.#switcherOpen
       ? renderSwitcherMenu(this.#switcherRows(addable), messages, {
           cancelClose: () => this.#cancelSwitcherClose(),
@@ -1255,9 +1272,7 @@ export class AppElement extends ViewElement<AppState> {
         icon: this.#iconOf(entry),
         selected,
         pending: sliceOf(context.actions, entry.id).length,
-        ...(selected
-          ? { rename: { label: messages.renamePage, commit: (name: string) => this.#renamePage(entry.id, name) } }
-          : {}),
+        rename: { label: messages.renamePage, commit: (name: string) => this.#renamePage(entry.id, name) },
         ...(layout.length > 1
           ? {
               remove: {
@@ -1274,6 +1289,8 @@ export class AppElement extends ViewElement<AppState> {
     const addable = this.#addableContents();
     return {
       toggle: () => this.#toggleExpanded(),
+      rename: (id) => this.#startRename(id),
+      renameEnd: (id, { focus }) => this.#endRename(id, focus),
       select: (id, { focus }) => {
         this.navigate({ [PAGE_KEY]: id });
         if (!focus) return;
@@ -1382,6 +1399,33 @@ export class AppElement extends ViewElement<AppState> {
 
   #renamePage(id: string, name: string): void {
     this.dispatch({ type: 'RENAME_PAGE', target: APP_WIDE_TARGET, payload: { page: id, label: name } });
+  }
+
+  /**
+   * The reader picked "Rename" on a row: that row turns into its name's input,
+   * with the whole name taken so typing replaces it. A folded sidebar opens
+   * first, since it draws no names to edit.
+   */
+  #startRename(id: string): void {
+    if (!this.#expanded()) this.#setExpanded(true);
+    this.#renamingPage = id;
+    this.requestUpdate();
+    void this.updateComplete.then(() => {
+      this.renderRoot
+        .querySelector<InlineEditField>(`.dpk-page-tab-item[data-page="${CSS.escape(id)}"] dpk-inline-edit`)
+        ?.startEditing({ select: true });
+    });
+  }
+
+  /** The row turns back into a link; a key that ended the rename hands the row its focus back. */
+  #endRename(id: string, focus: boolean): void {
+    if (this.#renamingPage !== id) return;
+    this.#renamingPage = null;
+    this.requestUpdate();
+    if (!focus) return;
+    void this.updateComplete.then(() => {
+      this.renderRoot.querySelector<HTMLElement>(`.dpk-page-tab[data-page="${CSS.escape(id)}"]`)?.focus();
+    });
   }
 
   /** Closes the popover a moment out, so the pointer can cross from the "+" into it. */

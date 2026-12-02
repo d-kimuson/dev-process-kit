@@ -88,6 +88,39 @@ export const renderPanel = (
 const headingOf = (m: PanelMessages, section: PanelViewModel['section']): string =>
   section === 'changes' ? m.changesHeading : section === 'comments' ? m.commentsHeading : m.heading;
 
+/**
+ * Where the note will land, when the reader named it: what they picked, or the
+ * checkbox that moves it off the page as a whole.
+ */
+const renderAttachment = (
+  m: PanelMessages,
+  attachment: PanelViewModel['attachment'],
+  label: string,
+  send: PanelSend,
+): TemplateResult | typeof nothing => {
+  if (attachment.kind === 'explicit')
+    return html`<div class="row">
+      <button class="chip" type="button" aria-label=${m.detach} @click=${() => send({ kind: 'clear-target' })}>
+        ${label} ${iconClose()}
+      </button>
+    </div>`;
+  if (attachment.kind === 'none') return nothing;
+  const { target, checked } = attachment;
+  return html`<div class="row">
+    <label class="attach">
+      <input
+        type="checkbox"
+        .checked=${checked}
+        @change=${(event: Event) => {
+          if (event.currentTarget instanceof HTMLInputElement)
+            send({ kind: 'attach', target, on: event.currentTarget.checked });
+        }}
+      />
+      <span>${attachment.label}</span>
+    </label>
+  </div>`;
+};
+
 const renderComposer = (m: PanelMessages, vm: PanelViewModel, send: PanelSend): TemplateResult => html`
   <div class="composer">
     ${vm.quote === null ? nothing : html`<blockquote class="composer-quote">${vm.quote}</blockquote>`}
@@ -104,29 +137,7 @@ const renderComposer = (m: PanelMessages, vm: PanelViewModel, send: PanelSend): 
         if (handleTextSubmitKey(event) === 'submit') send({ kind: 'submit' });
       }}
     ></textarea>
-    ${
-      vm.attachment.kind === 'explicit'
-        ? html`<div class="row">
-            <button class="chip" type="button" aria-label=${m.detach} @click=${() => send({ kind: 'clear-target' })}>
-              ${vm.target.label} ${iconClose()}
-            </button>
-          </div>`
-        : vm.attachment.kind === 'checkbox'
-          ? html`<div class="row">
-              <label class="attach">
-                <input
-                  type="checkbox"
-                  .checked=${vm.attachment.checked}
-                  @change=${(event: Event) => {
-                    if (event.currentTarget instanceof HTMLInputElement)
-                      send({ kind: 'attach', current: event.currentTarget.checked });
-                  }}
-                />
-                <span>${m.attachTo(vm.attachment.group)}</span>
-              </label>
-            </div>`
-          : nothing
-    }
+    ${renderAttachment(m, vm.attachment, vm.target.label, send)}
     <div class="row">
       <span class="target-line">→ ${vm.target.label}</span>
       <button
@@ -212,7 +223,8 @@ const renderItemActions = (m: PanelMessages, item: PanelItem, send: PanelSend): 
 /**
  * Where a comment was left. The host that can take the reader there makes it a
  * button — the move a change's “Show” makes — and leaves it a plain label when
- * the target has nowhere to go, like the whole page.
+ * the target has nowhere to go, like the whole page. The line holds what names
+ * the target; the tooltip holds the whole of it.
  */
 const renderTarget = (item: PanelItem, send: PanelSend): TemplateResult =>
   item.canShow
@@ -222,9 +234,9 @@ const renderTarget = (item: PanelItem, send: PanelSend): TemplateResult =>
         title=${item.targetLabel}
         @click=${() => send({ kind: 'show', ref: item.target })}
       >
-        <bdi>${item.targetLabel}</bdi>
+        <bdi>${item.targetLine}</bdi>
       </button>`
-    : html`<span class="item-target" title=${item.targetLabel}><bdi>${item.targetLabel}</bdi></span>`;
+    : html`<span class="item-target" title=${item.targetLabel}><bdi>${item.targetLine}</bdi></span>`;
 
 /**
  * What the comment is about, under its target line: the words the reader

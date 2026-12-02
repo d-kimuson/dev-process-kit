@@ -574,6 +574,13 @@ export const chromeStyles = [
       .dpk-main-body[data-fill] {
         padding-right: var(--dpk-floating-menu-clearance, 0px);
       }
+
+      /* An open side panel reaches the screen's right edge and its own column
+         keeps the gutter, so the menu rests along the panel's edge instead of
+         over it (the panel's layout draws that column). */
+      :host([data-panel-room]) .dpk-main-body[data-fill] {
+        padding-right: 0;
+      }
     }
 
     /*

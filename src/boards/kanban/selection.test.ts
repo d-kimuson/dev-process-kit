@@ -75,6 +75,7 @@ type FakePanel = { readonly opened: (string | undefined)[]; isOpen: boolean };
 const withPanel = async (element: DpkBoardKanban): Promise<FakePanel> => {
   const panel: FakePanel = { opened: [], isOpen: false };
   const host: PanelHost = {
+    room: 0,
     provideDetail: () => () => undefined,
     showDetail: (_source, _detail, report) => {
       if (report === 'open') panel.opened.push('detail');

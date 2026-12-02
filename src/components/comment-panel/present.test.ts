@@ -26,7 +26,7 @@ const inputs = {
 
 describe('panel presentation', () => {
   it('derives targets from navigation instead of storing a second copy', () => {
-    const ui = reducePanel(initialPanelState(), { kind: 'attach', current: true });
+    const ui = reducePanel(initialPanelState(), { kind: 'attach', target: 'current', on: true });
     expect(presentPanel(inputs, ui).target.ref).toBe('item:a');
     expect(presentPanel({ ...inputs, navigation: { item: 'b' } }, ui).target.ref).toBe('item:b');
     expect(presentPanel({ ...inputs, navigation: {} }, ui).target.ref).toBe('page:tiny');
@@ -39,6 +39,57 @@ describe('panel presentation', () => {
       ref: 'app:app',
       label: 'Whole page',
     });
+  });
+  it('leaves a note on the page the reader sees, and offers the whole document apart from it', () => {
+    const app = {
+      ...definition,
+      wholeTarget: { type: 'app', id: 'app' },
+      commentTargets: () => [
+        { value: 'app:app', label: 'Whole document' },
+        { value: 'page:tiny@first', label: 'First', group: 'Page' },
+      ],
+      pageTarget: () => ({ value: 'page:tiny@first', label: 'First', group: 'Page' }),
+    };
+    const ui = initialPanelState();
+    expect(presentPanel({ ...inputs, definition: app, navigation: {} }, ui).target).toEqual({
+      ref: 'page:tiny@first',
+      label: 'Page · First',
+    });
+    expect(presentPanel({ ...inputs, definition: app, navigation: {} }, ui).attachment).toEqual({
+      kind: 'toggle',
+      target: 'whole',
+      checked: false,
+      label: 'Attach to the whole document',
+    });
+    const whole = reducePanel(ui, { kind: 'attach', target: 'whole', on: true });
+    expect(presentPanel({ ...inputs, definition: app, navigation: {} }, whole).target).toEqual({
+      ref: 'app:app',
+      label: 'Whole document',
+    });
+  });
+  it('names an explicit target the same way whichever path asked for it', () => {
+    const app = {
+      ...definition,
+      commentTargets: () => [
+        { value: 'app:app', label: 'Whole document' },
+        { value: 'page:plain@doc', label: 'Summary', group: 'Page' },
+        { value: 'section:goals@doc', label: 'Goals', group: 'Page · Summary' },
+      ],
+      pageTarget: () => ({ value: 'page:plain@doc', label: 'Summary', group: 'Page' }),
+    };
+    const bare = reducePanel(initialPanelState(), { kind: 'target-requested', ref: 'section:goals' });
+    expect(presentPanel({ ...inputs, definition: app }, bare).target).toEqual({
+      ref: 'section:goals@doc',
+      label: 'Page · Summary · Goals',
+    });
+    const whole = reducePanel(initialPanelState(), { kind: 'target-requested', ref: 'page:plain@doc' });
+    expect(presentPanel({ ...inputs, definition: app }, whole).target).toEqual({
+      ref: 'page:plain@doc',
+      label: 'Page · Summary',
+    });
+    // A ref that names a page of its own keeps it: it never borrows another page's name.
+    const elsewhere = reducePanel(initialPanelState(), { kind: 'target-requested', ref: 'page:plain@elsewhere' });
+    expect(presentPanel({ ...inputs, definition: app }, elsewhere).target.label).not.toBe('Page · Summary');
   });
   it('keeps explicit targets stable and derives their label', () => {
     const ui = reducePanel(initialPanelState(), { kind: 'target-requested', ref: 'item:a' });
@@ -87,6 +138,24 @@ describe('panel presentation', () => {
     expect(allItems(presentPanel({ ...withDraft, canShow }, initialPanelState()))).toMatchObject([
       { target: 'item:a', canShow: true },
     ]);
+  });
+  it('gives up the leading context of a long target, so a file and its line stay on the card', () => {
+    const actions = [
+      { id: 'c', type: 'comment', target: { type: 'item', id: 'a' }, payload: { body: 'hi' }, createdAt: 'now' },
+    ];
+    const label = 'Plain · Order totals · src/order/total.ts:3 export const lineTotal = (line: OrderLine)…';
+    const item = allItems(
+      presentPanel(
+        {
+          ...inputs,
+          derivation: derive(definition, base, actions),
+          definition: { ...definition, describe: () => ({ title: 'Comment', targetLabel: label, tone: 'comment' }) },
+        },
+        initialPanelState(),
+      ),
+    )[0];
+    expect(item?.targetLine).toBe('src/order/total.ts:3 export const lineTotal = (line: OrderLine)…');
+    expect(item?.targetLabel).toBe(label);
   });
   it('shows the serialized line for a change but not for a comment, whose body is already shown', () => {
     const actions = [

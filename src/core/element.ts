@@ -83,7 +83,7 @@ import { EMPTY_NAVIGATION, formatHash, parseHash, patchNavigation } from './navi
 import { inDraftPage, pageAround, pageDeliveryOf, pageHostOf, pageNameOf, type PageHost } from './page/dom/host';
 import { pageNavigation, pagePatchFor } from './page/navigation';
 import { pageLocalRef, pageLocalTarget, resolvePageTarget } from './page/page-target';
-import { PANEL_HOST, panelHostOf, type PanelDetail, type PanelHost } from './panel/dom/host';
+import { ownPanelHost, PANEL_HOST, panelHostOf, type PanelDetail, type PanelHost } from './panel/dom/host';
 import {
   isReviewSection,
   parsePanelMode,
@@ -124,7 +124,7 @@ import {
   findComponentProviders,
   readComponentSnapshot,
 } from './shell/comment-targets';
-import { menuClearanceOf, type MenuArea } from './shell/floating-menu';
+import { menuAreaOf, menuClearanceOf, type MenuArea } from './shell/floating-menu';
 import { FloatingMenuController } from './shell/floating-menu-controller';
 import { floatingMenuStyles, renderFloatingMenu } from './shell/floating-menu-view';
 import { collectBadges, GrillBadgeController } from './shell/grill-badges';
@@ -168,6 +168,10 @@ const GRILL_SELECTOR = `script[type="application/json"][${GRILL_ATTRIBUTE}]`;
 const REVEAL_FRAMES = 30;
 const NOTICE_LIST_SIZE = { width: 360, height: 480 };
 const LOG_ID = 'dpk-log';
+/** Set on the shell while an open side panel keeps a room at the right of the screen. */
+const PANEL_ROOM_ATTRIBUTE = 'data-panel-room';
+/** The room the side panel's own column keeps for the floating menu, published by the shell. */
+const PANEL_GUTTER_PROPERTY = '--dpk-panel-gutter';
 
 const isPopoverOpen = (element: Element): boolean => {
   try {
@@ -803,6 +807,10 @@ export abstract class ViewElement<S, Surface = ViewRenderContext<S>> extends Lit
     // Before the render, so the panel this element owns draws the detail and the review in the same update.
     this.#syncPanelDetail();
     this.#syncReview();
+    // An open side panel reaches the screen's right edge: the column beside it
+    // takes the gutter the shell keeps for the menu, so the menu floats along
+    // the panel's edge instead of over it (the panel's layout draws the rest).
+    this.toggleAttribute(PANEL_ROOM_ATTRIBUTE, this.#sidePanelRoom() > 0);
   }
 
   protected override updated(): void {
@@ -832,6 +840,10 @@ export abstract class ViewElement<S, Surface = ViewRenderContext<S>> extends Lit
     const value = `${clearance}px`;
     if (this.style.getPropertyValue('--dpk-floating-menu-clearance') !== value) {
       this.style.setProperty('--dpk-floating-menu-clearance', value);
+      // The same room, under a name a page's own subtree does not overwrite: a
+      // page that draws no menu publishes a clearance of its own, and the side
+      // panel inside it still has to keep the menu's gutter.
+      this.style.setProperty(PANEL_GUTTER_PROPERTY, value);
     }
   }
 
@@ -950,22 +962,25 @@ export abstract class ViewElement<S, Surface = ViewRenderContext<S>> extends Lit
     return this.#confirmDialog.ask(options);
   }
 
-  /** The review's Clear: a shared draft loses other readers' changes too, so the reader is asked first. */
+  /**
+   * The review's Clear: everything the draft holds goes at once, and its
+   * history with it, so the reader is asked first. A shared draft loses other
+   * readers' changes too, and says so.
+   */
   async #clearFromReview(): Promise<void> {
-    if (this.#boardId !== null || this.controller.sync === null) {
-      this.clearActions();
-      return;
-    }
-    const clear = this.controller.prepareClear();
+    const clear = this.#boardId === null ? this.controller.prepareClear() : null;
     const messages = coreMessages(this.locale);
+    const shared = this.controller.sync !== null;
     const confirmed = await this.#confirmDialog.ask({
-      title: messages.clearSharedTitle,
-      body: messages.clearSharedBody,
-      confirmLabel: messages.clearSharedOk,
-      cancelLabel: messages.clearSharedCancel,
+      title: shared ? messages.clearSharedTitle : messages.clearTitle,
+      body: shared ? messages.clearSharedBody : messages.clearBody,
+      confirmLabel: shared ? messages.clearSharedOk : messages.clearOk,
+      cancelLabel: shared ? messages.clearSharedCancel : messages.clearCancel,
       tone: 'danger',
     });
-    if (confirmed) clear();
+    if (!confirmed) return;
+    if (clear === null) this.clearActions();
+    else clear();
   }
 
   /** On a board, clears the board's own part of the page's draft. */
@@ -1311,11 +1326,22 @@ export abstract class ViewElement<S, Surface = ViewRenderContext<S>> extends Lit
     ${renderSettingsTrigger(coreMessages(this.locale), this.settingsTriggerIntents)} ${this.#renderThemeToggle()}`;
   }
 
-  /** The room the floating menu may use: the whole screen. */
+  /** The room the floating menu may use: the whole screen but what an open side panel keeps at its right. */
   #menuArea(): MenuArea {
     const width = window.innerWidth || document.documentElement.clientWidth;
     const height = window.innerHeight || document.documentElement.clientHeight;
-    return { left: 0, top: 0, width, height };
+    return menuAreaOf({ left: 0, top: 0, width, height }, this.#sidePanelRoom());
+  }
+
+  /** The width the side panel drawn by this element's page takes from the right of the screen right now; 0 while it is closed. */
+  #sidePanelRoom(): number {
+    return this.#panelHostOfShown()?.room ?? 0;
+  }
+
+  /** The panel shown here: the one this element owns, or the one the page it shows owns. */
+  #panelHostOfShown(): PanelHost | null {
+    if (this.#root === null) return ownPanelHost(this);
+    return this.#root.settingsPanelHost();
   }
 
   #renderBody(regions: ShellRegions, head: TemplateResult | typeof nothing = nothing): TemplateResult {

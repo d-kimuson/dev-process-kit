@@ -206,13 +206,13 @@ When the agent reads an accepted proposal, it drops `proposed` (and `reason`) fr
 
 ## Comment targets
 
-| Target            | How the person reaches it                                         |
-| ----------------- | ----------------------------------------------------------------- |
-| `page:task-board` | The review composer with nothing attached ("Whole board")         |
-| `question:<id>`   | The comment button on the question, or the composer's target list |
-| `todo:<id>`       | The comment button on the card (the todo or proposal)             |
-| `design:<id>`     | The comment button on the design doc                              |
-| `element:<id>/…`  | A board slotted into a design doc (`slot="design:<id>"`)          |
+| Target            | How the person reaches it                                 |
+| ----------------- | --------------------------------------------------------- |
+| `page:task-board` | The review composer with nothing attached ("Whole board") |
+| `question:<id>`   | The comment button on the question                        |
+| `todo:<id>`       | The comment button on the card (the todo or proposal)     |
+| `design:<id>`     | The comment button on the design doc                      |
+| `element:<id>/…`  | A board slotted into a design doc (`slot="design:<id>"`)  |
 
 Outputs take no comments: the person opens or copies them, and comments on the work go on the todo it belongs to. A comment on an item that disappears from the base data stays in the draft as **stale**. Keep ids stable across revisions so replies, decisions and comments keep their targets.
 

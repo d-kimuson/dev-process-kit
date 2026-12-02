@@ -4,6 +4,8 @@ import { describe, expect, it } from 'vitest';
 import type { DraftAction, ViewDefinition } from '../types';
 
 import { DraftController } from '../controller';
+import { withNodeTargets } from '../element-comment/targets';
+import { coreMessages } from '../messages';
 import { targetRef } from '../target';
 import { appDefinition, type PageSpec } from './definition';
 import { appMessages } from './messages';
@@ -159,6 +161,30 @@ describe('app definition', () => {
     expect(restored.actions).toEqual([]);
   });
 
+  it('derives an action of a page whose content arrived after the draft started', () => {
+    const live = { pages: [] as PageSpec[] };
+    const app = appDefinition({
+      pages: () => live.pages,
+      base: () => ({
+        layout: [{ id: 'scope', kind: 'view', content: 'usm', label: 'Scope' }],
+        pages: { scope: { pay: 'Pay' } },
+      }),
+      catalog: () => [itemsDefinition('usm')],
+      messages: appMessages('en'),
+    });
+    // What an element hands the controller is a layer over its definition, made
+    // before its pages have connected; the vocabulary is read from then on.
+    const controller = new DraftController({
+      definition: withNodeTargets(app, coreMessages('en')),
+      base: app.parseBase({}),
+      storage: null,
+    });
+    live.pages = [scope];
+    expect(controller.dispatch(rename('item:pay@scope', 'Pay later')).ok).toBe(true);
+    expect(controller.derivation.stale).toEqual([]);
+    expect(controller.derivation.state.pages['scope']).toEqual({ pay: 'Pay later' });
+  });
+
   it('namespaces every page in the hash and picks the first page by default', () => {
     const { definition } = setup([scope, domain], { scope: { pay: 'Pay' }, domain: { paid: 'Paid' } });
     const state = definition.parseBase({});
@@ -173,10 +199,22 @@ describe('app definition', () => {
     });
   });
 
-  it('offers every page’s targets to the composer, qualified', () => {
+  it('offers every page’s targets to the composer, qualified, the page as a whole included', () => {
     const { definition } = setup([scope, domain], { scope: { pay: 'Pay' }, domain: { paid: 'Paid' } });
-    const values = definition.commentTargets(definition.parseBase({}), {}).map((option) => option.value);
-    expect(values).toEqual(['app:app', 'item:pay@scope', 'item:paid@domain']);
+    const state = definition.parseBase({});
+    const values = definition.commentTargets(state, {}).map((option) => option.value);
+    expect(values).toEqual([
+      'app:app',
+      'page:usm@scope',
+      'item:pay@scope',
+      'page:event-storming@domain',
+      'item:paid@domain',
+    ]);
+    expect(definition.pageTarget?.(state, { page: 'domain' })).toEqual({
+      value: 'page:event-storming@domain',
+      label: 'Domain',
+      group: 'Page',
+    });
   });
 
   it('adds a page of a content it knows, as a change of the draft', () => {
