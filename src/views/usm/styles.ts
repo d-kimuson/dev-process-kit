@@ -721,9 +721,11 @@ export const usmStyles = css`
   .dep-figure {
     min-width: 0;
     /* Wide enough for a story's name and its key, narrow enough to keep a
-       chain from running off the column. */
+       chain from running off the column. The lines keep the diagram's own
+       paint: a neutral line is the faint ink, and a marked one reads its tone
+       (the critical path's accent), so setting the line colour here would
+       flatten every tone into one grey. */
     --dpk-diagram-node-max: 248px;
-    --dpk-diagram-edge-line: color-mix(in srgb, var(--dpk-ink-faint) 78%, transparent);
   }
   /* The box's own face: the status, the story's name, then its key and place.
      The diagram centers a label; a story reads from the left. */

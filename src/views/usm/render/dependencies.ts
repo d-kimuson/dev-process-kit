@@ -84,6 +84,7 @@ export const renderDependencyGraph = (
               to=${edge.to}
               end="arrow"
               tone=${edge.critical ? 'accent' : 'neutral'}
+              ?emphasis=${edge.critical}
             ></dpk-diagram-edge>`,
         )}
       </dpk-diagram>

@@ -61,6 +61,12 @@ const diagramOf = (el: DpkViewUsm): DpkDiagram => {
   return diagram as DpkDiagram;
 };
 
+/** Lets the diagram collect a child attribute change and draw it again. */
+const drawnSettled = async (el: DpkViewUsm): Promise<void> => {
+  await new Promise((resolve) => setTimeout(resolve, 10));
+  await diagramOf(el).updateComplete;
+};
+
 const nodeState = (el: DpkViewUsm, storyId: string): string | null =>
   el.shadowRoot!.querySelector(`dpk-diagram-node[id="${storyId}"]`)?.getAttribute('data-state') ?? null;
 
@@ -121,11 +127,28 @@ describe('usm dependencies tab', () => {
     expect(
       [...el.shadowRoot!.querySelectorAll<Element>('dpk-diagram-edge')].map((edge) => edge.getAttribute('tone')),
     ).toEqual(['neutral', 'accent']);
+    // and the drawn line says so: accent, heavier than the plain one, arrow included
+    await drawnSettled(el);
+    const drawn = [...diagramOf(el).shadowRoot!.querySelectorAll('.d-edge')];
+    const strong = drawn.filter((group) => group.classList.contains('is-emphasized'));
+    expect(strong).toHaveLength(1);
+    expect(strong[0]?.classList.contains('tone-accent')).toBe(true);
+    const plain = drawn.find((group) => !group.classList.contains('is-emphasized'));
+    const widthOf = (group: Element | undefined): string =>
+      getComputedStyle(group!.querySelector('.d-edge-path')!).strokeWidth;
+    const glyphOf = (group: Element | undefined): string =>
+      getComputedStyle(group!.querySelector('.d-edge-end')!).strokeWidth;
+    expect(widthOf(strong[0])).toBe('2.4');
+    expect(widthOf(plain)).toBe('1.5');
+    expect(glyphOf(strong[0])).toBe('1.6px');
+    expect(glyphOf(plain)).not.toBe('1.6px');
 
     (el.shadowRoot!.querySelector('[data-highlight-toggle]') as HTMLElement).click();
     await settle(el);
     expect(highlightOf(el.api.navigation)).toBeNull();
     expect(critical()).toEqual([]);
+    await drawnSettled(el);
+    expect(diagramOf(el).shadowRoot!.querySelectorAll('.d-edge.is-emphasized')).toHaveLength(0);
   });
 
   it('says so when no story has a dependency', async () => {
