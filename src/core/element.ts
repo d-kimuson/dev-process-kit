@@ -37,7 +37,7 @@ import { contextMenuStyles } from './context-menu/styles';
 import { DraftController } from './controller';
 import { dialogStyles } from './dialog/styles';
 import { componentElementActionSchema, type ComponentSnapshot } from './element-actions';
-import { locateNode } from './element-comment/locator';
+import { findNodeTarget, locateNode } from './element-comment/locator';
 import { ELEMENT_COMMENT_STATE_EVENT, type ElementCommentSurface } from './element-comment/surface';
 import { NODE_TARGET_TYPE, nodeTargetId, nodeTargetLabel, pickedElement } from './element-comment/target';
 import { withNodeTargets } from './element-comment/targets';
@@ -76,7 +76,7 @@ import { coreMessages, type CoreMessages } from './messages';
 import { EMPTY_NAVIGATION, formatHash, parseHash, patchNavigation } from './navigation';
 import { inDraftPage, pageAround, pageDeliveryOf, pageHostOf, pageNameOf, type PageHost } from './page/host';
 import { pageNavigation, pagePatchFor } from './page/navigation';
-import { resolvePageTarget, splitPage } from './page/page-target';
+import { pageLocalRef, pageLocalTarget, resolvePageTarget } from './page/page-target';
 import { PANEL_HOST, panelHostOf, type PanelDetail, type PanelHost } from './panel/host';
 import {
   isReviewSection,
@@ -1737,16 +1737,29 @@ export abstract class ViewElement<S> extends LitElement {
    * stored with its `@<page>` and marked on the page without it.
    */
   #markedRef(target: ActionTarget): string {
-    return targetRef(splitPage(target)?.target ?? target);
+    return pageLocalRef(targetRef(target));
+  }
+
+  /** The element a draft target names, or `null` while the page has none: a node by its locator, the rest by its mark. */
+  #elementOf(target: ActionTarget, ref: string): Element | null {
+    return target.type === NODE_TARGET_TYPE
+      ? findNodeTarget(document, pageLocalTarget(target).id)
+      : findTarget(this, ref);
   }
 
   /**
-   * Which draft targets the review can move to: one this page marks is shown,
-   * a whole page or a target the template no longer has has nowhere to go.
+   * Which draft targets the review can move to: one this page marks or locates
+   * is shown, a whole page or a target the template no longer has has nowhere
+   * to go.
    */
   #canShowTarget(): (ref: string) => boolean {
     const marked = markedTargetRefs(this);
-    return (ref: string) => marked.has(this.#markedRef(this.#canonicalTarget(ref)));
+    return (ref: string) => {
+      const target = this.#canonicalTarget(ref);
+      return target.type === NODE_TARGET_TYPE
+        ? this.#elementOf(target, this.#markedRef(target)) !== null
+        : marked.has(this.#markedRef(target));
+    };
   }
 
   /** Shows what hides the target, then scrolls to it and glows. */
@@ -1761,7 +1774,7 @@ export abstract class ViewElement<S> extends LitElement {
       await this.updateComplete;
       await nextFrame();
       if (this.#showing !== request) return;
-      const element = findTarget(this, ref);
+      const element = this.#elementOf(target, ref);
       if (element === null) continue;
       // A pane, a tab or a fold that keeps the target out of sight shows it first.
       if (!isShown(element) && asked !== element) {
@@ -1973,8 +1986,7 @@ export abstract class ViewElement<S> extends LitElement {
     const options = this.liveDefinition.commentTargets(this.derivation.state, this.#navigation);
     // A target stored inside a page carries its page as `@<page>`; the template's own
     // targets are named without it.
-    const scoped = splitPage(target);
-    const refs = scoped === null ? [targetRef(target)] : [targetRef(target), targetRef(scoped.target)];
+    const refs = [targetRef(target), pageLocalRef(targetRef(target))];
     const option = options.find((candidate) => refs.includes(candidate.value));
     if (option !== undefined) return option.group ? `${option.group} · ${option.label}` : option.label;
     return nodeTargetLabel({ type: NODE_TARGET_TYPE, id: nodeTargetId(locateNode(element)) }, messages);

@@ -14,8 +14,8 @@ import {
 } from '../../core/element-comment/surface';
 import { pickedElement } from '../../core/element-comment/target';
 import { coreMessages } from '../../core/messages';
-import { splitPage } from '../../core/page/page-target';
-import { parseTargetRef, targetRef } from '../../core/target';
+import { pageLocalRef, pageLocalTarget } from '../../core/page/page-target';
+import { targetRef } from '../../core/target';
 import { controls, popoverSurface, tokens } from '../../core/theme';
 import { queryAllDeep } from '../../lib/dom/deep';
 import { placeBoxOver, placeMarkOver } from '../../lib/dom/overlay';
@@ -205,7 +205,9 @@ export class DpkInternalElementCommentOverlay extends LitElement {
     if (this.#mode.kind !== 'composing') return null;
     const target = this.#mode.target;
     const found =
-      target.type === 'node' ? findNodeTarget(document, target.id) : findCommentTarget(document, targetRef(target));
+      target.type === 'node'
+        ? findNodeTarget(document, pageLocalTarget(target).id)
+        : findCommentTarget(document, targetRef(target));
     if (found !== null) this.#anchor = found;
     return this.#anchor;
   }
@@ -257,7 +259,8 @@ export class DpkInternalElementCommentOverlay extends LitElement {
 const pinElement = (pin: HTMLElement): Element | null => {
   const type = pin.dataset['type'] ?? '';
   const locator = pin.dataset['locator'] ?? '';
-  if (type === 'node') return findNodeTarget(document, locator);
+  // A comment stored inside a page names its locator with the page appended.
+  if (type === 'node') return findNodeTarget(document, pageLocalTarget({ type, id: locator }).id);
   return findCommentTarget(document, pin.dataset['ref'] ?? '');
 };
 
@@ -267,8 +270,7 @@ const pinElement = (pin: HTMLElement): Element | null => {
  * `@<page>` (`element:card/x@kanban`), which the markup itself does not.
  */
 const findCommentTarget = (root: ParentNode, ref: string): Element | null => {
-  const scoped = splitPage(parseTargetRef(ref));
-  const refs = scoped === null ? [ref] : [ref, targetRef(scoped.target)];
+  const refs = [ref, pageLocalRef(ref)];
   const marked = queryAllDeep(root, `[${PIN_REF_ATTRIBUTE}], [${PIN_COMMENT_ATTRIBUTE}]`);
   return (
     marked.find((element) =>

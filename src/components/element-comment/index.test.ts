@@ -209,4 +209,15 @@ describe('element comment overlay', () => {
     await settle(element);
     expect(element.renderRoot.querySelector<HTMLElement>('.dpk-pick-pin')?.hidden).toBe(true);
   });
+  it('pins a comment stored inside a page, whose locator carries the page', async () => {
+    page('<main><button>Save</button></main>');
+    const save = document.querySelector('button')!;
+    measure(save);
+    // An app stores a page's targets with its name appended, locator and quoted words included.
+    const element = await mount([comment({ type: 'node', id: `${nodeTargetId(locateNode(save))}@shop` }, 'kept')]);
+    const pin = element.renderRoot.querySelector<HTMLElement>('.dpk-pick-pin');
+    expect(pin?.hidden).toBe(false);
+    expect(pin?.textContent).toBe('1');
+    expect(pin?.style.left).toBe('90px');
+  });
 });

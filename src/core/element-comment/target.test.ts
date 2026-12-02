@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from 'vitest';
 
-import { pickedElement } from './target';
+import { coreMessages } from '../messages';
+import { pickedElement, nodeTargetLabel } from './target';
 
 const elementOf = (markup: string): Element => {
   const parsed = new DOMParser().parseFromString(markup, 'text/html');
@@ -28,5 +29,17 @@ describe('pickedElement', () => {
     const picked = pickedElement(elementOf(`<li>${'long '.repeat(20)}</li>`));
     expect(Array.from(picked.quote ?? '')).toHaveLength(41);
     expect(picked.quote?.endsWith('…')).toBe(true);
+  });
+});
+
+describe('nodeTargetLabel', () => {
+  const messages = coreMessages('en');
+
+  it('names the element a locator finds, and the page a stored target carries', () => {
+    expect(nodeTargetLabel({ type: 'node', id: 'main > button.save "Pay now"' }, messages)).toBe('page › "Pay now"');
+    expect(nodeTargetLabel({ type: 'node', id: 'main > button.save "Pay now"@shop' }, messages)).toBe(
+      'page › "Pay now"',
+    );
+    expect(nodeTargetLabel({ type: 'node', id: 'main > svg@shop' }, messages)).toBe('page › svg');
   });
 });

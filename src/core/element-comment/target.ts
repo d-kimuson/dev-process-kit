@@ -2,6 +2,7 @@ import type { CoreMessages } from '../messages';
 import type { ActionTarget } from '../types';
 
 import { elementWords } from '../../lib/dom/locator';
+import { pageLocalTarget } from '../page/page-target';
 
 /**
  * Target type of a comment on one element of the page's content.
@@ -39,7 +40,8 @@ export const parseNodeTargetId = (id: string): NodeTarget | undefined => {
 const lastStep = (selector: string): string => selector.split(/ > | >>> /).at(-1) ?? selector;
 
 const nameOf = (target: ActionTarget): string => {
-  const parsed = parseNodeTargetId(target.id);
+  // The page an app stores the target under is not part of the locator it names.
+  const parsed = parseNodeTargetId(pageLocalTarget(target).id);
   if (parsed === undefined) return target.id;
   const text = parsed.text ?? '';
   return text === '' ? lastStep(parsed.selector) : `"${text}"`;

@@ -7,6 +7,7 @@
 import type { ActionTarget } from '../types';
 
 import { APP_TARGET_TYPE } from '../derive';
+import { parseTargetRef } from '../target';
 
 export const PAGE_SEPARATOR = '@';
 export const APP_WIDE_TARGET: ActionTarget = Object.freeze({ type: APP_TARGET_TYPE, id: 'app' });
@@ -51,3 +52,17 @@ export const resolvePageTarget = (target: ActionTarget, page: string, pages: Rea
 
 /** The string form of `qualify`, for refs offered to the comment composer. */
 export const qualifyRef = (ref: string, page: string): string => `${ref}${PAGE_SEPARATOR}${page}`;
+
+/**
+ * The target as the page's own content knows it: the `@<page>` an app stores is
+ * not part of what the page's ids, locators and element marks say, so every
+ * reader of a stored target — a reveal, a pin, a card's name — strips it the
+ * same way, here.
+ */
+export const pageLocalTarget = (target: ActionTarget): ActionTarget => splitPage(target)?.target ?? target;
+
+/** {@link pageLocalTarget} in the `type:id` string form used in DOM attributes. */
+export const pageLocalRef = (ref: string): string => {
+  const target = pageLocalTarget(parseTargetRef(ref));
+  return `${target.type}:${target.id}`;
+};

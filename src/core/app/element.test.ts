@@ -245,6 +245,74 @@ describe('<dpk-page>', () => {
     expect(page.api.navigation).toMatchObject({ page: 'second' });
   });
 
+  it('keeps an element comment of a page across a reload: its pin, its name and the move to it', async () => {
+    const markup = `
+      <script type="application/json">{"title":"Doc"}</script>
+      <dpk-page name="first" label="First">
+        <dpk-view-plain><script type="application/json">{"title":"First","sections":[]}</script></dpk-view-plain>
+      </dpk-page>
+      <dpk-page name="second" label="Second">
+        <dpk-view-plain><script type="application/json">{"title":"Second","sections":[]}</script>
+          <section slot="main" id="second-main"><p>Body</p></section>
+        </dpk-view-plain>
+      </dpk-page>`;
+    const mountApp = async (): Promise<AppElement> => {
+      const app = document.createElement('dpk-app');
+      if (!(app instanceof AppElement)) throw new Error('not upgraded');
+      app.setAttribute('storage-key', 'element-comment-reload');
+      const parsed = new DOMParser().parseFromString(markup, 'text/html');
+      app.append(...Array.from(parsed.body.childNodes, (node) => node.cloneNode(true)));
+      document.body.append(app);
+      await app.api.ready;
+      await app.updateComplete;
+      app.api.navigate({ page: 'second' });
+      await app.updateComplete;
+      return app;
+    };
+
+    try {
+      const first = await mountApp();
+      // An element picked inside a page is stored with that page appended.
+      expect(first.api.comment('node:#second-main > p "Body"@second', 'say what it does').ok).toBe(true);
+      expect(first.api.actions.map((action) => action.target)).toEqual([
+        { type: 'node', id: '#second-main > p "Body"@second' },
+      ]);
+
+      document.body.replaceChildren();
+      const reloaded = await mountApp();
+      expect(reloaded.api.comments).toHaveLength(1);
+      const second = reloaded.querySelector('dpk-page[name="second"]');
+      if (!(second instanceof HTMLElement)) throw new Error('no page');
+      const paragraph = second.querySelector('#second-main > p');
+      if (!(paragraph instanceof HTMLElement)) throw new Error('no element to pin');
+      const animate = vi.fn();
+      paragraph.animate = animate;
+      vi.spyOn(paragraph, 'getClientRects').mockReturnValue([new DOMRect(0, 0, 40, 20)] as unknown as DOMRectList);
+      vi.spyOn(paragraph, 'getBoundingClientRect').mockReturnValue(new DOMRect(10, 10, 40, 20));
+
+      // The pin comes back on the element it was left on (the app owns the mode for its pages).
+      reloaded.shadowRoot?.querySelector<HTMLButtonElement>('.dpk-element-comment-toggle')?.click();
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      await reloaded.updateComplete;
+      const overlay = reloaded.shadowRoot?.querySelector<HTMLElement>('dpk-internal-element-comment-overlay');
+      const pin = overlay?.shadowRoot?.querySelector<HTMLElement>('.dpk-pick-pin');
+      expect(pin?.hidden).toBe(false);
+      expect(pin?.textContent).toBe('1');
+
+      // The card names the element, and moves to it.
+      reloaded.notesOpen = true;
+      await reloaded.updateComplete;
+      const panel = await shownCommentPanelOf(second);
+      expect(panel.querySelector('.item-target')?.textContent?.trim()).toBe('page › "Body"');
+      const label = panel.querySelector<HTMLButtonElement>('.item-target--link');
+      if (!(label instanceof HTMLButtonElement)) throw new Error('the target is not a button');
+      label.click();
+      await vi.waitFor(() => expect(animate).toHaveBeenCalledTimes(1));
+    } finally {
+      localStorage.clear();
+    }
+  });
+
   it('fires dpk-navigate on the board whose own navigation changed (#17)', async () => {
     const { page, first, second, seen } = await mountTwoPages();
     const firstEvents = seen(first);
