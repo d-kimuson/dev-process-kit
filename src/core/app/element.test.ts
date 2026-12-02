@@ -1859,6 +1859,19 @@ describe('AppElement styles', () => {
     },
   );
 
+  // A card that hangs off the window's edge is unreadable, and a column menu
+  // always sits against one: its cards go to the page's side, and the nudge the
+  // controller measures rides the translate the card is drawn with.
+  it('puts a hover card on the page side of a menu docked to an edge, with room for the nudge', () => {
+    const menu = (floatingMenuStyles as unknown as { cssText: string }).cssText;
+    expect(menu).toContain(".dpk-floating-menu[data-edge='right'] .dpk-chrome-action[data-tooltip]::after {");
+    expect(menu).toContain(".dpk-floating-menu[data-edge='left'] .dpk-chrome-action[data-tooltip]::after {");
+    const chrome = flatten(chromeStyles)
+      .map((sheet) => (sheet as { cssText?: string }).cssText ?? '')
+      .join('');
+    expect(chrome).toContain('translate: var(--dpk-tip-shift-x, 0px) var(--dpk-tip-shift-y, 0px);');
+  });
+
   // The title bar is the shell's, and the app owns it on every page: without the
   // chrome styles' own sheet it draws unstyled next to the page content.
   it('adopts the chrome styles, which the title bar it owns is drawn with', () => {

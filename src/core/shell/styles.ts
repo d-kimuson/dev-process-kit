@@ -813,7 +813,11 @@ export const chromeStyles = [
     /* What an icon button does, named beside it on hover or keyboard focus —
        the same card the dpk-tooltip component draws, in the shell's own CSS — it may
        not import a component, and the expanded page navigation reads this same
-       attribute as its visible label. */
+       attribute as its visible label. The stylesheet decides which side of the
+       button the card goes on; the hover-card controller measures where it
+       landed and writes the nudge that keeps it inside the window, since CSS
+       cannot. The nudge rides the translate property, leaving the transform to
+       the card's own rise into place. */
     .dpk-chrome-action[data-tooltip]::after {
       content: attr(data-tooltip);
       position: absolute;
@@ -831,6 +835,7 @@ export const chromeStyles = [
       box-shadow: var(--dpk-shadow-sm);
       pointer-events: none;
       opacity: 0;
+      translate: var(--dpk-tip-shift-x, 0px) var(--dpk-tip-shift-y, 0px);
       transform: translateY(-2px);
       transition:
         opacity 120ms var(--dpk-ease),

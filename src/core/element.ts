@@ -121,6 +121,7 @@ import {
   type GrillRoundSelection,
 } from './shell/grill-panel';
 import { HandoffDockController } from './shell/handoff-dock-controller';
+import { HoverCardController } from './shell/hover-card-controller';
 import { LocaleChoiceController } from './shell/locale-choice-controller';
 import { LogPopoverController } from './shell/log-popover-controller';
 import { readNavigationFromHash, writeNavigationToUrl } from './shell/navigation';
@@ -365,6 +366,10 @@ export abstract class ViewElement<S> extends LitElement {
   constructor() {
     super();
     this.logOpen = false;
+    // A hover card the CSS draws for a button beside the window's edge is
+    // measured here and nudged back inside: the stylesheet decides where it
+    // goes, and this only keeps it in view.
+    new HoverCardController(this);
     new LogPopoverController(this, {
       surface: () => this.renderRoot.querySelector<HTMLElement>(`#${LOG_ID}`),
       anchor: () => this.renderRoot.querySelector('.dpk-floating-menu'),

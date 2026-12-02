@@ -195,7 +195,17 @@ export const floatingMenuStyles = css`
     bottom: calc(100% + 8px);
   }
 
-  .dpk-floating-menu[data-orientation='vertical'] .dpk-chrome-action[data-tooltip]::after {
+  /* A column hangs from the left or right edge of the window, so its cards
+     belong on the page's side of it: the other side is the edge itself. A row
+     keeps the card above or below, where the base rule and the bottom edge
+     below put it. */
+  .dpk-floating-menu[data-edge='right'] .dpk-chrome-action[data-tooltip]::after {
+    right: calc(100% + 8px);
+    left: auto;
+    top: 0;
+  }
+
+  .dpk-floating-menu[data-edge='left'] .dpk-chrome-action[data-tooltip]::after {
     right: auto;
     left: calc(100% + 8px);
     top: 0;
