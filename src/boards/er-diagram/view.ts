@@ -16,9 +16,6 @@ import { nudgeParallelRoutes, type NudgeInput } from '../../lib/layout/route-nud
 import { simplifyRoute } from '../../lib/layout/simplify';
 import { END_GLYPH_REACH } from './notation';
 
-export { aggregateGroups, boundedContextGroups } from './present';
-export type { AggregateGroup, BoundedContextGroup } from './present';
-
 type RouteSide = 'left' | 'right' | 'top' | 'bottom';
 
 /** The dominant axis first, so a mostly horizontal relation leaves sideways. */
