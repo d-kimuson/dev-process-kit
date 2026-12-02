@@ -44,6 +44,22 @@ export type SwitcherMessages = {
 export type SwitcherMenuIntents = {
   readonly cancelClose: () => void;
   readonly scheduleClose: () => void;
+  /** Keys pressed inside the popover: the arrows move between its rows. */
+  readonly keydown: (event: KeyboardEvent) => void;
+};
+
+/**
+ * The row an arrow key moves to, as an index among `count` rows: one step from
+ * `current`, wrapping at either end — the rule the right-click menu and the
+ * panel's own menu follow. `current` is `-1` when the focus is not on a row, so
+ * `ArrowDown` starts at the first and `ArrowUp` at the last. `null` for a key
+ * the popover leaves to the browser.
+ */
+export const switcherRowAfterArrow = (key: string, current: number, count: number): number | null => {
+  if (count === 0) return null;
+  if (key === 'ArrowDown') return current < 0 ? 0 : (current + 1) % count;
+  if (key === 'ArrowUp') return current < 0 ? count - 1 : (current - 1 + count) % count;
+  return null;
 };
 
 export const renderSwitcherMenu = (
@@ -57,6 +73,7 @@ export const renderSwitcherMenu = (
   popover="manual"
   role="menu"
   aria-label=${m.switcher}
+  @keydown=${on.keydown}
   @pointerenter=${on.cancelClose}
   @pointerleave=${(event: PointerEvent) => {
     // Picking a row that swaps the whole row set (board list <-> add view, #86) can resize the

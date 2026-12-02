@@ -8,6 +8,7 @@ import type { DraftAction } from '../types';
 
 import { DpkInlineEdit } from '../../components/inline-edit';
 import { queryAllDeep } from '../../lib/dom/deep';
+import { deepActiveElement } from '../../lib/dom/focus';
 import { DpkViewPlain } from '../../views/plain';
 import { DpkViewUsm } from '../../views/usm';
 import { contextMenuStyles } from '../context-menu/styles';
@@ -514,6 +515,35 @@ describe('<dpk-page>', () => {
     expect(pageOf('usm').hidden).toBe(false);
     // Never the template's own name: a board not yet explicitly renamed falls back to an ordinal.
     expect(shownPage(page)).toBe('Page 3');
+  });
+
+  it('moves between the add popover’s rows with the arrow keys, wrapping at either end', async () => {
+    const { page } = await mount();
+    addButton(page).click();
+    await page.updateComplete;
+    const rows = Array.from(
+      page.renderRoot.querySelectorAll<HTMLElement>(`#${SWITCHER_ID} button.dpk-page-switcher-option`),
+    );
+    expect(rows.length).toBeGreaterThan(1);
+    const focused = (): number => rows.indexOf(deepActiveElement() ?? document.body);
+    // The popover opens on its first row.
+    expect(focused()).toBe(0);
+    const press = (key: string): KeyboardEvent => {
+      const event = new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true });
+      (deepActiveElement() ?? document.body).dispatchEvent(event);
+      return event;
+    };
+    press('ArrowDown');
+    expect(focused()).toBe(1);
+    press('ArrowUp');
+    expect(focused()).toBe(0);
+    // The ends wrap, as they do in the right-click menu, and the key is ours.
+    expect(press('ArrowUp').defaultPrevented).toBe(true);
+    expect(focused()).toBe(rows.length - 1);
+    press('ArrowDown');
+    expect(focused()).toBe(0);
+    // A key the popover leaves alone still reaches the browser.
+    expect(press('Tab').defaultPrevented).toBe(false);
   });
 
   it('offers the boards that stand on their own, and adds the picked board as a page', async () => {

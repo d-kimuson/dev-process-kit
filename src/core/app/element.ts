@@ -32,6 +32,7 @@ import type { DraftAction, Navigation, ViewDefinition } from '../types';
 
 import { announcedEntryUrl } from '../../lib/announce';
 import { DismissController } from '../../lib/dom/dismiss';
+import { deepActiveElement } from '../../lib/dom/focus';
 import { defaultJsonStore } from '../../lib/dom/json-store';
 import { contextMenuStyles } from '../context-menu/styles';
 import { dialogStyles } from '../dialog/styles';
@@ -64,7 +65,7 @@ import {
 import { appMessages, type AppMessages } from './messages';
 import { PAGE_LIST_ID, PAGE_LIST_WIDTH, parseExpanded, parsePageNav, type PageNav } from './page-nav';
 import { renderRail, type RailIntents, type RailTab } from './rail';
-import { renderSwitcherMenu, SWITCHER_ID, type SwitcherRow } from './switcher';
+import { renderSwitcherMenu, SWITCHER_ID, switcherRowAfterArrow, type SwitcherRow } from './switcher';
 import { boardEntryUrl, siblingEntryUrl } from './template-loader';
 
 /** A view or board a page can be added from, with the icon the switcher shows for its pages. */
@@ -1265,6 +1266,7 @@ export class AppElement extends ViewElement<AppState> {
       ? renderSwitcherMenu(this.#switcherRows(addable), messages, {
           cancelClose: () => this.#cancelSwitcherClose(),
           scheduleClose: () => this.#scheduleSwitcherClose(),
+          keydown: this.#onSwitcherKeyDown,
         })
       : nothing;
     return html`<div class="dpk-page-nav-frame" data-dpk-pick="chrome" ?data-expanded=${expanded}>
@@ -1382,9 +1384,24 @@ export class AppElement extends ViewElement<AppState> {
   /** Moves focus to the popover's first row once it has rendered. */
   #focusFirstSwitcherRowAfterUpdate(): void {
     void this.updateComplete.then(() => {
-      this.renderRoot.querySelector<HTMLElement>(`#${SWITCHER_ID} .dpk-page-switcher-option`)?.focus();
+      this.#switcherRowsInOrder()[0]?.focus();
     });
   }
+
+  /** The popover's rows the reader can focus, in the order they are drawn. */
+  #switcherRowsInOrder(): readonly HTMLElement[] {
+    return Array.from(this.renderRoot.querySelectorAll<HTMLElement>(`#${SWITCHER_ID} button.dpk-page-switcher-option`));
+  }
+
+  /** The arrows move between the popover's rows, wrapping at either end, as the context menu does. */
+  #onSwitcherKeyDown = (event: KeyboardEvent): void => {
+    const rows = this.#switcherRowsInOrder();
+    const index = rows.indexOf(deepActiveElement() ?? document.body);
+    const next = switcherRowAfterArrow(event.key, index, rows.length);
+    if (next === null) return;
+    event.preventDefault();
+    rows[next]?.focus();
+  };
 
   /** The page's own name, dispatched like any other change of the draft. */
   #renamePage(id: string, name: string): void {
