@@ -1,4 +1,5 @@
 import { LitElement, html, nothing, type CSSResultGroup, type TemplateResult } from 'lit';
+import { safeParse } from 'valibot';
 
 import type { ContextMenuGroup, ContextMenuRequest } from '../../core/context-menu/types';
 import type { DraftController } from '../../core/controller';
@@ -21,12 +22,18 @@ import { defineTagFilter } from '../../components/tag-filter/index';
 import { defineTooltip } from '../../components/tooltip/index';
 import { COMMENT_ACTION } from '../../core/action';
 import { toTagMatch } from '../../core/board-model';
+import { componentCommentSubmissionSchema } from '../../core/comment-targets';
 import { contextMenuMessages } from '../../core/context-menu/messages';
 import { diagramBoardDefinition, type DiagramBoardState } from '../../core/diagram-board';
 import { DraftHostController } from '../../core/draft-host-controller';
 import { settingsRootOf } from '../../core/element';
 import { ElementActionHost } from '../../core/element-action-host-controller';
-import { elementActionsFor, type ComponentSnapshot, type ElementActionResult } from '../../core/element-actions';
+import {
+  elementActionsFor,
+  componentElementActionSchema,
+  type ComponentSnapshot,
+  type ElementActionResult,
+} from '../../core/element-actions';
 import { COMMENT_SUBMIT_EVENT, DIAGRAM_SELECT_EVENT, ELEMENT_ACTION_EVENT } from '../../core/events';
 import { type Locale } from '../../core/i18n';
 import { LocaleController } from '../../core/locale-controller';
@@ -41,6 +48,12 @@ import {
 } from '../../core/panel/dom/host';
 import { snapshotOf, type ViewFacadeSource } from '../../core/shell/api';
 import { BASE_DATA_EXCLUDE } from '../../core/shell/base-data';
+import {
+  assignElementActions,
+  assignElementComments,
+  findComponentProviders,
+  readComponentSnapshot,
+} from '../../core/shell/comment-targets';
 import { toTarget } from '../../core/target';
 import { watchShortenedLabels } from '../../core/tooltip/watch';
 import { observeJsonChild } from '../../lib/dom/base-data';
@@ -152,10 +165,14 @@ export abstract class BoardChromeBase<D, S extends SelectionRef = GraphSelection
     // A board's children are its own; an enclosing page's provider scan must
     // not also treat this element as a flat, directly-owned component.
     if (this.board !== null) this.#ensureBoardController();
+    this.addEventListener(COMMENT_SUBMIT_EVENT, this.#onEmbeddedComment);
+    this.addEventListener(ELEMENT_ACTION_EVENT, this.#onEmbeddedAction);
   }
 
   override disconnectedCallback(): void {
     super.disconnectedCallback();
+    this.removeEventListener(COMMENT_SUBMIT_EVENT, this.#onEmbeddedComment);
+    this.removeEventListener(ELEMENT_ACTION_EVENT, this.#onEmbeddedAction);
     this.#stopLabels?.();
     this.#stopLabels = null;
     this.#stopJsonChild?.();
@@ -172,6 +189,7 @@ export abstract class BoardChromeBase<D, S extends SelectionRef = GraphSelection
 
   protected override updated(): void {
     this.#actions.announce();
+    this.#publish();
     this.#commentPopover.sync(this.renderRoot.querySelector<HTMLElement>('.comment-pop'));
     this.#syncPanel();
   }
@@ -216,17 +234,64 @@ export abstract class BoardChromeBase<D, S extends SelectionRef = GraphSelection
     return selection === null ? null : this.panelDetail(selection);
   }
 
-  /** Full-data targets: filtering or folding the view never makes a comment stale. */
+  /**
+   * Full-data targets: filtering or folding the view never makes a comment
+   * stale. What the board slots keeps its own draft-less targets, folded in
+   * here so the page reads them from this board alone.
+   */
   get commentTargets(): readonly CommentTargetOption[] {
     if (!this.id || this.#dataError !== null) return [];
     // A board the author named is told apart by that name; only an unnamed one
     // needs its id beside the kind of board it is.
     const group = this.heading ?? `${this.defaultHeading()} · ${this.id}`;
-    return this.commentItems().map((item) => ({ ...item, group }));
+    return [
+      ...this.commentItems().map((item) => ({ ...item, group })),
+      ...readComponentSnapshot(this.#embedded()).targets,
+    ];
   }
 
   protected commentItems(): readonly CommentTargetOption[] {
     return [];
+  }
+
+  /**
+   * The components the author slotted into this board (a `dpk-diff` in a pane,
+   * say). They keep no draft of their own, so this board lends them its own:
+   * only a page's content does, since a board inside a view is scanned by the
+   * view along with everything else in its light DOM.
+   */
+  #embedded(): readonly Element[] {
+    return this.board === null ? [] : findComponentProviders(this);
+  }
+
+  /**
+   * A component the board slots asks its enclosing template to save a comment or
+   * an element action; as a page's content, the board is that template.
+   */
+  readonly #onEmbeddedComment = (event: Event): void => {
+    if (this.board === null || !(event instanceof CustomEvent) || !event.cancelable) return;
+    const parsed = safeParse(componentCommentSubmissionSchema, event.detail);
+    if (!parsed.success) return;
+    if (!this.#published(parsed.output.target)) return;
+    const { target, body, quote } = parsed.output;
+    const saved =
+      quote === undefined
+        ? this.#dispatchBoard({ type: COMMENT_ACTION, target, payload: { body } })
+        : this.#dispatchBoard({ type: COMMENT_ACTION, target, payload: { body, quote } });
+    if (saved.ok) event.preventDefault();
+  };
+
+  readonly #onEmbeddedAction = (event: Event): void => {
+    if (this.board === null || !(event instanceof CustomEvent) || !event.cancelable) return;
+    const parsed = safeParse(componentElementActionSchema, event.detail);
+    if (!parsed.success) return;
+    const { type, target, payload } = parsed.output;
+    if (!this.#published(target)) return;
+    if (this.#dispatchBoard({ type, target, payload }).ok) event.preventDefault();
+  };
+
+  #published(target: string): boolean {
+    return this.commentTargets.some((option) => option.value === target);
   }
 
   /**
@@ -320,11 +385,28 @@ export abstract class BoardChromeBase<D, S extends SelectionRef = GraphSelection
   #onBoardChange(): void {
     const controller = this.#draftHost.draft;
     if (controller === null) return;
-    const provider = this.#providerId();
-    this.elementActions = elementActionsFor(controller.actions, provider);
+    this.elementActions = elementActionsFor(controller.actions, this.#providerId());
+    this.#publish();
+  }
+
+  /**
+   * The page reads this board's snapshot instead of its subtree, so everything
+   * slotted into it is announced from here: its comment targets, and each
+   * provider's replayed results. Run on every render as well, because a
+   * component can arrive in the slot after the draft last changed.
+   */
+  #publish(): void {
+    const controller = this.#draftHost.draft;
+    if (controller === null || this.board === null) return;
+    const embedded = this.#embedded();
+    assignElementActions(embedded, controller.actions);
+    assignElementComments(embedded, controller.actions);
     controller.setComponentSnapshot({
       targets: this.commentTargets,
-      providers: [{ id: provider, results: this.elementActionResults }],
+      providers: [
+        { id: this.#providerId(), results: this.elementActionResults },
+        ...readComponentSnapshot(embedded).providers,
+      ],
     });
   }
 

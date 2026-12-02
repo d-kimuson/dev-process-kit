@@ -24,7 +24,6 @@ import {
   parseErd,
   presentActionDetail,
   presentActions,
-  presentCode,
   presentStates,
   presentSum,
   presentToolbar,
@@ -105,12 +104,10 @@ const data = parseFormalModel({
 });
 
 describe('panes', () => {
-  it('offers State diagram only with a machine and Code only with the source', () => {
-    expect(panesOf(data)).toEqual(['model', 'states']);
-    expect(panesOf({ ...data, machines: [], code: { text: 'x', filename: null, language: 'quint' } })).toEqual([
-      'model',
-      'code',
-    ]);
+  it('offers State diagram only with a machine and Code only while something is slotted in', () => {
+    expect(panesOf(data, false)).toEqual(['model', 'states']);
+    expect(panesOf({ ...data, machines: [] }, true)).toEqual(['model', 'code']);
+    expect(panesOf({ ...data, machines: [] }, false)).toEqual(['model']);
     expect(currentPane(['model', 'states'], 'code')).toBe('model');
   });
 
@@ -252,7 +249,7 @@ describe('the State diagram pane', () => {
 
 describe('comment targets', () => {
   it('lists every part once, in reading order', () => {
-    const targets = targetsOf(data, formalModelMessages('en'));
+    const targets = targetsOf(data, formalModelMessages('en'), false);
     const keys = targets.map((target) => `${target.kind}:${target.segments.join('/')}`);
     expect(keys.slice(0, 4)).toEqual(['bc:collection', 'model:books', 'field:books/id', 'field:books/status']);
     expect(keys).toContain('guard:lend/available');
@@ -404,16 +401,19 @@ describe('the toolbar and the other panes', () => {
     current: 'model' as const,
     ready: true,
     chromeless: false,
+    code: false,
     tagFilter: { active: [], match: 'all' as const },
     search: 'x',
   };
 
   it('offers the filter and the search only on a drawn Model pane with chrome', () => {
     expect(presentToolbar(data, state)).toMatchObject({ panes: ['model', 'states'], search: 'x' });
+    expect(presentToolbar(data, { ...state, code: true }).panes).toEqual(['model', 'states', 'code']);
     expect(presentToolbar(data, state).tags).toHaveLength(4);
     expect(presentToolbar(data, { ...state, chromeless: true })).toMatchObject({ tags: [], search: null });
     expect(presentToolbar(data, { ...state, current: 'states' })).toMatchObject({ tags: [], search: null });
     expect(presentToolbar({ ...data, machines: [] }, state).panes).toEqual([]);
+    expect(presentToolbar({ ...data, machines: [] }, { ...state, code: true }).panes).toEqual(['model', 'code']);
   });
 
   it('names each nested state diagram after the outer provider', () => {
@@ -438,10 +438,7 @@ describe('the toolbar and the other panes', () => {
     });
   });
 
-  it('names the source after the module unless it names itself', () => {
-    expect(presentCode(data)).toBeNull();
-    expect(presentCode({ ...data, code: { text: 'x', filename: null, language: 'quint' } })?.filename).toBe(
-      'lending.qnt',
-    );
+  it('names the models no machine draws', () => {
+    expect(presentStates({ ...data, machines: [] }, 'model', new Map())).toBeNull();
   });
 });

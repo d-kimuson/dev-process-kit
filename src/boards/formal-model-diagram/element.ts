@@ -3,9 +3,7 @@ import { nothing, type CSSResultGroup, type TemplateResult } from 'lit';
 
 import type { CommentTargetOption } from '../../core/types';
 
-import { defineCode } from '../../components/code/index';
 import { defineTagFilter } from '../../components/tag-filter/index';
-import { COMMENT_SUBMIT_EVENT } from '../../core/events';
 import { REVEAL_TARGET_EVENT } from '../../core/shell/reveal';
 import { ChangedSignature } from '../../core/signature';
 import { BoardChromeBase } from '../base/element';
@@ -26,7 +24,6 @@ import {
   parseErd,
   presentActionDetail,
   presentActions,
-  presentCode,
   presentStates,
   presentToolbar,
   presentWorld,
@@ -43,6 +40,7 @@ import {
   renderShell,
   renderStates,
   renderToolbar,
+  type CodeHandlers,
   type ShellHandlers,
   type ToolbarHandlers,
 } from './render/board';
@@ -129,6 +127,8 @@ export class DpkBoardFormalModelDiagram extends BoardChromeBase<FormalModelData,
   #layout: WorldLayout | null = null;
   #heights = '';
   #viewed = false;
+  /** Whether an element is slotted into the Code pane: the pane and its target exist only then. */
+  #hasCode = false;
   #resize: ResizeObserver | null = null;
   #canvasResize: ResizeObserver | null = null;
   #derived = new Map<string, DerivedAction>();
@@ -145,11 +145,9 @@ export class DpkBoardFormalModelDiagram extends BoardChromeBase<FormalModelData,
   }
 
   override connectedCallback(): void {
-    defineCode();
     defineTagFilter();
     super.connectedCallback();
     this.#buildMachineJson();
-    this.addEventListener(COMMENT_SUBMIT_EVENT, this.#onNestedComment);
     this.addEventListener(REVEAL_TARGET_EVENT, this.#onRevealTarget);
     document.addEventListener('pointerdown', this.#onDocumentPointerDown, true);
     document.addEventListener('keydown', this.#onDocumentKeydown, true);
@@ -161,7 +159,6 @@ export class DpkBoardFormalModelDiagram extends BoardChromeBase<FormalModelData,
 
   override disconnectedCallback(): void {
     super.disconnectedCallback();
-    this.removeEventListener(COMMENT_SUBMIT_EVENT, this.#onNestedComment);
     this.removeEventListener(REVEAL_TARGET_EVENT, this.#onRevealTarget);
     document.removeEventListener('pointerdown', this.#onDocumentPointerDown, true);
     document.removeEventListener('keydown', this.#onDocumentKeydown, true);
@@ -171,22 +168,6 @@ export class DpkBoardFormalModelDiagram extends BoardChromeBase<FormalModelData,
     this.#canvasResize = null;
     window.clearTimeout(this.#searchTimer);
   }
-
-  /**
-   * A nested state diagram has no draft of its own, so its composer emits a
-   * cancelable `dpk-comment-submit` that nothing in its own tree accepts. When
-   * this board is a page's content it records that submission in the page's
-   * draft and cancels the event; embedded in a view, the view handles it.
-   */
-  readonly #onNestedComment = (event: Event): void => {
-    if (this.board === null || !(event instanceof CustomEvent) || !event.cancelable) return;
-    const detail: unknown = event.detail;
-    if (typeof detail !== 'object' || detail === null) return;
-    const { target, body } = detail as { target?: unknown; body?: unknown };
-    if (typeof target !== 'string' || typeof body !== 'string') return;
-    if (!this.commentTargets.some((option) => option.value === target)) return;
-    if (this.api.comment(target, body).ok) event.preventDefault();
-  };
 
   protected override parseData(input: unknown): FormalModelData {
     return parseFormalModel(input);
@@ -218,7 +199,7 @@ export class DpkBoardFormalModelDiagram extends BoardChromeBase<FormalModelData,
   }
 
   protected override commentItems(): readonly CommentTargetOption[] {
-    return targetsOf(this.items(), formalModelMessages(this.locale)).map((target) => ({
+    return targetsOf(this.items(), formalModelMessages(this.locale), this.#hasCode).map((target) => ({
       value: this.commentRef(target.kind, ...target.segments),
       label: target.label,
     }));
@@ -236,22 +217,24 @@ export class DpkBoardFormalModelDiagram extends BoardChromeBase<FormalModelData,
   }
 
   protected override updated(): void {
+    // Folding first: the base publishes this board's targets from `super.updated`.
+    this.#foldNestedTargets();
     super.updated();
     this.#observePanel();
     this.#relayout();
     this.#positionTooltip();
+  }
+
+  /**
+   * As a page's content the page reads only this board's snapshot, not its
+   * shadow root, so the nested state diagrams' targets are folded in before
+   * the base publishes it (see `updated`).
+   */
+  #foldNestedTargets(): void {
     if (this.board === null) return;
-    const nested = [...this.renderRoot.querySelectorAll<Element>('dpk-board-state-diagram')].flatMap((board) => {
-      const targets: unknown = Reflect.get(board, 'commentTargets');
-      return Array.isArray(targets) ? (targets as readonly CommentTargetOption[]) : [];
-    });
+    const nested = [...this.renderRoot.querySelectorAll<Element>('dpk-board-state-diagram')].flatMap(commentTargetsOf);
     if (!this.#nestedSignature.accept(nested)) return;
     this.#nestedTargets = nested;
-    const provider = this.id !== '' ? this.id : (this.board ?? this.tagName.toLowerCase());
-    this.controller.setComponentSnapshot({
-      targets: [...this.commentTargets],
-      providers: [{ id: provider, results: this.elementActionResults }],
-    });
   }
 
   protected override refreshContent(): void {
@@ -287,7 +270,7 @@ export class DpkBoardFormalModelDiagram extends BoardChromeBase<FormalModelData,
   }
 
   #currentPane(): Pane {
-    return currentPane(panesOf(this.items()), this.#pane ?? this.pane);
+    return currentPane(panesOf(this.items(), this.#hasCode), this.#pane ?? this.pane);
   }
 
   async #selectPane(pane: Pane, focus: boolean = true): Promise<void> {
@@ -297,6 +280,20 @@ export class DpkBoardFormalModelDiagram extends BoardChromeBase<FormalModelData,
     if (!focus) return;
     await this.updateComplete;
     this.renderRoot.querySelector<HTMLElement>(`#fm-tab-${pane}`)?.focus();
+  }
+
+  /**
+   * The Code pane exists while the author has something in its slot, and the
+   * board knows nothing else about it. Read before each draw from the light
+   * DOM, and again when the slot says what it holds changed.
+   */
+  #readCodeSlot(): void {
+    const hasCode = Array.from(this.children).some((child) => child.slot === 'code');
+    if (hasCode !== this.#hasCode) this.#hasCode = hasCode;
+  }
+
+  protected override willUpdate(): void {
+    this.#readCodeSlot();
   }
 
   /** The pane the target is drawn in, from where it sits: the panes that are not Model carry their own id. */
@@ -316,13 +313,13 @@ export class DpkBoardFormalModelDiagram extends BoardChromeBase<FormalModelData,
    */
   readonly #onRevealTarget = (event: Event): void => {
     const pane = this.#paneHolding(event.composedPath());
-    if (pane === this.#currentPane() || !panesOf(this.items()).includes(pane)) return;
+    if (pane === this.#currentPane() || !panesOf(this.items(), this.#hasCode).includes(pane)) return;
     event.preventDefault();
     void this.#selectPane(pane, false);
   };
 
   readonly #onPaneKeydown = (event: KeyboardEvent): void => {
-    const next = nextPane(event.key, this.#currentPane(), panesOf(this.items()));
+    const next = nextPane(event.key, this.#currentPane(), panesOf(this.items(), this.#hasCode));
     if (next === null) return;
     event.preventDefault();
     void this.#selectPane(next);
@@ -792,6 +789,11 @@ export class DpkBoardFormalModelDiagram extends BoardChromeBase<FormalModelData,
     },
   };
 
+  readonly #codeHandlers: CodeHandlers = {
+    ref: this.#ref,
+    slotChange: () => this.requestUpdate(),
+  };
+
   protected override render(): TemplateResult {
     this.prepareRender();
     const m = formalModelMessages(this.locale);
@@ -815,6 +817,7 @@ export class DpkBoardFormalModelDiagram extends BoardChromeBase<FormalModelData,
             current,
             ready,
             chromeless: this.chromeless,
+            code: this.#hasCode,
             tagFilter: this.tagFilter,
             search: this.#search,
           }),
@@ -847,11 +850,10 @@ export class DpkBoardFormalModelDiagram extends BoardChromeBase<FormalModelData,
       locked: this.#lockedErd,
     });
     const states = presentStates(data, this.id !== '' ? this.id : this.board, this.#machineJson);
-    const code = presentCode(data);
     return [
       renderWorld(world, { hidden: current !== 'model', frames: this.#bcFrames }, m, this.#worldHandlers),
       states === null ? nothing : renderStates(states, current !== 'states', m, this.#ref),
-      code === null ? nothing : renderCode(code, current !== 'code', this.#ref),
+      renderCode(current !== 'code', this.#codeHandlers),
       canvas
         ? renderControls(
             {
@@ -891,3 +893,9 @@ export class DpkBoardFormalModelDiagram extends BoardChromeBase<FormalModelData,
 
 const closestIn = (target: EventTarget | null, selector: string): HTMLElement | null =>
   target instanceof Element ? target.closest<HTMLElement>(selector) : null;
+
+/** What a nested board announces, read structurally: this board must not import it. */
+const commentTargetsOf = (element: Element): readonly CommentTargetOption[] => {
+  const targets: unknown = (element as Element & { readonly commentTargets?: unknown }).commentTargets;
+  return Array.isArray(targets) ? (targets as readonly CommentTargetOption[]) : [];
+};

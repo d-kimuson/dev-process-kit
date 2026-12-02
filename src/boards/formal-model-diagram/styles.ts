@@ -1627,7 +1627,13 @@ export const formalModelStyles = [
     /* ----------------------------------------------------------------- code */
     .fm-code {
       display: grid;
+      min-width: 0;
+    }
+    /* What the author slotted in: the board knows none of it, so only the rhythm between its parts is set. */
+    .fm-code-body {
+      display: grid;
       gap: 10px;
+      min-width: 0;
     }
     /* ------------------------------------------------------------- notices */
     .fm-notice,
