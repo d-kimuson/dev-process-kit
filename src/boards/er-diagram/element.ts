@@ -162,6 +162,10 @@ const sizesEqual = (previous: TableSize | undefined, next: TableSize, epsilon: n
 };
 
 export class DpkBoardErDiagram extends BoardCanvasElement<ErData> {
+  protected boardName(): string {
+    return 'er-diagram';
+  }
+
   static override styles: CSSResultGroup = [diagramStyles, erStyles, controlAtom];
 
   #query = '';

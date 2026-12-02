@@ -22,11 +22,12 @@ import type {
   ValidationIssue,
 } from './types';
 
+import { jsonChildSelector } from '../lib/dom/base-data';
 import { isApplePlatform } from '../lib/dom/platform';
 import { revealWithin } from '../lib/dom/scroll';
 import { COMMENT_ACTION, serializeDraft } from './action';
 import { EMPTY_ADDRESSED } from './addressed';
-import { CHANGES_ATTRIBUTE, jumpOf, type ChangeEntry } from './changes';
+import { jumpOf, type ChangeEntry } from './changes';
 import { hasCheckedTargets } from './check-mode';
 import { parseColorScheme } from './color-scheme';
 import { componentCommentSubmissionSchema } from './comment-targets';
@@ -41,6 +42,7 @@ import { findNodeTarget, locateNode } from './element-comment/locator';
 import { ELEMENT_COMMENT_STATE_EVENT, type ElementCommentSurface } from './element-comment/surface';
 import { NODE_TARGET_TYPE, nodeTargetId, nodeTargetLabel, pickedElement } from './element-comment/target';
 import { withNodeTargets } from './element-comment/targets';
+import { hasRole } from './element-role';
 import { buildAgentBrief } from './export';
 import {
   answerCounts,
@@ -90,7 +92,7 @@ import { defaultStorage, defaultStorageKey, MemoryDraftStorage, type DraftStorag
 import { PopoverController } from './popover-controller';
 import { SelectController } from './select/controller';
 import { createViewApi, renderContextOf, snapshotOf, type ViewFacadeSource } from './shell/api';
-import { BaseDataController, type BaseRead } from './shell/base-data';
+import { BASE_DATA_EXCLUDE, BaseDataController, type BaseRead } from './shell/base-data';
 import { ChangeNoticeController } from './shell/change-notice-controller';
 import {
   NOTICE_LIST_ID,
@@ -148,7 +150,7 @@ import { TextSubmitKeyController } from './text-submit-controller';
 import { FRAMEWORK_VERSION } from './version';
 
 /** Base data is the JSON child that is neither the change log nor the questions. */
-const BASE_SELECTOR = `script[type="application/json"]:not([${CHANGES_ATTRIBUTE}]):not([${GRILL_ATTRIBUTE}])`;
+const BASE_SELECTOR = jsonChildSelector(BASE_DATA_EXCLUDE);
 const GRILL_SELECTOR = `script[type="application/json"][${GRILL_ATTRIBUTE}]`;
 /** Frames to wait for a target to render after navigating to it. */
 const REVEAL_FRAMES = 30;
@@ -202,6 +204,8 @@ const hostsSettingsSections = (
 type BadgeRegion = 'main' | 'sidebar';
 
 export abstract class ViewElement<S> extends LitElement {
+  static readonly dpkRole = 'view';
+
   static override styles: CSSResultGroup = [
     chromeStyles,
     contextMenuStyles,
@@ -457,7 +461,7 @@ export abstract class ViewElement<S> extends LitElement {
       this.ownsPanel
         ? Array.from(this.children).filter(
             (child) =>
-              (child.localName === 'dpk-panel-section' && child.getAttribute('slot') === 'panel') ||
+              (hasRole(child, 'panel-section') && child.getAttribute('slot') === 'panel') ||
               child.getAttribute('slot') === SUPPLEMENT_SLOT ||
               child.getAttribute('slot') === 'aside',
           )

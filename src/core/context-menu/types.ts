@@ -43,3 +43,23 @@ export type ContextMenuRequest = {
 export type ContextMenuProvider = {
   getContextMenuItems(request: ContextMenuRequest): readonly ContextMenuGroup[] | null;
 };
+
+export type ContextMenuAction = {
+  readonly run: () => void;
+  /**
+   * Whether running it would do anything the reader can see in the element's
+   * current mode. The lookup reads it on every right-click and passes an
+   * element whose action is off over.
+   */
+  readonly enabled: boolean;
+};
+
+/** The common group's actions that one element offers, keyed by the item each becomes. */
+export type ContextMenuActions = {
+  readonly resetView?: ContextMenuAction;
+};
+
+/** An element that offers common actions, read fresh on every right-click so it may follow the element's own mode. */
+export type ContextMenuActionProvider = {
+  readonly contextMenuActions: ContextMenuActions;
+};

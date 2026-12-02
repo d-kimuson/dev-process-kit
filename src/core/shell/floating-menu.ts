@@ -1,3 +1,5 @@
+import { clamp } from 'es-toolkit/math';
+
 /**
  * Where the floating menu sits, and which way it lies.
  *
@@ -88,7 +90,7 @@ export const clampMenuOffset = (edge: MenuEdge, offset: number, size: MenuSize, 
   const { available, own } = extentOf(edge, size, area);
   const min = FLOATING_MENU.margin;
   const max = Math.max(min, available - own - FLOATING_MENU.margin);
-  return Math.round(Math.min(max, Math.max(min, offset)));
+  return Math.round(clamp(offset, min, max));
 };
 
 export const clampMenuDock = (dock: MenuDock, size: MenuSize, area: MenuArea): MenuDock => ({

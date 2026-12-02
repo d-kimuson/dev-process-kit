@@ -84,6 +84,10 @@ const isDefined = <T>(value: T | undefined): value is T => value !== undefined;
 const BOARD_ANCHOR = 'whiteboard';
 
 export class DpkBoardWhiteboard extends BoardChromeBase<WhiteboardState, WbSelectionRef> {
+  protected boardName(): string {
+    return 'whiteboard';
+  }
+
   protected override boardAddable(): boolean {
     return true;
   }

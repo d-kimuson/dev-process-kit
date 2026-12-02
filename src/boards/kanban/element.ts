@@ -54,6 +54,10 @@ export type KanbanSelection = { readonly kind: 'column' | 'card'; readonly id: s
 const MAX_CARD_LINKS = 3;
 
 export class DpkBoardKanban extends BoardChromeBase<KanbanData, KanbanSelection> {
+  protected boardName(): string {
+    return 'kanban';
+  }
+
   protected override boardAddable(): boolean {
     return true;
   }

@@ -48,6 +48,10 @@ const DEPENDENCY_SPEC: EdgeSpec = { line: 'solid', start: null, end: END_MARKERS
 const JUMP_CLEARANCE = END_MARKERS.arrow.reach;
 
 export class DpkBoardDependencyGraph extends BoardCanvasElement<DependencyData> {
+  protected boardName(): string {
+    return 'dependency-graph';
+  }
+
   static override styles: CSSResultGroup = [diagramStyles, dependencyStyles];
 
   #direction: DependencyDirection = 'both';

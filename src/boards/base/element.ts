@@ -1,6 +1,6 @@
 import { LitElement, html, nothing, type CSSResultGroup, type TemplateResult } from 'lit';
 
-import type { ContextMenuGroup, ContextMenuRequest } from '../../core/context-menu/types';
+import type { ContextMenuActions, ContextMenuGroup, ContextMenuRequest } from '../../core/context-menu/types';
 import type { DetailIntent } from '../../core/panel/model';
 import type { ElementActionReplay, ElementActionStep } from '../../core/replay';
 import type { BoundSettingsSection, ViewApi } from '../../core/shell/contracts';
@@ -41,6 +41,7 @@ import {
 } from '../../core/panel/host';
 import { defaultStorageKey } from '../../core/persistence';
 import { createViewApi, snapshotOf, type ViewFacadeSource } from '../../core/shell/api';
+import { BASE_DATA_EXCLUDE } from '../../core/shell/base-data';
 import { requestDraftSync } from '../../core/sync/request';
 import { toTarget } from '../../core/target';
 import { watchShortenedLabels } from '../../core/tooltip/watch';
@@ -101,6 +102,8 @@ export const isActionPayload = (value: unknown): value is Readonly<Record<string
   typeof value === 'object' && value !== null;
 
 export abstract class BoardChromeBase<D, S extends SelectionRef = GraphSelection> extends LitElement {
+  static readonly dpkRole = 'board';
+
   static override styles: CSSResultGroup = chromeStyles;
   static override properties = {
     data: { attribute: false },
@@ -171,6 +174,7 @@ export abstract class BoardChromeBase<D, S extends SelectionRef = GraphSelection
         if (result.ok) this.#applyData(result.value);
         else this.#failData(result.error);
       },
+      BASE_DATA_EXCLUDE,
     );
     // A board's children are its own; an enclosing page's provider scan must
     // not also treat this element as a flat, directly-owned component.
@@ -292,11 +296,8 @@ export abstract class BoardChromeBase<D, S extends SelectionRef = GraphSelection
     return pageNameOf(this);
   }
 
-  /** The page's `BoardLayout.template`; override for a stable name. */
-  protected boardName(): string {
-    const tag = this.tagName.toLowerCase();
-    return tag.startsWith('dpk-board-') ? tag.slice('dpk-board-'.length) : tag;
-  }
+  /** The page's `BoardLayout.template`: each board names itself where it is defined. */
+  protected abstract boardName(): string;
 
   protected boardLabel(): string {
     return this.heading ?? this.defaultHeading();
@@ -834,12 +835,9 @@ export abstract class BoardCanvasChromeElement<D, S extends SelectionRef = Graph
     this.fitViewport();
   }
 
-  /**
-   * A chrome-less figure is already fitted and has no view to move.
-   * `findMethodProvider` skips a provider whose `<method>Enabled` is `false`.
-   */
-  get resetViewEnabled(): boolean {
-    return !this.chromeless;
+  /** A chrome-less figure is already fitted and has no view to move. */
+  get contextMenuActions(): ContextMenuActions {
+    return { resetView: { run: () => this.resetView(), enabled: !this.chromeless } };
   }
 
   /**

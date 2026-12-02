@@ -201,10 +201,10 @@ describe('dpk-dialog-panel chrome="none"', () => {
 
   it('says its Reset view would do nothing, so the context menu can leave it out', async () => {
     // Only a canvas has a view to reopen: a panel holding columns or rows has none.
-    expect((await mount()).resetViewEnabled).toBe(false);
-    expect((await mount('canvas')).resetViewEnabled).toBe(true);
-    expect((await mountChrome()).resetViewEnabled).toBe(false);
-    expect((await mountChrome('canvas')).resetViewEnabled).toBe(false);
+    expect((await mount()).contextMenuActions.resetView?.enabled).toBe(false);
+    expect((await mount('canvas')).contextMenuActions.resetView?.enabled).toBe(true);
+    expect((await mountChrome()).contextMenuActions.resetView?.enabled).toBe(false);
+    expect((await mountChrome('canvas')).contextMenuActions.resetView?.enabled).toBe(false);
   });
 
   it('sizes a static canvas to its whole content and makes it no keyboard stop', async () => {

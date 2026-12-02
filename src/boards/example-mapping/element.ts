@@ -47,6 +47,10 @@ const DELETE_ACTION = {
 const MAP_ANCHOR = 'example-mapping';
 
 export class DpkBoardExampleMapping extends BoardChromeBase<ExampleMappingState, MappingSelection> {
+  protected boardName(): string {
+    return 'example-mapping';
+  }
+
   protected override boardAddable(): boolean {
     return true;
   }

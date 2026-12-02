@@ -1,3 +1,5 @@
+import { clamp } from 'es-toolkit/math';
+
 import type { LayoutPoint } from '../../lib/layout/layered';
 import type { ErDiagramMessages } from './messages';
 import type { ErCardinality, ErData, ErField, ErFieldDiff, ErRelation, ErTableDiff } from './model';
@@ -348,8 +350,6 @@ export const boundedContextGroups = (
  */
 type RouteSide = 'left' | 'right' | 'top' | 'bottom';
 
-const clampPort = (value: number, low: number, high: number): number => Math.min(high, Math.max(low, value));
-
 /** The dominant axis first, so a mostly horizontal relation leaves sideways. */
 const facingSide = (from: Box, to: Box): RouteSide => {
   const a = centreOf(from);
@@ -369,10 +369,9 @@ const PORT_INSET = 12;
  * different columns still separate.
  */
 const portOnSide = (box: Box, side: RouteSide, anchor: LayoutPoint): LayoutPoint => {
-  const innerY = clampPort(anchor.y - box.y, PORT_INSET, Math.max(PORT_INSET, box.height - PORT_INSET));
+  const innerY = clamp(anchor.y - box.y, PORT_INSET, Math.max(PORT_INSET, box.height - PORT_INSET));
   const rowFraction = box.height <= 0 ? 0.5 : innerY / box.height;
-  const alongEdge =
-    box.x + clampPort(rowFraction * box.width, PORT_INSET, Math.max(PORT_INSET, box.width - PORT_INSET));
+  const alongEdge = box.x + clamp(rowFraction * box.width, PORT_INSET, Math.max(PORT_INSET, box.width - PORT_INSET));
   switch (side) {
     case 'left':
       return { x: box.x, y: box.y + innerY };
@@ -473,10 +472,10 @@ const selfLoopRoute = (
   const start = points[0];
   const end = points.at(-1);
   if (box === undefined || start === undefined || end === undefined) return points;
-  const y1 = clampPort(start.y, box.y + PORT_INSET, Math.max(box.y + PORT_INSET, box.y + box.height - PORT_INSET));
-  const y2 = clampPort(end.y, box.y + PORT_INSET, Math.max(box.y + PORT_INSET, box.y + box.height - PORT_INSET));
-  const x1 = clampPort(start.x, box.x + PORT_INSET, Math.max(box.x + PORT_INSET, box.x + box.width - PORT_INSET));
-  const x2 = clampPort(end.x, box.x + PORT_INSET, Math.max(box.x + PORT_INSET, box.x + box.width - PORT_INSET));
+  const y1 = clamp(start.y, box.y + PORT_INSET, Math.max(box.y + PORT_INSET, box.y + box.height - PORT_INSET));
+  const y2 = clamp(end.y, box.y + PORT_INSET, Math.max(box.y + PORT_INSET, box.y + box.height - PORT_INSET));
+  const x1 = clamp(start.x, box.x + PORT_INSET, Math.max(box.x + PORT_INSET, box.x + box.width - PORT_INSET));
+  const x2 = clamp(end.x, box.x + PORT_INSET, Math.max(box.x + PORT_INSET, box.x + box.width - PORT_INSET));
   const obstacles = tables.filter((table) => table.id !== relation.from).map((table) => table.box);
   const channel = margin + PORT_STRAIGHT;
   const candidates: readonly (readonly LayoutPoint[])[] = [

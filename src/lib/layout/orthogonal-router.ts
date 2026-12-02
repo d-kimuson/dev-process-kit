@@ -11,6 +11,8 @@
  * for the rare case where no 2-bend lane exists at all (see `rareFallbackRoute`).
  */
 
+import { clamp } from 'es-toolkit/math';
+
 import type { Box } from './box';
 
 import { MIN_HUG_OVERLAP, OUTLINE_HUG_CLEARANCE, routeHugsOutline } from './metrics';
@@ -378,8 +380,6 @@ const laneDetour = (
     avoid,
     outlines,
   );
-
-const clamp = (value: number, low: number, high: number): number => Math.min(high, Math.max(low, value));
 
 /**
  * The correctness net for the rare case `laneDetour` finds nothing: a plain BFS over a coordinate-compressed grid

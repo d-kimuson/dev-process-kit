@@ -1,3 +1,4 @@
+import { clamp } from 'es-toolkit/math';
 import { LitElement, html, nothing, type CSSResultGroup, type PropertyValues, type TemplateResult } from 'lit';
 import { repeat } from 'lit/directives/repeat.js';
 
@@ -74,8 +75,6 @@ type MomentEntry = {
 const noteId = (): string => `note-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
 
 const momentLabel = ({ scene, time }: Moment): string => `${formatTime(time)} · ${scene.title}`;
-
-const clamp = (value: number, low: number, high: number): number => Math.min(high, Math.max(low, value));
 
 const bodyOf = (comment: DraftAction): string => {
   const payload = comment.payload;

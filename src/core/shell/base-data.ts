@@ -1,3 +1,12 @@
+import { CHANGES_ATTRIBUTE } from '../changes';
+import { GRILL_ATTRIBUTE } from '../grill';
+
+/**
+ * A view or board may sit beside a change log and a questions block; neither is
+ * its own base data.
+ */
+export const BASE_DATA_EXCLUDE: readonly string[] = [CHANGES_ATTRIBUTE, GRILL_ATTRIBUTE];
+
 /**
  * A base block is not necessarily there when the element upgrades: a parser may
  * stream the HTML, an agent may write the JSON after the markup, and the block

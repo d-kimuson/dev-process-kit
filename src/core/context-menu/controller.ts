@@ -22,8 +22,8 @@ import {
 import {
   collectContextMenuGroups,
   contextMenuOrigin,
+  findContextMenuAction,
   findMarkedElement,
-  findMethodProvider,
   resolveContextMenuTarget,
 } from './provider';
 import { CONTEXT_MENU_ID, renderContextMenu, type ContextMenuIntents } from './render';
@@ -206,7 +206,7 @@ export class ContextMenuController implements ReactiveController {
       state: this.#options.state(),
       target,
       targetElement: findMarkedElement(path),
-      resetViewElement: findMethodProvider(path, 'resetView'),
+      resetView: findContextMenuAction(path, 'resetView'),
       selection,
       reviewCommentOffered: providerGroups.some((group) => group.id === REVIEW_COMMENT_GROUP),
       messages: this.#options.messages(),

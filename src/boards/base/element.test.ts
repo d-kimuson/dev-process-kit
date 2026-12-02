@@ -25,6 +25,10 @@ const tinyData: TinyData = {
 };
 
 class TinyDiagram extends BoardCanvasElement<TinyData> {
+  protected override boardName(): string {
+    return 'tiny-diagram';
+  }
+
   protected override parseData(input: unknown): TinyData {
     const value = input as Partial<TinyData>;
     if (!Array.isArray(value.nodes) || !Array.isArray(value.edges)) throw new Error('nodes/edges must be arrays');
@@ -804,8 +808,8 @@ describe('BoardCanvasElement', () => {
     });
 
     it('has no Reset view to offer, because its view is already the fitted figure', async () => {
-      expect((await mount('tiny-diagram', tinyData)).resetViewEnabled).toBe(true);
-      expect((await chromeless()).resetViewEnabled).toBe(false);
+      expect((await mount('tiny-diagram', tinyData)).contextMenuActions.resetView?.enabled).toBe(true);
+      expect((await chromeless()).contextMenuActions.resetView?.enabled).toBe(false);
     });
 
     it('lays a figure out with a small margin around its bounds instead of the pan padding', async () => {

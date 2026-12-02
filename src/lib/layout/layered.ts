@@ -6,6 +6,8 @@
  * what makes diagram snapshots stable across reloads.
  */
 
+import { clamp } from 'es-toolkit/math';
+
 import type { Box } from './box';
 
 export type LayoutPoint = { readonly x: number; readonly y: number };
@@ -660,8 +662,6 @@ export const facingSide = (
   return dy >= 0 ? 'bottom' : 'top';
 };
 
-const clampPort = (value: number, low: number, high: number): number => Math.min(high, Math.max(low, value));
-
 /**
  * Moves a field-row anchor onto `side` of `box`: on left/right the anchor's own y (the FK column's row) is kept, and
  * on top/bottom the same row fraction picks an x along the edge, so two relations leaving different columns still
@@ -672,10 +672,9 @@ export const portOnSide = (
   side: LayoutSide,
   anchor: LayoutPoint,
 ): LayoutPoint => {
-  const innerY = clampPort(anchor.y - box.y, PORT_INSET, Math.max(PORT_INSET, box.height - PORT_INSET));
+  const innerY = clamp(anchor.y - box.y, PORT_INSET, Math.max(PORT_INSET, box.height - PORT_INSET));
   const rowFraction = box.height <= 0 ? 0.5 : innerY / box.height;
-  const alongEdge =
-    box.x + clampPort(rowFraction * box.width, PORT_INSET, Math.max(PORT_INSET, box.width - PORT_INSET));
+  const alongEdge = box.x + clamp(rowFraction * box.width, PORT_INSET, Math.max(PORT_INSET, box.width - PORT_INSET));
   switch (side) {
     case 'left':
       return { x: box.x, y: box.y + innerY };

@@ -1,3 +1,4 @@
+import { clamp } from 'es-toolkit/math';
 import * as v from 'valibot';
 
 export type ComboboxOption = {
@@ -74,7 +75,7 @@ export const groupOptions = (options: readonly ComboboxOption[]): readonly Combo
 
 export const clampActiveIndex = (index: number, count: number): number => {
   if (count === 0) return -1;
-  return Math.min(Math.max(index, 0), count - 1);
+  return clamp(index, 0, count - 1);
 };
 
 export const moveActiveIndex = (index: number, delta: number, count: number): number => {

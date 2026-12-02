@@ -1,3 +1,5 @@
+import { clamp } from 'es-toolkit/math';
+
 /**
  * Every width the reader sets passes through these functions, so it is always a
  * whole number of pixels within the bounds.
@@ -36,11 +38,10 @@ export const DEFAULT_SIDEBAR_LAYOUT: SidebarLayout = { side: 'left', defaultWidt
 
 export type SidebarBounds = { readonly min: number; readonly max: number };
 
-const clamp = (width: number, bounds: SidebarBounds): number =>
-  Math.round(Math.min(bounds.max, Math.max(bounds.min, width)));
+const roundedWidth = (width: number, bounds: SidebarBounds): number => Math.round(clamp(width, bounds.min, bounds.max));
 
 export const parseSidebarWidth = (value: unknown, bounds: SidebarBounds = SIDEBAR_WIDTH): number | null =>
-  typeof value === 'number' && Number.isFinite(value) ? clamp(value, bounds) : null;
+  typeof value === 'number' && Number.isFinite(value) ? roundedWidth(value, bounds) : null;
 
 const growth = (side: SidebarSide, dx: number): number => (side === 'left' ? dx : -dx);
 
@@ -54,7 +55,7 @@ export const draggedSidebarWidth = (
   drag: SidebarDrag,
   clientX: number,
   bounds: SidebarBounds = SIDEBAR_WIDTH,
-): number => clamp(drag.startWidth + growth(drag.side, clientX - drag.startX), bounds);
+): number => roundedWidth(drag.startWidth + growth(drag.side, clientX - drag.startX), bounds);
 
 export type SidebarKey = {
   readonly key: string;
@@ -73,9 +74,9 @@ export const keyedSidebarWidth = (
   const step = shiftKey ? SIDEBAR_WIDTH.largeStep : SIDEBAR_WIDTH.step;
   switch (key) {
     case 'ArrowLeft':
-      return clamp(width + growth(side, -step), bounds);
+      return roundedWidth(width + growth(side, -step), bounds);
     case 'ArrowRight':
-      return clamp(width + growth(side, step), bounds);
+      return roundedWidth(width + growth(side, step), bounds);
     case 'Home':
       return bounds.min;
     case 'End':

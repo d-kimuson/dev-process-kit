@@ -1,5 +1,12 @@
 import type { ActionTarget } from '../types';
-import type { ContextMenuGroup, ContextMenuProvider, ContextMenuRequest } from './types';
+import type {
+  ContextMenuAction,
+  ContextMenuActions,
+  ContextMenuActionProvider,
+  ContextMenuGroup,
+  ContextMenuProvider,
+  ContextMenuRequest,
+} from './types';
 
 import { TARGET_ATTRIBUTE } from '../shell/reveal';
 import { parseTargetRef } from '../target';
@@ -9,6 +16,13 @@ const isProvider = (value: unknown): value is ContextMenuProvider =>
   value !== null &&
   'getContextMenuItems' in value &&
   typeof (value as { getContextMenuItems: unknown }).getContextMenuItems === 'function';
+
+const isActionProvider = (value: unknown): value is ContextMenuActionProvider =>
+  typeof value === 'object' &&
+  value !== null &&
+  'contextMenuActions' in value &&
+  typeof (value as { contextMenuActions: unknown }).contextMenuActions === 'object' &&
+  (value as { contextMenuActions: unknown }).contextMenuActions !== null;
 
 /** Innermost first: `composedPath()` already returns nodes in that order, so a component's own items read above its board's, which read above the page's. */
 export const collectContextMenuGroups = (
@@ -60,17 +74,16 @@ export const resolveContextMenuTarget = (path: readonly EventTarget[]): ActionTa
   return null;
 };
 
-/** An element that exposes `<name>Enabled === false` says the method would have no visible effect in its current mode, so the lookup passes it over. */
-export const findMethodProvider = <K extends string>(
+/** An element that offers no action it can run now says so through `enabled: false`; the lookup then passes it over. */
+export const findContextMenuAction = <K extends keyof ContextMenuActions>(
   path: readonly EventTarget[],
   name: K,
-): (Element & Record<K, () => void>) | null => {
+): ContextMenuAction | null => {
   for (const node of path) {
-    if (node instanceof Element && typeof Reflect.get(node, name) === 'function') {
-      if (Reflect.get(node, `${name}Enabled`) === false) continue;
-      // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- duck-typed lookup; checked above, TS cannot narrow a dynamic key.
-      return node as Element & Record<K, () => void>;
-    }
+    if (!isActionProvider(node)) continue;
+    const action = node.contextMenuActions[name];
+    if (action === undefined || !action.enabled) continue;
+    return action;
   }
   return null;
 };

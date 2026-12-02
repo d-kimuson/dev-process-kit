@@ -16,6 +16,7 @@ import type { ElementCommentSurface } from '../element-comment/surface';
 import type { ViewApi } from '../shell/contracts';
 import type { ViewDefinition } from '../types';
 
+import { hasRole, roleOf } from '../element-role';
 import { defineLayoutElements } from '../layouts/index';
 import { LocaleController } from '../locale-controller';
 import { coreMessages } from '../messages';
@@ -58,8 +59,22 @@ export const PAGE_STATE_EVENT = 'dpk-page-state';
  */
 const CONTENT_DEFINITION_GRACE_MS = 1_000;
 
-const isContent = (element: Element): element is PageContentElement =>
-  element.localName.startsWith('dpk-view-') || element.localName.startsWith('dpk-board-');
+/**
+ * A content is a view or a board, as its own class declares. A class an entry has
+ * not defined yet declares nothing, so until it arrives the kit's own tag
+ * prefixes stand in for it.
+ */
+const contentRoleOf = (element: Element): 'view' | 'board' | null => {
+  if (customElements.get(element.localName) !== undefined) {
+    const role = roleOf(element);
+    return role === 'view' || role === 'board' ? role : null;
+  }
+  if (element.localName.startsWith('dpk-view-')) return 'view';
+  if (element.localName.startsWith('dpk-board-')) return 'board';
+  return null;
+};
+
+const isContent = (element: Element): element is PageContentElement => contentRoleOf(element) !== null;
 
 export const isPageContentState = (value: unknown): value is PageContentState => {
   if (typeof value !== 'object' || value === null || !('status' in value)) return false;
@@ -161,7 +176,7 @@ export class PageElement extends LitElement {
     sections: () =>
       Array.from(this.children).filter(
         (child) =>
-          (child.localName === 'dpk-panel-section' && child.getAttribute('slot') === 'panel') ||
+          (hasRole(child, 'panel-section') && child.getAttribute('slot') === 'panel') ||
           child.getAttribute('slot') === SUPPLEMENT_SLOT,
       ),
   });
@@ -347,7 +362,7 @@ export class PageElement extends LitElement {
     }
     // A board that is a page's whole subject fills the page's box; a view sets
     // that marker itself.
-    if (content.localName.startsWith('dpk-board-')) content.setAttribute('data-dpk-page-content', '');
+    if (contentRoleOf(content) === 'board') content.setAttribute('data-dpk-page-content', '');
     if (contents.length > 1) {
       console.warn(
         `[dev-process-kit] <dpk-page name="${this.name}"> holds ${contents.length} views or boards; only the first is used`,
@@ -370,7 +385,7 @@ export class PageElement extends LitElement {
     if (state.status !== 'ready') return;
     this.requestUpdate();
     // A page-content board opens fitted, as entering fullscreen re-fits it.
-    if (content.localName.startsWith('dpk-board-')) requestAnimationFrame(() => content.resetView?.());
+    if (hasRole(content, 'board')) requestAnimationFrame(() => content.resetView?.());
   }
 
   async #inspect(content: PageContentElement): Promise<PageContentState> {

@@ -1,3 +1,5 @@
+import { clamp } from 'es-toolkit/math';
+
 import type { LayoutPoint, LayoutResult, PlacedNode } from '../../lib/layout/layered';
 import type { BpmnData, BpmnFlow, BpmnNode } from './model';
 
@@ -41,7 +43,6 @@ export const bpmnFlowLabelPoint = (layout: LayoutResult | null, id: string): Lay
 export const bpmnNodeLabelBox = (layout: LayoutResult | null, id: string): Box | null =>
   layout?.nodeLabels?.get(id) ?? null;
 
-const clamp = (value: number, low: number, high: number): number => Math.min(high, Math.max(low, value));
 const centreOfNode = (node: PlacedNode): LayoutPoint => centreOf(boxOf(node));
 
 const directionOf = (side: PortSide): LayoutPoint => {

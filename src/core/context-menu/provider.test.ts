@@ -1,23 +1,32 @@
 import { describe, expect, it } from 'vitest';
 
-import type { ContextMenuRequest } from './types';
+import type { ContextMenuAction, ContextMenuActionProvider, ContextMenuRequest } from './types';
 
-import { collectContextMenuGroups, contextMenuOrigin, findMethodProvider } from './provider';
+import { collectContextMenuGroups, contextMenuOrigin, findContextMenuAction } from './provider';
 
-describe('findMethodProvider', () => {
-  const resetView = (): void => {};
+describe('findContextMenuAction', () => {
+  const action = (enabled: boolean): ContextMenuAction => ({ run: (): void => {}, enabled });
+  const provider = (resetView: ContextMenuAction): Element & ContextMenuActionProvider =>
+    Object.assign(document.createElement('div'), { contextMenuActions: { resetView } });
 
-  it('takes the nearest element that carries the method', () => {
-    const inner = Object.assign(document.createElement('div'), { resetView });
-    const outer = Object.assign(document.createElement('div'), { resetView });
-    expect(findMethodProvider([inner, outer, document], 'resetView')).toBe(inner);
+  it('takes the nearest element that registers the action', () => {
+    const inner = provider(action(true));
+    const outer = provider(action(true));
+    expect(findContextMenuAction([inner, outer, document], 'resetView')).toBe(inner.contextMenuActions.resetView);
   });
 
-  it('passes over a provider whose method has no effect in its current mode', () => {
-    const disabled = Object.assign(document.createElement('div'), { resetView, resetViewEnabled: false });
-    const enabled = Object.assign(document.createElement('div'), { resetView, resetViewEnabled: true });
-    expect(findMethodProvider([disabled, enabled, document], 'resetView')).toBe(enabled);
-    expect(findMethodProvider([disabled, document], 'resetView')).toBeNull();
+  it('passes over a provider whose action would do nothing in its current mode', () => {
+    const disabled = provider(action(false));
+    const enabled = provider(action(true));
+    expect(findContextMenuAction([disabled, enabled, document], 'resetView')).toBe(
+      enabled.contextMenuActions.resetView,
+    );
+    expect(findContextMenuAction([disabled, document], 'resetView')).toBeNull();
+  });
+
+  it('passes over an element that registers no action', () => {
+    const other = Object.assign(document.createElement('div'), { contextMenuActions: {} });
+    expect(findContextMenuAction([other, document], 'resetView')).toBeNull();
   });
 });
 

@@ -60,6 +60,10 @@ const SLICE_MIN_ROW = 132 * 2;
 const BOARD_ANCHOR = 'event-storming';
 
 export class DpkBoardEventStorming extends BoardChromeBase<EventStormingState, EsSelectionRef> {
+  protected boardName(): string {
+    return 'event-storming';
+  }
+
   protected override boardAddable(): boolean {
     return true;
   }

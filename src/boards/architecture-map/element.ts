@@ -89,6 +89,10 @@ const monogram = (name: string): string => {
 };
 
 export class DpkBoardArchitectureMap extends BoardCanvasElement<ArchitectureData> {
+  protected boardName(): string {
+    return 'architecture-map';
+  }
+
   static override styles: CSSResultGroup = [diagramStyles, architectureStyles];
 
   #showBoundaries = true;

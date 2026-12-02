@@ -3,6 +3,8 @@ import { css, html, LitElement, type CSSResultGroup, type PropertyValues, type T
 import { PANEL_ACTIVE_ATTRIBUTE } from '../../core/panel/owner';
 
 export class DpkPanelSection extends LitElement {
+  static readonly dpkRole = 'panel-section';
+
   static override styles: CSSResultGroup = css`
     :host {
       display: block;
