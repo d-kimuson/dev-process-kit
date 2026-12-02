@@ -11,15 +11,4 @@ export const transposeLayout = (layout: LayoutResult): LayoutResult => ({
     ...route,
     points: route.points.map((point) => ({ x: point.y, y: point.x })),
   })),
-  ...(layout.labels === undefined
-    ? {}
-    : { labels: layout.labels.map((label) => ({ id: label.id, center: { x: label.center.y, y: label.center.x } })) }),
-  ...(layout.nodeLabels === undefined
-    ? {}
-    : {
-        nodeLabels: layout.nodeLabels.map((label) => ({
-          id: label.id,
-          box: { x: label.box.y, y: label.box.x, width: label.box.height, height: label.box.width },
-        })),
-      }),
 });
