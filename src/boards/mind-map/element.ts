@@ -1,32 +1,29 @@
-import { html, svg, nothing, type CSSResultGroup, type TemplateResult } from 'lit';
+import { nothing, type CSSResultGroup, type TemplateResult } from 'lit';
 
 import type { ElementActionStep } from '../../core/replay';
 import type { CommentTargetOption, DraftAction } from '../../core/types';
-import type { LayoutResult, PlacedNode } from '../../lib/layout/layered';
+import type { LayoutResult } from '../../lib/layout/layered';
 import type { CanvasDetail } from '../base/detail-fields';
 
 import { createEntityId } from '../../core/target';
 import { BoardCanvasElement } from '../base/element';
 import { reach, tagStateMatches, type DiagramSelection, type GraphSelection, type Reach } from '../base/model';
 import { diagramStyles } from '../base/styles';
-import { branchPath, layoutMindMap } from './layout';
+import { layoutMindMap } from './layout';
 import { mindMapMessages } from './messages';
 import {
   ADD_TOPIC,
   ancestorsOf,
-  descendantCount,
   emptyMindMapData,
   parseMindMapData,
   applyMindMapElementAction,
   visibleMindMap,
   type MindMapData,
-  type MindMapEdge,
   type MindMapNode,
 } from './model';
+import { presentCanvas, presentDetail, type MindMapCanvasView } from './present';
+import { renderCanvas, type MindMapHandlers } from './render/canvas';
 import { mindMapStyles } from './styles';
-
-/** Must match the number of `.branch-N` accents in the styles. */
-const BRANCH_COLORS = 5;
 
 /** The smallest zoom the map opens at: below it a topic's label no longer reads. */
 const READABLE_SCALE = 0.6;
@@ -157,167 +154,47 @@ export class DpkBoardMindMap extends BoardCanvasElement<MindMapData> {
   }
 
   protected override detailFields(selection: GraphSelection): CanvasDetail | null {
-    const m = mindMapMessages(this.locale);
-    const nodes = this.items().nodes;
-    const node = selection.kind === 'node' ? nodes.find((candidate) => candidate.id === selection.id) : undefined;
-    if (node === undefined) return null;
-    return {
-      kind: m.topics,
-      name: node.label,
-      fields: [
-        { label: m.detailParent, value: nodes.find((candidate) => candidate.id === node.parent)?.label ?? null },
-        { label: m.detailDescription, value: node.description },
-        { label: m.detailTags, value: node.tags.join(', ') },
-      ],
-    };
+    return presentDetail(this.items(), selection, mindMapMessages(this.locale));
+  }
+
+  readonly #handlers: MindMapHandlers = {
+    edges: (content) => this.renderEdges(content),
+    openTopic: (id) => this.openSelection({ kind: 'node', id }),
+    nodeDragStart: (event, id) => this.onNodeDragStart(event, id),
+    consumeDragClick: () => this.consumeDragClick(),
+    toggleTopic: (id) => this.toggle(id),
+    startAdding: (parent) => this.#startAdding(parent),
+    changeAdding: (parent, value) => {
+      if (this.#adding?.parent === parent) this.#adding = { ...this.#adding, label: value, failed: false };
+    },
+    addKey: (event, parent) => this.#onAddKey(event, parent),
+  };
+
+  #canvasView(): MindMapCanvasView {
+    const visible = this.filtered();
+    return presentCanvas({
+      data: this.items(),
+      visible,
+      collapsed: this.#collapsed,
+      adding: this.#adding,
+      selection: this.selection?.kind === 'node' ? { kind: 'node', id: this.selection.id } : null,
+      routeOf: (id) => this.routeOf(id),
+      placed: (id) => this.placedNode(id),
+      nodeState: (id) => this.nodeState(id),
+      edgeState: (id) => this.edgeState(id),
+      isDragging: (id) => this.isDraggingNode(id),
+      commentRef: (kind, id) => this.commentRef(kind, id),
+      questionsOf: (item) => {
+        const questions = this.questionsOf(item);
+        return questions === nothing ? null : questions;
+      },
+      m: mindMapMessages(this.locale),
+    });
   }
 
   protected override renderCanvas(): TemplateResult {
-    const visible = this.filtered();
-    const m = mindMapMessages(this.locale);
-    return html`
-      ${this.renderEdges(visible.edges.map((edge) => this.#renderBranch(edge)))}
-      ${visible.nodes.map((node) => this.#renderTopic(node, m))} ${this.#renderActions(m)}
-    `;
+    return renderCanvas(this.#canvasView(), this.#handlers);
   }
-
-  #branchClass(node: MindMapNode | undefined): string {
-    if (node === undefined || node.branch < 0) return 'branch-root';
-    return `branch-${node.branch % BRANCH_COLORS}`;
-  }
-
-  #renderBranch(edge: MindMapEdge): TemplateResult {
-    const child = this.items().nodes.find((node) => node.id === edge.to);
-    const state = this.edgeState(edge.id);
-    return svg`
-      <path
-        class=${this.elementClass(state, 'd-edge', 'mind-branch', this.#branchClass(child), `depth-${Math.min(child?.depth ?? 1, 3)}`)}
-        data-branch=${edge.id}
-        d=${branchPath(this.routeOf(edge.id))}
-      ></path>
-    `;
-  }
-
-  #renderTopic(node: MindMapNode, m: ReturnType<typeof mindMapMessages>): TemplateResult | typeof nothing {
-    const placed = this.placedNode(node.id);
-    if (!placed) return nothing;
-    const state = this.nodeState(node.id);
-    const folded = this.#collapsed.has(node.id);
-    const depthClass = `depth-${Math.min(node.depth, 3)}`;
-    return html`
-      <button
-        type="button"
-        class=${this.elementClass(
-          state,
-          'd-node',
-          'mind-topic',
-          depthClass,
-          this.#branchClass(node),
-          folded && 'is-folded',
-          node.added && 'is-added',
-          this.isDraggingNode(node.id) && 'is-dragging',
-        )}
-        data-topic=${node.id}
-        data-grill-questions=${this.questionsOf(node)}
-        data-dpk-target=${this.commentRef('node', node.id)}
-        style="left:${placed.x}px; top:${placed.y}px; width:${placed.width}px; height:${placed.height}px"
-        aria-pressed=${state.selected ? 'true' : 'false'}
-        title=${node.description ?? node.label}
-        @pointerdown=${(event: PointerEvent) => this.onNodeDragStart(event, node.id)}
-        @click=${() => {
-          if (!this.consumeDragClick()) this.openSelection({ kind: 'node', id: node.id });
-        }}
-      >
-        <span class="mind-label">${node.label}</span>
-      </button>
-      ${
-        node.depth === 0 || node.children.length === 0
-          ? nothing
-          : this.#renderToggle(node, placed, folded, state.dimmed, m)
-      }
-    `;
-  }
-
-  #renderToggle(
-    node: MindMapNode,
-    placed: { readonly x: number; readonly y: number; readonly width: number; readonly height: number },
-    folded: boolean,
-    dimmed: boolean,
-    m: ReturnType<typeof mindMapMessages>,
-  ): TemplateResult {
-    const hidden = folded ? descendantCount(this.items(), node.id) : 0;
-    const x = node.side === 'left' ? placed.x : placed.x + placed.width;
-    const label = folded ? m.toggleOpen(node.label, hidden) : m.toggleClose(node.label);
-    return html`
-      <button
-        type="button"
-        class=${this.elementClass(
-          { selected: false, related: false, dimmed, depth: null },
-          'mind-toggle',
-          this.#branchClass(node),
-          folded && 'is-folded',
-        )}
-        data-toggle=${node.id}
-        style="left:${x}px; top:${placed.y + placed.height / 2}px"
-        aria-expanded=${folded ? 'false' : 'true'}
-        aria-label=${label}
-        title=${label}
-        @click=${(event: Event) => {
-          event.stopPropagation();
-          this.toggle(node.id);
-        }}
-      >
-        ${folded ? hidden : '−'}
-      </button>
-    `;
-  }
-
-  #renderActions(m: ReturnType<typeof mindMapMessages>): TemplateResult | typeof nothing {
-    const selection = this.selection;
-    if (selection === null || selection.kind !== 'node') return nothing;
-    const node = this.items().nodes.find((item) => item.id === selection.id);
-    const placed = this.placedNode(selection.id);
-    if (node === undefined || placed === undefined) return nothing;
-    const adding = this.#adding?.parent === node.id ? this.#adding : null;
-    return html`
-      <div
-        class="mind-actions"
-        data-for=${node.id}
-        style="left:${this.#actionsLeft(node, placed)}px; top:${placed.y + placed.height + 8}px"
-        @click=${(event: Event) => event.stopPropagation()}
-      >
-        ${
-          adding === null
-            ? html`
-                <button type="button" class="dpk-btn" data-action="add" @click=${() => this.#startAdding(node.id)}>
-                  ${m.addSubtopicButton}
-                </button>
-              `
-            : html`
-                <input
-                  class="dpk-input"
-                  aria-label="${m.addSubtopicAriaLabel(node.label)}"
-                  placeholder="${m.addSubtopicPlaceholder}"
-                  .value=${adding.label}
-                  @input=${(event: Event) => {
-                    const input = event.currentTarget;
-                    if (input instanceof HTMLInputElement)
-                      this.#adding = { ...adding, label: input.value, failed: false };
-                  }}
-                  @keydown=${(event: KeyboardEvent) => this.#onAddKey(event, node.id)}
-                />
-                ${adding.failed ? html`<span class="mind-actions-error" role="alert">${m.notRecorded}</span>` : nothing}
-              `
-        }
-      </div>
-    `;
-  }
-
-  /** Left-side topics grow leftwards, so their actions hug the topic's right edge. */
-  #actionsLeft(node: MindMapNode, placed: PlacedNode): number {
-    return node.side === 'left' ? placed.x + placed.width - 220 : placed.x;
-  }
-
   #startAdding(parent: string): void {
     this.#adding = { parent, label: '', failed: false };
     this.requestUpdate();
