@@ -12,6 +12,7 @@ import {
 } from '../../lib/layout/orthogonal-router';
 import { roundedSteps, stepsData, type PathStep } from '../../lib/layout/path-steps';
 import { nudgeParallelRoutes, type NudgeInput } from '../../lib/layout/route-nudge';
+import { simplifyRoute } from '../../lib/layout/simplify';
 import { END_GLYPH_REACH } from './notation';
 
 export type ColumnEditor =
@@ -457,25 +458,6 @@ export const detourRoute = (
   outlines: readonly ErBox[] = [],
   blocked: readonly ErBox[] = [],
 ): readonly LayoutPoint[] => routeAroundObstacles(start, end, boxes, margin, avoid, outlines, blocked);
-
-const simplifyRoute = (points: readonly LayoutPoint[]): readonly LayoutPoint[] => {
-  const out: LayoutPoint[] = [];
-  for (const point of points) {
-    const a = out.at(-2);
-    const b = out.at(-1);
-    if (a !== undefined && b !== undefined && a.x === b.x && b.x === point.x) {
-      out[out.length - 1] = point;
-      continue;
-    }
-    if (a !== undefined && b !== undefined && a.y === b.y && b.y === point.y) {
-      out[out.length - 1] = point;
-      continue;
-    }
-    if (b !== undefined && b.x === point.x && b.y === point.y) continue;
-    out.push(point);
-  }
-  return out;
-};
 
 /**
  * The layered layout's default loop wraps around the card and crosses every other
