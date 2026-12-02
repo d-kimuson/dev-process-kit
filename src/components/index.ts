@@ -113,6 +113,7 @@ import { defineDiagramNode } from './diagram-node/index';
 import { defineDiagram } from './diagram/index';
 import { defineDialogPanel } from './dialog-panel/index';
 import { defineDiff } from './diff/index';
+import { defineElementCommentOverlay } from './element-comment/index';
 import { defineExtendRightClick } from './extend-right-click/index';
 import { defineFormalSpec } from './formal-spec/index';
 import { defineInlineEdit } from './inline-edit';
@@ -129,6 +130,7 @@ import { defineVideo } from './video/index';
 /** Registers the built-in components (idempotent). */
 export const registerComponentElements = (): void => {
   defineCommentPanel();
+  defineElementCommentOverlay();
   defineInlineEdit();
   defineLineChart();
   defineDiagramNode();

@@ -317,6 +317,7 @@ describe('<dpk-view-prototype>', () => {
       messages.undo,
       messages.redo,
       messages.checkModeOff,
+      messages.elementCommentOff,
       messages.reviewComments,
       messages.reviewChanges,
       messages.settings,

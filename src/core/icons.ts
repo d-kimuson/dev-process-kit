@@ -32,6 +32,7 @@ import {
   Minimize2,
   Minus,
   Moon,
+  MousePointerClick,
   Move,
   PanelLeftClose,
   PanelLeftOpen,
@@ -92,6 +93,8 @@ export const iconClose = lucide(X);
 export const iconTrash = lucide(Trash);
 export const iconPencil = lucide(Pencil);
 export const iconComment = lucide(MessageSquare);
+/** Picking an element of the page to comment on it. */
+export const iconPointer = lucide(MousePointerClick);
 /** A comment kept as part of the page's content, apart from a review comment for the agent. */
 export const iconNote = lucide(MessageSquareText);
 export const iconHistory = lucide(History);

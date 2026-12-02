@@ -3,6 +3,12 @@
  * both follow: a short CSS selector relative to the container, the element's
  * tag, and the text it shows.
  */
+
+/** What a selector may be written against: an element, a shadow root, or the document. */
+export type LocatorRoot = Element | ShadowRoot | Document;
+
+/** Whether a node is a document, without an `instanceof` a frame's own document would fail. */
+export const isDocumentNode = (node: Node): node is Document => node.nodeType === Node.DOCUMENT_NODE;
 export type ElementLocation = {
   /** Shortest `>`-chained selector, from the container, that matches this element only. */
   readonly selector: string;
@@ -57,7 +63,7 @@ const segmentOf = (element: Element): string => {
   return `${tag}${classes}${nth}`;
 };
 
-const matchesOnly = (container: Element, selector: string, element: Element): boolean => {
+const matchesOnly = (container: LocatorRoot, selector: string, element: Element): boolean => {
   try {
     const matches = container.querySelectorAll(selector);
     return matches.length === 1 && matches[0] === element;
@@ -66,15 +72,19 @@ const matchesOnly = (container: Element, selector: string, element: Element): bo
   }
 };
 
+/** The parent to climb to next, or `null` once the climb reaches the container's own boundary. */
+const parentWithin = (node: Element, container: LocatorRoot): Element | null =>
+  node.parentNode === container ? null : node.parentElement;
+
 /** Locates `element` (a descendant of `container`) by the shortest unique selector chain. */
-export const locateElement = (element: Element, container: Element): ElementLocation => {
+export const locateElement = (element: Element, container: LocatorRoot): ElementLocation => {
   const segments: string[] = [];
   let node: Element | null = element;
   while (node !== null && node !== container) {
     const segment = segmentOf(node);
     segments.unshift(segment);
     if (segment.startsWith('#') || matchesOnly(container, segments.join(' > '), element)) break;
-    node = node.parentElement;
+    node = parentWithin(node, container);
   }
   const text = textOf(element);
   return {
@@ -87,8 +97,13 @@ export const locateElement = (element: Element, container: Element): ElementLoca
 /** The element a selector from `locateElement` names, or `null` once the markup no longer has it. */
 export const findLocated = (container: Element, selector: string): Element | null => {
   if (selector === ':scope') return container;
+  return findWithin(container, selector);
+};
+
+/** A selector read against any root a locator may be written for; `null` when it names nothing. */
+export const findWithin = (root: ParentNode, selector: string): Element | null => {
   try {
-    return container.querySelector(selector);
+    return root.querySelector(selector);
   } catch {
     return null;
   }

@@ -11,6 +11,7 @@ import { defineAppElement } from '../app/index';
  * `views/prototype.js`.
  */
 import { defineCommentPanel } from '../components/comment-panel/index';
+import { defineElementCommentOverlay } from '../components/element-comment/index';
 import { defineInlineEdit } from '../components/inline-edit';
 import { startEntry } from '../core/version-loader';
 import { definePageElement } from '../page/index';
@@ -28,6 +29,7 @@ startEntry({
   views: ['prototype'],
   register: () => {
     defineCommentPanel();
+    defineElementCommentOverlay();
     defineInlineEdit();
     definePrototypeElement();
     defineAppElement();

@@ -109,6 +109,7 @@ describe('the page chrome', () => {
       messages.undo,
       messages.redo,
       messages.checkModeOff,
+      messages.elementCommentOff,
       `${messages.reviewComments} (0)`,
       `${messages.reviewChanges} (0)`,
       messages.settings,

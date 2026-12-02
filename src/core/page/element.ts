@@ -18,6 +18,7 @@ import { css, html, LitElement, nothing, type CSSResultGroup, type TemplateResul
 
 import type { AnyDefinition } from '../app/definition';
 import type { ComponentSnapshot } from '../element-actions';
+import type { ElementCommentSurface } from '../element-comment/surface';
 import type { ViewApi } from '../shell/contracts';
 import type { ViewDefinition } from '../types';
 
@@ -33,6 +34,8 @@ import { appHostOf, PAGE_HOST, type PageHost } from './host';
 /** The content element a page holds: a view or a board. */
 export type PageContentElement = HTMLElement & {
   readonly definition: AnyDefinition;
+  /** The element comment mode this content owns, if it has one of its own. */
+  readonly elementCommentSurface?: ElementCommentSurface | null;
   readonly liveDefinition?: AnyDefinition;
   readonly api: ViewApi<unknown>;
   readonly controller: { replaceActions(actions: readonly unknown[]): void };
@@ -217,6 +220,14 @@ export class PageElement extends LitElement {
   /** The view or board this page holds, once it is there. */
   get content(): PageContentElement | null {
     return this.#content;
+  }
+
+  /**
+   * The element comment mode of this page's content, when it has one of its
+   * own (the prototype view): the app's rail toggle drives it through here.
+   */
+  get elementCommentSurface(): ElementCommentSurface | null {
+    return this.#content?.elementCommentSurface ?? null;
   }
 
   get definition(): AnyDefinition {

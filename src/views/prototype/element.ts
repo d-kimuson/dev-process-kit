@@ -14,6 +14,7 @@ import { composerMessages } from '../../components/comment-composer/messages';
 import { COMMENT_ACTION } from '../../core/action';
 import { commentBody } from '../../core/comment';
 import { ViewElement } from '../../core/element';
+import { ELEMENT_COMMENT_STATE_EVENT, type ElementCommentSurface } from '../../core/element-comment/surface';
 import { parseHash } from '../../core/navigation';
 import { PopoverController } from '../../core/popover-controller';
 import { SelectController } from '../../core/select/controller';
@@ -24,7 +25,6 @@ import { containDialog, releaseModalDialog } from '../../lib/dom/contained-dialo
 import { DismissController } from '../../lib/dom/dismiss';
 import { clickElements, fillFields } from '../../lib/dom/fill';
 import {
-  boxInDocument,
   descendAt,
   findAcrossFrames,
   frameAddress,
@@ -34,8 +34,8 @@ import {
   isShadowRootNode,
   locateAcrossFrames,
   pickableAcrossFrames,
-  type Box,
 } from '../../lib/dom/frames';
+import { placeBoxOver, placeMarkOver } from '../../lib/dom/overlay';
 import { closePopover } from '../../lib/dom/popover';
 import { prototypeAction } from './actions';
 import {
@@ -586,11 +586,34 @@ export class DpkViewPrototype extends ViewElement<PrototypeState> {
   #send(intent: UiCommentIntent): void {
     const next = reduceUiComment(this.#uiComment, intent);
     if (next === this.#uiComment) return;
+    const wasOn = this.#uiComment.kind !== 'off';
     this.#uiComment = next;
     if (next.kind !== 'composing') this.#anchor = null;
     // Commenting on the UI lays the catcher sheet over the badges: their list closes.
     if (next.kind !== 'off') this.#notesOn = null;
+    // The rail's element comment toggle drives this same mode on a prototype page.
+    if (wasOn !== (next.kind !== 'off')) {
+      this.dispatchEvent(new CustomEvent(ELEMENT_COMMENT_STATE_EVENT, { bubbles: true, composed: true }));
+    }
     this.requestUpdate();
+  }
+
+  /**
+   * On a prototype page, the rail's element comment toggle drives this view's
+   * own UI comment mode instead of the shell's: the prototype's toolbar toggle
+   * and the rail toggle are two ways into one mode, and only that mode's layer
+   * (which measures the previews) is ever on.
+   */
+  override get elementCommentSurface(): ElementCommentSurface {
+    return this;
+  }
+
+  override get elementCommentOn(): boolean {
+    return this.#uiComment.kind !== 'off';
+  }
+
+  override setElementCommentOn(on: boolean): void {
+    this.#send({ kind: on ? 'toggle' : 'exit' });
   }
 
   /** Feedback joins the review comments; a note is a change to the prototype, kept on the element. */
@@ -881,39 +904,26 @@ export class DpkViewPrototype extends ViewElement<PrototypeState> {
   }
 
   #placeMarks(canvas: HTMLElement, selector: string, corner: 'left' | 'right'): void {
+    const origin = this.#canvasOrigin(canvas);
     for (const mark of this.renderRoot.querySelectorAll<HTMLElement>(selector)) {
-      const wrapper = this.#previewElement(mark.dataset['preview'] ?? '');
-      const element = wrapper ? findAcrossFrames(wrapper, mark.dataset['selector'] ?? '') : null;
-      // In a preview iframe, the element is on one page of the frame: another page has another element there.
-      const url = mark.dataset['url'];
-      const onPage = element !== null && (url === undefined || framePage(element) === url);
-      const rect = element !== null && onPage ? boxInDocument(element, document) : null;
-      if (!rect || (rect.width === 0 && rect.height === 0)) {
-        mark.hidden = true;
-        continue;
-      }
-      const origin = this.#canvasOrigin(canvas);
-      mark.hidden = false;
-      mark.style.left = `${(corner === 'left' ? rect.left : rect.left + rect.width) - origin.left}px`;
-      mark.style.top = `${rect.top - origin.top}px`;
+      placeMarkOver(mark, this.#markedElement(mark), origin, corner);
     }
+  }
+
+  /** The element a mark names, when it is still on the page of the frame the mark was made on. */
+  #markedElement(mark: HTMLElement): Element | null {
+    const wrapper = this.#previewElement(mark.dataset['preview'] ?? '');
+    const element = wrapper ? findAcrossFrames(wrapper, mark.dataset['selector'] ?? '') : null;
+    // In a preview iframe, the element is on one page of the frame: another page has another element there.
+    const url = mark.dataset['url'];
+    return element !== null && (url === undefined || framePage(element) === url) ? element : null;
   }
 
   #placeBox(selector: string, element: Element | null): void {
     const box = this.renderRoot.querySelector<HTMLElement>(selector);
     const canvas = this.renderRoot.querySelector<HTMLElement>('.canvas');
     if (!box || !canvas) return;
-    const rect: Box | null = element === null ? null : boxInDocument(element, document);
-    if (!rect) {
-      box.hidden = true;
-      return;
-    }
-    const origin = this.#canvasOrigin(canvas);
-    box.hidden = false;
-    box.style.left = `${rect.left - origin.left}px`;
-    box.style.top = `${rect.top - origin.top}px`;
-    box.style.width = `${rect.width}px`;
-    box.style.height = `${rect.height}px`;
+    placeBoxOver(box, element, this.#canvasOrigin(canvas));
   }
 
   /** Where the canvas's content box starts, in viewport coordinates, scroll included. */

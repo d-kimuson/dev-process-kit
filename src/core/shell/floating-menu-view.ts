@@ -33,6 +33,8 @@ export type FloatingMenuContents = {
   readonly review: TemplateResult;
   /** Check Mode's toggle. */
   readonly checkMode: TemplateResult;
+  /** Element comment mode's toggle, beside Check Mode's: both pick what is on the page. */
+  readonly elementComment: TemplateResult | typeof nothing;
   /** The changes bell, or nothing while there is no change log to read. */
   readonly notices: TemplateResult | typeof nothing;
   /** The side panel's section launchers and its settings gear, or nothing on a page with no panel. */
@@ -93,7 +95,7 @@ export const renderFloatingMenu = (
         ${orientation === 'horizontal' ? iconGripHorizontal() : iconGrip()}
       </button>
       ${contents.undoRedo} ${separator(orientation)}
-      <div class="dpk-menu-tools">${contents.checkMode} ${contents.notices}</div>
+      <div class="dpk-menu-tools">${contents.checkMode} ${contents.elementComment} ${contents.notices}</div>
       ${separator(orientation)} ${contents.review} ${contents.panel}
       ${contents.view === nothing ? nothing : html`${separator(orientation)} ${contents.view}`}
     </div>`;

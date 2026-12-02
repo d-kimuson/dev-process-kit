@@ -10,6 +10,7 @@ import { defineAppElement } from '../app/index';
  * `views/task-board.js`.
  */
 import { defineCommentPanel } from '../components/comment-panel/index';
+import { defineElementCommentOverlay } from '../components/element-comment/index';
 import { defineInlineEdit } from '../components/inline-edit';
 import { startEntry } from '../core/version-loader';
 import { definePageElement } from '../page/index';
@@ -27,6 +28,7 @@ startEntry({
   views: ['task-board'],
   register: () => {
     defineCommentPanel();
+    defineElementCommentOverlay();
     defineInlineEdit();
     defineTaskBoardElement();
     defineAppElement();

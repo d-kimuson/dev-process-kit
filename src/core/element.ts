@@ -37,6 +37,10 @@ import { contextMenuStyles } from './context-menu/styles';
 import { DraftController } from './controller';
 import { dialogStyles } from './dialog/styles';
 import { componentElementActionSchema, type ComponentSnapshot } from './element-actions';
+import { locateNode } from './element-comment/locator';
+import { ELEMENT_COMMENT_STATE_EVENT, type ElementCommentSurface } from './element-comment/surface';
+import { NODE_TARGET_TYPE, nodeTargetId, nodeTargetLabel } from './element-comment/target';
+import { withNodeTargets } from './element-comment/targets';
 import { buildAgentBrief } from './export';
 import {
   answerCounts,
@@ -51,7 +55,16 @@ import {
   type Grill,
 } from './grill';
 import { presentDock, type DockViewModel } from './handoff-dock';
-import { iconChecklist, iconComment, iconHistory, iconMoon, iconQuestion, iconSun, brandMark } from './icons';
+import {
+  iconChecklist,
+  iconComment,
+  iconHistory,
+  iconMoon,
+  iconQuestion,
+  iconSun,
+  brandMark,
+  iconPointer,
+} from './icons';
 import { defineLayoutElements, type DpkInternalLayoutSidebar } from './layouts/index';
 import {
   DEFAULT_SIDEBAR_LAYOUT,
@@ -61,9 +74,9 @@ import {
 } from './layouts/sidebar/model';
 import { coreMessages, type CoreMessages } from './messages';
 import { EMPTY_NAVIGATION, formatHash, parseHash, patchNavigation } from './navigation';
-import { inDraftPage, pageDeliveryOf, pageHostOf, pageNameOf, type PageHost } from './page/host';
+import { inDraftPage, pageAround, pageDeliveryOf, pageHostOf, pageNameOf, type PageHost } from './page/host';
 import { pageNavigation, pagePatchFor } from './page/navigation';
-import { resolvePageTarget } from './page/page-target';
+import { resolvePageTarget, splitPage } from './page/page-target';
 import { PANEL_HOST, panelHostOf, type PanelDetail, type PanelHost } from './panel/host';
 import {
   isReviewSection,
@@ -316,6 +329,11 @@ export abstract class ViewElement<S> extends LitElement {
     storageKey: () => this.storageKey ?? defaultStorageKey(this.definition.name),
     log: () => this.#notices.log,
   });
+  /**
+   * The reader's element comment mode: on while they pick elements of the page
+   * and write a comment on each. Ephemeral view state, never part of the draft.
+   */
+  #elementCommentOn = false;
   /** Confirms before Check Mode's "off" clears every mark; see `./confirm-dialog/controller.ts`. */
   readonly #confirmDialog = new ConfirmDialogController(this);
   readonly #popovers = new PopoverController(this);
@@ -503,7 +521,12 @@ export abstract class ViewElement<S> extends LitElement {
 
   get definition(): ViewDefinition<S> {
     const locale = this.locale;
-    if (this.#definition?.locale !== locale) this.#definition = { locale, value: this.definitionFor(locale) };
+    if (this.#definition?.locale !== locale) {
+      this.#definition = {
+        locale,
+        value: withNodeTargets(this.definitionFor(locale), coreMessages(locale)),
+      };
+    }
     return this.#definition.value;
   }
 
@@ -742,6 +765,7 @@ export abstract class ViewElement<S> extends LitElement {
     this.addEventListener('dpk-comment-targets-change', this.#refreshCommentTargets);
     this.addEventListener('dpk-comment-request', this.#onCommentRequest);
     this.addEventListener('dpk-comment-submit', this.#onCommentSubmit);
+    this.addEventListener(ELEMENT_COMMENT_STATE_EVENT, this.#onElementCommentState);
     this.addEventListener('dpk-element-action', this.#onElementAction);
     if (this.#boardId === null) this.addEventListener('dpk-board-rendered', this.#onBoardRendered);
     this.#targetObserver ??= new MutationObserver(this.#refreshCommentTargets);
@@ -1075,6 +1099,25 @@ export abstract class ViewElement<S> extends LitElement {
   }
 
   /**
+   * What the floating menu's element comment toggle drives. A page root drives
+   * its own overlay; a content that has its own UI comment mode (the prototype
+   * view) takes the mode over, so both toggles drive that one mode there.
+   */
+  get elementCommentSurface(): ElementCommentSurface | null {
+    return this.#boardId === null ? this : null;
+  }
+
+  get elementCommentOn(): boolean {
+    return this.#elementCommentOn;
+  }
+
+  setElementCommentOn(on: boolean): void {
+    if (on === this.#elementCommentOn) return;
+    this.#elementCommentOn = on;
+    this.requestUpdate();
+  }
+
+  /**
    * The template's own settings sections, bound to this element's current read
    * of its own state — what a host that shows another element's settings reads
    * (`<dpk-app>` draws its active page content's sections, and only that
@@ -1240,7 +1283,7 @@ export abstract class ViewElement<S> extends LitElement {
     const title = this.renderTitle(context);
     const slotted = this.querySelector(':scope > [slot="header"]') !== null;
     const header = regions.header !== undefined && regions.header !== nothing;
-    return html`<div class="dpk-title-bar" ?hidden=${title === nothing && !header && !slotted}>
+    return html`<div class="dpk-title-bar" data-dpk-pick="content" ?hidden=${title === nothing && !header && !slotted}>
       ${title}
       <div class="dpk-header-slot">
         ${regions.header ?? nothing}
@@ -1298,6 +1341,7 @@ export abstract class ViewElement<S> extends LitElement {
         undoRedo: renderUndoRedo(this.controller.canUndo, this.controller.canRedo, messages, this.#undoRedoIntents),
         review: this.#renderReviewToggles(changeCount, commentCount),
         checkMode: this.#renderCheckModeToggle(),
+        elementComment: this.#renderElementCommentToggle(),
         notices: this.pageControlsInSidebar ? nothing : this.#renderNoticeBell(),
         panel: this.#renderPanelTools(messages),
         view: this.#renderViewTools(),
@@ -1387,13 +1431,13 @@ export abstract class ViewElement<S> extends LitElement {
       ${
         sidebarHidden
           ? nothing
-          : html`<div slot=${layout.side} class="dpk-sidebar">
+          : html`<div slot=${layout.side} class="dpk-sidebar" data-dpk-pick="content">
               ${regions.sidebar ?? nothing}
               <slot name="sidebar"></slot>
             </div>`
       }
       <main class="dpk-main">
-        <div class="dpk-main-body" ?data-fill=${fill}>
+        <div class="dpk-main-body" data-dpk-pick="content" ?data-fill=${fill}>
           ${head}
           ${
             this.#baseData.error
@@ -1432,7 +1476,7 @@ export abstract class ViewElement<S> extends LitElement {
 
   #renderFooter(regions: ShellRegions): TemplateResult | typeof nothing {
     return regions.footer || this.hasFooterContent()
-      ? html`<footer slot="footer" class="dpk-footer">
+      ? html`<footer slot="footer" class="dpk-footer" data-dpk-pick="content">
           ${regions.footer ?? nothing}
           <slot name="footer"></slot>
         </footer>`
@@ -1755,12 +1799,20 @@ export abstract class ViewElement<S> extends LitElement {
 
   async #toggleCheckMode(): Promise<void> {
     if (!this.#checkMode.enabled) {
+      // One of the two modes at a time: both of them own what a click on the page means.
+      this.#elementCommentSurface?.setElementCommentOn(false);
       this.#checkMode.setEnabled(true);
       return;
     }
+    await this.#turnCheckModeOff();
+  }
+
+  /** Turns Check Mode off, confirming first while there are marks to clear; `true` once it is off. */
+  async #turnCheckModeOff(): Promise<boolean> {
+    if (!this.#checkMode.enabled) return true;
     if (!hasCheckedTargets(this.#checkMode.state)) {
       this.#checkMode.setEnabled(false);
-      return;
+      return true;
     }
     const messages = coreMessages(this.locale);
     const confirmed = await this.#confirmDialog.ask({
@@ -1771,6 +1823,98 @@ export abstract class ViewElement<S> extends LitElement {
       tone: 'danger',
     });
     if (confirmed) this.#checkMode.setEnabled(false);
+    return confirmed;
+  }
+
+  /**
+   * Element comment mode's toggle, beside Check Mode's: the reader picks an
+   * element of the page and writes a review comment on it. Only one of the two
+   * modes is on at a time.
+   */
+  #renderElementCommentToggle(): TemplateResult | typeof nothing {
+    const surface = this.#elementCommentSurface;
+    if (surface === null) return nothing;
+    const on = surface.elementCommentOn;
+    const messages = coreMessages(this.locale);
+    const label = on ? messages.elementCommentOn : messages.elementCommentOff;
+    return html`<button
+      class="dpk-chrome-action dpk-element-comment-toggle"
+      type="button"
+      data-active=${on ? 'true' : 'false'}
+      aria-pressed=${on ? 'true' : 'false'}
+      aria-label=${label}
+      data-tooltip=${label}
+      @click=${() => void this.#toggleElementComment()}
+    >
+      ${iconPointer()}
+    </button>`;
+  }
+
+  get #elementCommentSurface(): ElementCommentSurface | null {
+    return this.elementCommentSurface;
+  }
+
+  async #toggleElementComment(): Promise<void> {
+    const surface = this.#elementCommentSurface;
+    if (surface === null) return;
+    if (surface.elementCommentOn) {
+      surface.setElementCommentOn(false);
+      return;
+    }
+    if (!(await this.#turnCheckModeOff())) return;
+    surface.setElementCommentOn(true);
+  }
+
+  /**
+   * The overlay that picks elements and anchors the composer on the picked
+   * one. It draws nothing while it is off, and a content with its own mode
+   * (the prototype view) never turns it on.
+   */
+  #renderElementComment(): TemplateResult | typeof nothing {
+    if (this.#boardId !== null) return nothing;
+    return html`<dpk-internal-element-comment-overlay
+      .active=${this.#elementCommentOn}
+      .comments=${this.derivation.comments}
+      .locale=${this.locale}
+      .labelOf=${(target: ActionTarget, element: Element) => this.#commentLabel(target, element)}
+      .onComment=${(target: string, body: string, element: Element) => this.#postComment(target, body, element)}
+      @dpk-element-comment-exit=${() => this.setElementCommentOn(false)}
+    ></dpk-internal-element-comment-overlay>`;
+  }
+
+  /**
+   * A comment posted from the element comment mode: a review comment on what
+   * was picked. A target inside a page is stored with that page
+   * (`element:card/x@kanban`), the same way the review panel's own targets are,
+   * so the app routes it to the page it belongs to.
+   */
+  #postComment(target: string, body: string, element: Element): boolean {
+    const page = pageAround(element);
+    const resolved = toTarget(target, 'page');
+    const scoped =
+      page === null || page.name === null || page.host === null
+        ? resolved
+        : resolvePageTarget(resolved, page.name, page.host.pageNames());
+    return this.dispatch({ type: COMMENT_ACTION, target: targetRef(scoped), payload: { body } }).ok;
+  }
+
+  /**
+   * What a comment target is called in the composer: the template's own label
+   * for its targets, and the locator's for an element of the page. A target the
+   * chrome owner cannot name itself (a board's item, inside a page) is named by
+   * the element it was picked on, so the composer never shows a raw ref.
+   */
+  #commentLabel(target: ActionTarget, element: Element): string {
+    const messages = coreMessages(this.locale);
+    if (target.type === NODE_TARGET_TYPE) return nodeTargetLabel(target, messages);
+    const options = this.liveDefinition.commentTargets(this.derivation.state, this.#navigation);
+    // A target stored inside a page carries its page as `@<page>`; the template's own
+    // targets are named without it.
+    const scoped = splitPage(target);
+    const refs = scoped === null ? [targetRef(target)] : [targetRef(target), targetRef(scoped.target)];
+    const option = options.find((candidate) => refs.includes(candidate.value));
+    if (option !== undefined) return option.group ? `${option.group} · ${option.label}` : option.label;
+    return nodeTargetLabel({ type: NODE_TARGET_TYPE, id: nodeTargetId(locateNode(element)) }, messages);
   }
 
   /** Where sharing the draft stands; nothing for a draft kept in this browser. */
@@ -1807,8 +1951,13 @@ export abstract class ViewElement<S> extends LitElement {
   protected override render(): TemplateResult | typeof nothing {
     if (!this.#controller) return nothing;
     const context = this.#renderContext();
-    return html`${this.renderChrome(context, this.renderRegions(context))}${this.#renderContextMenu()}${this.#renderSettingsDialog()}`;
+    return html`${this.renderChrome(context, this.renderRegions(context))}${this.#renderContextMenu()}${this.#renderElementComment()}${this.#renderSettingsDialog()}`;
   }
+
+  /** A content ended its own element comment mode (Escape): the rail's toggle follows it. */
+  #onElementCommentState = (): void => {
+    this.requestUpdate();
+  };
 
   /**
    * The settings dialog of the element that owns the chrome: the kit's

@@ -17,6 +17,7 @@ import { css, html, nothing, type CSSResultGroup, type PropertyDeclarations, typ
 import { LayoutTemplate } from 'lucide';
 
 import type { ComponentSnapshot } from '../element-actions';
+import type { ElementCommentSurface } from '../element-comment/surface';
 import type { Locale } from '../i18n';
 import type {
   BoundSettingsSection,
@@ -90,6 +91,8 @@ export type PageContent = {
 type PageElementLike = HTMLElement & {
   /** The view or board this page holds, once it is there. */
   readonly content: HTMLElement | null;
+  /** What the rail's element comment toggle drives for this page's content, if it has a mode of its own. */
+  readonly elementCommentSurface?: ElementCommentSurface | null;
   readonly definition: AnyDefinition;
   /**
    * `definition`, extended with this page content's own component-registered
@@ -923,6 +926,17 @@ export class AppElement extends ViewElement<AppState> {
     return false;
   }
 
+  /**
+   * On a prototype page, the rail's element comment toggle drives that page's
+   * own UI comment mode (the two toggles are one mode there); everywhere else
+   * the app draws the shell's own element comment overlay.
+   */
+  override get elementCommentSurface(): ElementCommentSurface | null {
+    const entry = this.#activeEntry(this.derivation.state, this.navigation);
+    const page = entry === undefined ? undefined : this.#pageOf(entry.id);
+    return page?.elementCommentSurface ?? super.elementCommentSurface;
+  }
+
   /** The settings show in the panel of the page shown. */
   protected override settingsPanelHost(): PanelHost | null {
     const active = this.navigation[PAGE_KEY];
@@ -1223,7 +1237,7 @@ export class AppElement extends ViewElement<AppState> {
       style=${`--dpk-page-list-width: ${this.#pageListWidth.width}px`}
     >
       ${this.#renderPageColumn(context, expanded)}
-      <div class="dpk-app-pages"><slot @slotchange=${() => this.#onPagesChange()}></slot></div>
+      <div class="dpk-app-pages" data-dpk-pick="content"><slot @slotchange=${() => this.#onPagesChange()}></slot></div>
     </div>`;
     return { main };
   }
@@ -1247,7 +1261,7 @@ export class AppElement extends ViewElement<AppState> {
           scheduleClose: () => this.#scheduleSwitcherClose(),
         })
       : nothing;
-    return html`<div class="dpk-page-nav-frame" ?data-expanded=${expanded}>
+    return html`<div class="dpk-page-nav-frame" data-dpk-pick="chrome" ?data-expanded=${expanded}>
         ${nav}${expanded ? this.#renderPageListResizer(messages) : nothing}
       </div>
       ${menu}`;

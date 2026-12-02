@@ -53,6 +53,7 @@ export const renderSwitcherMenu = (
 ): TemplateResult => html`<div
   id=${SWITCHER_ID}
   class="dpk-settings dpk-page-switcher-menu"
+  data-dpk-pick="chrome"
   popover="manual"
   role="menu"
   aria-label=${m.switcher}
