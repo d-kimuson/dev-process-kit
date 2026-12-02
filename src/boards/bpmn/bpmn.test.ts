@@ -252,7 +252,7 @@ describe('<dpk-board-bpmn>', () => {
     expect(element.renderRoot.querySelector('dpk-tag-filter')).toBeNull();
     expect(element.renderRoot.querySelectorAll('[data-node]')).toHaveLength(7);
     expect(element.renderRoot.querySelectorAll('[data-flow]')).toHaveLength(8);
-    expect(element.resetViewEnabled).toBe(false);
+    expect(element.contextMenuActions.resetView?.enabled).toBe(false);
   });
   it('shows the full name of a node label the board had to cut, and nothing for one that fits', async () => {
     const name = 'A long event name the two lines above a timer cannot hold at all';

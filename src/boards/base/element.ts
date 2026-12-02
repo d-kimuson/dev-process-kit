@@ -1,6 +1,6 @@
 import { LitElement, html, nothing, type CSSResultGroup, type TemplateResult } from 'lit';
 
-import type { ContextMenuGroup, ContextMenuRequest } from '../../core/context-menu/types';
+import type { ContextMenuActions, ContextMenuGroup, ContextMenuRequest } from '../../core/context-menu/types';
 import type { DetailIntent } from '../../core/panel/model';
 import type { ElementActionReplay, ElementActionStep } from '../../core/replay';
 import type { BoundSettingsSection, ViewApi } from '../../core/shell/contracts';
@@ -834,12 +834,9 @@ export abstract class BoardCanvasChromeElement<D, S extends SelectionRef = Graph
     this.fitViewport();
   }
 
-  /**
-   * A chrome-less figure is already fitted and has no view to move.
-   * `findMethodProvider` skips a provider whose `<method>Enabled` is `false`.
-   */
-  get resetViewEnabled(): boolean {
-    return !this.chromeless;
+  /** A chrome-less figure is already fitted and has no view to move. */
+  get contextMenuActions(): ContextMenuActions {
+    return { resetView: { run: () => this.resetView(), enabled: !this.chromeless } };
   }
 
   /**

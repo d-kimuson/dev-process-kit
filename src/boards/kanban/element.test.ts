@@ -198,7 +198,7 @@ describe('<dpk-board-kanban>', () => {
     const element = await mount();
     const panel = element.renderRoot.querySelector<DpkDialogPanel>('dpk-dialog-panel');
     expect(panel?.canvas).toBe(false);
-    expect(panel?.resetViewEnabled).toBe(false);
+    expect(panel?.contextMenuActions.resetView?.enabled).toBe(false);
   });
 
   it('shows a card’s links, opening them without opening the card', async () => {

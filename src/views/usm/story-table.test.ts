@@ -134,7 +134,7 @@ describe('usm story table', () => {
       state: el.derivation.state,
       target: { type: 'story', id: 'u2' },
       targetElement: null,
-      resetViewElement: null,
+      resetView: null,
       messages,
     });
     const cardLabel = common?.entries.find((entry) => entry.id === 'feedback')?.label;

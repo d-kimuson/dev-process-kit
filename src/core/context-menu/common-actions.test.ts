@@ -36,7 +36,7 @@ describe('buildCommonContextMenuGroup', () => {
       state: {},
       target: null,
       targetElement: null,
-      resetViewElement: null,
+      resetView: null,
       messages,
     });
     expect(group).toBeNull();
@@ -50,7 +50,7 @@ describe('buildCommonContextMenuGroup', () => {
       state: {},
       target: { type: 'item', id: 'a' },
       targetElement: el,
-      resetViewElement: null,
+      resetView: null,
       messages,
     });
     expect(group?.entries.map((e) => e.id)).toEqual(['copy-text']);
@@ -64,7 +64,7 @@ describe('buildCommonContextMenuGroup', () => {
       state: {},
       target: { type: 'item', id: 'a' },
       targetElement: null,
-      resetViewElement: null,
+      resetView: null,
       messages,
     });
     expect(group?.entries.map((e) => e.id)).toEqual(['feedback']);
@@ -80,7 +80,7 @@ describe('buildCommonContextMenuGroup', () => {
       state: {},
       target: { type: 'item', id: 'a' },
       targetElement: null,
-      resetViewElement: null,
+      resetView: null,
       selection: { quote: 'Pay now', target: { type: 'item', id: 'a' } },
       messages,
     });
@@ -94,7 +94,7 @@ describe('buildCommonContextMenuGroup', () => {
       state: {},
       target: null,
       targetElement: null,
-      resetViewElement: null,
+      resetView: null,
       selection: { quote: 'Pay now', target: null },
       messages,
     });
@@ -111,7 +111,7 @@ describe('buildCommonContextMenuGroup', () => {
       state: {},
       target: { type: 'item', id: 'a' },
       targetElement: null,
-      resetViewElement: null,
+      resetView: null,
       selection: { quote: 'Pay now', target: { type: 'item', id: 'a' } },
       reviewCommentOffered: true,
       messages,
@@ -128,7 +128,7 @@ describe('buildCommonContextMenuGroup', () => {
       state: {},
       target: null,
       targetElement: null,
-      resetViewElement: { resetView } as unknown as Element & { resetView(): void },
+      resetView: { run: resetView, enabled: true },
       messages,
     });
     expect(group?.entries.map((e) => e.id)).toEqual(['reset-view']);
@@ -147,7 +147,7 @@ describe('buildCommonContextMenuGroup', () => {
       state: {},
       target: { type: 'item', id: 'a' },
       targetElement: el,
-      resetViewElement: { resetView } as unknown as Element & { resetView(): void },
+      resetView: { run: resetView, enabled: true },
       messages,
     });
     expect(group?.entries.map((e) => e.id)).toEqual(['copy-text', 'feedback', 'reset-view']);

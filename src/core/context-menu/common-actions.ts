@@ -1,7 +1,7 @@
 import type { ViewDefinition, ActionTarget } from '../types';
 import type { ContextMenuMessages } from './messages';
 import type { ContextMenuSelection } from './selection';
-import type { ContextMenuGroup, ContextMenuItem } from './types';
+import type { ContextMenuAction, ContextMenuGroup, ContextMenuItem } from './types';
 
 import { copyText } from '../../lib/dom/clipboard';
 import { pageScopedTarget } from '../page/host';
@@ -17,7 +17,7 @@ export type CommonActionsParams = {
   readonly state: unknown;
   readonly target: ActionTarget | null;
   readonly targetElement: Element | null;
-  readonly resetViewElement: (Element & { resetView(): void }) | null;
+  readonly resetView: ContextMenuAction | null;
   /** The words the reader selected under the pointer, and the target that contains them. */
   readonly selection?: ContextMenuSelection | null;
   /**
@@ -31,7 +31,7 @@ export type CommonActionsParams = {
 
 /** `null` when there is nothing this group can offer (nothing marked, no reset-able view under the pointer). */
 export const buildCommonContextMenuGroup = (params: CommonActionsParams): ContextMenuGroup | null => {
-  const { host, state, target, targetElement, resetViewElement, messages } = params;
+  const { host, state, target, targetElement, resetView, messages } = params;
   const selection = params.selection ?? null;
   const entries: ContextMenuItem[] = [];
 
@@ -86,12 +86,12 @@ export const buildCommonContextMenuGroup = (params: CommonActionsParams): Contex
     });
   }
 
-  if (resetViewElement !== null) {
+  if (resetView !== null) {
     entries.push({
       kind: 'item',
       id: 'reset-view',
       label: messages.resetView,
-      run: () => resetViewElement.resetView(),
+      run: () => resetView.run(),
     });
   }
 

@@ -1,6 +1,7 @@
 import { LitElement, css, html, nothing, type CSSResultGroup, type PropertyValues, type TemplateResult } from 'lit';
 
 import type { ViewportAlign, ViewportBox, ViewportPoint, ViewState } from '../../boards/base/viewport';
+import type { ContextMenuActions } from '../../core/context-menu/types';
 
 import { iconGripHorizontal, iconMaximize, iconMinimize, iconMinus, iconPlus } from '../../core/icons';
 import { LocaleController } from '../../core/locale-controller';
@@ -502,13 +503,13 @@ export class DpkDialogPanel extends LitElement {
   }
 
   /**
-   * Whether `resetView()` has a visible effect: a chrome-less figure has no
-   * view to reopen, and a panel that is not a canvas (a kanban's columns, a
-   * board that only scrolls) has none at all, so the context menu leaves its
-   * "Reset view" item out.
+   * `resetView()` has a visible effect only on a canvas with chrome: a
+   * chrome-less figure has no view to reopen, and a panel that is not a canvas
+   * (a kanban's columns, a board that only scrolls) has none at all, so the
+   * context menu leaves its "Reset view" item out.
    */
-  get resetViewEnabled(): boolean {
-    return this.chrome !== 'none' && this.canvas;
+  get contextMenuActions(): ContextMenuActions {
+    return { resetView: { run: () => this.resetView(), enabled: this.chrome !== 'none' && this.canvas } };
   }
 
   protected override willUpdate(changed: PropertyValues<this>): void {
