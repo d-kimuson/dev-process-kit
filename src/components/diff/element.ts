@@ -3,10 +3,12 @@ import { repeat } from 'lit/directives/repeat.js';
 
 import type { ContextMenuGroup, ContextMenuRequest } from '../../core/context-menu/types';
 import type { ElementActionResult } from '../../core/element-actions';
+import type { ElementActionReplay } from '../../core/replay';
 import type { CommentTargetOption, DraftAction } from '../../core/types';
 
 import { commentBody } from '../../core/comment';
 import { contextMenuMessages } from '../../core/context-menu/messages';
+import { ElementActionHost } from '../../core/element-action-host';
 import { iconChevronRight, iconComment, iconPencil, iconPlus } from '../../core/icons';
 import { LocaleController } from '../../core/locale-controller';
 import { targetRef } from '../../core/target';
@@ -33,7 +35,7 @@ import {
   type LineCell,
 } from './present';
 import { diffStyles } from './styles';
-import { lineKey, replaySuggestions, SUGGEST_CHANGE, type Suggestion } from './suggestions';
+import { applySuggestion, lineKey, SUGGEST_CHANGE, type Suggestion } from './suggestions';
 
 const SOURCE_SELECTOR = 'script[type="text/x-diff"], script[type="text/plain"]';
 
@@ -68,7 +70,7 @@ export class DpkDiff extends LitElement {
   declare diff: string;
 
   readonly #i18n = new LocaleController(this, () => {
-    this.#targetSignature = '';
+    this.#actions.reset();
     this.#replay();
   });
   readonly #commentPopover = new CommentPopoverController(this);
@@ -79,10 +81,15 @@ export class DpkDiff extends LitElement {
   #data: DiffData = emptyDiffData();
   #dataError: string | null = null;
   #labels: ReadonlyMap<string, string> = new Map();
-  #targetSignature = '';
   #collapsed: ReadonlySet<string> = new Set();
-  #elementActions: readonly DraftAction[] = [];
-  #results: readonly ElementActionResult[] = [];
+  readonly #actions = new ElementActionHost<ReadonlyMap<string, readonly Suggestion[]>>(this, {
+    targets: () => this.commentTargets,
+    source: {
+      base: () => new Map(),
+      handle: (byLine, action) => applySuggestion(this.#m, this.#data, byLine, action),
+      onReplay: (replay) => this.#applyReplay(replay),
+    },
+  });
   #suggestions: ReadonlyMap<string, readonly Suggestion[]> = new Map();
   #composing: Composing | null = null;
   #drafts: ReadonlyMap<string, string> = new Map();
@@ -102,7 +109,7 @@ export class DpkDiff extends LitElement {
 
   override connectedCallback(): void {
     super.connectedCallback();
-    this.#targetSignature = '';
+    this.#actions.reset();
     this.#observer.observe(this, { childList: true, subtree: true, characterData: true });
     this.#read();
   }
@@ -117,7 +124,7 @@ export class DpkDiff extends LitElement {
   }
 
   protected override updated(): void {
-    this.#syncTargets();
+    this.#actions.announce();
     this.#commentPopover.sync(this.renderRoot.querySelector<HTMLElement>('.comment-pop'));
     const focus = this.#focus;
     this.#focus = null;
@@ -139,12 +146,11 @@ export class DpkDiff extends LitElement {
   }
 
   get elementActions(): readonly DraftAction[] {
-    return this.#elementActions;
+    return this.#actions.actions;
   }
 
   set elementActions(actions: readonly DraftAction[]) {
-    this.#elementActions = actions;
-    this.#replay();
+    this.#actions.actions = actions;
   }
 
   get elementComments(): readonly DraftAction[] {
@@ -163,7 +169,7 @@ export class DpkDiff extends LitElement {
   }
 
   get elementActionResults(): readonly ElementActionResult[] {
-    return this.#results;
+    return this.#actions.results;
   }
 
   get files(): readonly DiffFile[] {
@@ -228,21 +234,15 @@ export class DpkDiff extends LitElement {
   #replay(): void {
     const m = this.#m;
     this.#labels = new Map(diffTargets(m, this.#data).map(({ target, label }) => [this.#ref(target), label]));
-    const replayed = replaySuggestions(m, this.#data, this.#elementActions);
-    this.#suggestions = replayed.byLine;
-    this.#results = replayed.results;
-    this.requestUpdate();
+    this.#actions.replay();
+  }
+
+  #applyReplay(replay: ElementActionReplay<ReadonlyMap<string, readonly Suggestion[]> | null>): void {
+    this.#suggestions = replay.data ?? new Map();
   }
 
   #ref(target: DiffTarget): string {
     return `element:${[this.id, ...targetSegments(target)].map((segment) => encodeURIComponent(segment)).join('/')}`;
-  }
-
-  #syncTargets(): void {
-    const signature = JSON.stringify(this.commentTargets);
-    if (signature === this.#targetSignature) return;
-    this.#targetSignature = signature;
-    this.dispatchEvent(new CustomEvent('dpk-comment-targets-change', { bubbles: true, composed: true }));
   }
 
   #lineTarget(ref: string): LineTarget | null {

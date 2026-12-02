@@ -68,7 +68,7 @@ A content splits its files along the UI responsibilities above: `model.ts` (stat
 
 ## Element actions
 
-An embedded component or board has no draft of its own. Its edits are element actions: core records them in the enclosing content's draft (`src/core/element-actions.ts`), and on every draft change the component replays them over its own base data. This is the second reduce path beside a content's own actions. Replay, stale detection and the comment-target signature are the same for every component, so they belong to core, and a component supplies only how one action applies to its data. Do not copy the replay loop into another component.
+An embedded component or board has no draft of its own. Its edits are element actions: core records them in the enclosing content's draft (`src/core/element-actions.ts`), and on every draft change the component replays them over its own base data. This is the second reduce path beside a content's own actions. Replay, stale detection and the comment-target signature are the same for every component, so they belong to core, and a component supplies only how one action applies to its data. `replayElementActions` (`src/core/replay.ts`) folds those actions into the data and reports each one as applied or stale, and `ElementActionHost` (`src/core/element-action-host.ts`) holds a component's assigned actions, replays them and announces its comment targets when they change. Do not copy the replay loop into another component.
 
 ## Growing the base classes
 

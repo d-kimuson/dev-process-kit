@@ -3,6 +3,7 @@ import * as v from 'valibot';
 import type { ActionDescriptor, ActionTarget, CommentTargetOption, DraftAction } from './types';
 
 import { COMMENT_ACTION } from './action';
+import { elementRefSegments } from './board-model';
 
 /** Component references always carry a provider segment (`element:<provider-id>/<kind>/<item-id>`); template entity ids cannot contain `/`, so `element:<id>` targets never collide. */
 export const ELEMENT_TARGET_TYPE = 'element';
@@ -68,6 +69,17 @@ export const providerOf = (target: ActionTarget): string | null => {
   } catch {
     return null;
   }
+};
+
+/**
+ * `<provider-id>/<kind>/<id>` → `{type: kind, id}`, the target a content's own
+ * apply and describe take, or `null` when the reference names no single element.
+ */
+export const elementActionTarget = (targetId: string): ActionTarget | null => {
+  const segments = elementRefSegments(targetId);
+  if (segments === null || segments.length !== 3) return null;
+  const [, kind, id] = segments;
+  return kind === undefined || id === undefined || kind === '' || id === '' ? null : { type: kind, id };
 };
 
 /** Comments on component elements stay comments; everything else there is a component action. */

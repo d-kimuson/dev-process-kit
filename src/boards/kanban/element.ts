@@ -3,8 +3,8 @@ import { repeat } from 'lit/directives/repeat.js';
 
 import type { SelectionBarAction, SelectionBarActionDetail } from '../../components/selection-bar/index';
 import type { ContextMenuGroup, ContextMenuRequest } from '../../core/context-menu/types';
-import type { ElementActionResult } from '../../core/element-actions';
 import type { PanelDetail } from '../../core/panel/host';
+import type { ElementActionStep } from '../../core/replay';
 import type { BoundSettingsSection } from '../../core/shell/contracts';
 import type { ActionTarget, CommentTargetOption, DraftAction } from '../../core/types';
 import type { CardDetailActions } from './card-detail';
@@ -35,11 +35,11 @@ import {
   MOVE_CARD,
   openBlockersOf,
   parseKanbanData,
-  reduceKanbanActions,
   REMOVE_CARD_BLOCKER,
   REORDER_MEMBER,
   SET_MEMBER_NAME,
   SET_MEMBER_TONE,
+  applyKanbanElementAction,
   visibleKanban,
   type KanbanCard,
   type KanbanColumn,
@@ -82,11 +82,8 @@ export class DpkBoardKanban extends BoardChromeBase<KanbanData, KanbanSelection>
     return emptyKanbanData();
   }
 
-  protected override reduceElementActions(
-    data: KanbanData,
-    actions: readonly DraftAction[],
-  ): { readonly data: KanbanData; readonly results: readonly ElementActionResult[] } {
-    return reduceKanbanActions(kanbanMessages(this.locale), data, actions);
+  protected override reduceElementAction(data: KanbanData, action: DraftAction): ElementActionStep<KanbanData> | null {
+    return applyKanbanElementAction(kanbanMessages(this.locale), data, action);
   }
 
   protected override defaultHeading(): string {

@@ -1,7 +1,7 @@
 import { html, nothing, type CSSResultGroup, type TemplateResult } from 'lit';
 
 import type { ContextMenuGroup, ContextMenuRequest } from '../../core/context-menu/types';
-import type { ElementActionResult } from '../../core/element-actions';
+import type { ElementActionStep } from '../../core/replay';
 import type { ActionInput, CommentTargetOption, DraftAction } from '../../core/types';
 
 import { handleTextSubmitKey } from '../../core/text-submit-controller';
@@ -58,7 +58,7 @@ import {
   type WhiteboardState,
 } from './model';
 import { connectorLabel, itemLabel } from './present';
-import { reduceWhiteboardActions } from './reduce';
+import { applyWhiteboardElementAction } from './reduce';
 import { FONT_SCALE, renderWhiteboard } from './render/board';
 import { renderSelectionToolbar, type WbSelection } from './render/toolbar';
 import { toggleSelection } from './selection';
@@ -119,11 +119,11 @@ export class DpkBoardWhiteboard extends BoardChromeBase<WhiteboardState, WbSelec
     return emptyWhiteboardBase();
   }
 
-  protected override reduceElementActions(
+  protected override reduceElementAction(
     data: WhiteboardState,
-    actions: readonly DraftAction[],
-  ): { readonly data: WhiteboardState; readonly results: readonly ElementActionResult[] } {
-    return reduceWhiteboardActions(whiteboardMessages(this.locale), data, actions);
+    action: DraftAction,
+  ): ElementActionStep<WhiteboardState> | null {
+    return applyWhiteboardElementAction(whiteboardMessages(this.locale), data, action);
   }
 
   protected override defaultHeading(): string {

@@ -6,6 +6,7 @@ import type { CommentTargetOption } from '../../core/types';
 import { defineCode } from '../../components/code/index';
 import { defineTagFilter } from '../../components/tag-filter/index';
 import { REVEAL_TARGET_EVENT } from '../../core/shell/reveal';
+import { ChangedSignature } from '../../core/signature';
 import { BoardChromeBase } from '../base/element';
 import { formalModelMessages, type FormalModelMessages } from './messages';
 import {
@@ -168,7 +169,7 @@ export class DpkBoardFormalModelDiagram extends BoardChromeBase<FormalModelData,
   #machineJson = new Map<string, string>();
   #machineSignature = '';
   #nestedTargets: readonly CommentTargetOption[] = [];
-  #nestedSignature = '';
+  readonly #nestedSignature = new ChangedSignature();
 
   constructor() {
     super();
@@ -276,9 +277,7 @@ export class DpkBoardFormalModelDiagram extends BoardChromeBase<FormalModelData,
       const targets: unknown = Reflect.get(board, 'commentTargets');
       return Array.isArray(targets) ? (targets as readonly CommentTargetOption[]) : [];
     });
-    const signature = JSON.stringify(nested);
-    if (signature === this.#nestedSignature) return;
-    this.#nestedSignature = signature;
+    if (!this.#nestedSignature.accept(nested)) return;
     this.#nestedTargets = nested;
     const provider = this.id !== '' ? this.id : (this.board ?? this.tagName.toLowerCase());
     this.controller.setComponentSnapshot({

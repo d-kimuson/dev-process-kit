@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import type { DraftAction } from './types';
 
 import { DraftController } from './controller';
-import { elementActionsFor, providerOf } from './element-actions';
+import { elementActionsFor, elementActionTarget, providerOf } from './element-actions';
 import { buildAgentBrief } from './export';
 import { tinyBase, tinyDefinition } from './testing/tiny-template';
 
@@ -19,6 +19,20 @@ const makeController = (initialActions?: readonly DraftAction[]) =>
   });
 
 const addTopic = (id = 'new') => ({ type: 'ADD_TOPIC', target: TOPIC, payload: { id, label: 'New' } });
+
+describe('elementActionTarget', () => {
+  it('reads the target a content applies and describes from a component reference', () => {
+    expect(elementActionTarget('map/node/root')).toEqual({ type: 'node', id: 'root' });
+    expect(elementActionTarget('orders/field/orders%2Fid')).toEqual({ type: 'field', id: 'orders/id' });
+  });
+
+  it('is null for a reference that names no single element', () => {
+    expect(elementActionTarget('map/node')).toBeNull();
+    expect(elementActionTarget('map/node/root/extra')).toBeNull();
+    expect(elementActionTarget('map//root')).toBeNull();
+    expect(elementActionTarget('map/node/%E0%A4%A')).toBeNull();
+  });
+});
 
 describe('component element actions', () => {
   it('stores an action on a component element even though the template does not know its type', () => {

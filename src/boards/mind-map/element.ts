@@ -1,6 +1,6 @@
 import { html, svg, nothing, type CSSResultGroup, type TemplateResult } from 'lit';
 
-import type { ElementActionResult } from '../../core/element-actions';
+import type { ElementActionStep } from '../../core/replay';
 import type { CommentTargetOption, DraftAction } from '../../core/types';
 import type { LayoutResult, PlacedNode } from '../../lib/layout/layered';
 import type { CanvasDetail } from '../base/detail-fields';
@@ -17,7 +17,7 @@ import {
   descendantCount,
   emptyMindMapData,
   parseMindMapData,
-  reduceMindMapActions,
+  applyMindMapElementAction,
   visibleMindMap,
   type MindMapData,
   type MindMapEdge,
@@ -67,11 +67,11 @@ export class DpkBoardMindMap extends BoardCanvasElement<MindMapData> {
     return emptyMindMapData();
   }
 
-  protected override reduceElementActions(
+  protected override reduceElementAction(
     data: MindMapData,
-    actions: readonly DraftAction[],
-  ): { readonly data: MindMapData; readonly results: readonly ElementActionResult[] } {
-    return reduceMindMapActions(mindMapMessages(this.locale), data, actions);
+    action: DraftAction,
+  ): ElementActionStep<MindMapData> | null {
+    return applyMindMapElementAction(mindMapMessages(this.locale), data, action);
   }
 
   protected override defaultHeading(): string {

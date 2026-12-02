@@ -6,6 +6,7 @@ import type { LayoutEdgeSpec, LayoutNodeSpec } from '../../lib/layout/layered';
 import type { ErDiagramMessages } from './messages';
 
 import { boundedContextTag } from '../../core/board-model';
+import { replayElementActions, type ElementActionStep } from '../../core/replay';
 import { elementRefSegments, type DiagramEdgeInput, type DiagramNodeInput } from '../base/model';
 
 /** The diff is derived, never authored: the JSON child only carries the two snapshots, so red/green cannot disagree. */
@@ -587,7 +588,7 @@ export const fieldRelations = (data: ErData, tableId: string, fieldId: string): 
       (edge.from === tableId && edge.sourceField === fieldId) || (edge.to === tableId && edge.targetField === fieldId),
   );
 
-type Step = { readonly data: ErData; readonly result: ElementActionResult };
+type Step = ElementActionStep<ErData>;
 
 const replaceTable = (data: ErData, id: string, fields: readonly ErFieldDiff[]): ErData => {
   const nodes = data.nodes.map((node): ErTableDiff => {
@@ -615,10 +616,10 @@ const replaceTable = (data: ErData, id: string, fields: readonly ErFieldDiff[]):
 const addField = (m: ErDiagramMessages, data: ErData, action: DraftAction): Step => {
   const title = m.addFieldTitle;
   const table = data.nodes.find((node) => node.id === tableIdOfTarget(action.target.id));
-  if (table === undefined) return { data, result: { id: action.id, title, stale: 'target-missing' } };
+  if (table === undefined) return { stale: 'target-missing', title };
   const payload = v.safeParse(addFieldPayloadSchema, action.payload);
   if (!payload.success || table.fields.some((field) => field.id === payload.output.id)) {
-    return { data, result: { id: action.id, title, stale: 'constraint-violated' } };
+    return { stale: 'constraint-violated', title };
   }
   const field: ErFieldDiff = {
     id: payload.output.id,
@@ -636,7 +637,9 @@ const addField = (m: ErDiagramMessages, data: ErData, action: DraftAction): Step
   };
   return {
     data: replaceTable(data, table.id, [...table.fields, field]),
-    result: { id: action.id, title, summary: m.addFieldSummary(table.id, field.id, field.type), tone: 'create' },
+    title,
+    summary: m.addFieldSummary(table.id, field.id, field.type),
+    tone: 'create',
   };
 };
 
@@ -646,11 +649,11 @@ const editField = (m: ErDiagramMessages, data: ErData, action: DraftAction): Ste
   const payload = v.safeParse(editFieldPayloadSchema, action.payload);
   const field = payload.success ? table?.fields.find((item) => item.id === payload.output.field) : undefined;
   if (table === undefined || (payload.success && field === undefined)) {
-    return { data, result: { id: action.id, title, stale: 'target-missing' } };
+    return { stale: 'target-missing', title };
   }
   // A relation's multiplicities derive from keys and nullability, so only plain columns are editable here.
   if (!payload.success || field === undefined || field.ref !== null || field.status === 'removed') {
-    return { data, result: { id: action.id, title, stale: 'constraint-violated' } };
+    return { stale: 'constraint-violated', title };
   }
   const { before: _before, status: _status, ...current } = field;
   const next: ErField = {
@@ -673,7 +676,9 @@ const editField = (m: ErDiagramMessages, data: ErData, action: DraftAction): Ste
       table.id,
       table.fields.map((item) => (item.id === field.id ? edited : item)),
     ),
-    result: { id: action.id, title, summary: m.editFieldSummary(table.id, field.id, next.type), tone: 'update' },
+    title,
+    summary: m.editFieldSummary(table.id, field.id, next.type),
+    tone: 'update',
   };
 };
 
@@ -687,10 +692,10 @@ const deleteField = (m: ErDiagramMessages, data: ErData, action: DraftAction): S
   const payload = v.safeParse(deleteFieldPayloadSchema, action.payload);
   const field = payload.success ? table?.fields.find((item) => item.id === payload.output.field) : undefined;
   if (table === undefined || (payload.success && field === undefined)) {
-    return { data, result: { id: action.id, title, stale: 'target-missing' } };
+    return { stale: 'target-missing', title };
   }
   if (!payload.success || field === undefined || field.status === 'removed') {
-    return { data, result: { id: action.id, title, stale: 'constraint-violated' } };
+    return { stale: 'constraint-violated', title };
   }
   const fields =
     field.status === 'added'
@@ -702,24 +707,26 @@ const deleteField = (m: ErDiagramMessages, data: ErData, action: DraftAction): S
   const edges = relations.length === 0 ? data.edges : data.edges.filter((edge) => !relations.includes(edge));
   return {
     data: replaceTable({ ...data, edges }, table.id, fields),
-    result: { id: action.id, title, summary: m.deleteFieldSummary(table.id, field.id), tone: 'delete' },
+    title,
+    summary: m.deleteFieldSummary(table.id, field.id),
+    tone: 'delete',
   };
 };
 
 const editCardinality = (m: ErDiagramMessages, data: ErData, action: DraftAction): Step => {
   const title = m.editCardinalityTitle;
   const edge = data.edges.find((item) => item.id === edgeIdOfTarget(action.target.id));
-  if (edge === undefined) return { data, result: { id: action.id, title, stale: 'target-missing' } };
+  if (edge === undefined) return { stale: 'target-missing', title };
   const payload = v.safeParse(editCardinalityPayloadSchema, action.payload);
   if (!payload.success || edge.status === 'removed') {
-    return { data, result: { id: action.id, title, stale: 'constraint-violated' } };
+    return { stale: 'constraint-violated', title };
   }
   const [parentEnd = '', childEnd = ''] = payload.output.cardinality.split(':');
   const parent = PARENT_END.get(parentEnd);
   const child = CHILD_END.get(childEnd);
   // The schema only admits known pairs; this narrows the type.
   if (parent === undefined || child === undefined) {
-    return { data, result: { id: action.id, title, stale: 'constraint-violated' } };
+    return { stale: 'constraint-violated', title };
   }
   const cardinality: ErCardinality = { parent, child };
   const meaning: ErRelationMeaning = { cardinality, label: edge.label };
@@ -728,13 +735,23 @@ const editCardinality = (m: ErDiagramMessages, data: ErData, action: DraftAction
   const edited: ErRelation = { ...edge, cardinality, status, before: status === 'changed' ? original : null };
   return {
     data: { ...data, edges: data.edges.map((item) => (item.id === edge.id ? edited : item)) },
-    result: {
-      id: action.id,
-      title,
-      summary: m.editCardinalitySummary(edge.from, edge.to, cardinalityText(cardinality)),
-      tone: 'update',
-    },
+    title,
+    summary: m.editCardinalitySummary(edge.from, edge.to, cardinalityText(cardinality)),
+    tone: 'update',
   };
+};
+
+/** One action applied to the schema; `null` leaves a type outside the vocabulary unsupported. */
+export const applyErElementAction = (
+  m: ErDiagramMessages,
+  data: ErData,
+  action: DraftAction,
+): ElementActionStep<ErData> | null => {
+  if (action.type === ADD_FIELD) return addField(m, data, action);
+  if (action.type === EDIT_FIELD) return editField(m, data, action);
+  if (action.type === DELETE_FIELD) return deleteField(m, data, action);
+  if (action.type === EDIT_CARDINALITY) return editCardinality(m, data, action);
+  return null;
 };
 
 /** Each action is reported on: applied, or why it is stale. Pure. */
@@ -742,25 +759,5 @@ export const reduceErActions = (
   m: ErDiagramMessages,
   data: ErData,
   actions: readonly DraftAction[],
-): { readonly data: ErData; readonly results: readonly ElementActionResult[] } => {
-  let schema = data;
-  const results: ElementActionResult[] = [];
-  for (const action of actions) {
-    const step =
-      action.type === ADD_FIELD
-        ? addField(m, schema, action)
-        : action.type === EDIT_FIELD
-          ? editField(m, schema, action)
-          : action.type === DELETE_FIELD
-            ? deleteField(m, schema, action)
-            : action.type === EDIT_CARDINALITY
-              ? editCardinality(m, schema, action)
-              : {
-                  data: schema,
-                  result: { id: action.id, title: action.type, stale: 'unsupported-action-type' as const },
-                };
-    schema = step.data;
-    results.push(step.result);
-  }
-  return { data: schema, results };
-};
+): { readonly data: ErData; readonly results: readonly ElementActionResult[] } =>
+  replayElementActions(data, actions, (schema, action) => applyErElementAction(m, schema, action));

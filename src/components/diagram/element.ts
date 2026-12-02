@@ -4,6 +4,7 @@ import type { ContextMenuGroup, ContextMenuRequest } from '../../core/context-me
 import type { CommentTargetOption } from '../../core/types';
 
 import { contextMenuMessages } from '../../core/context-menu/messages';
+import { ElementActionHost } from '../../core/element-action-host';
 import { LocaleController } from '../../core/locale-controller';
 import { controls, popoverSurface, tokens } from '../../core/theme';
 import { watchShortenedLabels } from '../../core/tooltip/watch';
@@ -68,6 +69,7 @@ export class DpkDiagram extends LitElement {
   declare selection: DiagramSelection | null;
 
   readonly #i18n = new LocaleController(this);
+  readonly #targets = new ElementActionHost(this, { targets: () => this.commentTargets });
   readonly #commentPopover = new CommentPopoverController(this);
   readonly #observer = new MutationObserver(() => this.#collect());
   readonly #resize = new ResizeObserver(() => this.#scheduleMeasure());
@@ -77,7 +79,6 @@ export class DpkDiagram extends LitElement {
   #nodes = new Map<string, HTMLElement>();
   #edges = new Map<string, HTMLElement>();
   #sizeSignature = '';
-  #targetSignature = '';
   #frame = 0;
   #width = 0;
   /** Releases the label tooltips this figure listens for; see `watchShortenedLabels`. */
@@ -159,7 +160,7 @@ export class DpkDiagram extends LitElement {
   protected override willUpdate(changed: PropertyValues<this>): void {
     if (changed.has('id') || changed.has('label')) {
       this.#applyChildState();
-      this.#syncTargets();
+      this.#targets.announce();
     }
     if (changed.has('selection')) this.#applyChildState();
   }
@@ -429,7 +430,7 @@ export class DpkDiagram extends LitElement {
     }
     this.#sizeSignature = '';
     this.#applyChildState();
-    this.#syncTargets();
+    this.#targets.announce();
     this.#scheduleMeasure();
     this.requestUpdate();
   }
@@ -499,13 +500,6 @@ export class DpkDiagram extends LitElement {
       if (state === false || state === 'is-lit') element.removeAttribute('data-state');
       else element.setAttribute('data-state', state.slice(3));
     }
-  }
-
-  #syncTargets(): void {
-    const signature = JSON.stringify(this.commentTargets);
-    if (signature === this.#targetSignature) return;
-    this.#targetSignature = signature;
-    this.dispatchEvent(new CustomEvent('dpk-comment-targets-change', { bubbles: true, composed: true }));
   }
 }
 

@@ -5,6 +5,7 @@ import type { DraftAction } from '../../core/types';
 import type { TableMessages } from './messages';
 
 import { elementRefSegments } from '../../core/board-model';
+import { replayElementActions, type ElementActionStep } from '../../core/replay';
 
 export const TABLE_TONES = ['gray', 'blue', 'green', 'amber', 'violet', 'red'] as const;
 export type TableTone = (typeof TABLE_TONES)[number];
@@ -211,76 +212,98 @@ const setCellPayloadSchema = v.object({ column: v.pipe(v.string(), v.minLength(1
 
 const reorderPayloadSchema = v.object({ before: v.union([v.string(), v.null()]) });
 
+/** One action applied to the rows; `null` leaves a type outside the vocabulary unsupported. */
+export const applyTableAction = (
+  m: TableMessages,
+  data: TableData,
+  action: DraftAction,
+): ElementActionStep<TableData> | null => {
+  const rows = data.rows;
+  const indexOf = (id: string): number => rows.findIndex((row) => row.id === id);
+  if (action.type === ADD_ROW) {
+    if (!isRowsTarget(action.target.id)) return { stale: 'target-missing', title: m.addRowTitle };
+    const payload = v.safeParse(addRowPayloadSchema, action.payload);
+    if (!payload.success || indexOf(payload.output.id) >= 0) {
+      return { stale: 'constraint-violated', title: m.addRowTitle };
+    }
+    const cells: Record<string, TableCellValue> = {};
+    for (const column of data.columns) {
+      cells[column.id] = parseCell(column, payload.output.cells[column.id] as RawCell | undefined);
+    }
+    return {
+      data: { columns: data.columns, rows: [...rows, { id: payload.output.id, cells }] },
+      title: m.addRowTitle,
+      summary: m.addRowSummary(payload.output.id),
+      tone: 'create',
+    };
+  }
+  if (action.type === SET_CELL) {
+    const rowId = rowIdOfTarget(action.target.id);
+    const index = rowId === null ? -1 : indexOf(rowId);
+    const payload = v.safeParse(setCellPayloadSchema, action.payload);
+    const row = index < 0 ? undefined : rows[index];
+    if (row === undefined || !payload.success) return { stale: 'target-missing', title: m.setCellTitle };
+    const column = data.columns.find((candidate) => candidate.id === payload.output.column);
+    if (column === undefined) return { stale: 'constraint-violated', title: m.setCellTitle };
+    let cell: TableCellValue;
+    try {
+      cell = parseCell(column, payload.output.value as RawCell);
+    } catch {
+      return { stale: 'constraint-violated', title: m.setCellTitle };
+    }
+    return {
+      data: {
+        columns: data.columns,
+        rows: rows.map((candidate, i) =>
+          i === index ? { ...candidate, cells: { ...candidate.cells, [column.id]: cell } } : candidate,
+        ),
+      },
+      title: m.setCellTitle,
+      summary: m.setCellSummary(row.id, column.label),
+      tone: 'update',
+    };
+  }
+  if (action.type === DELETE_ROW) {
+    const rowId = rowIdOfTarget(action.target.id);
+    const index = rowId === null ? -1 : indexOf(rowId);
+    if (index < 0) return { stale: 'target-missing', title: m.deleteRowTitle };
+    const row = rows[index];
+    return {
+      data: { columns: data.columns, rows: rows.filter((_, i) => i !== index) },
+      title: m.deleteRowTitle,
+      summary: m.deleteRowSummary(row?.id ?? ''),
+      tone: 'delete',
+    };
+  }
+  if (action.type === REORDER_ROW) {
+    const rowId = rowIdOfTarget(action.target.id);
+    const index = rowId === null ? -1 : indexOf(rowId);
+    const payload = v.safeParse(reorderPayloadSchema, action.payload);
+    if (index < 0 || !payload.success) return { stale: 'target-missing', title: m.reorderRowTitle };
+    const before = payload.output.before;
+    const beforeIndex = before === null ? rows.length : indexOf(before);
+    if (before !== null && (beforeIndex < 0 || before === rowId)) {
+      return { stale: 'constraint-violated', title: m.reorderRowTitle };
+    }
+    const row = rows[index];
+    if (row === undefined) return { stale: 'target-missing', title: m.reorderRowTitle };
+    const withoutRow = rows.filter((_, i) => i !== index);
+    const insertAt = before === null ? withoutRow.length : withoutRow.findIndex((candidate) => candidate.id === before);
+    const reordered =
+      insertAt < 0 ? [...withoutRow, row] : [...withoutRow.slice(0, insertAt), row, ...withoutRow.slice(insertAt)];
+    return {
+      data: { columns: data.columns, rows: reordered },
+      title: m.reorderRowTitle,
+      summary: m.reorderRowSummary(row.id),
+      tone: 'move',
+    };
+  }
+  return null;
+};
+
 export const reduceTableActions = (
   m: TableMessages,
   data: TableData,
   actions: readonly DraftAction[],
-): { readonly data: TableData; readonly results: readonly ElementActionResult[] } => {
-  let rows = [...data.rows];
-  const byId = (id: string): number => rows.findIndex((row) => row.id === id);
-  const results: ElementActionResult[] = actions.map((action): ElementActionResult => {
-    if (action.type === ADD_ROW) {
-      if (!isRowsTarget(action.target.id)) return { id: action.id, title: m.addRowTitle, stale: 'target-missing' };
-      const payload = v.safeParse(addRowPayloadSchema, action.payload);
-      if (!payload.success || byId(payload.output.id) >= 0) {
-        return { id: action.id, title: m.addRowTitle, stale: 'constraint-violated' };
-      }
-      const cells: Record<string, TableCellValue> = {};
-      for (const column of data.columns) {
-        cells[column.id] = parseCell(column, payload.output.cells[column.id] as RawCell | undefined);
-      }
-      rows = [...rows, { id: payload.output.id, cells }];
-      return { id: action.id, title: m.addRowTitle, summary: m.addRowSummary(payload.output.id), tone: 'create' };
-    }
-    if (action.type === SET_CELL) {
-      const rowId = rowIdOfTarget(action.target.id);
-      const index = rowId === null ? -1 : byId(rowId);
-      const payload = v.safeParse(setCellPayloadSchema, action.payload);
-      const row = index < 0 ? undefined : rows[index];
-      if (row === undefined || !payload.success) {
-        return { id: action.id, title: m.setCellTitle, stale: 'target-missing' };
-      }
-      const column = data.columns.find((candidate) => candidate.id === payload.output.column);
-      if (column === undefined) return { id: action.id, title: m.setCellTitle, stale: 'constraint-violated' };
-      let cell: TableCellValue;
-      try {
-        cell = parseCell(column, payload.output.value as RawCell);
-      } catch {
-        return { id: action.id, title: m.setCellTitle, stale: 'constraint-violated' };
-      }
-      rows = rows.map((candidate, i) =>
-        i === index ? { ...candidate, cells: { ...candidate.cells, [column.id]: cell } } : candidate,
-      );
-      return { id: action.id, title: m.setCellTitle, summary: m.setCellSummary(row.id, column.label), tone: 'update' };
-    }
-    if (action.type === DELETE_ROW) {
-      const rowId = rowIdOfTarget(action.target.id);
-      const index = rowId === null ? -1 : byId(rowId);
-      if (index < 0) return { id: action.id, title: m.deleteRowTitle, stale: 'target-missing' };
-      const row = rows[index];
-      rows = rows.filter((_, i) => i !== index);
-      return { id: action.id, title: m.deleteRowTitle, summary: m.deleteRowSummary(row?.id ?? ''), tone: 'delete' };
-    }
-    if (action.type === REORDER_ROW) {
-      const rowId = rowIdOfTarget(action.target.id);
-      const index = rowId === null ? -1 : byId(rowId);
-      const payload = v.safeParse(reorderPayloadSchema, action.payload);
-      if (index < 0 || !payload.success) return { id: action.id, title: m.reorderRowTitle, stale: 'target-missing' };
-      const before = payload.output.before;
-      const beforeIndex = before === null ? rows.length : byId(before);
-      if (before !== null && (beforeIndex < 0 || before === rowId)) {
-        return { id: action.id, title: m.reorderRowTitle, stale: 'constraint-violated' };
-      }
-      const row = rows[index];
-      if (row === undefined) return { id: action.id, title: m.reorderRowTitle, stale: 'target-missing' };
-      const withoutRow = rows.filter((_, i) => i !== index);
-      const insertAt =
-        before === null ? withoutRow.length : withoutRow.findIndex((candidate) => candidate.id === before);
-      rows =
-        insertAt < 0 ? [...withoutRow, row] : [...withoutRow.slice(0, insertAt), row, ...withoutRow.slice(insertAt)];
-      return { id: action.id, title: m.reorderRowTitle, summary: m.reorderRowSummary(row.id), tone: 'move' };
-    }
-    return { id: action.id, title: action.type, stale: 'unsupported-action-type' };
-  });
-  return { data: { columns: data.columns, rows }, results };
-};
+): { readonly data: TableData; readonly results: readonly ElementActionResult[] } =>
+  replayElementActions(data, actions, (rows, action) => applyTableAction(m, rows, action));

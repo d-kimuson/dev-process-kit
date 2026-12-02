@@ -2,6 +2,7 @@ import { LitElement, html, nothing, type CSSResultGroup, type TemplateResult } f
 
 import type { ContextMenuGroup, ContextMenuRequest } from '../../core/context-menu/types';
 import type { DetailIntent } from '../../core/panel/model';
+import type { ElementActionReplay, ElementActionStep } from '../../core/replay';
 import type { BoundSettingsSection, ViewApi } from '../../core/shell/contracts';
 import type {
   ActionInput,
@@ -24,6 +25,7 @@ import { contextMenuMessages } from '../../core/context-menu/messages';
 import { DraftController } from '../../core/controller';
 import { diagramBoardDefinition, type DiagramBoardState } from '../../core/diagram-board';
 import { settingsRootOf } from '../../core/element';
+import { ElementActionHost } from '../../core/element-action-host';
 import { elementActionsFor, type ComponentSnapshot, type ElementActionResult } from '../../core/element-actions';
 import { type Locale } from '../../core/i18n';
 import { inSidePanel } from '../../core/layouts/panel/index';
@@ -119,8 +121,6 @@ export abstract class BoardChromeBase<D, S extends SelectionRef = GraphSelection
 
   #authored: D | null = null;
   #items: D | null = null;
-  #elementActions: readonly DraftAction[] = [];
-  #elementResults: readonly ElementActionResult[] = [];
   #dataError: string | null = null;
   #tags: TagState = EMPTY_TAG_STATE;
   #selection: S | null = null;
@@ -130,10 +130,17 @@ export abstract class BoardChromeBase<D, S extends SelectionRef = GraphSelection
   #stopJsonChild: (() => void) | null = null;
   /** Releases the label tooltips this board listens for; see `watchShortenedLabels`. */
   #stopLabels: (() => void) | null = null;
-  #targetSignature = '';
+  readonly #actions = new ElementActionHost<D>(this, {
+    targets: () => this.#announcedTargets(),
+    source: {
+      base: () => (this.#dataError === null ? this.authoredItems() : null),
+      handle: (data, action) => this.reduceElementAction(data, action),
+      onReplay: (replay) => this.#applyReplay(replay),
+    },
+  });
   readonly #commentPopover = new CommentPopoverController(this);
   readonly #i18n = new LocaleController(this, () => {
-    this.#targetSignature = '';
+    this.#actions.reset();
   });
   /** Forwards to the page when hosted (`board !== null`); owns real persistence standalone. */
   #boardController: DraftController<DiagramBoardState> | null = null;
@@ -153,7 +160,7 @@ export abstract class BoardChromeBase<D, S extends SelectionRef = GraphSelection
     defineTagFilter();
     defineTooltip();
     super.connectedCallback();
-    this.#targetSignature = '';
+    this.#actions.reset();
     this.#stopLabels?.();
     this.#stopLabels = watchShortenedLabels(this);
     this.requestUpdate();
@@ -192,7 +199,7 @@ export abstract class BoardChromeBase<D, S extends SelectionRef = GraphSelection
   }
 
   protected override updated(): void {
-    this.#syncTargets();
+    this.#actions.announce();
     this.#commentPopover.sync(this.renderRoot.querySelector<HTMLElement>('.comment-pop'));
     this.#syncPanel();
   }
@@ -237,14 +244,6 @@ export abstract class BoardChromeBase<D, S extends SelectionRef = GraphSelection
     return selection === null ? null : this.panelDetail(selection);
   }
 
-  #syncTargets(): void {
-    const signature = JSON.stringify([this.commentTargets, this.#elementResults]);
-    if (signature !== this.#targetSignature) {
-      this.#targetSignature = signature;
-      this.dispatchEvent(new CustomEvent('dpk-comment-targets-change', { bubbles: true, composed: true }));
-    }
-  }
-
   /** Full-data targets: filtering or folding the view never makes a comment stale. */
   get commentTargets(): readonly CommentTargetOption[] {
     if (!this.id || this.#dataError !== null) return [];
@@ -271,17 +270,21 @@ export abstract class BoardChromeBase<D, S extends SelectionRef = GraphSelection
     return `element:${[this.#providerId(), kind, ...ids].map((id) => encodeURIComponent(id)).join('/')}`;
   }
 
+  /** What a changed set of comment targets is announced with, results included. */
+  #announcedTargets(): readonly unknown[] {
+    return [this.commentTargets, this.#actions.results];
+  }
+
   get elementActions(): readonly DraftAction[] {
-    return this.#elementActions;
+    return this.#actions.actions;
   }
 
   set elementActions(actions: readonly DraftAction[]) {
-    this.#elementActions = actions;
-    this.#replay();
+    this.#actions.actions = actions;
   }
 
   get elementActionResults(): readonly ElementActionResult[] {
-    return this.#elementResults;
+    return this.#actions.results;
   }
 
   /** `null` outside a `<dpk-page>`. */
@@ -414,17 +417,11 @@ export abstract class BoardChromeBase<D, S extends SelectionRef = GraphSelection
   }
 
   /**
-   * Pure: the result depends only on the arguments. Elements that accept no
-   * actions report every one as unsupported.
+   * Pure: the step depends only on the arguments. A board that overrides it
+   * names the types it takes; every other type stays unsupported.
    */
-  protected reduceElementActions(
-    data: D,
-    actions: readonly DraftAction[],
-  ): { readonly data: D; readonly results: readonly ElementActionResult[] } {
-    return {
-      data,
-      results: actions.map((action) => ({ id: action.id, title: action.type, stale: 'unsupported-action-type' })),
-    };
+  protected reduceElementAction(_data: D, _action: DraftAction): ElementActionStep<D> | null {
+    return null;
   }
 
   /**
@@ -714,32 +711,15 @@ export abstract class BoardChromeBase<D, S extends SelectionRef = GraphSelection
   #applyData(items: D): void {
     this.#dataError = null;
     this.#authored = items;
-    this.#replay();
+    this.#actions.replay();
   }
 
-  #replay(): void {
-    if (this.#dataError !== null) {
-      // Nothing to replay onto: data that could not be read has none of the actions' elements.
-      this.#elementResults = this.#elementActions.map((action) => ({
-        id: action.id,
-        title: action.type,
-        stale: 'target-missing',
-      }));
-      this.requestUpdate();
-      return;
+  #applyReplay(replay: ElementActionReplay<D | null>): void {
+    this.#items = replay.data;
+    if (this.#selection !== null && !this.hasSelection(this.#selection)) {
+      this.#selection = null;
+      this.#panelHost?.showDetail(this, null, 'select');
     }
-    // No data block is empty, not broken: what the reader adds replays onto it.
-    const replayed = this.reduceElementActions(this.authoredItems(), this.#elementActions);
-    this.#items = replayed.data;
-    this.#elementResults = replayed.results;
-    if (this.#selection !== null) {
-      const exists = this.hasSelection(this.#selection);
-      if (!exists) {
-        this.#selection = null;
-        this.#panelHost?.showDetail(this, null, 'select');
-      }
-    }
-    this.requestUpdate();
   }
 
   /**
@@ -767,7 +747,7 @@ export abstract class BoardChromeBase<D, S extends SelectionRef = GraphSelection
     this.#dataError = error;
     this.#authored = null;
     this.#items = null;
-    this.#replay();
+    this.#actions.replay();
     console.error('[dev-process-kit] invalid element data:', error);
     this.requestUpdate();
   }

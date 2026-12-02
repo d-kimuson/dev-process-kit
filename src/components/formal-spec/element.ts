@@ -5,6 +5,7 @@ import type { ContextMenuGroup, ContextMenuRequest } from '../../core/context-me
 import type { CommentTargetOption } from '../../core/types';
 
 import { contextMenuMessages } from '../../core/context-menu/messages';
+import { ElementActionHost } from '../../core/element-action-host';
 import { iconChevronRight } from '../../core/icons';
 import { LocaleController } from '../../core/locale-controller';
 import { PopoverController } from '../../core/popover-controller';
@@ -47,14 +48,14 @@ export class DpkFormalSpec extends LitElement {
   #terms: ReadonlyMap<string, Term> = new Map();
   #dataError: string | null = null;
   #stopJsonChild: (() => void) | null = null;
-  #targetSignature = '';
   #expanded: ReadonlySet<string> = new Set();
   #tip: { readonly tip: Tip; readonly anchor: HTMLElement } | null = null;
   #previousTipAnchor: HTMLElement | null = null;
   readonly #popovers = new PopoverController(this);
   readonly #commentPopover = new CommentPopoverController(this);
+  readonly #targets = new ElementActionHost(this, { targets: () => this.commentTargets });
   readonly #i18n = new LocaleController(this, () => {
-    this.#targetSignature = '';
+    this.#targets.reset();
   });
 
   constructor() {
@@ -67,7 +68,7 @@ export class DpkFormalSpec extends LitElement {
 
   override connectedCallback(): void {
     super.connectedCallback();
-    this.#targetSignature = '';
+    this.#targets.reset();
     document.addEventListener('keydown', this.#onKeydown);
     document.addEventListener('pointerdown', this.#onPointerdown);
     this.#stopJsonChild = observeJsonChild(this, parseFormalSpecData, (result) => {
@@ -89,7 +90,7 @@ export class DpkFormalSpec extends LitElement {
   }
 
   protected override updated(): void {
-    this.#syncTargets();
+    this.#targets.announce();
     this.#commentPopover.sync(this.renderRoot.querySelector<HTMLElement>('.comment-pop'));
     this.#syncTip();
   }
@@ -158,13 +159,6 @@ export class DpkFormalSpec extends LitElement {
 
   #ref(target: SpecTarget): string {
     return `element:${[this.id, ...targetSegments(target)].map((id) => encodeURIComponent(id)).join('/')}`;
-  }
-
-  #syncTargets(): void {
-    const signature = JSON.stringify(this.commentTargets);
-    if (signature === this.#targetSignature) return;
-    this.#targetSignature = signature;
-    this.dispatchEvent(new CustomEvent('dpk-comment-targets-change', { bubbles: true, composed: true }));
   }
 
   #toggleClaim(id: string): void {

@@ -1,7 +1,7 @@
 import { html, nothing, type CSSResultGroup, type TemplateResult } from 'lit';
 
-import type { ElementActionResult } from '../../core/element-actions';
 import type { PanelDetail } from '../../core/panel/host';
+import type { ElementActionStep } from '../../core/replay';
 import type { ActionInput, CommentTargetOption, DraftAction } from '../../core/types';
 
 import { defineSelectionBar } from '../../components/selection-bar/index';
@@ -39,7 +39,7 @@ import {
   type NoteType,
 } from './model';
 import { PinHeightsController } from './pin-heights';
-import { reduceEventStormingActions } from './reduce';
+import { applyEventStormingElementAction } from './reduce';
 import { renderEsBoard } from './render/board';
 import { eventStormingStyles } from './styles';
 import { ES_IDLE, reduceNoteIntent, type EsGesture, type EsNaming, type EsUiMode, type Point } from './ui-mode';
@@ -87,11 +87,11 @@ export class DpkBoardEventStorming extends BoardChromeBase<EventStormingState, E
     return emptyEventStormingBase();
   }
 
-  protected override reduceElementActions(
+  protected override reduceElementAction(
     data: EventStormingState,
-    actions: readonly DraftAction[],
-  ): { readonly data: EventStormingState; readonly results: readonly ElementActionResult[] } {
-    return reduceEventStormingActions(eventStormingMessages(this.locale), data, actions);
+    action: DraftAction,
+  ): ElementActionStep<EventStormingState> | null {
+    return applyEventStormingElementAction(eventStormingMessages(this.locale), data, action);
   }
 
   protected override defaultHeading(): string {
