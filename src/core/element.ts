@@ -161,9 +161,23 @@ type ReviewSection = ReviewSectionName;
  * it — structural, because the element found up the tree has its own state
  * type and only the settings entry point is used.
  */
-type SettingsRoot = {
+export type SettingsRoot = {
   readonly board: string | null;
   openSettings(sectionId?: string): void;
+};
+
+/**
+ * The page-chrome owner above `element` whose settings a board opens: the
+ * closest enclosing view or app, or `null` for a board with no page around it.
+ * A board is not a `ViewElement`, so it reaches the owner through this.
+ */
+export const settingsRootOf = (element: Element): SettingsRoot | null => {
+  let node: Node | null = element.parentNode;
+  while (node !== null) {
+    if (node instanceof ViewElement && node.board === null) return node;
+    node = node.parentNode;
+  }
+  return null;
 };
 
 /** The part of the shell a badge layer lies over. */
@@ -1837,12 +1851,7 @@ export abstract class ViewElement<S> extends LitElement {
    */
   #settingsRoot(): SettingsRoot | null {
     if (this.#boardId === null) return this;
-    let node: Node | null = this.parentNode;
-    while (node !== null) {
-      if (node instanceof ViewElement && node.board === null) return node;
-      node = node.parentNode;
-    }
-    return null;
+    return settingsRootOf(this);
   }
 
   /** The right-click menu's surface, rendered on top of the chrome; `nothing` while it is closed. */

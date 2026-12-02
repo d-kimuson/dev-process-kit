@@ -2,12 +2,24 @@ import { describe, expect, it } from 'vitest';
 
 import { kanbanMessages } from './messages';
 import {
+  ADD_CARD_BLOCKER,
+  ADD_MEMBER,
   allCards,
   cardKey,
+  DELETE_MEMBER,
+  dependencyChoices,
+  findCard,
+  isCardFinished,
   isSamePosition,
+  memberRowsOf,
   nextCardNumber,
+  openBlockersOf,
   parseKanbanData,
   reduceKanbanActions,
+  REMOVE_CARD_BLOCKER,
+  REORDER_MEMBER,
+  SET_CARD_ASSIGNEE,
+  SET_MEMBER_NAME,
   visibleKanban,
   type KanbanData,
 } from './model';
@@ -376,5 +388,174 @@ describe('kanban positions', () => {
     expect(isSamePosition(board, 'mail', 'todo', null)).toBe(true);
     expect(isSamePosition(board, 'login', 'todo', 'mail')).toBe(false);
     expect(isSamePosition(board, 'login', 'doing', null)).toBe(false);
+  });
+});
+
+const team = () => ({
+  members: [
+    { id: 'kimura', name: '木村' },
+    { id: 'sato', name: '佐藤', tone: 'green' },
+  ],
+  columns: [
+    {
+      id: 'todo',
+      label: 'ToDo',
+      cards: [
+        // The legacy string names a member by name (and another card by id).
+        { id: 'byName', title: '名前で', assignee: '木村' },
+        { id: 'byId', title: 'ID で', assignee: 'sato' },
+        { id: 'free', title: 'メンバー外', assignee: '外注さん' },
+        { id: 'blocked', title: '待ち', assigneeId: 'kimura', blockedBy: ['byName'] },
+      ],
+    },
+    { id: 'done', label: '完了', done: true, cards: [{ id: 'finished', title: '済み' }] },
+  ],
+});
+
+const teamData = (): KanbanData => parseKanbanData(team());
+
+describe('kanban members', () => {
+  it('fills member tones by position and resolves a legacy assignee string', () => {
+    const board = teamData();
+    expect(board.members.map((member) => [member.id, member.tone])).toEqual([
+      ['kimura', 'blue'],
+      ['sato', 'green'],
+    ]);
+    expect(findCard(board, 'byName')).toMatchObject({ assigneeId: 'kimura', assignee: null });
+    expect(findCard(board, 'byId')).toMatchObject({ assigneeId: 'sato', assignee: null });
+    // A legacy string that names no member stays the text it is.
+    expect(findCard(board, 'free')).toMatchObject({ assigneeId: null, assignee: '外注さん' });
+  });
+
+  it('rejects unknown member references, id clashes, a second done column and a cycle', () => {
+    const bad = (patch: object) => () => parseKanbanData({ ...team(), ...patch });
+    expect(
+      bad({
+        columns: [{ id: 'todo', label: 'ToDo', cards: [{ id: 'a', title: 'A', assigneeId: 'nobody' }] }],
+      }),
+    ).toThrow(/unknown assigneeId/);
+    expect(
+      bad({
+        members: [
+          { id: 'kimura', name: '木村' },
+          { id: 'kimura', name: 'Another' },
+        ],
+      }),
+    ).toThrow(/duplicate member id/);
+    expect(bad({ members: [{ id: 'todo', name: 'Clash' }] })).toThrow(/duplicate id/);
+    expect(
+      bad({
+        columns: [
+          { id: 'a', label: 'A', done: true },
+          { id: 'b', label: 'B', done: true },
+        ],
+      }),
+    ).toThrow(/two columns are marked done/);
+    expect(
+      bad({
+        columns: [
+          {
+            id: 'todo',
+            label: 'ToDo',
+            cards: [
+              { id: 'a', title: 'A', blockedBy: ['b'] },
+              { id: 'b', title: 'B', blockedBy: ['a'] },
+            ],
+          },
+        ],
+      }),
+    ).toThrow(/cycle/);
+    expect(
+      bad({
+        columns: [{ id: 'todo', label: 'ToDo', cards: [{ id: 'a', title: 'A', blockedBy: ['nobody'] }] }],
+      }),
+    ).toThrow(/unknown blocker/);
+    expect(
+      bad({ columns: [{ id: 'todo', label: 'ToDo', cards: [{ id: 'a', title: 'A', blockedBy: ['a'] }] }] }),
+    ).toThrow(/blocked by itself/);
+  });
+
+  it('adds, renames, recolors, reorders and deletes members, unassigning their cards', () => {
+    const step = (board: KanbanData, type: string, target: string, payload: unknown) =>
+      reduceKanbanActions(m, board, [action('x', type, target, payload)]);
+    const added = step(teamData(), ADD_MEMBER, 'members', { id: 'ito', name: '伊藤', tone: 'violet' });
+    expect(added.results[0]?.stale).toBeUndefined();
+    expect(added.data.members.at(-1)).toEqual({ id: 'ito', name: '伊藤', tone: 'violet' });
+    const renamed = step(added.data, SET_MEMBER_NAME, 'member/ito', { name: '伊東' });
+    expect(renamed.data.members.at(-1)?.name).toBe('伊東');
+    const reordered = step(renamed.data, REORDER_MEMBER, 'member/ito', { after: null });
+    expect(reordered.data.members.map((member) => member.id)).toEqual(['ito', 'kimura', 'sato']);
+    const deleted = step(reordered.data, DELETE_MEMBER, 'member/kimura', {});
+    expect(deleted.data.members.map((member) => member.id)).toEqual(['ito', 'sato']);
+    expect(findCard(deleted.data, 'blocked')?.assigneeId).toBeNull();
+    // The same id twice, or a clash with a column or a card, is stale.
+    expect(step(teamData(), ADD_MEMBER, 'members', { id: 'sato', name: 'X', tone: 'blue' }).results[0]?.stale).toBe(
+      'constraint-violated',
+    );
+    expect(step(teamData(), ADD_MEMBER, 'members', { id: 'todo', name: 'X', tone: 'blue' }).results[0]?.stale).toBe(
+      'constraint-violated',
+    );
+  });
+
+  it('assigns a card to a member, and takes the assignment off', () => {
+    const assign = (payload: unknown) =>
+      reduceKanbanActions(m, teamData(), [action('x', SET_CARD_ASSIGNEE, 'card/blocked', payload)]).data;
+    expect(findCard(assign({ memberId: 'sato' }), 'blocked')).toMatchObject({ assigneeId: 'sato', assignee: null });
+    expect(findCard(assign({ memberId: null }), 'blocked')).toMatchObject({ assigneeId: null });
+    // The legacy payload still applies, and clears the member reference.
+    expect(findCard(assign({ assignee: ' 木村 ' }), 'blocked')).toMatchObject({
+      assigneeId: null,
+      assignee: '木村',
+    });
+    expect(
+      reduceKanbanActions(m, teamData(), [action('x', SET_CARD_ASSIGNEE, 'card/blocked', { memberId: 'nobody' })])
+        .results[0]?.stale,
+    ).toBe('constraint-violated');
+  });
+
+  it('counts the cards per member and which of them a card waits on', () => {
+    const board = teamData();
+    expect(memberRowsOf(board).map((row) => [row.id, row.count, row.previousId, row.nextId])).toEqual([
+      ['kimura', 2, null, 'sato'],
+      ['sato', 1, 'kimura', null],
+    ]);
+    expect(isCardFinished(board, findCard(board, 'finished')!)).toBe(true);
+    expect(openBlockersOf(board, findCard(board, 'blocked')!)).toBe(1);
+  });
+});
+
+describe('kanban dependencies', () => {
+  const step = (board: KanbanData, type: string, target: string, payload: unknown) =>
+    reduceKanbanActions(m, board, [action('x', type, target, payload)]);
+
+  it('adds a blocker to a card and takes it off again', () => {
+    const added = step(teamData(), ADD_CARD_BLOCKER, 'card/free', { blockerId: 'byName' });
+    expect(added.results[0]?.stale).toBeUndefined();
+    expect(findCard(added.data, 'free')?.blockedBy).toEqual(['byName']);
+    const removed = step(added.data, REMOVE_CARD_BLOCKER, 'card/free', { blockerId: 'byName' });
+    expect(findCard(removed.data, 'free')?.blockedBy).toEqual([]);
+  });
+
+  it('rejects itself, a card already waited on, and a cycle', () => {
+    const stale = (board: KanbanData, target: string, blockerId: string) =>
+      step(board, ADD_CARD_BLOCKER, target, { blockerId }).results[0]?.stale;
+    expect(stale(teamData(), 'card/free', 'free')).toBe('constraint-violated');
+    expect(stale(teamData(), 'card/blocked', 'byName')).toBe('constraint-violated');
+    // `blocked` waits on `byName`, so `byName` cannot wait on `blocked`.
+    expect(stale(teamData(), 'card/byName', 'blocked')).toBe('constraint-violated');
+    expect(stale(teamData(), 'card/free', 'nobody')).toBe('constraint-violated');
+    expect(step(teamData(), REMOVE_CARD_BLOCKER, 'card/free', { blockerId: 'byName' }).results[0]?.stale).toBe(
+      'constraint-violated',
+    );
+  });
+
+  it('offers only the cards that keep the graph free of cycles, narrowed by the query', () => {
+    const board = teamData();
+    const choices = dependencyChoices(board, 'free', 'blocker', '').map((choice) => choice.card.id);
+    expect(choices).not.toContain('free');
+    // `blocked` waits on `byName`, so it cannot also be waited on by it.
+    expect(dependencyChoices(board, 'byName', 'blocker', '').map((choice) => choice.card.id)).not.toContain('blocked');
+    expect(dependencyChoices(board, 'free', 'blocker', '完了').map((choice) => choice.card.id)).toContain('finished');
+    expect(dependencyChoices(board, 'free', 'dependent', '').map((choice) => choice.card.id)).toContain('blocked');
   });
 });

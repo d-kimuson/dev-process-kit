@@ -4,6 +4,14 @@ import type { KanbanMessages } from './messages';
 
 import { cardAtom } from '../../components/atoms/card';
 import { linkIcon, linkStyles } from '../../components/atoms/link';
+import {
+  dependencyPickerStyles,
+  renderDependencyPicker,
+  type DependencyChoiceView,
+  type DependencyPicker,
+  type DependencySearch,
+} from '../../components/dependencies/picker';
+import { assigneeFieldStyles, renderAssigneeField } from '../../components/members/field';
 import { iconClose } from '../../core/icons';
 import { controls, tokens } from '../../core/theme';
 import { onCommit } from '../../lib/dom/events';
@@ -16,14 +24,29 @@ import {
   SET_CARD_ASSIGNEE,
   SET_CARD_DESCRIPTION,
   SET_CARD_TITLE,
+  cardKey,
+  dependencyChoices,
+  dependentsOf,
+  findCard,
+  isCardFinished,
   type KanbanCard,
-  type KanbanColumn,
+  type KanbanData,
 } from './model';
 
 /** What the detail asks of its board: each returns whether a template recorded it. */
 export type CardDetailActions = {
   edit(type: string, payload: Readonly<Record<string, unknown>>): boolean;
   move(column: string): boolean;
+  /** Opens the page's settings on the members, where the assignees are kept. */
+  openMembers(): void;
+  /** Moves the panel to another card, when a dependency row is pressed. */
+  open(cardId: string): void;
+  /**
+   * Puts an edge on or takes it off, seen from this card: `blocker` is a card
+   * this one waits on, `dependent` is one that waits on this. Adding a
+   * dependent is the same edge recorded against the other card.
+   */
+  edge(side: 'blocker' | 'dependent', otherId: string, on: boolean): boolean;
 };
 
 const detailStyles = css`
@@ -176,6 +199,78 @@ const detailStyles = css`
   .kanban-link-add .dpk-btn {
     flex: none;
   }
+  .kanban-detail-note {
+    margin: 0;
+    color: var(--dpk-ink-faint);
+    font-size: 11.5px;
+  }
+  .kanban-dep-side {
+    display: grid;
+    gap: 5px;
+    min-width: 0;
+  }
+  .kanban-dep-side h4 {
+    margin: 0;
+    color: var(--dpk-ink-soft);
+    font-size: 11.5px;
+    font-weight: 650;
+  }
+  .kanban-dep-empty {
+    margin: 0;
+    color: var(--dpk-ink-faint);
+    font-size: 12px;
+  }
+  .kanban-dep-list {
+    display: grid;
+    gap: 2px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .kanban-dep-list li {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    min-width: 0;
+  }
+  .kanban-dep-name {
+    display: flex;
+    flex: 1 1 auto;
+    align-items: baseline;
+    gap: 6px;
+    min-width: 0;
+    padding: 3px 6px;
+    border: 0;
+    border-radius: var(--dpk-radius-xs);
+    background: none;
+    color: var(--dpk-ink);
+    font: inherit;
+    font-size: 12.5px;
+    text-align: left;
+    cursor: pointer;
+  }
+  .kanban-dep-name:hover {
+    background: var(--dpk-paper-sunken);
+  }
+  .kanban-dep-name:focus-visible {
+    outline: none;
+    box-shadow: var(--dpk-focus);
+  }
+  .kanban-dep-key {
+    flex: none;
+    color: var(--dpk-ink-faint);
+    font-family: var(--dpk-mono);
+    font-size: 10.5px;
+    font-variant-numeric: tabular-nums;
+  }
+  .kanban-dep-name > span:last-child {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .kanban-dep-list li[data-finished='true'] .kanban-dep-name {
+    color: var(--dpk-ink-faint);
+  }
   .kanban-error {
     margin: 0;
     padding: 4px 7px;
@@ -194,30 +289,42 @@ const detailStyles = css`
  * never moves to another card.
  */
 export class DpkInternalKanbanCardDetail extends LitElement {
-  static override styles: CSSResultGroup = [tokens, controls, cardAtom, linkStyles, detailStyles];
+  static override styles: CSSResultGroup = [
+    tokens,
+    controls,
+    cardAtom,
+    linkStyles,
+    assigneeFieldStyles,
+    dependencyPickerStyles,
+    detailStyles,
+  ];
 
   static override properties = {
     card: { attribute: false },
-    columns: { attribute: false },
+    data: { attribute: false },
     messages: { attribute: false },
     actions: { attribute: false },
     failed: { state: true },
+    search: { state: true },
   };
 
   declare card: KanbanCard | null;
-  declare columns: readonly KanbanColumn[];
+  declare data: KanbanData | null;
   declare messages: KanbanMessages | null;
   declare actions: CardDetailActions | null;
   /** An edit from here that no template recorded. */
   declare failed: boolean;
+  /** What is typed into the dependency picker whose list is open; one is open at most. */
+  declare search: DependencySearch | null;
 
   constructor() {
     super();
     this.card = null;
-    this.columns = [];
+    this.data = null;
     this.messages = null;
     this.actions = null;
     this.failed = false;
+    this.search = null;
   }
 
   #edit(type: string, payload: Readonly<Record<string, unknown>>): boolean {
@@ -250,10 +357,127 @@ export class DpkInternalKanbanCardDetail extends LitElement {
     if (this.#edit(ADD_CARD_LINK, label === '' ? { url } : { url, label })) form.reset();
   }
 
+  #renderAssignee(card: KanbanCard, data: KanbanData, m: KanbanMessages): TemplateResult {
+    return html`<section class="kanban-detail-field">
+      ${renderAssigneeField({
+        messages: {
+          label: m.cardAssigneeLabel,
+          manage: m.manageMembers,
+          none: m.noAssignee,
+          empty: m.cardNoMembers,
+        },
+        members: data.members,
+        selectedId: card.assigneeId,
+        pick: (memberId) => this.#edit(SET_CARD_ASSIGNEE, { memberId }),
+        manage: () => this.actions?.openMembers(),
+      })}
+      ${card.assignee === null ? nothing : html`<p class="kanban-detail-note">${m.legacyAssignee(card.assignee)}</p>`}
+    </section>`;
+  }
+
+  /** What the card waits on and what waits on it, each edited from here, like the USM panel's. */
+  #renderDependencies(card: KanbanCard, data: KanbanData, m: KanbanMessages): TemplateResult {
+    const picker: DependencyPicker = {
+      search: this.search,
+      set: (search) => (this.search = search),
+    };
+    const choicesFor =
+      (side: 'blocker' | 'dependent') =>
+      (query: string): readonly DependencyChoiceView[] =>
+        dependencyChoices(data, card.id, side, query).map(({ card: other, place }) => ({
+          id: other.id,
+          label: other.title,
+          place: [cardKey(other), ...place],
+        }));
+    const edge = (side: 'blocker' | 'dependent', otherId: string, on: boolean): void => {
+      this.failed = !(this.actions?.edge(side, otherId, on) ?? false);
+    };
+    const row = (other: KanbanCard, side: 'blocker' | 'dependent'): TemplateResult =>
+      html`<li
+        data-blocker=${side === 'blocker' ? other.id : nothing}
+        data-dependent=${side === 'dependent' ? other.id : nothing}
+        data-finished=${String(isCardFinished(data, other))}
+      >
+        <button class="kanban-dep-name" type="button" @click=${() => this.actions?.open(other.id)}>
+          <span class="kanban-dep-key">${cardKey(other)}</span><span>${other.title}</span>
+        </button>
+        <button
+          class="dpk-icon-btn"
+          type="button"
+          data-role="remove"
+          aria-label=${side === 'blocker' ? m.removeBlockerAria(other.title) : m.removeDependentAria(other.title)}
+          @click=${() => edge(side, other.id, false)}
+        >
+          ${iconClose()}
+        </button>
+      </li>`;
+    const blockers = card.blockedBy.flatMap((id) => {
+      const other = findCard(data, id);
+      return other === undefined ? [] : [other];
+    });
+    const dependents = dependentsOf(data, card.id);
+    return html`<section class="kanban-detail-field kanban-deps">
+      <span class="dpk-label">${m.cardDependenciesLabel}</span>
+      <div class="kanban-dep-side">
+        <h4>${m.cardBlockersLabel}</h4>
+        ${
+          blockers.length === 0
+            ? html`<p class="kanban-dep-empty">${m.cardNoBlockers}</p>`
+            : html`<ul class="kanban-dep-list">
+                ${blockers.map((other) => row(other, 'blocker'))}
+              </ul>`
+        }
+        ${renderDependencyPicker({
+          side: 'blocker',
+          label: m.addBlockerPlaceholder,
+          noMatch: m.noDependencyMatch,
+          choicesFor: choicesFor('blocker'),
+          state: picker,
+          pick: (id) => edge('blocker', id, true),
+        })}
+      </div>
+      <div class="kanban-dep-side">
+        <h4>${m.cardDependentsLabel}</h4>
+        ${
+          dependents.length === 0
+            ? html`<p class="kanban-dep-empty">${m.cardNoDependents}</p>`
+            : html`<ul class="kanban-dep-list">
+                ${dependents.map((other) => row(other, 'dependent'))}
+              </ul>`
+        }
+        ${renderDependencyPicker({
+          side: 'dependent',
+          label: m.addDependentPlaceholder,
+          noMatch: m.noDependencyMatch,
+          choicesFor: choicesFor('dependent'),
+          state: picker,
+          pick: (id) => edge('dependent', id, true),
+        })}
+      </div>
+    </section>`;
+  }
+
+  /**
+   * The picker's choices show while its field has the focus; once the focus
+   * left, the search goes with it. The highlighted choice is kept in sight as
+   * the arrow keys move it.
+   */
+  protected override updated(): void {
+    if (this.search === null) return;
+    const field = this.shadowRoot?.activeElement ?? null;
+    if (!field?.matches('.dep-search')) {
+      this.search = null;
+      return;
+    }
+    const active = field.getAttribute('aria-activedescendant');
+    if (active) this.renderRoot.querySelector(`#${CSS.escape(active)}`)?.scrollIntoView?.({ block: 'nearest' });
+  }
+
   protected override render(): TemplateResult | typeof nothing {
     const card = this.card;
+    const data = this.data;
     const m = this.messages;
-    if (card === null || m === null) return nothing;
+    if (card === null || data === null || m === null) return nothing;
     return html`
       <div class="kanban-detail-title">
         <dpk-inline-edit
@@ -266,7 +490,7 @@ export class DpkInternalKanbanCardDetail extends LitElement {
       <section class="kanban-detail-field">
         <span class="dpk-label">${m.cardStatusLabel}</span>
         <div class="kanban-statuses">
-          ${this.columns.map(
+          ${data.columns.map(
             (column) => html`<button
               class="kanban-status"
               type="button"
@@ -278,15 +502,7 @@ export class DpkInternalKanbanCardDetail extends LitElement {
           )}
         </div>
       </section>
-      <section class="kanban-detail-field">
-        <span class="dpk-label">${m.cardAssigneeLabel}</span>
-        <dpk-inline-edit
-          .value=${card.assignee ?? ''}
-          .label=${m.cardAssigneeLabel}
-          .placeholder=${m.cardAssigneePlaceholder}
-          @dpk-commit=${onCommit((assignee) => this.#edit(SET_CARD_ASSIGNEE, { assignee }))}
-        ></dpk-inline-edit>
-      </section>
+      ${this.#renderAssignee(card, data, m)} ${this.#renderDependencies(card, data, m)}
       <section class="kanban-detail-field">
         <span class="dpk-label">${m.cardTagsLabel}</span>
         <div class="kanban-tag-row">

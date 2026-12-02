@@ -2,7 +2,7 @@ import { LitElement, html, nothing, type CSSResultGroup, type TemplateResult } f
 
 import type { ContextMenuGroup, ContextMenuRequest } from '../../core/context-menu/types';
 import type { DetailIntent } from '../../core/panel/model';
-import type { ViewApi } from '../../core/shell/contracts';
+import type { BoundSettingsSection, ViewApi } from '../../core/shell/contracts';
 import type {
   ActionInput,
   ActionTarget,
@@ -22,6 +22,7 @@ import { toTagMatch } from '../../core/board-model';
 import { contextMenuMessages } from '../../core/context-menu/messages';
 import { DraftController } from '../../core/controller';
 import { diagramBoardDefinition, type DiagramBoardState } from '../../core/diagram-board';
+import { settingsRootOf } from '../../core/element';
 import { elementActionsFor, type ComponentSnapshot, type ElementActionResult } from '../../core/element-actions';
 import { type Locale } from '../../core/i18n';
 import { inSidePanel } from '../../core/layouts/panel/index';
@@ -590,6 +591,30 @@ export abstract class BoardChromeBase<D, S extends SelectionRef = GraphSelection
   /** Sections this board adds to the side panel now; read on each render. */
   protected panelSections(): readonly PanelSectionSpec[] {
     return [];
+  }
+
+  /**
+   * The settings sections this board adds to the page's settings, bound to the
+   * board's current data. `<dpk-app>` reads them structurally from its page's
+   * content, the same way it reads a template's; a board has no separate
+   * render context, so a section closes over this board's own state.
+   */
+  get settingsSections(): readonly BoundSettingsSection[] {
+    return this.renderSettingsSections();
+  }
+
+  /** The sections of {@link settingsSections}; a subclass returns its own, in reading order. */
+  protected renderSettingsSections(): readonly BoundSettingsSection[] {
+    return [];
+  }
+
+  /**
+   * Opens the page's settings on one of this board's sections (or the kit's
+   * first section). A board has no chrome of its own: the element that owns
+   * the page — the `<dpk-app>`, or the page root it renders in — shows them.
+   */
+  openSettings(sectionId?: string): void {
+    settingsRootOf(this)?.openSettings(sectionId);
   }
 
   /**
