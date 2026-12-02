@@ -18,13 +18,15 @@ The composer dispatches a core `comment` action:
 { "type": "comment", "target": "step:google-auth", "payload": { "body": "…" } }
 ```
 
+A comment written on a selection carries the words it is about as `payload.quote` (see `docs/index.html`, Element comment mode); it is optional, so a draft written before it existed loads unchanged.
+
 | State                                        | Target                                                                         |
 | -------------------------------------------- | ------------------------------------------------------------------------------ |
 | an explicit request is pending               | that target (shown as a chip you can clear)                                    |
 | the "attach to the current …" checkbox is on | `currentTarget(state, nav)` of the template                                    |
 | otherwise                                    | the page as a whole, `page:<content name>` (qualified `@<page>` inside a page) |
 
-The checkbox only appears when the template implements `currentTarget()`. `requestComment(target)` on the template element (or `data-dpk-comment="step:id"` in author markup) pre-fills the composer with that exact target, which is how per-element comment buttons work; the chip shows where the note will land, and clearing it returns to the checkbox. The page's [text submit key](../index.md#text-submit-key) (`Ctrl`/`Cmd`+Enter by default) submits, except during IME composition; any other Enter inserts a line break. The `onComment` callback returns the dispatch outcome: a rejected submission retains its text and a successful one clears it.
+The checkbox only appears when the template implements `currentTarget()`. `requestComment(target, { quote })` on the template element (or `data-dpk-comment="step:id"` in author markup) pre-fills the composer with that exact target, and shows `quote` above the text box when the comment is about selected words, which is how per-element comment buttons work; the chip shows where the note will land, and clearing it returns to the checkbox. The page's [text submit key](../index.md#text-submit-key) (`Ctrl`/`Cmd`+Enter by default) submits, except during IME composition; any other Enter inserts a line break. The `onComment` callback returns the dispatch outcome: a rejected submission retains its text and a successful one clears it.
 
 ## Editing a comment
 
@@ -39,6 +41,8 @@ Board-element requests use the same composer, with component labels and stable `
 | `Send to Claude`          | inside a Claude Artifact only: the brief, posted as a comment sent to Claude (`docs/index.md`)            |
 | `Copy changes & comments` | the brief — markdown: template, version, navigation, comments, requested changes, then the canonical JSON |
 | `Clear all`               | removes every draft action, changes and review comments alike                                             |
+
+A comment card leads with the target it was left on; under that line, a comment written on a selection shows the quoted words, quieter than the comment itself and clamped to three lines, and the brief repeats them on a `quote:` line above the comment body.
 
 The hand-off and `Clear all` act on the whole draft whichever section the panel shows. `Copy changes & comments` and `Send to Claude` are disabled while the draft is empty. While the side panel shows no part of the review and there is a draft, the template shell floats the same two buttons at the bottom right, so the review can be handed off without opening it.
 
@@ -56,6 +60,7 @@ The panel is a normal custom element, but it expects a derivation, not a state: 
 | `derivation`                                           | `Derivation`                                           | the draft, comments, stale list                                                     |
 | `issues`                                               | `ValidationIssue[]`                                    | last rejected dispatch, rendered as an inline alert                                 |
 | `pendingTarget`                                        | `string \| null`                                       | target ref focused by `requestComment()`                                            |
+| `pendingQuote`                                         | `string \| null`                                       | the words the pending comment is about, shown above its text box                    |
 | `exportBrief`                                          | `() => string`                                         | optional canonical host brief (shared fallback otherwise)                           |
 | `sendToClaude`                                         | `() => Promise<{ ok: true } \| { ok: false, reason }>` | shows the `Send to Claude` button and runs it; left unset outside a Claude Artifact |
 | `onDelete` / `onClear` / `onComment` / `onEditComment` | callbacks                                              | the only way the panel changes anything                                             |

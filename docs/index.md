@@ -255,7 +255,7 @@ The path states _where_ the target lives, which is the difference between "renam
 - A no-op patch — the base already says exactly that — is dropped automatically on the next derive. That is how a draft cleans itself when the agent applies it and regenerates the HTML.
 - The draft is the **plain log** of what the reader did, in order: adding a note and deleting it again shows both steps, and so does moving a story away and back. Adjacent patches to the same target still replace one another, so editing a field twice in a row leaves one entry, not one per keystroke.
 - The reader can **undo and redo** this log — Cmd+Z/Ctrl+Z and Shift+Cmd+Z/Ctrl+Shift+Z/Ctrl+Y, or the buttons in the floating menu — ignored while focus is in a text field so native text-editing undo keeps working. Undo removes the draft's last entry (comments included) and redo replays it; the entries one `dispatchBatch()` recorded (a Kanban bulk move, say) are undone and redone together; dispatching a new action clears the redo stack. The redo stack does not survive a reload.
-- `comment` actions accumulate. They are draft actions, not a second channel, and their targets are meaning elements, not arbitrary DOM nodes.
+- `comment` actions accumulate. They are draft actions, not a second channel, and their targets are the page's meaning elements — plus, from [element comment mode](#element-comment-mode), one `node:` target per element the reader picked, named by a locator rather than by the page's own model.
 
 ## Persistence
 
@@ -355,8 +355,9 @@ draft action.
   canvas. `<dpk-app>` draws no title bar: its title is at the top of its sidebar of pages
   ([page.md](page.md)).
 - **The floating menu** carries the kit's controls, in one row or one column: the grip, undo and
-  redo, Check Mode and the changes bell, the review's toggles (**Review comments**, **Activity
-  log**, and **Questions** while the page asks any), the side panel's sections, the settings gear,
+  redo, Check Mode, [element comment mode](#element-comment-mode) and the changes bell, the
+  review's toggles (**Review comments**, **Activity log**, and **Questions** while the page asks
+  any), the side panel's sections, the settings gear,
   then where sharing the draft stands (while a host shares it) and the light/dark toggle. When
   `<dpk-app>` draws its sidebar of pages, the bell, the gear and the light/dark toggle stand at the
   bottom of that sidebar instead. The **Review comments** and **Questions** buttons open the [side panel](components/panel-section.md) on that
@@ -517,7 +518,7 @@ The `memo` slot is gone: content left in `slot="memo"` is not shown, and the con
 
 ## Review and the hand-off
 
-The review's `Copy changes & comments` button puts the hand-off brief on the clipboard: readable markdown that ends with the canonical draft JSON. Once there is a draft, the same `Copy changes & comments` (and `Send to Claude`, below) also floats at the bottom right while the side panel shows no part of the review, so a reader who only wants to hand the review back does not have to open it. Hand the brief to the agent: it applies the requested end state to the base HTML, keeps the ids of the concepts that survived, and drops the draft envelope from the JSON. The page never mutates its own base data, so the HTML the agent writes back is the new source of truth.
+The review's `Copy changes & comments` button puts the hand-off brief on the clipboard: readable markdown that ends with the canonical draft JSON. A comment written on a selection names the quoted words on a `quote:` line above the comment body, so the agent reads the comment against the words it is about. Once there is a draft, the same `Copy changes & comments` (and `Send to Claude`, below) also floats at the bottom right while the side panel shows no part of the review, so a reader who only wants to hand the review back does not have to open it. Hand the brief to the agent: it applies the requested end state to the base HTML, keeps the ids of the concepts that survived, and drops the draft envelope from the JSON. The page never mutates its own base data, so the HTML the agent writes back is the new source of truth.
 
 The floating menu's Undo/Redo buttons (and Cmd+Z/Ctrl+Z, Shift+Cmd+Z/Ctrl+Shift+Z/Ctrl+Y) step through that log one entry at a time (one batch at a time for the entries a batch recorded); each is disabled when there is nothing to undo or redo. An app with pages shows these once, in the app's own menu: undo and redo apply to the whole app's draft, not to one page at a time.
 
@@ -698,9 +699,27 @@ A checked element that a later change log entry targets (its `target` matching t
 
 This state is entirely the reader's: it lives in `localStorage` under `<storage key>:check-mode`, the same way the change notices' own read history does, and it is never written into the draft or the hand-off brief — the agent never sees it. Turning Check Mode off clears every mark, so the reader is asked to confirm first, with the same prompt as `docs/components/confirm-dialog.md` — unless nothing is checked yet, in which case it turns off at once.
 
+## Element comment mode
+
+A second toggle in the floating menu, beside [Check Mode](#check-mode), lets the reader leave a review comment on any element of the page rather than only on what the page marked as a target. Pressing it (the pointer icon) turns the mode on; pressing it again, or Escape, turns it off. Only one of Check Mode and element comment mode is on at a time: turning one on turns the other off (Check Mode asks first when it has marks to clear).
+
+While the mode is on, the element under the pointer is outlined and named by a small label, and a click picks it instead of running it — a link does not navigate, a button does not fire, so a mock that does something on click can still be commented on. Picking opens the same tooltip-like composer the per-element comment buttons use, anchored at the element; the comment lands in the draft as an ordinary review comment on that element, appears in **Review comments**, and leaves with the hand-off. Comments already left this way show as numbered pins on their elements while the mode is on; a pin whose element the page no longer has stays hidden.
+
+Every element of the page's content can be picked, including inside a view's or board's Shadow DOM and inside a same-origin frame. The kit's own chrome — the floating menu, the review panel, dialogs, menus and the composer itself — is not: a click there works as usual while the mode is on. Text fields and editable regions keep the browser's own behaviour.
+
+The target is chosen so that the agent can find the element again after it rewrites the page: the nearest `data-dpk-target` / `data-dpk-comment` element wins (the same target that element's own **Review comment** uses), then an element with an `id`, and otherwise a locator built from the nearest stable ancestor plus a structural path and the element's own words:
+
+```json
+{ "type": "comment", "target": { "type": "node", "id": "main > button.save \"Pay now\"" }, "payload": { "body": "…" } }
+```
+
+The locator is a `>`-chained selector, with `>>>` where it crosses into a Shadow DOM or a same-origin frame, and the words in quotes at its end, so the brief reads `page › "Pay now"` and names both the path and the words the agent must find. A comment whose element is gone keeps its locator in the draft — the review still lists it — and only its pin goes away. This state is the reader's view state, like Check Mode: turning the mode on or off is never a draft action.
+
 ## Context menu
 
 A plain right-click anywhere on the page opens a menu instead of the browser's own, with whatever applies to what was clicked: **Copy text** (when it is one of the content's targets — the same ones `data-dpk-target`/[Targets](#targets) mark), **Review comment** (when that target accepts comments — feedback to the agent, distinct from any comments a page keeps of its own, and the same wording a component's own item uses), and **Reset view** on a board, regardless of target. A view, board or component may add its own entries (for example, "Duplicate" or "Delete" where supported); its own page says so when it does. Labels stay short — this is not where explanations live.
+
+With text selected on the page, a right-click inside the selection adds **Review comment** at the top: it opens the review panel's composer on the nearest comment target that contains the selection (the page when there is none), with the selected words quoted above the text box. The quote travels with the comment — `payload.quote` — so it survives a reload, shows quietly on the comment's card under its target line, and appears in the brief above the comment. Choosing a comment on a target that has its own **Review comment** entry keeps the quote there too, so either entry writes the same comment.
 
 Shift+right-click, and a plain right-click inside a text field or an editable region being edited, always get the browser's own menu (cut/paste and spellcheck need it); a read-only field gets the custom menu. Where a board says so, Shift+F10 or the ContextMenu key on a focused item opens the same menu. Inside the custom menu: arrow keys move, Enter/Space runs the highlighted entry, Escape or a click elsewhere closes it.
 

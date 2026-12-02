@@ -2,6 +2,8 @@
 
 Makes parts of your own markup comment targets. Wrap any light DOM in it, mark the elements a reviewer should be able to comment on with `data-dpk-item`, and right-clicking a marked element offers the same **Review comment** composer every board opens — without the element taking over your layout. It only slots its children and never renders content of its own.
 
+A reader who selects words inside a marked item and right-clicks inside the selection gets **Review comment** for those words: the composer opens on the item with the selected text quoted above the text box, and the comment keeps the quote (`payload.quote`) so the review and the hand-off brief say exactly which words it is about.
+
 ```html
 <dpk-commentable id="pricing-notes" heading="料金メモ">
   <h2>料金</h2>
