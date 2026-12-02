@@ -292,52 +292,6 @@ export class DpkDialogPanel extends LitElement {
       }
 
       /*
-       * A corner twin of the bottom maximize control, shown only while
-       * maximized: on a tall panel the bottom one can be a long pointer trip
-       * away, and a top-right "exit full screen" is where readers expect one.
-       * The bottom control stays too, for continuity with the non-maximized menu.
-       */
-      .exit-fullscreen {
-        position: absolute;
-        top: 12px;
-        right: 12px;
-        z-index: 5;
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        width: 30px;
-        height: 30px;
-        border: 1px solid var(--dpk-rule-strong);
-        border-radius: var(--dpk-radius);
-        background: var(--dpk-glass);
-        backdrop-filter: blur(12px);
-        box-shadow: var(--dpk-bevel), var(--dpk-shadow-sm);
-        color: var(--dpk-ink-soft);
-        cursor: pointer;
-        transition:
-          background var(--dpk-dur-fast) var(--dpk-ease),
-          color var(--dpk-dur-fast) var(--dpk-ease);
-        /* It exists only while maximized, so it fades in with the transition. */
-        animation: dpk-fade-in var(--dpk-dur) var(--dpk-ease-out) backwards;
-        animation-delay: calc(var(--dpk-stagger) * 2);
-      }
-
-      .exit-fullscreen svg {
-        width: 14px;
-        height: 14px;
-      }
-
-      .exit-fullscreen:hover {
-        background: var(--dpk-paper-inset);
-        color: var(--dpk-ink);
-      }
-
-      .exit-fullscreen:focus-visible {
-        outline: none;
-        box-shadow: var(--dpk-focus);
-      }
-
-      /*
        * Maximized, or with no maximize button to offer at all (a full-page
        * board's frame, which never sets "maximizable" — see the diagrams'
        * own "frameControls"), the menu has the whole viewport width to sit
@@ -668,7 +622,6 @@ export class DpkDialogPanel extends LitElement {
         <div class="frame" ?data-controls=${showControls && !this.canvas}>
           ${this.canvas ? this.#renderCanvas() : html`<div class="body" part="body"><slot></slot></div>`}
           ${chromeless ? nothing : this.#renderControls(showControls)}
-          ${maximized && maximizable ? this.#renderExitFullscreen() : nothing}
         </div>
         <slot name="footer"></slot>
       </section>
@@ -738,20 +691,6 @@ export class DpkDialogPanel extends LitElement {
       @click=${() => this.#toggle(!this.maximized)}
     >
       ${this.maximized ? iconMinimize() : iconMaximize()}
-    </button>`;
-  }
-
-  /** A corner twin of the bottom maximize control, reachable without crossing a tall maximized panel. */
-  #renderExitFullscreen(): TemplateResult {
-    const label = this.#m.restore;
-    return html`<button
-      type="button"
-      class="exit-fullscreen"
-      aria-label=${label}
-      title=${label}
-      @click=${() => this.#toggle(false)}
-    >
-      ${iconMinimize()}
     </button>`;
   }
 

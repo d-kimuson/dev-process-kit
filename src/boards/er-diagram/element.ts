@@ -491,7 +491,7 @@ export class DpkBoardErDiagram extends BoardCanvasElement<ErData> {
    * computed for the old shape routinely clips or shrinks the schema in the
    * new one, so it is worth re-fitting on the toggle specifically — rather
    * than on every window resize — which also restores a reader's prior zoom
-   * on request (the exit-fullscreen icon) fittingly rather than verbatim.
+   * on request (the restore button or Escape) fittingly rather than verbatim.
    */
   protected override onMaximizeChange(): void {
     const panel = this.renderRoot.querySelector<DpkDialogPanel>('dpk-dialog-panel');

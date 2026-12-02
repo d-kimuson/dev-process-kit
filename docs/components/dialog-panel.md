@@ -86,7 +86,7 @@ All events bubble and are composed.
 | `controls` | Extra buttons for the floating control menu, after its own                                     |
 | `footer`   | A row under the body                                                                           |
 
-The control menu floats at the bottom right and carries, in order, your `controls`, the zoom controls (with `canvas`), maximize (with `maximizable`) and the grip (with `resizable`). Maximized, it centers at the bottom instead, and an exit button appears at the top right.
+The control menu floats at the bottom right and carries, in order, your `controls`, the zoom controls (with `canvas`), maximize (with `maximizable`) and the grip (with `resizable`). Maximized, it centers at the bottom instead; its maximize button and `Escape` restore the panel.
 
 ## Styling
 
