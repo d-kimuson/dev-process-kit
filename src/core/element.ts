@@ -126,7 +126,7 @@ import { LogPopoverController } from './shell/log-popover-controller';
 import { readNavigationFromHash, writeNavigationToUrl } from './shell/navigation';
 import { PreviewRouter } from './shell/preview-router';
 import { defineReadingStyles } from './shell/reading-styles';
-import { findTarget, highlightTarget, revealTarget } from './shell/reveal';
+import { askToShow, findTarget, highlightTarget, isShown, revealTarget } from './shell/reveal';
 import {
   renderSettingsTrigger,
   SETTINGS_DISPLAY_SECTION,
@@ -1708,13 +1708,22 @@ export abstract class ViewElement<S> extends LitElement {
     if (target.type === GRILL_TARGET_TYPE) this.#openQuestion(target.id);
     else this.showTarget(target);
     const ref = targetRef(target);
+    // The component that hides the target, once asked; asked once per element it shows.
+    let asked: Element | null = null;
     // The target renders once the navigation and the components below settle.
     for (let frame = 0; frame < REVEAL_FRAMES; frame += 1) {
       await this.updateComplete;
       await nextFrame();
       if (this.#showing !== request) return;
       const element = findTarget(this, ref);
-      if (element === null || element.getClientRects().length === 0) continue;
+      if (element === null) continue;
+      // A pane, a tab or a fold that keeps the target out of sight shows it first.
+      if (!isShown(element) && asked !== element) {
+        asked = element;
+        await askToShow(element, ref);
+        if (this.#showing !== request) return;
+      }
+      if (!isShown(element)) continue;
       revealTarget(this, element);
       highlightTarget(element);
       return;

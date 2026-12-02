@@ -46,6 +46,9 @@ export type {
   SyncStatus,
 } from './sync/protocol';
 export { tokens, controls } from './theme';
+// The reveal a component answers when it keeps a comment target out of sight.
+export { REVEAL_TARGET_EVENT, askToShow, isShown } from './shell/reveal';
+export type { RevealTargetDetail } from './shell/reveal';
 export type { SidebarLayout, SidebarNarrow, SidebarSide } from './layouts/index';
 export {
   iconArrowDown,
