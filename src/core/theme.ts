@@ -37,7 +37,12 @@ const declarations = (value: (light: string, dark: string) => string) =>
       .join('\n'),
   );
 
-/** Neither brand input is ever assigned a literal value on `:host` or `:root`: every derived token reads it through `var(<input>, <kit's own color>)`, so a subtree that never sets them keeps the kit's own colors. */
+/**
+ * Neither brand input is ever assigned a literal value on `:host` or `:root`: every derived token reads it through
+ * `var(<input>, <kit's own color>)`, so a subtree that never sets them keeps the kit's own colors. The kit's own are
+ * sampled from its mark and darkened per stop, so white button text (`--dpk-accent-ink`) keeps WCAG AA contrast (4.5:1)
+ * in both schemes.
+ */
 const brandInput = (
   variable: '--dpk-brand-primary' | '--dpk-brand-secondary',
   [light, dark]: readonly [light: string, dark: string],

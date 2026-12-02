@@ -128,6 +128,8 @@ export class DpkCodeGroup extends LitElement {
         this.requestUpdate();
       }
     });
+    // A parser-created element connects before its children exist: the observer catches a later insert, and this
+    // catches the children the parser adds right after connecting.
     queueMicrotask(() => {
       if (this.#group !== null || this.#error !== null) return;
       const result = readJsonChild(this, parseCodeGroupData);

@@ -280,7 +280,7 @@ export class DpkInternalUsmWeightBar extends LitElement {
   // Read off the document, so the line keeps following a pointer that leaves it while it is held.
   #startDragging(event: PointerEvent, index: number): void {
     if (event.button !== 0) return;
-    // It would also keep the line from the focus, so that is given to it by hand.
+    // Holds off the text selection and the focus; the line is focused by hand instead.
     event.preventDefault();
     if (event.currentTarget instanceof HTMLElement) event.currentTarget.focus({ preventScroll: true });
     this.drag = { index, dividers: this.dividers };

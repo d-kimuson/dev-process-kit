@@ -1,3 +1,7 @@
+/**
+ * Geometry and text measurement shared by the BPMN model, layout and router. The text estimator only estimates: the
+ * chip that is drawn is measured by the browser, and the router keeps a margin for the difference.
+ */
 import type { BpmnNode } from './model';
 
 export type BpmnNodeLabel = {
@@ -6,7 +10,6 @@ export type BpmnNodeLabel = {
   readonly height: number;
 };
 
-/* The text estimates run before anything is drawn: the drawn chip is measured by the browser, and the router keeps a margin for the difference. */
 export const EVENT_SIZE = 36;
 export const GATEWAY_SIZE = 50;
 export const DATA_OBJECT_SIZE = { width: 36, height: 46 } as const;

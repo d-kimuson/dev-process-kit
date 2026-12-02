@@ -412,7 +412,7 @@ export abstract class ViewElement<S> extends LitElement {
     return this.#definition.value;
   }
 
-  /** Must extend the raw `definition` with component targets, or an `element:…` target reads as `target-missing` forever. */
+  /** A page resolves a board's targets through this, not `definition`, or an `element:…` target reads as `target-missing` forever. */
   get liveDefinition(): ViewDefinition<S> {
     return this.#controller?.definition ?? this.definition;
   }

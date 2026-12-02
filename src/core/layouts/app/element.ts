@@ -20,9 +20,9 @@ export class DpkInternalLayoutApp extends LitElement {
         min-height: 100%;
         max-height: 100%;
         /*
-         * The fallback when the page gives the element no height; without it the
-         * layout grows with its content and the bars scroll away. A container with
-         * a height still wins: the min/max-height above pin it.
+         * The fallback when the page gives the element no height: the viewport, less the
+         * safe-area insets a Claude Artifact pads its root by. Without it the layout grows
+         * with its content and the bars scroll away; a container with a height still wins.
          */
         height: var(--dpk-app-height, calc(100dvh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)));
         color: var(--dpk-ink);

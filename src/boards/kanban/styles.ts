@@ -214,6 +214,7 @@ export const kanbanStyles = css`
 
   .kanban-drop-marker {
     height: 3px;
+    /* Takes no room of its own (cancels its height and the 8px .kanban-cards gap), so the cards do not jump while dragging. */
     margin: -5.5px 0;
     border-radius: 2px;
     background: var(--dpk-blue);

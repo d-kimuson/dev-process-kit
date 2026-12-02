@@ -10,6 +10,7 @@ export const edgeStyles = css`
     stroke-linecap: round;
   }
 
+  /* Drawn as shapes, not <marker>s, so a glyph keeps a fixed size instead of scaling with the stroke. */
   .d-edge-end {
     stroke: var(--d-edge-line, var(--dpk-rule-strong));
     fill: none;

@@ -56,7 +56,10 @@ export type DraftControllerOptions<S> = {
   readonly grill?: GrillLayer;
   /** Shares the draft through a host (`dpk-sync-request`): the host's order is the draft, the reader's own changes ride on top. */
   readonly sync?: SyncHost;
-  /** Only then does a missing target mean the target is gone, and the draft drops what points at it; omitted, nothing is dropped. */
+  /**
+   * Whether the page has read everything a target can live in (its base, its questions, its pages): only then does a
+   * missing target mean the target is gone, and the draft drops what points at it. Omitted, nothing is dropped.
+   */
   readonly settled?: () => boolean;
 };
 
@@ -157,7 +160,10 @@ export class DraftController<S> {
     for (const listener of this.#listeners) listener();
   }
 
-  /** They leave the draft; shared, every reader's page takes them back from the host, so the log is the one place that says so. */
+  /**
+   * The actions the change log says the author handled leave the draft, and one arriving later is dropped the same
+   * way; shared, every reader's page takes them back from the host, so the log is the one place that says so.
+   */
   setAddressed(set: AddressedSet): void {
     if (set === this.#addressed) return;
     this.#addressed = set;

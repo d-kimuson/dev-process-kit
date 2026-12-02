@@ -372,6 +372,8 @@ export const bpmnStyles = css`
     --d-edge-line: var(--dpk-green);
   }
 
+  /* After the kind colours so a selected message wins too; the path re-reads --d-edge-line, or the base selected rule
+     paints line and head in two colours. */
   .bpmn-flow.is-selected {
     --d-edge-line: var(--dpk-blue);
   }

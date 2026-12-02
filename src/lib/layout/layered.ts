@@ -1101,9 +1101,9 @@ export const arrangeBoxes = (
     return best.packed;
   }
 
-  // A forced row count is a probe from the outer arrangement search: it still hill-climbs the order, but with a much
-  // smaller cap than the final, unforced search, since the full 400-swap search on every candidate multiplied the
-  // layout pass on schemas with several loose tables (~18ms of probes).
+  // A forced row count is a probe from the outer arrangement search: it still hill-climbs the order, or the probe would
+  // compare arrangements the real pack never chooses, but with a much smaller cap, since the full 400-swap search on
+  // every candidate multiplied the layout pass on schemas with several loose tables (~18ms of probes).
   const searchCap = forcedRowCount > 0 ? Math.min(localSearchCap, 50) : localSearchCap;
   let order = sequenceByLayeredOrder(boxes, usableEdges, sweeps);
   const initial = bestForOrder(order);

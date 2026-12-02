@@ -566,6 +566,7 @@ export class DpkDialogPanel extends LitElement {
     </div>`;
   }
 
+  /** The value is written straight from `onView`, so it stays static text here, never a binding. */
   #renderZoom(): TemplateResult {
     const m = this.#m;
     return html`<button type="button" aria-label=${m.zoomOut} title=${m.zoomOut} @click=${() => this.zoom(1 / 1.1)}>

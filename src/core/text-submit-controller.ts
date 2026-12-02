@@ -1,4 +1,8 @@
-/** The choice lives on `<html data-dpk-text-submit>`: every field reads it when a key is pressed, so no field holds a stale copy. */
+/**
+ * The effects behind the page's text-submit key (`./text-submit.ts`). The choice lives on
+ * `<html data-dpk-text-submit>` because each entry bundles its own copy of core, so module state is not shared: every
+ * field reads the attribute when a key is pressed, and every bundle loaded on the page sees the same value.
+ */
 import type { ReactiveController, ReactiveControllerHost } from 'lit';
 
 import { isImeKey } from '../lib/dom/ime';

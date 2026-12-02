@@ -44,7 +44,7 @@ export type ComponentSection = {
   readonly hidden?: boolean;
 };
 
-/** Its own name, or `section-<n>` from its place when it has none (or takes the reserved one). */
+/** An author section's own name, or `section-<n>` from its place when it has none (or takes the reserved one). */
 export const authoredSectionName = (section: AuthoredSection, index: number): string =>
   section.name === null || section.name === '' || RESERVED_SECTIONS.has(section.name)
     ? `section-${index + 1}`

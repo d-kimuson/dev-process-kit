@@ -450,6 +450,7 @@ export class DpkMatrix extends LitElement {
     }
   }
 
+  /** Lifts a whole column as the drag image; the sticky heads go last so they paint over the cells scrolled under them. */
   #liftColumn(event: DragEvent, match: (part: Element) => boolean): void {
     const frame = this.renderRoot.querySelector('.matrix-scroll');
     if (!frame) return;

@@ -403,6 +403,7 @@ export const formalSpecStyles = [
       box-sizing: border-box;
       position: fixed;
       inset: auto;
+      /* The popover helper sets an inline width; only !important keeps the tip sized to its text. */
       width: max-content !important;
       max-width: min(300px, calc(100vw - 16px));
       margin: 0;

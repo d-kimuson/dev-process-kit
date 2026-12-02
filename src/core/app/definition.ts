@@ -170,6 +170,7 @@ export const appDefinition = (source: AppSource): ViewDefinition<AppState> => {
     label: m.label,
     parseBase: (input) => baseState(parse(appBaseSchema, input).title ?? m.untitled),
     emptyBase: () => baseState(m.untitled),
+    // A getter, so it is read on every lookup: pages may still be arriving when the app starts.
     get actions() {
       return Object.fromEntries([
         ...source.pages().flatMap((page) => Object.entries(page.definition.actions)),

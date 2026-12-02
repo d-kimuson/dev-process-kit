@@ -13,6 +13,7 @@ export class TextSubmitChoiceController implements ReactiveController {
   readonly #active: () => boolean;
   #store: JsonStore<TextSubmitKey> | null = null;
 
+  /** `active` is `false` for a board: the page that owns it reads and writes the choice, so the two never fight over the shared storage key. */
   constructor(host: ReactiveControllerHost, persist: () => boolean, active: () => boolean) {
     this.#host = host;
     this.#persist = persist;

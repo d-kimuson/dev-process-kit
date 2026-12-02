@@ -1,3 +1,8 @@
+/**
+ * The glyph at the end of a line: an arrowhead, a hollow arrow, a circle, a diamond, a slash, or a board's own form (a
+ * crow's foot), drawn inline as shapes rather than as an SVG `<marker>` so it keeps a fixed size whatever the stroke
+ * width and takes the line's colour from one custom property.
+ */
 import type { LabelBox } from '../../../lib/layout/edge-labels';
 import type { LayoutPoint } from '../../../lib/layout/layered';
 import type { EndFrame } from '../../../lib/layout/path-steps';
@@ -10,10 +15,15 @@ export type GlyphShape =
   | { readonly kind: 'polygon'; readonly points: readonly LayoutPoint[]; readonly paint: GlyphPaint }
   | { readonly kind: 'polyline'; readonly points: readonly LayoutPoint[]; readonly paint: GlyphPaint };
 
+/**
+ * A named end marker: the geometry it draws, how far it reaches from the tip, how much of the line's own run it needs
+ * kept straight underneath it (`trim`), and its half-width, so a router or a label placer can keep clear of it.
+ */
 export type EndMarker = {
   readonly name: string;
+  /** Furthest drawn part's distance from the tip, along the line. */
   readonly reach: number;
-  /** Straight run the stroke must keep under the glyph, measured back from the tip. */
+  /** How far the line is shortened at the tip, so the stroke ends under the glyph. */
   readonly trim: number;
   readonly halfWidth: number;
   readonly shapes: (frame: EndFrame) => readonly GlyphShape[];

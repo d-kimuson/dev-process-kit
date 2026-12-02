@@ -622,6 +622,7 @@ export class DpkViewPrototype extends ViewElement<PrototypeState> {
     if (origin instanceof Element && origin.classList.contains('ui-catcher')) {
       return this.#pickAt(event.clientX, event.clientY);
     }
+    // A popover the mock shows in the top layer sits above the catcher sheet and receives the event itself.
     const wrapper = path.find(
       (node): node is Element =>
         node instanceof Element && node.parentElement === this && node.hasAttribute('data-preview-id'),
@@ -956,7 +957,9 @@ export class DpkViewPrototype extends ViewElement<PrototypeState> {
   }
 
   /**
-   * No ancestor's overflow, transform or stacking context can clip it there; without the Popover API the fixed positioning of `.is-maximized` / `.is-demo` alone covers the tab.
+   * Lifts the stage into the top layer, so no ancestor's overflow, transform or stacking
+   * context can clip it; without the Popover API the fixed positioning of `.is-maximized` /
+   * `.is-demo` alone covers the tab.
    */
   #syncLift(): void {
     const stage = this.renderRoot.querySelector<HTMLElement>('.stage');
@@ -965,7 +968,9 @@ export class DpkViewPrototype extends ViewElement<PrototypeState> {
     this.#liftedStage = stage;
     try {
       stage.showPopover();
-    } catch {}
+    } catch {
+      /* not in a document yet */
+    }
   }
 
   /** Nothing of the page shows behind the lifted stage, so only the canvas scrolls. */

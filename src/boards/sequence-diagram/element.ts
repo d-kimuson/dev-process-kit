@@ -87,7 +87,7 @@ export class DpkBoardSequenceDiagram extends BoardCanvasChromeElement<SequenceDi
   protected override onViewChange(view: ViewState): void {
     const rail = this.renderRoot.querySelector<HTMLElement>('.sequence-rail-world');
     if (rail === null) return;
-    // The rail follows the canvas's pan with where its cards sit, not their size:
+    // The rail follows the canvas's pan and zoom with where its cards sit, not their size:
     // a scaled card would grow past the rail's height and be cut off.
     rail.style.transform = `translateX(${view.x}px)`;
     rail.style.setProperty('--sequence-scale', String(view.scale));
