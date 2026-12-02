@@ -127,7 +127,7 @@ Every edit is an element action like a move or an add, recorded in the enclosing
 
 ## Members
 
-The people a card may be assigned to are defined in the page's settings, in a **メンバー** / **Members** section the board adds next to the kit's own: add, rename, change the color (the swatch row), move up or down, and delete, with each member's card count and share bar. A board used as a page's content offers it in `<dpk-app>`'s settings; `openSettings('members')` opens it on that section.
+The people a card may be assigned to are defined in the page's settings, in a **メンバー** / **Members** section the board adds next to the kit's own: add, rename, change the color (the swatch row), move up or down, and delete, with each member's card count and share bar. The page's settings show it wherever the board sits: as a page's content in `<dpk-app>`, or placed inside a view such as `<dpk-view-plain>`; `openSettings('members')` opens it on that section.
 
 Deleting a member unassigns that member's cards. The section records its edits as the board's element actions (`ADD_MEMBER`, `SET_MEMBER_NAME`, `SET_MEMBER_TONE`, `REORDER_MEMBER`, `DELETE_MEMBER`), so they are undoable and reach the brief like every other change.
 

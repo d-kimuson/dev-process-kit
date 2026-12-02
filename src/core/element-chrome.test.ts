@@ -209,6 +209,29 @@ describe('the page chrome', () => {
     });
   });
 
+  it("lists a hosted board's settings sections after its own", async () => {
+    document.body.innerHTML = `
+      <dpk-view-plain storage="memory">
+        <script type="application/json">${JSON.stringify({ title: 'Cancel orders' })}</script>
+        <section slot="main">
+          <dpk-board-kanban id="board">
+            <script type="application/json">${JSON.stringify({
+              members: [{ id: 'kimura', name: 'Kimura' }],
+              columns: [{ id: 'todo', label: 'Todo', cards: [] }],
+            })}</script>
+          </dpk-board-kanban>
+        </section>
+      </dpk-view-plain>`;
+    const element = document.querySelector('dpk-view-plain') as DpkViewPlain;
+    await settle(element);
+    element.openSettings('members');
+    await settle(element);
+    const dialog = (await shownSettingsOf(element)).querySelector('dialog');
+    const items = [...(dialog?.querySelectorAll('.nav-item') ?? [])];
+    expect(items.map((item) => item.textContent?.trim())).toContain('Members');
+    expect(items.find((item) => item.getAttribute('aria-current') === 'true')?.textContent?.trim()).toBe('Members');
+  });
+
   it('keeps a working gear with panel="none"', async () => {
     const element = mount('storage="memory" panel="none"');
     await settle(element);

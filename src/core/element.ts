@@ -180,6 +180,12 @@ export const settingsRootOf = (element: Element): SettingsRoot | null => {
   return null;
 };
 
+/** An element that adds sections to the settings of the page root it sits in (a board). */
+const hostsSettingsSections = (
+  element: Element,
+): element is Element & { readonly settingsSections: readonly BoundSettingsSection[] } =>
+  'settingsSections' in element && Array.isArray(element.settingsSections);
+
 /** The part of the shell a badge layer lies over. */
 type BadgeRegion = 'main' | 'sidebar';
 
@@ -1802,7 +1808,7 @@ export abstract class ViewElement<S> extends LitElement {
       .locale=${this.locale}
       .display=${context === null ? null : this.settingsSwitches(context)}
       .appearance=${context === null ? null : this.#settingsAppearance()}
-      .sections=${context === null ? [] : this.#bindSettingsSections(this.renderSettingsSections(context))}
+      .sections=${context === null ? [] : this.#dialogSettingsSections(context)}
       .active=${this.#settingsSection}
       .onPick=${(id: string) => this.#pickSettingsSection(id)}
       .onClose=${() => this.#closeSettings()}
@@ -1835,6 +1841,26 @@ export abstract class ViewElement<S> extends LitElement {
       label: section.label,
       render: () => section.render(this.#renderContext()),
     }));
+  }
+
+  /**
+   * The dialog's sections: this element's own, then those of the boards it
+   * hosts — a board placed straight in a page root has no host of its own to
+   * draw them. A section already listed (an app showing its page's board) is
+   * not repeated.
+   */
+  #dialogSettingsSections(context: ViewRenderContext<S>): readonly BoundSettingsSection[] {
+    const sections = [...this.#bindSettingsSections(this.renderSettingsSections(context))];
+    const ids = new Set(sections.map((section) => section.id));
+    for (const element of this.querySelectorAll('*')) {
+      if (!hostsSettingsSections(element) || settingsRootOf(element) !== this) continue;
+      for (const section of element.settingsSections) {
+        if (ids.has(section.id)) continue;
+        ids.add(section.id);
+        sections.push(section);
+      }
+    }
+    return sections;
   }
 
   /** Shows another section of the settings; the reader's choice of what to look at, not a change. */
