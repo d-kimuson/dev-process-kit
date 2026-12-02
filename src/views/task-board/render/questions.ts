@@ -1,23 +1,24 @@
 import { html, nothing, type TemplateResult } from 'lit';
 import { repeat } from 'lit/directives/repeat.js';
 
+import type { TaskBoardIntents } from '../intents';
 import type { TaskBoardMessages } from '../messages';
 import type { QuestionViewModel, QuestionsViewModel } from '../present';
 
 import { iconCheck } from '../../../core/icons';
-import { commentButton, sectionHead, type BoardHandlers } from './shared';
+import { commentButton, sectionHead } from './shared';
 
 export const renderQuestions = (
   m: TaskBoardMessages,
   vm: QuestionsViewModel,
-  handlers: BoardHandlers,
+  intents: TaskBoardIntents,
 ): TemplateResult | typeof nothing => {
   if (vm.total === 0) return nothing;
   return html`
     <section class="board-section" data-section="questions" aria-labelledby="board-questions">
       ${sectionHead('board-questions', m.questions, m.questionsProgress(vm.resolved, vm.total))}
-      ${renderGroup(m, 'blocking', m.blockingGroup, vm.blocking, handlers)}
-      ${renderGroup(m, 'provisional', m.provisionalGroup, vm.provisional, handlers)}
+      ${renderGroup(m, 'blocking', m.blockingGroup, vm.blocking, intents)}
+      ${renderGroup(m, 'provisional', m.provisionalGroup, vm.provisional, intents)}
     </section>
   `;
 };
@@ -27,7 +28,7 @@ const renderGroup = (
   group: 'blocking' | 'provisional',
   title: string,
   questions: readonly QuestionViewModel[],
-  handlers: BoardHandlers,
+  intents: TaskBoardIntents,
 ): TemplateResult | typeof nothing =>
   questions.length === 0
     ? nothing
@@ -37,12 +38,16 @@ const renderGroup = (
           ${repeat(
             questions,
             (question) => question.id,
-            (question) => renderQuestion(m, question, handlers),
+            (question) => renderQuestion(m, question, intents),
           )}
         </ol>
       </div>`;
 
-const renderQuestion = (m: TaskBoardMessages, question: QuestionViewModel, handlers: BoardHandlers): TemplateResult => {
+const renderQuestion = (
+  m: TaskBoardMessages,
+  question: QuestionViewModel,
+  intents: TaskBoardIntents,
+): TemplateResult => {
   const hasAssumption = question.assumption !== null;
   return html`
     <li
@@ -63,10 +68,10 @@ const renderQuestion = (m: TaskBoardMessages, question: QuestionViewModel, handl
               </span>`
             : nothing
         }
-        ${commentButton(`question:${question.id}`, m.commentOn(question.ref), question.comments, handlers)}
+        ${commentButton(`question:${question.id}`, m.commentOn(question.ref), question.comments, intents)}
       </div>
       ${question.description === null ? nothing : html`<p class="board-question-text">${question.description}</p>`}
-      ${hasAssumption ? renderAssumption(m, question, handlers) : nothing}
+      ${hasAssumption ? renderAssumption(m, question, intents) : nothing}
       <textarea
         class="dpk-textarea board-answer"
         data-answer-text=${question.id}
@@ -79,7 +84,7 @@ const renderQuestion = (m: TaskBoardMessages, question: QuestionViewModel, handl
           const area = event.currentTarget;
           if (!(area instanceof HTMLTextAreaElement)) return;
           // With no assumption to fall back on, an emptied box is no reply at all.
-          handlers.answer(
+          intents.answer(
             question.id,
             !hasAssumption && area.value === '' ? { kind: 'clear' } : { kind: 'answer', text: area.value },
           );
@@ -92,7 +97,7 @@ const renderQuestion = (m: TaskBoardMessages, question: QuestionViewModel, handl
 const renderAssumption = (
   m: TaskBoardMessages,
   question: QuestionViewModel,
-  handlers: BoardHandlers,
+  intents: TaskBoardIntents,
 ): TemplateResult => html`
   <div class="board-assumption">
     <span class="board-assumption-label">${question.blocking ? m.recommendation : m.assumption}</span>
@@ -103,7 +108,7 @@ const renderAssumption = (
       type="button"
       class="dpk-btn board-approve"
       aria-pressed=${question.reply === 'approve' ? 'true' : 'false'}
-      @click=${() => handlers.answer(question.id, question.reply === 'approve' ? { kind: 'clear' } : { kind: 'approve' })}
+      @click=${() => intents.answer(question.id, question.reply === 'approve' ? { kind: 'clear' } : { kind: 'approve' })}
     >
       ${iconCheck()} ${question.blocking ? m.approveRecommendation : m.approveAssumption}
     </button>
@@ -112,9 +117,7 @@ const renderAssumption = (
       class="dpk-btn dpk-btn--ghost board-other"
       aria-pressed=${question.reply === 'answer' ? 'true' : 'false'}
       @click=${() =>
-        question.reply === 'answer'
-          ? handlers.answer(question.id, { kind: 'clear' })
-          : handlers.answerOther(question.id)}
+        question.reply === 'answer' ? intents.answer(question.id, { kind: 'clear' }) : intents.answerOther(question.id)}
     >
       ${m.answerOther}
     </button>

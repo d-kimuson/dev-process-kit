@@ -7,6 +7,7 @@ import type {
   Navigation,
 } from '../../core/types';
 import type { TaskBoardMessages } from './messages';
+import type { BoardTab } from './render/tabs';
 
 import { payloadFor } from '../../core/schema';
 import { targetRef } from '../../core/target';
@@ -481,6 +482,41 @@ export type OutputViewModel = {
   readonly place: OutputLocation;
   readonly questions?: string;
 };
+
+/** What the board draws: its tab, the agent's status and the four parts behind the tabs. */
+export type TaskBoardPageView = {
+  readonly tab: BoardTab;
+  readonly status: TaskStatus | null;
+  readonly copied: string | null;
+  readonly outputs: readonly OutputViewModel[];
+  readonly questions: QuestionsViewModel;
+  readonly designs: DesignsViewModel;
+  readonly tasks: TasksViewModel;
+};
+
+export type TaskBoardUiState = {
+  readonly tab: BoardTab;
+  readonly todoFilter: TodoFilter;
+  readonly selectedDesign: string | null;
+  /** The output the reader last copied. */
+  readonly copied: string | null;
+};
+
+export const presentTaskBoardPage = (
+  m: TaskBoardMessages,
+  state: TaskBoardState,
+  base: TaskBoardState,
+  ui: TaskBoardUiState,
+  comments: CommentCount,
+): TaskBoardPageView => ({
+  tab: ui.tab,
+  status: state.status,
+  copied: ui.copied,
+  outputs: presentOutputs(state),
+  questions: presentQuestions(state, comments),
+  designs: presentDesigns(m, state, comments, ui.selectedDesign),
+  tasks: presentTasks(m, state, base, comments, ui.todoFilter),
+});
 
 export const presentOutputs = (state: TaskBoardState): readonly OutputViewModel[] =>
   state.outputs.map((output) => ({
