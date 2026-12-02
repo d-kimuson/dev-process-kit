@@ -1,12 +1,14 @@
-import type { TagMatch, TagState } from '../../core/board-model';
 import type { LayoutPoint } from '../../lib/layout/layered';
 
 export {
   BC_TAG_PREFIX,
   boundedContextTag,
+  clearTags,
   EMPTY_TAG_STATE,
   elementRefSegments,
+  setTagMatch,
   tagStateMatches,
+  toggleTag,
   type SelectionRef,
   type TagMatch,
   type TagState,
@@ -17,16 +19,6 @@ export type ElementActionRequest = {
   readonly element: readonly [kind: string, ...ids: string[]];
   readonly payload: Readonly<Record<string, unknown>>;
 };
-
-export const toggleTag = (state: TagState, tag: string): TagState =>
-  state.active.includes(tag)
-    ? { ...state, active: state.active.filter((item) => item !== tag) }
-    : { ...state, active: [...state.active, tag] };
-
-/** The match mode, keeping the pick: every tag stays in play either way. */
-export const setTagMatch = (state: TagState, match: TagMatch): TagState => ({ ...state, match });
-
-export const clearTags = (state: TagState): TagState => ({ ...state, active: [] });
 
 export type TagCount = { readonly tag: string; readonly count: number };
 

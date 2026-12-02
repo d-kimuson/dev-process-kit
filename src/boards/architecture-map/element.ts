@@ -4,10 +4,10 @@ import type { CommentTargetOption } from '../../core/types';
 import type { LayoutResult } from '../../lib/layout/layered';
 import type { CanvasDetail } from '../base/detail-fields';
 
+import { openingCorner } from '../../lib/layout/viewport';
 import { BoardCanvasElement } from '../base/element';
 import { EMPTY_REACH, reach, type DiagramSelection, type GraphSelection, type Reach } from '../base/model';
 import { diagramStyles } from '../base/styles';
-import { openingCorner } from '../base/viewport';
 import { boundaryTitleBox, rateLinkLabels } from './labels';
 import { architectureMapMessages } from './messages';
 import {

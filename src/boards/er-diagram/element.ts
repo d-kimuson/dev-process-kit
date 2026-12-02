@@ -4,7 +4,7 @@ import type { DpkDialogPanel } from '../../components/dialog-panel/element';
 import type { PanelDetail } from '../../core/panel/host';
 import type { ElementActionStep } from '../../core/replay';
 import type { CommentTargetOption, DraftAction } from '../../core/types';
-import type { ViewportBox } from '../base/viewport';
+import type { ViewportBox } from '../../lib/layout/viewport';
 
 import { controlAtom } from '../../components/atoms/controls';
 import { EDGE_PATHS } from '../../components/diagram/edge';

@@ -6,10 +6,10 @@ import {
   setTagMatch,
   tagStateMatches,
   toggleTag,
+  toTagMatch,
   type TagMatch,
   type TagState,
-} from '../../boards/base/model';
-import { toTagMatch } from '../../core/board-model';
+} from '../../core/board-model';
 import { LocaleController } from '../../core/locale-controller';
 import { SelectController } from '../../core/select/controller';
 import { controls, tokens } from '../../core/theme';

@@ -13,7 +13,8 @@ import type {
   DraftAction,
   ViewDefinition,
 } from '../../core/types';
-import type { ViewportAlign, ViewportBox, ViewportController, ViewState } from './viewport';
+import type { ViewportController } from '../../core/viewport';
+import type { ViewportAlign, ViewportBox, ViewState } from '../../lib/layout/viewport';
 
 import { CommentPopoverController, reviewCommentMenuGroup } from '../../components/comment-composer/controller';
 import { defineDialogPanel, type DpkDialogPanel } from '../../components/dialog-panel/index';

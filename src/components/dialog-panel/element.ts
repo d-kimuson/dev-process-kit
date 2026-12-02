@@ -1,7 +1,7 @@
 import { LitElement, css, html, nothing, type CSSResultGroup, type PropertyValues, type TemplateResult } from 'lit';
 
-import type { ViewportAlign, ViewportBox, ViewportPoint, ViewState } from '../../boards/base/viewport';
 import type { ContextMenuActions } from '../../core/context-menu/types';
+import type { ViewportAlign, ViewportBox, ViewportPoint, ViewState } from '../../lib/layout/viewport';
 
 import { iconGripHorizontal, iconMaximize, iconMinimize, iconMinus, iconPlus } from '../../core/icons';
 import { LocaleController } from '../../core/locale-controller';

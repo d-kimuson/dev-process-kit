@@ -1,6 +1,6 @@
 import { clamp } from 'es-toolkit/math';
 
-/** 24 and 40 are the margins `fit()` fits against in `boards/base/viewport.ts` (`(width - 24)`, `(height - 40)`): the two must not drift. */
+/** 24 and 40 are the margins `fit()` fits against in `core/viewport.ts` (`(width - 24)`, `(height - 40)`): the two must not drift. */
 export const naturalCanvasHeight = (
   canvasWidth: number,
   content: { readonly width: number; readonly height: number } | null,

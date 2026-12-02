@@ -1,15 +1,13 @@
 import type { ReactiveController, ReactiveControllerHost } from 'lit';
 
+import { createScrollCanvas, createViewport, type ViewportController } from '../../core/viewport';
 import {
-  createScrollCanvas,
-  createViewport,
   MIN_SCALE,
   type ViewportAlign,
   type ViewportBox,
-  type ViewportController,
   type ViewportPoint,
   type ViewState,
-} from '../../boards/base/viewport';
+} from '../../lib/layout/viewport';
 import { naturalCanvasHeight } from './model';
 
 export type CanvasInitial = 'fit' | 'fit-width' | 'actual' | 'none';
