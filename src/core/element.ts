@@ -2,6 +2,7 @@ import { LitElement, html, nothing, type CSSResultGroup, type PropertyDeclaratio
 import { safeParse } from 'valibot';
 
 import type { HandoffOutcome } from './claude-handoff';
+import type { DraftController } from './controller';
 import type { Locale } from './i18n';
 import type {
   BoundSettingsSection,
@@ -35,9 +36,9 @@ import { ConfirmDialogController, type ConfirmDialogOptions } from './confirm-di
 import { ContextMenuController } from './context-menu/controller';
 import { contextMenuMessages } from './context-menu/messages';
 import { contextMenuStyles } from './context-menu/styles';
-import { DraftController } from './controller';
 import { dialogStyles } from './dialog/styles';
-import { defaultStorage, defaultStorageKey } from './dom/draft-storage';
+import { defaultStorageKey } from './dom/draft-storage';
+import { DraftHostController } from './draft-host-controller';
 import { componentElementActionSchema, type ComponentSnapshot } from './element-actions';
 import { findNodeTarget, locateNode } from './element-comment/dom/locator';
 import { pickedElement } from './element-comment/dom/picked-element';
@@ -90,7 +91,6 @@ import {
   type ReviewTab,
 } from './panel/model';
 import { PanelOwner } from './panel/owner-controller';
-import { MemoryDraftStorage, type DraftStorage } from './persistence';
 import { PopoverController } from './popover-controller';
 import {
   iconChecklist,
@@ -103,7 +103,7 @@ import {
   iconPointer,
 } from './render/icons';
 import { SelectController } from './select/controller';
-import { createViewApi, renderContextOf, snapshotOf, type ViewFacadeSource } from './shell/api';
+import { renderContextOf, snapshotOf, type ViewFacadeSource } from './shell/api';
 import { BASE_DATA_EXCLUDE, BaseDataController, type BaseRead } from './shell/base-data';
 import { ChangeNoticeController } from './shell/change-notice-controller';
 import {
@@ -155,7 +155,6 @@ import { TextRecoveryController } from './shell/text-recovery-controller';
 import { TextSubmitChoiceController } from './shell/text-submit-choice-controller';
 import { renderUndoRedo, UndoRedoKeyboardController, type UndoRedoIntents } from './shell/undo-redo';
 import { syncStatusLabel } from './sync/label';
-import { requestDraftSync } from './sync/request';
 import { parseTargetRef, targetRef, toTarget } from './target';
 import { TEXT_SUBMIT_KEYS, textSubmitKeyLabel } from './text-submit';
 import { TextSubmitKeyController } from './text-submit-controller';
@@ -430,7 +429,16 @@ export abstract class ViewElement<S, Surface = ViewRenderContext<S>> extends Lit
   #textSubmit = new TextSubmitKeyController(this);
   #definition: { readonly locale: Locale; readonly value: ViewDefinition<S> } | undefined;
 
-  #controller: DraftController<S> | undefined;
+  readonly #draftHost = new DraftHostController<S>(this, {
+    hosted: () => this.#boardId !== null,
+    storageKey: () => this.storageKey ?? null,
+    storage: () => this.storage,
+    facade: () => this.#facadeSource(),
+  });
+
+  get #controller(): DraftController<S> | null {
+    return this.#draftHost.draft;
+  }
   #navigation: Navigation = EMPTY_NAVIGATION;
   /** The comment the review rail's composer is writing, and the words it is about. */
   #pendingComment: { readonly target: string; readonly quote: string | null } | null = null;
@@ -458,7 +466,6 @@ export abstract class ViewElement<S, Surface = ViewRenderContext<S>> extends Lit
   readonly #startedPromise: Promise<void> = new Promise<void>((resolve) => {
     this.#resolveStarted = resolve;
   });
-  #api: ViewApi<S> | undefined;
   /** The id this template has as a board of `<dpk-page>`, or `null` when it is the page root; a board's draft, hash and review belong to the page. */
   #boardId: string | null = null;
   #boardLocale: Locale | undefined;
@@ -725,13 +732,9 @@ export abstract class ViewElement<S, Surface = ViewRenderContext<S>> extends Lit
   }
 
   override disconnectedCallback(): void {
-    super.disconnectedCallback();
     // The controller is object-owned, not DOM-owned: facade subscriptions keep
-    // working while detached. Only external DOM resources are released here —
-    // and a shared draft's session, unless the element was only moved.
-    queueMicrotask(() => {
-      if (!this.isConnected) this.#controller?.close();
-    });
+    // working while detached. Only external DOM resources are released here.
+    super.disconnectedCallback();
     window.removeEventListener('hashchange', this.#onHashChange);
     this.#review?.withdraw();
     this.#review = null;
@@ -751,7 +754,6 @@ export abstract class ViewElement<S, Surface = ViewRenderContext<S>> extends Lit
   /** A parser may upgrade the element before appending its child nodes: wait one microtask, then fall back to `emptyBase()` so a genuinely empty element still renders. */
   #start(attempt = 0): void {
     if (this.#controller) {
-      this.#controller.reopen();
       this.#subscribe();
       return;
     }
@@ -825,8 +827,7 @@ export abstract class ViewElement<S, Surface = ViewRenderContext<S>> extends Lit
   }
 
   get api(): ViewApi<S> {
-    this.#api ??= this.#createApi();
-    return this.#api;
+    return this.#draftHost.api;
   }
 
   /** Resolves once this element has read its own base and owns its controller. `api.ready` resolves later for a page's content: after the page hands it its part of the draft. */
@@ -2079,10 +2080,6 @@ export abstract class ViewElement<S, Surface = ViewRenderContext<S>> extends Lit
     };
   }
 
-  #createApi(): ViewApi<S> {
-    return createViewApi(this.#facadeSource(), this);
-  }
-
   #snapshot(): ViewSnapshot<S> {
     return snapshotOf(this.#facadeSource());
   }
@@ -2108,27 +2105,16 @@ export abstract class ViewElement<S, Surface = ViewRenderContext<S>> extends Lit
     this.#warnLegacyMemo();
     this.#navigation = board || this.hashMode === 'off' ? EMPTY_NAVIGATION : readNavigationFromHash();
     this.#boardLocale = this.locale;
-    const storageKey = this.storageKey;
-    // A host may share the draft; it is asked once, before the draft is restored.
-    const sync = board
-      ? undefined
-      : requestDraftSync(this, {
-          storageKey: storageKey ?? defaultStorageKey(this.definition.name),
-          template: this.definition.name,
-        });
-    this.#controller = new DraftController<S>({
+    const controller = this.#draftHost.open({
       definition: this.definition,
       base,
-      storage: board || sync !== undefined ? null : this.#resolveStorage(),
       grill: { grill: this.#grill, locale: this.locale },
-      ...(typeof storageKey === 'string' ? { storageKey } : {}),
-      ...(sync === undefined ? {} : { sync }),
       // A board's draft is the page's, and the page judges it.
       settled: () => !board && this.#baseData.error === null && this.#grillError === null && this.draftSettled(),
     });
     this.#subscribe();
     // The draft drops what the change log says the author handled.
-    if (!board) this.#controller.setAddressed(this.#notices.log?.addressed ?? EMPTY_ADDRESSED);
+    if (!board) controller.setAddressed(this.#notices.log?.addressed ?? EMPTY_ADDRESSED);
     this.#refreshCommentTargets();
     this.#canonicalizeNavigation(true);
     this.#resolveStarted?.();
@@ -2145,12 +2131,6 @@ export abstract class ViewElement<S, Surface = ViewRenderContext<S>> extends Lit
     console.warn(
       `[dev-process-kit] <${this.tagName.toLowerCase()}> no longer shows slot="${LEGACY_MEMO_SLOT}"; slot each piece as slot="${SUPPLEMENT_SLOT}" data-name="…" instead.`,
     );
-  }
-
-  #resolveStorage(): DraftStorage | null {
-    if (this.storage === 'off') return null;
-    if (this.storage === 'memory') return new MemoryDraftStorage();
-    return defaultStorage();
   }
 
   /** A page overrides it to look at its own children only, past the scripts of its boards. */

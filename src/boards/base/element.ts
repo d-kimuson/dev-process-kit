@@ -1,6 +1,7 @@
 import { LitElement, html, nothing, type CSSResultGroup, type TemplateResult } from 'lit';
 
 import type { ContextMenuActions, ContextMenuGroup, ContextMenuRequest } from '../../core/context-menu/types';
+import type { DraftController } from '../../core/controller';
 import type { ViewportController } from '../../core/dom/viewport';
 import type { DetailIntent } from '../../core/panel/model';
 import type { ElementActionReplay, ElementActionStep } from '../../core/replay';
@@ -23,9 +24,8 @@ import { defineTooltip } from '../../components/tooltip/index';
 import { COMMENT_ACTION } from '../../core/action';
 import { toTagMatch } from '../../core/board-model';
 import { contextMenuMessages } from '../../core/context-menu/messages';
-import { DraftController } from '../../core/controller';
 import { diagramBoardDefinition, type DiagramBoardState } from '../../core/diagram-board';
-import { defaultStorageKey } from '../../core/dom/draft-storage';
+import { DraftHostController } from '../../core/draft-host-controller';
 import { settingsRootOf } from '../../core/element';
 import { ElementActionHost } from '../../core/element-action-host-controller';
 import { elementActionsFor, type ComponentSnapshot, type ElementActionResult } from '../../core/element-actions';
@@ -47,9 +47,8 @@ import {
   type PanelSectionHandle,
   type PanelSectionSpec,
 } from '../../core/panel/dom/host';
-import { createViewApi, snapshotOf, type ViewFacadeSource } from '../../core/shell/api';
+import { snapshotOf, type ViewFacadeSource } from '../../core/shell/api';
 import { BASE_DATA_EXCLUDE } from '../../core/shell/base-data';
-import { requestDraftSync } from '../../core/sync/request';
 import { toTarget } from '../../core/target';
 import { watchShortenedLabels } from '../../core/tooltip/watch';
 import { observeJsonChild } from '../../lib/dom/base-data';
@@ -153,8 +152,12 @@ export abstract class BoardChromeBase<D, S extends SelectionRef = GraphSelection
     this.#actions.reset();
   });
   /** Forwards to the page when hosted (`board !== null`); owns real persistence standalone. */
-  #boardController: DraftController<DiagramBoardState> | null = null;
-  #boardApi: ViewApi<DiagramBoardState> | null = null;
+  readonly #draftHost = new DraftHostController<DiagramBoardState>(this, {
+    hosted: () => this.board !== null,
+    storageKey: () => null,
+    storage: () => null,
+    facade: () => this.#boardFacadeSource(),
+  });
 
   constructor() {
     super();
@@ -186,7 +189,6 @@ export abstract class BoardChromeBase<D, S extends SelectionRef = GraphSelection
     // A board's children are its own; an enclosing page's provider scan must
     // not also treat this element as a flat, directly-owned component.
     if (this.board !== null) this.#ensureBoardController();
-    this.#boardController?.reopen();
   }
 
   override disconnectedCallback(): void {
@@ -199,10 +201,6 @@ export abstract class BoardChromeBase<D, S extends SelectionRef = GraphSelection
     this.#withdrawDetail = null;
     this.#withdrawSections();
     this.#panelHost = null;
-    // A shared draft's session ends with the element, unless it was only moved.
-    queueMicrotask(() => {
-      if (!this.isConnected) this.#boardController?.close();
-    });
   }
 
   protected override willUpdate(changed: Map<PropertyKey, unknown>): void {
@@ -331,16 +329,16 @@ export abstract class BoardChromeBase<D, S extends SelectionRef = GraphSelection
 
   /** `null` before its controller exists. */
   get componentSnapshot(): ComponentSnapshot | null {
-    return this.#boardController?.componentSnapshot ?? null;
+    return this.#draftHost.draft?.componentSnapshot ?? null;
   }
 
   get api(): ViewApi<DiagramBoardState> {
-    this.#boardApi ??= createViewApi(this.#boardFacadeSource(), this);
-    return this.#boardApi;
+    return this.#draftHost.api;
   }
 
   #ensureBoardController(): DraftController<DiagramBoardState> {
-    if (this.#boardController) return this.#boardController;
+    const existing = this.#draftHost.draft;
+    if (existing !== null) return existing;
     const hosted = this.board !== null;
     // Bare: the definition is captured once, so freshness comes from
     // `setComponentSnapshot` below instead.
@@ -349,18 +347,7 @@ export abstract class BoardChromeBase<D, S extends SelectionRef = GraphSelection
       label: this.boardLabel(),
       addable: this.boardAddable(),
     });
-    // On its own, a board asks once whether a host shares its draft.
-    const sync = hosted
-      ? undefined
-      : requestDraftSync(this, { storageKey: defaultStorageKey(definition.name), template: definition.name });
-    const controller = new DraftController<DiagramBoardState>(
-      hosted
-        ? { definition, base: {}, storage: null }
-        : sync === undefined
-          ? { definition, base: {} }
-          : { definition, base: {}, sync },
-    );
-    this.#boardController = controller;
+    const controller = this.#draftHost.open({ definition, base: {} });
     if (hosted) this.dataset['template'] = definition.name;
     controller.subscribe(() => this.#onBoardChange());
     this.#onBoardChange();
@@ -368,8 +355,8 @@ export abstract class BoardChromeBase<D, S extends SelectionRef = GraphSelection
   }
 
   #onBoardChange(): void {
-    const controller = this.#boardController;
-    if (!controller) return;
+    const controller = this.#draftHost.draft;
+    if (controller === null) return;
     const provider = this.#providerId();
     this.elementActions = elementActionsFor(controller.actions, provider);
     controller.setComponentSnapshot({
