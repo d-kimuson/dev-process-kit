@@ -14,6 +14,8 @@ import { parseDelegationPokerBase, type DelegationPokerState } from './model';
 import { presentBoard } from './present';
 
 const m = delegationPokerMessages('en');
+/** A board with no notes on it: the badge count is the template's, not the presentation's. */
+const noComments = (): number => 0;
 const definition = delegationPokerDefinitionFor('en');
 
 const base = {
@@ -163,10 +165,10 @@ describe('delegation poker actions', () => {
 
 describe('delegation poker board', () => {
   const rowOf = (s: DelegationPokerState, id: string, mode: 'strict' | 'lax' = 'lax') =>
-    presentBoard(m, s, mode).rows.find((row) => row.id === id);
+    presentBoard(m, s, mode, noComments).rows.find((row) => row.id === id);
 
   it('heads the seven levels with their names and the phrase for the two parties', () => {
-    const { levels } = presentBoard(m, state(), 'lax');
+    const { levels } = presentBoard(m, state(), 'lax', noComments);
     expect(levels.map((level) => level.name)).toEqual([
       'Tell',
       'Sell',
@@ -182,9 +184,9 @@ describe('delegation poker board', () => {
 
   it('phrases the levels from the party names alone, defaulting to Leaders and Team', () => {
     const empty = parseDelegationPokerBase({});
-    expect(presentBoard(m, empty, 'lax').levels[0]?.phrase).toBe('Leaders decide and tell Team');
+    expect(presentBoard(m, empty, 'lax', noComments).levels[0]?.phrase).toBe('Leaders decide and tell Team');
     const ja = delegationPokerMessages('ja');
-    expect(presentBoard(ja, empty, 'lax').levels[0]?.phrase).toBe('リーダーが決めて、チームに伝える');
+    expect(presentBoard(ja, empty, 'lax', noComments).levels[0]?.phrase).toBe('リーダーが決めて、チームに伝える');
   });
 
   it('keeps the other players’ cards face down until the reader plays on that row', () => {
@@ -222,7 +224,7 @@ describe('delegation poker board', () => {
 
   it('counts how far the reader has come', () => {
     const played = apply(state(), delegationPokerAction.playCard('deps', 4)) ?? state();
-    expect(presentBoard(m, played, 'lax').progress).toEqual({ played: 1, agreed: 1, total: 3 });
+    expect(presentBoard(m, played, 'lax', noComments).progress).toEqual({ played: 1, agreed: 1, total: 3 });
   });
 });
 

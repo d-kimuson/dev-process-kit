@@ -1,17 +1,9 @@
 import { html, nothing, type TemplateResult } from 'lit';
 
+import type { PendingPlay } from '../intents';
 import type { DelegationPokerMessages } from '../messages';
-import type { DelegationLevel } from '../model';
 
 import { onCheckedChange } from '../../../lib/dom/events';
-
-export type PendingPlay = {
-  readonly decisionId: string;
-  readonly decisionName: string;
-  readonly level: DelegationLevel;
-  /** "Don't ask again" is ticked. */
-  readonly skip: boolean;
-};
 
 export type ConfirmHandlers = {
   readonly toggleSkip: (skip: boolean) => void;

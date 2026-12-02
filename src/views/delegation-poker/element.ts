@@ -2,29 +2,32 @@ import { html } from 'lit';
 
 import type { Locale } from '../../core/i18n';
 import type { ShellRegions, ViewRenderContext } from '../../core/shell/contracts';
-import type { PokerHandlers } from './render/shared';
+import type { DelegationPokerState } from './model';
 
 import { ViewElement } from '../../core/element';
-import { assertNever } from '../../core/schema';
 import { SelectControllerRegistry } from '../../core/select/controller';
-import { createEntityId } from '../../core/target';
-import { delegationPokerAction } from './actions';
 import { skipConfirmPreference, type SkipConfirmPreference } from './confirm-preference';
 import { delegationPokerDefinitionFor } from './definition';
-import { delegationPokerMessages, type DelegationPokerMessages } from './messages';
-import { parsePlayMode, playIntent } from './mode';
-import { allDelegationPokerIds, type DelegationPokerState } from './model';
+import { delegationPokerIntents, type PendingPlay, type PokerIntents } from './intents';
+import { delegationPokerMessages } from './messages';
+import { parsePlayMode } from './mode';
+import { presentPokerPage, type PokerPageView } from './present';
 import { renderBoard, renderEmpty, renderSummary } from './render/board';
-import { renderConfirm, type ConfirmHandlers, type PendingPlay } from './render/confirm';
+import { renderConfirm, type ConfirmHandlers } from './render/confirm';
 import { delegationPokerStyles } from './styles';
 
 type Context = ViewRenderContext<DelegationPokerState>;
+
+export type DelegationPokerSurface = {
+  readonly vm: PokerPageView;
+  readonly intents: PokerIntents;
+};
 
 /**
  * `<dpk-view-delegation-poker>` — the element keeps only what `mode="strict"` needs on top of the
  * board: the card awaiting confirmation, and the reader's opt-out.
  */
-export class DpkViewDelegationPoker extends ViewElement<DelegationPokerState> {
+export class DpkViewDelegationPoker extends ViewElement<DelegationPokerState, DelegationPokerSurface> {
   static override styles = [ViewElement.styles, delegationPokerStyles];
 
   static override properties = {
@@ -61,14 +64,21 @@ export class DpkViewDelegationPoker extends ViewElement<DelegationPokerState> {
     return delegationPokerDefinitionFor(locale);
   }
 
-  protected override renderRegions(context: Context): ShellRegions {
+  protected override renderSurface(context: Context): DelegationPokerSurface {
     const m = delegationPokerMessages(this.locale);
-    const handlers = this.#handlers(context, m);
-    const props = { context, handlers, m, mode: parsePlayMode(this.mode), agreeSelects: this.#agreeSelects };
-    const body = context.state.decisions.length === 0 ? renderEmpty(props) : renderBoard(props);
+    const intents = this.#intents(context);
+    return {
+      vm: presentPokerPage(m, context.state, parsePlayMode(this.mode), context.commentCount),
+      intents,
+    };
+  }
+
+  protected override renderRegions({ vm, intents }: DelegationPokerSurface): ShellRegions {
+    const props = { vm, intents, m: delegationPokerMessages(this.locale), agreeSelects: this.#agreeSelects };
+    const body = vm.board.rows.length === 0 ? renderEmpty(props) : renderBoard(props);
     return {
       header: renderSummary(props),
-      main: html`${body}${renderConfirm(m, this.pending, this.#confirmHandlers(context))}`,
+      main: html`${body}${renderConfirm(props.m, this.pending, this.#confirmHandlers(intents))}`,
     };
   }
 
@@ -86,44 +96,22 @@ export class DpkViewDelegationPoker extends ViewElement<DelegationPokerState> {
       ?.focus();
   }
 
-  #handlers(context: Context, m: DelegationPokerMessages): PokerHandlers {
-    return {
-      play: (decisionId, level) => {
-        const decision = context.state.decisions.find((candidate) => candidate.id === decisionId);
-        if (decision === undefined) return;
-        const intent = playIntent(parsePlayMode(this.mode), decision, this.skipConfirm);
-        switch (intent.kind) {
-          case 'play':
-            context.dispatch(delegationPokerAction.playCard(decisionId, level));
-            return;
-          case 'confirm':
-            this.pending = { decisionId, decisionName: decision.name, level, skip: false };
-            this.#focus = 'dialog';
-            return;
-          case 'locked':
-            return;
-          default:
-            assertNever(intent);
-        }
+  #intents(context: Context): PokerIntents {
+    return delegationPokerIntents(
+      context,
+      delegationPokerMessages(this.locale),
+      parsePlayMode(this.mode),
+      this.skipConfirm,
+      {
+        confirm: (pending) => {
+          this.pending = pending;
+          this.#focus = 'dialog';
+        },
       },
-      agree: (decisionId, level) => {
-        context.dispatch(delegationPokerAction.agreeLevel(decisionId, level));
-      },
-      addDecision: () => {
-        const id = createEntityId('decision', allDelegationPokerIds(context.state));
-        context.dispatch(delegationPokerAction.addDecision(id, m.newDecision));
-      },
-      rename: (decisionId, name) => {
-        context.dispatch(delegationPokerAction.setDecisionName(decisionId, name));
-      },
-      deleteDecision: (decisionId) => {
-        context.dispatch(delegationPokerAction.deleteDecision(decisionId));
-      },
-      comment: (target) => this.requestComment(target),
-    };
+    );
   }
 
-  #confirmHandlers(context: Context): ConfirmHandlers {
+  #confirmHandlers(intents: PokerIntents): ConfirmHandlers {
     const close = (pending: PendingPlay): void => {
       this.pending = null;
       this.#focus = { decisionId: pending.decisionId, level: pending.level };
@@ -139,7 +127,7 @@ export class DpkViewDelegationPoker extends ViewElement<DelegationPokerState> {
           this.#preference?.remember();
           this.skipConfirm = true;
         }
-        context.dispatch(delegationPokerAction.playCard(pending.decisionId, pending.level));
+        intents.applyPlay(pending.decisionId, pending.level);
         close(pending);
       },
       cancel: () => {
