@@ -147,66 +147,107 @@ describe('usm tasks tab', () => {
     document.body.innerHTML = '';
   });
 
-  it('gives each member a column, in member order, and the unassigned stories the last one', async () => {
+  const cellsOf = (el: DpkViewUsm) =>
+    [...el.shadowRoot!.querySelectorAll<HTMLElement>('.tasks-cell')].map((cell) => ({
+      member: cell.dataset['member'],
+      status: cell.dataset['status'],
+      cards: [...cell.querySelectorAll('[data-story]')].map((card) => card.getAttribute('data-story')),
+    }));
+
+  it('is a swimlane matrix: members down the side, statuses across, cards in the cell of both', async () => {
     const el = mount('#tab=tasks');
     await settle(el);
     const section = el.shadowRoot!.querySelector('[data-testid="usm-tasks"]')!;
-    expect([...section.querySelectorAll('[data-column]')].map((lane) => lane.getAttribute('data-column'))).toEqual([
+    expect([...section.querySelectorAll('.tasks-row-head')].map((head) => head.getAttribute('data-member'))).toEqual([
       'aoki',
       'mori',
       '',
     ]);
-    const cardsIn = (column: string) =>
-      [...section.querySelectorAll(`[data-testid="tasks-column-${column}"] [data-story]`)].map((card) =>
-        card.getAttribute('data-story'),
-      );
-    expect(cardsIn('aoki')).toEqual(['u1', 'u4']);
-    expect(cardsIn('mori')).toEqual(['u2']);
-    expect(cardsIn('')).toEqual(['u3']);
-    expect(section.querySelector('[data-column=""] .tasks-lane-name')?.textContent).toBe(m.unassigned);
+    expect([...section.querySelectorAll('.tasks-col-head')].map((head) => head.getAttribute('data-status'))).toEqual([
+      'idea',
+      'done',
+    ]);
+    const cells = cellsOf(el);
+    const cardsIn = (member: string, status: string) =>
+      cells.find((cell) => cell.member === member && cell.status === status)?.cards;
+    expect(cardsIn('aoki', 'done')).toEqual(['u1']);
+    expect(cardsIn('aoki', 'idea')).toEqual(['u4']);
+    expect(cardsIn('mori', 'idea')).toEqual(['u2']);
+    expect(cardsIn('', 'idea')).toEqual(['u3']);
+    expect(cardsIn('mori', 'done')).toEqual([]);
+    // the unassigned row is named as such, and both heads count
+    expect(section.querySelector('.tasks-row-head[data-member=""] .tasks-head-name')?.textContent).toBe(m.unassigned);
+    expect(
+      [...section.querySelectorAll('.tasks-col-head .tasks-head-count')].map((count) => count.textContent),
+    ).toEqual(['3', '1']);
+    expect(
+      [...section.querySelectorAll('.tasks-row-head .tasks-head-count')].map((count) => count.textContent),
+    ).toEqual(['2', '1', '1']);
   });
 
-  it('moves a card to another member as a change of the draft, which can be undone', async () => {
+  it('changes the assignee when a card is dropped on another member’s cell, as a change that can be undone', async () => {
     const el = mount('#tab=tasks');
     await settle(el);
-    const lane = el.shadowRoot!.querySelector('[data-testid="usm-tasks"] [data-column="mori"]')!;
-    dropOn(lane, 'story:u1');
+    dropOn(el.shadowRoot!.querySelector('[data-testid="tasks-cell-mori-done"]')!, 'story:u1');
     await settle(el);
     expect(el.api.actions.at(-1)).toMatchObject({
       type: 'SET_STORY_ASSIGNEE',
       target: { type: 'story', id: 'u1' },
       payload: { memberId: 'mori' },
     });
-    expect(el.api.state.stories.find((story) => story.id === 'u1')?.assigneeId).toBe('mori');
-    const cardsIn = (column: string) =>
-      [...el.shadowRoot!.querySelectorAll(`[data-testid="tasks-column-${column}"] [data-story]`)].map((card) =>
-        card.getAttribute('data-story'),
-      );
-    expect(cardsIn('mori')).toEqual(['u1', 'u2']);
-    expect(cardsIn('aoki')).toEqual(['u4']);
+    expect(el.api.state.stories.find((story) => story.id === 'u1')).toMatchObject({
+      assigneeId: 'mori',
+      statusId: 'done',
+    });
 
     el.controller.undo();
     await settle(el);
-    expect(cardsIn('aoki')).toEqual(['u1', 'u4']);
-    expect(cardsIn('mori')).toEqual(['u2']);
+    expect(el.api.state.stories.find((story) => story.id === 'u1')?.assigneeId).toBe('aoki');
   });
 
-  it('moves a card to the unassigned column as no member at all', async () => {
+  it('changes the status when a card is dropped on another status’s cell', async () => {
     const el = mount('#tab=tasks');
     await settle(el);
-    dropOn(el.shadowRoot!.querySelector('[data-testid="usm-tasks"] [data-column=""]')!, 'story:u2');
+    dropOn(el.shadowRoot!.querySelector('[data-testid="tasks-cell-aoki-done"]')!, 'story:u4');
     await settle(el);
-    expect(el.api.actions.at(-1)).toMatchObject({
-      type: 'SET_STORY_ASSIGNEE',
-      payload: { memberId: null },
+    expect(el.api.actions.map((action) => action.type)).toEqual(['SET_STORY_STATUS']);
+    expect(el.api.state.stories.find((story) => story.id === 'u4')).toMatchObject({
+      assigneeId: 'aoki',
+      statusId: 'done',
     });
-    expect(el.api.state.stories.find((story) => story.id === 'u2')?.assigneeId).toBeUndefined();
+  });
+
+  it('changes both when the cell is another member and another status', async () => {
+    const el = mount('#tab=tasks');
+    await settle(el);
+    dropOn(el.shadowRoot!.querySelector('[data-testid="tasks-cell-mori-done"]')!, 'story:u4');
+    await settle(el);
+    expect(el.api.actions.map((action) => action.type)).toEqual(['SET_STORY_ASSIGNEE', 'SET_STORY_STATUS']);
+    expect(el.api.state.stories.find((story) => story.id === 'u4')).toMatchObject({
+      assigneeId: 'mori',
+      statusId: 'done',
+    });
+    el.controller.undo();
+    el.controller.undo();
+    await settle(el);
+    expect(el.api.state.stories.find((story) => story.id === 'u4')).toMatchObject({
+      assigneeId: 'aoki',
+      statusId: 'idea',
+    });
+  });
+
+  it('records nothing when a card is dropped on the cell it already stands in', async () => {
+    const el = mount('#tab=tasks');
+    await settle(el);
+    dropOn(el.shadowRoot!.querySelector('[data-testid="tasks-cell-aoki-done"]')!, 'story:u1');
+    await settle(el);
+    expect(el.api.actions).toHaveLength(0);
   });
 
   it('opens the story detail when a card is picked', async () => {
     const el = mount('#tab=tasks');
     await settle(el);
-    (el.shadowRoot!.querySelector('[data-testid="tasks-column-aoki"] [data-story="u1"]') as HTMLElement).click();
+    (el.shadowRoot!.querySelector('[data-testid="tasks-cell-aoki-done"] [data-story="u1"]') as HTMLElement).click();
     await settle(el);
     expect(el.api.navigation).toMatchObject({ tab: 'tasks', story: 'u1' });
     expect(storyDetailOf(el)).not.toBeNull();

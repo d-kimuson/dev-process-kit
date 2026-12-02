@@ -671,272 +671,6 @@ export const usmStyles = css`
   /* ------------------------------------------------- dependencies tab */
 
   /*
-   * The graph is a canvas that pans inside, so it takes the height left under
-   * the tabs instead of scrolling the page, the way the map does; the panel
-   * around it fills what is left of that height.
-   */
-  .dpk-main-body:has(> .usm-dependencies) {
-    flex: 1 1 0;
-    min-height: 0;
-    grid-template-rows: auto minmax(0, 1fr);
-    padding-bottom: 16px;
-  }
-  .usm-dependencies {
-    display: flex;
-    flex-direction: column;
-    min-height: 0;
-    padding-top: 12px;
-  }
-  .dep-panel {
-    --dpk-dialog-panel-height: 100%;
-    display: flex;
-    flex: 1 1 auto;
-    flex-direction: column;
-    min-height: 0;
-  }
-  /* The panel's own head carries the counts and what the marks mean, not a
-     second copy of the tab's name. */
-  .dep-head {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 4px 14px;
-    min-width: 0;
-  }
-  .dep-summary,
-  .dep-unrelated {
-    color: var(--dpk-ink-soft);
-    font-family: var(--dpk-mono);
-    font-size: 11.5px;
-  }
-  .dep-legend {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 12px;
-    color: var(--dpk-ink-soft);
-    font-size: 11.5px;
-  }
-  .dep-legend-item {
-    display: inline-flex;
-    align-items: center;
-    gap: 5px;
-  }
-  .dep-legend-item::before {
-    content: '';
-    width: 8px;
-    height: 8px;
-    border-radius: 999px;
-    background: var(--dpk-ink-faint);
-  }
-  .dep-legend-item[data-kind='critical']::before {
-    background: var(--dpk-blue);
-  }
-  .dep-legend-item[data-kind='finished']::before {
-    opacity: 0.4;
-  }
-  .dep-hint {
-    padding: 0 16px 8px;
-    color: var(--dpk-ink-soft);
-    font-size: 12px;
-  }
-  /* The lines run behind the boxes, in world pixels, and take no pointer. */
-  .dep-lines {
-    position: absolute;
-    top: 0;
-    left: 0;
-    overflow: visible;
-    pointer-events: none;
-  }
-  .dep-line {
-    fill: none;
-    stroke: var(--dpk-rule-strong);
-    stroke-width: 1.5;
-  }
-  .dep-line[data-critical='true'] {
-    stroke: var(--dpk-blue);
-    stroke-width: 2.5;
-  }
-  .dep-arrow {
-    fill: var(--dpk-ink-faint);
-  }
-  .dep-arrow[data-kind='critical'] {
-    fill: var(--dpk-blue);
-  }
-  /* A story that is finished no longer holds anyone up: it reads as background. */
-  .dep-node[data-finished='true'] {
-    opacity: 0.42;
-  }
-  .dep-node[data-finished='true']:hover,
-  .dep-node[data-finished='true']:focus-visible {
-    opacity: 0.85;
-  }
-  .dep-node[data-critical='true'] {
-    border-color: var(--dpk-blue);
-    box-shadow:
-      var(--dpk-bevel),
-      var(--dpk-shadow-sm),
-      inset 0 0 0 1px var(--dpk-blue);
-  }
-  .dep-node[aria-current='true'] {
-    background: var(--dpk-paper-inset);
-    border-color: var(--dpk-ink-soft);
-  }
-  .dep-node {
-    position: absolute;
-    display: grid;
-    gap: 3px;
-    align-content: center;
-    padding: 7px 10px;
-    border: 1px solid color-mix(in oklab, var(--usm-tone) 34%, var(--dpk-rule));
-    border-radius: var(--dpk-radius);
-    background: var(--dpk-paper-raised);
-    color: var(--dpk-ink);
-    font-family: inherit;
-    text-align: left;
-    box-shadow: var(--dpk-bevel), var(--dpk-shadow-xs);
-    cursor: pointer;
-  }
-  .dep-node:hover {
-    border-color: color-mix(in oklab, var(--usm-tone) 62%, var(--dpk-rule));
-  }
-  .dep-node:focus-visible {
-    outline: none;
-    box-shadow: var(--dpk-focus);
-  }
-  .dep-node-head {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    min-width: 0;
-  }
-  .dep-node-name {
-    overflow: hidden;
-    font-size: var(--dpk-text-sm);
-    font-weight: 600;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-  .dep-node-meta {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    min-width: 0;
-    color: var(--dpk-ink-soft);
-    font-family: var(--dpk-mono);
-    font-size: 10.5px;
-  }
-  .dep-node-key {
-    flex: none;
-  }
-  .dep-node-place {
-    overflow: hidden;
-    font-family: var(--dpk-body);
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-  /* The critical-path mark: one dot in the corner the arrow leaves from. */
-  .dep-node-mark {
-    position: absolute;
-    top: 7px;
-    right: 8px;
-    width: 6px;
-    height: 6px;
-    border-radius: 999px;
-    background: var(--dpk-blue);
-  }
-
-  /* -------------------------------------------------------- tasks tab */
-
-  .usm-tasks {
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
-    min-height: 0;
-    padding: 12px 0 8px;
-  }
-  /* The lanes scroll sideways on their own — never the page — once they no
-     longer fit, the way the kanban board draws its columns. */
-  .tasks-lanes {
-    display: flex;
-    align-items: flex-start;
-    gap: 12px;
-    max-width: 100%;
-    padding-bottom: 4px;
-    overflow-x: auto;
-    overscroll-behavior-x: contain;
-  }
-  .tasks-lane {
-    display: flex;
-    flex: 1 1 232px;
-    flex-direction: column;
-    gap: 8px;
-    min-width: 232px;
-    max-width: 320px;
-    padding: 10px;
-    border: 1px solid var(--dpk-rule);
-    border-radius: var(--dpk-radius-lg);
-    background: var(--dpk-paper-sunken);
-    box-shadow: inset 0 1px 3px var(--dpk-shade-1);
-    transition:
-      border-color 120ms var(--dpk-ease),
-      background 120ms var(--dpk-ease);
-  }
-  .tasks-lane[data-drop='true'] {
-    border-color: var(--dpk-blue);
-    background: var(--dpk-paper-inset);
-  }
-  .tasks-lane-head {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    padding: 0 2px;
-  }
-  .tasks-lane-member {
-    display: inline-flex;
-    align-items: center;
-    gap: 7px;
-    min-width: 0;
-  }
-  .tasks-lane-avatar {
-    --tone: var(--usm-tone);
-  }
-  .tasks-lane-name {
-    overflow: hidden;
-    color: var(--dpk-ink);
-    font-size: 12.5px;
-    font-weight: 650;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-  .tasks-lane-count {
-    flex: none;
-    margin-left: auto;
-    padding: 1px 7px;
-    border-radius: 999px;
-    background: var(--dpk-paper-raised);
-    color: var(--dpk-ink-soft);
-    font-family: var(--dpk-mono);
-    font-size: 11px;
-    font-weight: 600;
-    font-variant-numeric: tabular-nums;
-    box-shadow: var(--dpk-bevel), var(--dpk-shadow-xs);
-  }
-  .tasks-cards {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-    min-height: 44px;
-  }
-  .tasks-lane-empty {
-    margin: 0;
-    padding: 10px 2px;
-    color: var(--dpk-ink-faint);
-    font-size: 12px;
-  }
-  /* ------------------------------------------------- dependencies tab */
-
-  /*
    * The figure is the kit's diagram: it fits the column and scrolls sideways
    * when it cannot, so the tab takes the height it needs instead of a canvas.
    */
@@ -1072,5 +806,122 @@ export const usmStyles = css`
     border-radius: 999px;
     background: var(--dpk-ink-faint);
     opacity: 0.45;
+  }
+
+  /* -------------------------------------------------------- tasks tab */
+
+  /*
+   * A swimlane matrix: the members down the side, the statuses across, and a
+   * card in the cell of the pair it stands in. It takes the height left under
+   * the tabs and scrolls itself, so both heads stay in view while the reader
+   * moves through the work — the way the map's own matrix does.
+   */
+  .dpk-main-body:has(> .usm-tasks) {
+    flex: 1 1 0;
+    min-height: 0;
+    grid-template-rows: auto minmax(0, 1fr);
+    padding-bottom: 16px;
+  }
+  .usm-tasks {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    padding-top: 12px;
+  }
+  .usm-tasks .empty {
+    margin-top: 4px;
+  }
+  .tasks-grid {
+    display: grid;
+    grid-template-columns: var(--tasks-head-width, 176px) repeat(var(--tasks-columns), minmax(224px, 1fr));
+    /* Each row is as tall as its fullest cell: no row may squeeze its cards. */
+    grid-auto-rows: min-content;
+    align-content: start;
+    max-width: 100%;
+    max-height: 100%;
+    overflow: auto;
+    overscroll-behavior: contain;
+    border: 1px solid var(--dpk-rule);
+    border-radius: var(--dpk-radius-lg);
+    background: var(--dpk-paper-raised);
+  }
+  /* Both heads stay put: a cell is read against the member and the status it is in. */
+  .tasks-corner,
+  .tasks-col-head,
+  .tasks-row-head {
+    position: sticky;
+    z-index: 2;
+    background: var(--dpk-paper-sunken);
+  }
+  .tasks-corner {
+    top: 0;
+    left: 0;
+    z-index: 3;
+    border-right: 1px solid var(--dpk-rule);
+    border-bottom: 1px solid var(--dpk-rule);
+  }
+  .tasks-col-head {
+    top: 0;
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    min-width: 0;
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--dpk-rule);
+    border-left: 1px solid var(--dpk-rule);
+  }
+  .tasks-row-head {
+    left: 0;
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    min-width: 0;
+    padding: 10px 12px;
+    border-right: 1px solid var(--dpk-rule);
+    border-bottom: 1px solid var(--dpk-rule);
+  }
+  /* The corner and the first column carry no left rule; the last row none under it. */
+  .tasks-head-name {
+    overflow: hidden;
+    color: var(--dpk-ink);
+    font-size: 12.5px;
+    font-weight: 650;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .tasks-avatar {
+    --tone: var(--usm-tone);
+  }
+  .tasks-head-count {
+    flex: none;
+    margin-left: auto;
+    padding: 1px 7px;
+    border-radius: 999px;
+    background: var(--dpk-paper-raised);
+    color: var(--dpk-ink-soft);
+    font-family: var(--dpk-mono);
+    font-size: 11px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    box-shadow: var(--dpk-bevel), var(--dpk-shadow-xs);
+  }
+  .tasks-cell {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-width: 0;
+    min-height: 72px;
+    padding: 8px;
+    border-bottom: 1px solid var(--dpk-rule);
+    border-left: 1px solid var(--dpk-rule);
+    background: var(--dpk-paper-raised);
+    transition:
+      background 120ms var(--dpk-ease),
+      box-shadow 120ms var(--dpk-ease);
+  }
+  /* The cell a card is over says so before it is dropped. */
+  .tasks-cell[data-drop='true'] {
+    background: color-mix(in srgb, var(--dpk-blue) 8%, var(--dpk-paper-raised));
+    box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--dpk-blue) 45%, transparent);
   }
 `;

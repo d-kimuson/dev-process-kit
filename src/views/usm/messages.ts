@@ -130,6 +130,7 @@ export const usmMessages = defineMessages({
 
     // -------------------------------------------------- tasks (page tab)
     tasksLaneEmpty: 'No stories',
+    tasksNoStatus: 'No status',
     tasksEmptyTitle: 'No stories yet',
     tasksEmptyBody: 'Add stories on the map and they appear here, one column per member.',
 
@@ -465,6 +466,7 @@ export const usmMessages = defineMessages({
 
     // ------------------------------------------------ タスク（ページのタブ）
     tasksLaneEmpty: 'ストーリーなし',
+    tasksNoStatus: 'ステータスなし',
     tasksEmptyTitle: 'ストーリーはまだありません',
     tasksEmptyBody: 'マップでストーリーを追加すると、担当者ごとの列にここへ並びます。',
 

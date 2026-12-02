@@ -59,7 +59,7 @@ import {
 import { renderSettingsSection } from './render/settings-section';
 import { selectedStoryOf, type StoryManage } from './render/story-detail';
 import { renderStoryTable } from './render/story-table';
-import { renderTaskBoard } from './render/tasks';
+import { renderTaskBoard, type TaskDrop } from './render/tasks';
 import { statusStyles } from './render/tone';
 import { storyKey } from './story-key';
 import { storyMenuGroup } from './story-menu';
@@ -330,9 +330,10 @@ export class DpkViewUsm extends ViewElement<UsmState> {
         return renderDependencyGraph(m, context, graph, selection, (id) => this.#onSelectStory(id));
       }
       case 'tasks':
-        return renderTaskBoard(m, context, presentTaskBoard(context.state), this.#drag, (storyId) =>
-          this.#onSelectStory(storyId),
-        );
+        return renderTaskBoard(m, context, presentTaskBoard(context.state), this.#drag, {
+          open: (storyId) => this.#onSelectStory(storyId),
+          dropOnCell: (drop) => this.#onTaskDrop(drop),
+        });
       case 'milestones':
         return renderMilestoneOverview(m, context, presentMilestoneOverview(context.state));
       case 'burndown':
@@ -440,6 +441,24 @@ export class DpkViewUsm extends ViewElement<UsmState> {
     }
     const input = resolveGroupDrop(context.state, activityId, milestoneId, story.id, drop.hoveredId, drop.place);
     if (input) context.dispatch(input);
+  }
+
+  /**
+   * A card dropped on another cell of the tasks board: its assignee, its
+   * status, or both. Each is a change of its own, so the activity log says
+   * which moved; only what the story does not already say is recorded.
+   */
+  #onTaskDrop(drop: TaskDrop): void {
+    const context = this.context();
+    const story = findStory(context.state, drop.storyId);
+    if (!story) return;
+    const target = { type: 'story', id: story.id };
+    if ((story.assigneeId ?? null) !== drop.memberId) {
+      context.dispatch({ type: 'SET_STORY_ASSIGNEE', target, payload: { memberId: drop.memberId } });
+    }
+    if (drop.statusId !== null && story.statusId !== drop.statusId) {
+      context.dispatch({ type: 'SET_STORY_STATUS', target, payload: { statusId: drop.statusId } });
+    }
   }
 
   /** `<dpk-matrix>` already resolved the landing anchor; this only turns it into an action. */
