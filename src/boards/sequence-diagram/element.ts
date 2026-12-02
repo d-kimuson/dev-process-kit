@@ -1,40 +1,38 @@
-import { html, svg, nothing, type CSSResultGroup, type TemplateResult } from 'lit';
+import { nothing, type CSSResultGroup, type TemplateResult } from 'lit';
 
 import type { CommentTargetOption } from '../../core/types';
-import type { LayoutPoint } from '../../lib/layout/layered';
 import type { CanvasDetail } from '../base/detail-fields';
 import type { ViewState } from '../base/viewport';
 
-import { END_MARKERS, edgeEnds } from '../../components/diagram/edge';
-import { iconChevronDown, iconChevronRight } from '../../core/icons';
 import { endFrame } from '../../lib/layout/path-steps';
 import { BoardCanvasChromeElement, CHROMELESS_FIGURE_PADDING } from '../base/element';
-import { tagStateMatches, type ElementState } from '../base/model';
+import { tagStateMatches } from '../base/model';
 import { diagramStyles } from '../base/styles';
 import { sequenceDiagramMessages } from './messages';
 import {
   emptySequenceData,
   flattenMessages,
-  messageLabelBox,
   layoutSequence,
   messageNumbers,
-  PARTICIPANT_PITCH,
   parseSequenceData,
   type SequenceDiagramData,
   type SequenceFragment,
   type SequenceItem,
   type SequenceLayout,
-  type SequenceMessage,
-  type SequenceParticipant,
 } from './model';
+import {
+  presentCanvas,
+  presentDetail,
+  presentRail,
+  type SequenceCanvasView,
+  type SequenceRailView,
+  type SequenceSelection,
+  type SequenceSource,
+} from './present';
+import { renderCanvas, renderRail, type SequenceHandlers } from './render/canvas';
 import { sequenceStyles } from './styles';
 
-/** Each participant takes the next hue in turn, and the messages it sends carry that hue. */
-const PARTICIPANT_HUES = ['blue', 'violet', 'green', 'amber'] as const;
-
-export type SequenceSelection =
-  | { readonly kind: 'participant'; readonly id: string }
-  | { readonly kind: 'message'; readonly id: string };
+export type { SequenceSelection };
 
 /**
  * Interaction diagram: participants on a rail, messages as numbered rows. It
@@ -124,34 +122,7 @@ export class DpkBoardSequenceDiagram extends BoardCanvasChromeElement<SequenceDi
   }
 
   protected override detailFields(selection: SequenceSelection): CanvasDetail | null {
-    const m = sequenceDiagramMessages(this.locale);
-    const items = this.items();
-    const participantName = (id: string) => items.participants.find((participant) => participant.id === id)?.name ?? id;
-    if (selection.kind === 'participant') {
-      const participant = items.participants.find((candidate) => candidate.id === selection.id);
-      if (participant === undefined) return null;
-      return {
-        kind: m.participant,
-        name: participant.name,
-        fields: [
-          { label: m.detailRole, value: participant.role },
-          { label: m.detailDescription, value: participant.description },
-        ],
-      };
-    }
-    const message = flattenMessages(items.items).find((candidate) => candidate.id === selection.id);
-    if (message === undefined) return null;
-    const number = messageNumbers(items).get(message.id);
-    return {
-      kind: m.message,
-      name: number === undefined ? message.title : `${number} ${message.title}`,
-      fields: [
-        { label: m.detailFrom, value: participantName(message.from) },
-        { label: m.detailTo, value: participantName(message.to) },
-        { label: m.detailGuard, value: message.guard },
-        { label: m.detailLabel(message.style), value: message.detail },
-      ],
-    };
+    return presentDetail(this.items(), selection, sequenceDiagramMessages(this.locale));
   }
 
   protected override tagItems(): readonly (readonly string[])[] {
@@ -214,11 +185,6 @@ export class DpkBoardSequenceDiagram extends BoardCanvasChromeElement<SequenceDi
     }
   }
 
-  #tooltip(message: SequenceMessage, m: ReturnType<typeof sequenceDiagramMessages>): string {
-    const detail = message.detail === null ? null : `${m.detailLabel(message.style)}: ${message.detail}`;
-    return [message.guard, detail].filter((value) => value !== null).join('\n') || message.title;
-  }
-
   #viewData(): SequenceDiagramData {
     const items = this.items();
     const apply = (entries: readonly SequenceItem[]): readonly SequenceItem[] =>
@@ -239,244 +205,55 @@ export class DpkBoardSequenceDiagram extends BoardCanvasChromeElement<SequenceDi
     );
   }
 
-  #toggleFragment(fragment: SequenceFragment): void {
-    this.#collapsed.set(fragment.id, !this.#isCollapsed(fragment));
+  #toggleFragment(id: string): void {
+    const fragment = this.#layout?.frames.find((frame) => frame.fragment.id === id)?.fragment;
+    const collapsed = this.#collapsed.get(id) ?? fragment?.collapsed ?? false;
+    this.#collapsed.set(id, !collapsed);
     this.requestUpdate();
   }
 
-  #messageState(id: string): ElementState {
-    const selected = this.selection?.kind === 'message' && this.selection.id === id;
-    const related = !selected && this.#relatedMessages.has(id);
+  #railView(): SequenceRailView | null {
+    const source = this.#source();
+    return source === null ? null : presentRail(source);
+  }
+
+  #canvasView(): SequenceCanvasView | null {
+    const source = this.#source();
+    return source === null ? null : presentCanvas(source, (points) => endFrame(points, 'end'));
+  }
+
+  #source(): SequenceSource | null {
+    const layout = this.#layout;
+    if (layout === null) return null;
     return {
-      selected,
-      related,
-      dimmed: this.selection !== null && !selected && !related,
-      depth: null,
+      data: this.#viewData(),
+      layout,
+      numbers: this.#numbers,
+      collapsed: (fragment) => this.#isCollapsed(fragment),
+      selection: this.selection,
+      relatedMessages: this.#relatedMessages,
+      relatedParticipants: this.#relatedParticipants,
+      m: sequenceDiagramMessages(this.locale),
+      commentRef: (kind, id) => this.commentRef(kind, id),
+      questionsOf: (item) => {
+        const questions = this.questionsOf(item);
+        return questions === nothing ? null : questions;
+      },
     };
   }
 
-  #participantState(id: string): ElementState {
-    const selected = this.selection?.kind === 'participant' && this.selection.id === id;
-    const related = !selected && this.#relatedParticipants.has(id);
-    return {
-      selected,
-      related,
-      dimmed: this.selection !== null && !selected && !related,
-      depth: null,
-    };
-  }
+  readonly #handlers: SequenceHandlers = {
+    openParticipant: (id) => this.openSelection({ kind: 'participant', id }),
+    openMessage: (id) => this.openSelection({ kind: 'message', id }),
+    toggleFragment: (id) => this.#toggleFragment(id),
+  };
 
   protected override renderAboveCanvas(): TemplateResult | typeof nothing {
-    const layout = this.#layout;
-    if (layout === null) return nothing;
-    const m = sequenceDiagramMessages(this.locale);
-    return html`
-      <div
-        class="sequence-rail"
-        role="group"
-        aria-label=${m.participants}
-        style="--sequence-pitch:${PARTICIPANT_PITCH}px"
-      >
-        <div class="sequence-rail-world">
-          ${layout.participants.map((participant) => this.#renderParticipant(participant, layout))}
-        </div>
-      </div>
-    `;
-  }
-
-  /** A toned message stands out in its tone; once any message is toned, the rest step back. */
-  #emphasis(message: SequenceMessage): { readonly className: string | false; readonly style: string } {
-    if (message.tone !== null) return { className: 'is-toned', style: `--sequence-tone:var(--dpk-${message.tone})` };
-    const anyToned = flattenMessages(this.items().items).some((candidate) => candidate.tone !== null);
-    return { className: anyToned && 'is-quiet', style: '' };
-  }
-
-  #hue(participantId: string): string {
-    const index = this.items().participants.findIndex((participant) => participant.id === participantId);
-    return `--sequence-hue:var(--dpk-${PARTICIPANT_HUES[Math.max(0, index) % PARTICIPANT_HUES.length]})`;
-  }
-
-  #renderParticipant(participant: SequenceParticipant, layout: SequenceLayout): TemplateResult {
-    const center = layout.x.get(participant.id) ?? 0;
-    const state = this.#participantState(participant.id);
-    return html`
-      <button
-        type="button"
-        class=${this.elementClass(state, 'sequence-participant', participant.external && 'is-external')}
-        data-participant=${participant.id}
-        data-grill-questions=${this.questionsOf(participant)}
-        data-dpk-target=${this.commentRef('participant', participant.id)}
-        style="--sequence-center:${center}px; ${this.#hue(participant.id)}"
-        aria-pressed=${state.selected ? 'true' : 'false'}
-        title=${participant.description ?? participant.name}
-        @click=${() => this.openSelection({ kind: 'participant', id: participant.id })}
-      >
-        <span class="sequence-symbol" aria-hidden="true">${participant.symbol ?? participant.name.slice(0, 2)}</span>
-        <span class="sequence-names">
-          <span class="sequence-name">${participant.name}</span>
-          ${participant.role === null ? nothing : html`<span class="sequence-role">${participant.role}</span>`}
-        </span>
-      </button>
-    `;
+    const view = this.#railView();
+    return view === null ? nothing : renderRail(view, this.#handlers);
   }
 
   protected override renderCanvas(): TemplateResult {
-    const layout = this.#layout;
-    if (layout === null) return html``;
-    const m = sequenceDiagramMessages(this.locale);
-    return html`
-      ${this.#renderEdges(layout, m)}
-      ${layout.frames.map(
-        (frame) => html`<div
-          class="sequence-frame"
-          style="left:${frame.x}px; top:${frame.y}px; width:${frame.width}px; height:${frame.height}px"
-        ></div>`,
-      )}
-      ${layout.frames.map((frame) =>
-        this.#renderFrameHeader(frame.fragment, frame.x, frame.y, frame.width, frame.count, m),
-      )}
-      ${layout.branches.map(
-        (branch) => html`<span
-          class="sequence-branch"
-          style="left:${branch.x}px; top:${branch.y}px; max-width:${branch.width}px"
-          title=${branch.label}
-          >[${branch.label}]</span
-        >`,
-      )}
-      ${layout.folds.map((fold) => {
-        const labels = fold.fragment.branches.map((branch) => `[${branch.label}]`).join(' / ');
-        return html`<span
-          class="sequence-fold"
-          style="left:${fold.x}px; top:${fold.y}px; max-width:${fold.width}px"
-          title=${labels}
-          >${labels}</span
-        >`;
-      })}
-      ${layout.rows.map((row) => this.#renderMessage(row.y, row.message, layout, m))}
-    `;
-  }
-
-  #renderEdges(layout: SequenceLayout, m: ReturnType<typeof sequenceDiagramMessages>): TemplateResult {
-    const lifelines = layout.participants.map(
-      (participant) =>
-        svg`<path
-          class="sequence-lifeline"
-          d=${`M${layout.x.get(participant.id) ?? 0} 0 V${layout.height}`}
-        ></path>`,
-    );
-    const dividers = layout.dividers.map(
-      (divider) => svg`<path class="sequence-divider" d=${`M${divider.x} ${divider.y} h${divider.width}`}></path>`,
-    );
-    const messages = layout.rows.map((row) => {
-      const from = layout.x.get(row.message.from) ?? 0;
-      const to = layout.x.get(row.message.to) ?? 0;
-      const self = from === to;
-      // A message is a hand-drawn line (a self-message is a square loop), so the
-      // board keeps its own `sequence-message` path and only adds the inline head.
-      const d = self ? `M${from} ${row.y} h42 v25 H${from}` : `M${from} ${row.y} H${to}`;
-      const points: readonly LayoutPoint[] = self
-        ? [
-            { x: from, y: row.y },
-            { x: from + 42, y: row.y },
-            { x: from + 42, y: row.y + 25 },
-            { x: from, y: row.y + 25 },
-          ]
-        : [
-            { x: from, y: row.y },
-            { x: to, y: row.y },
-          ];
-      const state = this.#messageState(row.message.id);
-      // Async is an open head; every other style keeps a filled arrow. Selection
-      // and relation recolour the head through `--d-edge-line`.
-      const marker = row.message.style === 'async' ? END_MARKERS.openArrow : END_MARKERS.arrow;
-      const select = () => this.openSelection({ kind: 'message', id: row.message.id });
-      const emphasis = this.#emphasis(row.message);
-      return svg`
-        <g
-          class=${this.elementClass(
-            state,
-            'sequence-message-row',
-            'd-edge',
-            `is-${row.message.style}`,
-            state.related && 'is-lit',
-            emphasis.className,
-          )}
-          data-message=${row.message.id}
-          style="${this.#hue(row.message.from)}; ${emphasis.style}"
-        >
-          <title>${this.#tooltip(row.message, m)}</title>
-          <path class="d-edge-hit" d=${d} role="button" tabindex="0"
-            aria-label=${m.selectMessage(row.message.title)}
-            @click=${select}
-            @keydown=${(event: KeyboardEvent) => {
-              if (event.key !== 'Enter' && event.key !== ' ') return;
-              event.preventDefault();
-              select();
-            }}></path>
-          <path class="sequence-message is-${row.message.style}" d=${d}></path>
-          <path class="d-edge-flow" d=${d}></path>
-          ${edgeEnds([{ side: 'end', marker, frame: endFrame(points, 'end') }])}
-        </g>
-      `;
-    });
-    return html`<svg class="diagram-edges" width=${layout.width} height=${layout.height}>
-      ${lifelines} ${dividers} ${messages}
-    </svg>`;
-  }
-
-  #renderFrameHeader(
-    fragment: SequenceFragment,
-    x: number,
-    y: number,
-    width: number,
-    count: number,
-    m: ReturnType<typeof sequenceDiagramMessages>,
-  ): TemplateResult {
-    const collapsed = this.#isCollapsed(fragment);
-    return html`
-      <button
-        type="button"
-        class="sequence-frame-header"
-        data-fragment=${fragment.id}
-        style="left:${x}px; top:${y}px; width:${width}px"
-        aria-expanded=${collapsed ? 'false' : 'true'}
-        aria-label=${m.frameHeaderLabel(fragment.operator, fragment.title, collapsed)}
-        @click=${() => this.#toggleFragment(fragment)}
-      >
-        <span class="sequence-frame-chevron">${collapsed ? iconChevronRight() : iconChevronDown()}</span>
-        <span class="sequence-operator">${fragment.operator}</span>
-        <span class="sequence-text">${fragment.title}</span>
-        ${collapsed ? html`<span class="sequence-frame-count">${m.frameCount(count)}</span>` : nothing}
-      </button>
-    `;
-  }
-
-  #renderMessage(
-    y: number,
-    message: SequenceMessage,
-    layout: SequenceLayout,
-    m: ReturnType<typeof sequenceDiagramMessages>,
-  ): TemplateResult {
-    const from = layout.x.get(message.from) ?? 0;
-    const to = layout.x.get(message.to) ?? 0;
-    const state = this.#messageState(message.id);
-    const { left, width } = messageLabelBox(from, to);
-    const emphasis = this.#emphasis(message);
-    return html`
-      <button
-        type="button"
-        class=${this.elementClass(state, 'sequence-label', `is-${message.style}`, emphasis.className)}
-        data-message-label=${message.id}
-        data-grill-questions=${this.questionsOf(message)}
-        data-dpk-target=${this.commentRef('message', message.id)}
-        data-dpk-check="off"
-        style="left:${left}px; top:${y - 5}px; width:${width}px; ${this.#hue(message.from)}; ${emphasis.style}"
-        title=${this.#tooltip(message, m)}
-        @click=${() => this.openSelection({ kind: 'message', id: message.id })}
-      >
-        <span class="sequence-number">${this.#numbers.get(message.id) ?? ''}</span>
-        <span class="sequence-text">${message.title}</span>
-      </button>
-    `;
+    return renderCanvas(this.#canvasView(), this.#handlers);
   }
 }
