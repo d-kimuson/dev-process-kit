@@ -22,11 +22,12 @@ import type {
   ValidationIssue,
 } from './types';
 
+import { jsonChildSelector } from '../lib/dom/base-data';
 import { isApplePlatform } from '../lib/dom/platform';
 import { revealWithin } from '../lib/dom/scroll';
 import { COMMENT_ACTION, serializeDraft } from './action';
 import { EMPTY_ADDRESSED } from './addressed';
-import { CHANGES_ATTRIBUTE, jumpOf, type ChangeEntry } from './changes';
+import { jumpOf, type ChangeEntry } from './changes';
 import { hasCheckedTargets } from './check-mode';
 import { parseColorScheme } from './color-scheme';
 import { componentCommentSubmissionSchema } from './comment-targets';
@@ -91,7 +92,7 @@ import { defaultStorage, defaultStorageKey, MemoryDraftStorage, type DraftStorag
 import { PopoverController } from './popover-controller';
 import { SelectController } from './select/controller';
 import { createViewApi, renderContextOf, snapshotOf, type ViewFacadeSource } from './shell/api';
-import { BaseDataController, type BaseRead } from './shell/base-data';
+import { BASE_DATA_EXCLUDE, BaseDataController, type BaseRead } from './shell/base-data';
 import { ChangeNoticeController } from './shell/change-notice-controller';
 import {
   NOTICE_LIST_ID,
@@ -149,7 +150,7 @@ import { TextSubmitKeyController } from './text-submit-controller';
 import { FRAMEWORK_VERSION } from './version';
 
 /** Base data is the JSON child that is neither the change log nor the questions. */
-const BASE_SELECTOR = `script[type="application/json"]:not([${CHANGES_ATTRIBUTE}]):not([${GRILL_ATTRIBUTE}])`;
+const BASE_SELECTOR = jsonChildSelector(BASE_DATA_EXCLUDE);
 const GRILL_SELECTOR = `script[type="application/json"][${GRILL_ATTRIBUTE}]`;
 /** Frames to wait for a target to render after navigating to it. */
 const REVEAL_FRAMES = 30;

@@ -6,10 +6,12 @@ import { observeJsonChild, readJsonChild, type JsonChildResult } from './base-da
 const schema = v.strictObject({ states: v.array(v.string()) });
 const parse = (input: unknown): { readonly states: readonly string[] } => v.parse(schema, input);
 
+const EXCLUDE = ['data-dpk-grill', 'data-dpk-changes'];
+
 const read = (html: string) => {
   const host = document.createElement('div');
   host.innerHTML = html;
-  return readJsonChild(host, parse);
+  return readJsonChild(host, parse, EXCLUDE);
 };
 
 const base = '<script type="application/json">{ "states": ["requested"] }</script>';

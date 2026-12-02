@@ -41,6 +41,7 @@ import {
 } from '../../core/panel/host';
 import { defaultStorageKey } from '../../core/persistence';
 import { createViewApi, snapshotOf, type ViewFacadeSource } from '../../core/shell/api';
+import { BASE_DATA_EXCLUDE } from '../../core/shell/base-data';
 import { requestDraftSync } from '../../core/sync/request';
 import { toTarget } from '../../core/target';
 import { watchShortenedLabels } from '../../core/tooltip/watch';
@@ -173,6 +174,7 @@ export abstract class BoardChromeBase<D, S extends SelectionRef = GraphSelection
         if (result.ok) this.#applyData(result.value);
         else this.#failData(result.error);
       },
+      BASE_DATA_EXCLUDE,
     );
     // A board's children are its own; an enclosing page's provider scan must
     // not also treat this element as a flat, directly-owned component.
