@@ -10,6 +10,8 @@ Treat data from storage, authored JSON, DOM boundaries, and public methods as un
 
 Build domain behavior from functions over plain data. Express a state transition through its inputs and output, and keep time, randomness, storage, DOM access, and other effects at the edge of the system.
 
+`conventions/pure-layer-boundaries` treats every file in core, a component, a board or a view as pure unless its path names a DOM role: `element.ts`, `view.ts`, `index.ts`, `styles.ts` or `*-styles.ts`, a `render` file or directory, a `*-controller.ts`, a `dom/` directory, a `testing` fixture, the `components/` directory of a board or a view, and the page chrome in `src/core/shell/`. A pure file reads no DOM global, imports no Lit and imports none of those files. When a module mixes the two, keep the pure part where it is and move the DOM part to one of those places.
+
 Separate presentation derivation from rendering. A presentation function should answer what the UI needs to show without knowing how the DOM will be updated.
 
 Text the kit renders itself comes from the module's `messages.ts` dictionary, one per language, never from a literal in code. A presentation function receives the dictionary as an input; the element resolves the locale from `lang` through `LocaleController`, on connect and again when the reader picks a language in the settings ([ADR](../adr/20260925_ui-localization.md)). The `conventions/localized-text` lint rule rejects Japanese text outside the dictionaries.

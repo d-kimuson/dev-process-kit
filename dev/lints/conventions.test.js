@@ -284,12 +284,40 @@ ruleTester.run('pure-layer-boundaries', pureLayerBoundaries, {
       filename: '/project/src/components/browser/sim.ts',
     },
     {
-      name: 'core is outside the content tiers',
+      name: 'the core page chrome adapts the DOM',
       code: 'export const title = () => document.title;',
-      filename: '/project/src/core/persistence.ts',
+      filename: '/project/src/core/shell/badge-portal.ts',
+    },
+    {
+      name: 'a core dom/ module adapts the DOM',
+      code: 'export const key = () => location.pathname;',
+      filename: '/project/src/core/dom/draft-storage.ts',
+    },
+    {
+      name: 'a core controller may import Lit',
+      code: "import type { ReactiveController } from 'lit';",
+      filename: '/project/src/core/panel/owner-controller.ts',
     },
   ],
   invalid: [
+    {
+      name: 'a core module is pure by default',
+      code: 'export const title = () => document.title;',
+      filename: '/project/src/core/derive.ts',
+      errors: [{ message: /must not read the 'document' global/ }],
+    },
+    {
+      name: 'a core module in an element directory is pure by default',
+      code: "import { closestLang } from '../../lib/dom/lang';",
+      filename: '/project/src/core/page/grill.ts',
+      errors: [{ message: /must not import a DOM adapter or view/ }],
+    },
+    {
+      name: 'a pure core module must not import the core page chrome',
+      code: "import { TARGET_ATTRIBUTE } from './shell/reveal';",
+      filename: '/project/src/core/compact.ts',
+      errors: [{ message: /must not import a DOM adapter or view/ }],
+    },
     {
       name: 'a file whose name the rule does not know is pure',
       code: 'export const height = () => document.body.clientHeight;',

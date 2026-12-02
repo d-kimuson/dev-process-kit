@@ -226,11 +226,11 @@ const contentIsolation = {
 };
 
 /**
- * A file of a component, a board or a view is pure unless its place says it
- * adapts the DOM: no DOM, no Lit, no content knowledge. A new file is pure by
- * default, so its role has to be named for it to reach the DOM.
+ * A file of core, a component, a board or a view is pure unless its place says
+ * it adapts the DOM: no DOM, no Lit, no content knowledge. A new file is pure
+ * by default, so its role has to be named for it to reach the DOM.
  */
-const CONTENT_FILE = /\/src\/(?:components|boards|views)\/[^/]+\//;
+const CONTENT_FILE = /\/src\/(?:core\/|(?:components|boards|views)\/[^/]+\/)/;
 /** The places that may reach the DOM, by role. Shared with the import check, so a path may lack `.ts`. */
 const DOM_ADAPTER_FILE = new RegExp(
   [
@@ -246,7 +246,9 @@ const DOM_ADAPTER_FILE = new RegExp(
     // code that calls a DOM API, as `lib/dom/` does
     String.raw`/dom/`,
     // test fixtures that build DOM
-    String.raw`(?:/|\.)testing(?:\.ts)?$`,
+    String.raw`(?:/|\.)testing(?:/|\.ts$|$)`,
+    // the page chrome core draws around every content: its badges, panels and menus
+    String.raw`/src/core/shell/`,
   ].join('|'),
 );
 const isPureFile = (filename) =>
