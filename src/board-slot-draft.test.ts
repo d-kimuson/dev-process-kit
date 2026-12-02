@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 /**
  * A board slots what it draws but does not own. What is slotted in still belongs
  * to the enclosing template's draft, and only a real template can show that: a
@@ -40,6 +40,7 @@ type WithApi = HTMLElement & {
     readonly ready: Promise<void>;
     readonly comments: readonly { readonly target: { readonly id: string } }[];
     readonly actions: readonly { readonly type: string; readonly target: { readonly id: string } }[];
+    readonly stale: readonly { readonly action: { readonly type: string }; readonly reason: string }[];
   };
 };
 
@@ -131,18 +132,30 @@ describe('a board slots a component it does not own', () => {
 
     expect(view.api.comments.map((comment) => comment.target.id)).toEqual([LINE_ID]);
     expect(suggestionsIn(view)).toEqual([['SUGGEST_CHANGE', LINE_ID]]);
+    // An applied suggestion is not stale: the enclosing template reports what the diff replayed.
+    expect(view.api.stale.map((entry) => [entry.action.type, entry.reason])).toEqual([]);
   });
 
   it('records them in the app’s draft when the board is the page’s content', async () => {
     const app = await mountApp();
     const diff = diffOf(app);
+    const board = app.querySelector('dpk-board-formal-model-diagram');
+    if (board === null) throw new Error('no board');
+    // The app reads only the board's snapshot, and re-derives when the board says its targets moved.
+    const announced = vi.fn();
+    board.addEventListener('dpk-comment-targets-change', announced);
 
     expect(postComment(diff, '上限を上げる理由は?')).toBe(true);
     expect(suggest(diff, 'pure val MAX_LOANS = 4')).toBe(true);
     await settle(app);
+    // A suggestion leaves the diff's targets as they are, only its results change: the board
+    // has to announce that too, or the app keeps listing the change as target-missing.
+    expect(announced).toHaveBeenCalled();
 
     // Inside a page a target ends with the page it points into (docs/boards/index.md).
     expect(app.api.comments.map((comment) => comment.target.id)).toEqual([`${LINE_ID}@lending`]);
     expect(suggestionsIn(app)).toEqual([['SUGGEST_CHANGE', `${LINE_ID}@lending`]]);
+    // The board announces the diff's results to the app, or its change reads as target-missing.
+    expect(app.api.stale.map((entry) => [entry.action.type, entry.reason])).toEqual([]);
   });
 });

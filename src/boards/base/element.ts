@@ -188,8 +188,9 @@ export abstract class BoardChromeBase<D, S extends SelectionRef = GraphSelection
   }
 
   protected override updated(): void {
-    this.#actions.announce();
+    // What is slotted in replays first: the results it reports are part of what this board announces.
     this.#publish();
+    this.#actions.announce();
     this.#commentPopover.sync(this.renderRoot.querySelector<HTMLElement>('.comment-pop'));
     this.#syncPanel();
   }
@@ -309,7 +310,7 @@ export abstract class BoardChromeBase<D, S extends SelectionRef = GraphSelection
 
   /** What a changed set of comment targets is announced with, results included. */
   #announcedTargets(): readonly unknown[] {
-    return [this.commentTargets, this.#actions.results];
+    return [this.commentTargets, this.#actions.results, readComponentSnapshot(this.#embedded()).providers];
   }
 
   get elementActions(): readonly DraftAction[] {
