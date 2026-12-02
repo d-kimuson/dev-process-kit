@@ -712,10 +712,16 @@ Every element of the page's content can be picked, including inside a view's or 
 The target is chosen so that the agent can find the element again after it rewrites the page: the nearest `data-dpk-target` / `data-dpk-comment` element wins (the same target that element's own **Review comment** uses), then an element with an `id`, and otherwise a locator built from the nearest stable ancestor plus a structural path and the element's own words:
 
 ```json
-{ "type": "comment", "target": { "type": "node", "id": "main > button.save \"Pay now\"" }, "payload": { "body": "…" } }
+{
+  "type": "comment",
+  "target": { "type": "node", "id": "main > button.save \"Pay now\"" },
+  "payload": { "body": "…", "quote": "Pay now", "element": { "tag": "button" } }
+}
 ```
 
 The locator is a `>`-chained selector, with `>>>` where it crosses into a Shadow DOM or a same-origin frame, and the words in quotes at its end, so the brief reads `page › "Pay now"` and names both the path and the words the agent must find. A comment whose element is gone keeps its locator in the draft — the review still lists it — and only its pin goes away. This state is the reader's view state, like Check Mode: turning the mode on or off is never a draft action.
+
+An element comment carries what the reader picked the way a comment on a selection carries the words it is about. `payload.quote` is what the element reads as — its text, its label, a field's placeholder, an image's alt — collapsed and shortened like the composer's label, so a `p`, a `button` and a `td` that read the same stay apart by it alone; `payload.element.tag` is the element's kind, for what the words cannot say. The composer shows the words above its text box while the reader writes, the review card shows them under the target line with the kind, and the brief prints them above the comment as `- element:` and `- quote:` lines, so the agent reads the comment against the element that was picked. An element that says nothing — a bare image, an icon — carries its tag alone. Both fields are the reader's note about the element, not the way back to it: after a reload the pin still finds its element through the target's locator.
 
 ## Context menu
 

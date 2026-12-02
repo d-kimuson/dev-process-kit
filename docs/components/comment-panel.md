@@ -18,7 +18,7 @@ The composer dispatches a core `comment` action:
 { "type": "comment", "target": "step:google-auth", "payload": { "body": "…" } }
 ```
 
-A comment written on a selection carries the words it is about as `payload.quote` (see `docs/index.html`, Element comment mode); it is optional, so a draft written before it existed loads unchanged.
+A comment written on a selection carries the words it is about as `payload.quote`, and one written in [element comment mode](../index.md#element-comment-mode) carries them with the picked element's tag as `payload.element.tag`; both are optional, so a draft written before them loads unchanged. Such a comment shows the words under its target line, with the element's tag in front when it has one.
 
 | State                                        | Target                                                                         |
 | -------------------------------------------- | ------------------------------------------------------------------------------ |
