@@ -344,7 +344,8 @@ export default {
     },
     prepare: (el) => {
       try {
-        const root = el.shadowRoot;
+        // The review popover is the shell's: in a page the app draws it, not the content.
+        const root = el.closest('dpk-app')?.shadowRoot ?? el.shadowRoot;
         root?.querySelector('.dpk-review-toggle[data-section="questions"]')?.click();
         root?.querySelector('[data-question="current-2"] .dpk-grill-heading')?.click();
         const select = root?.querySelector('select.dpk-grill-round');

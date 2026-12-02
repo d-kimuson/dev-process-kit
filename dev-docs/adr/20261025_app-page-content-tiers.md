@@ -26,7 +26,7 @@ Three alternatives were considered. Keeping the page as the root and adding an a
 - **A component never fills a page.** `dpk-*` is a component: it is embedded in a view's or a board's content or in the author's own markup, and it has no page contract.
 - **Several subjects are several pages of one app.** The reader switches pages; the review, the draft, the brief and the hash span all of them, and a target or a link names the page it belongs to. Adding, removing and renaming a page are the app's own changes of the draft, so they are reviewed and handed off like any other.
 - **The tag states the tier.** Page content carries its role word (`view-` or `board-`), a component stays bare, the document is `dpk-app`, the page is `dpk-page`, and a sub-element that a view or board renders for itself stays `dpk-internal-*`.
-- **The entries follow the tiers.** A view ships one entry per view, boards ship as one entry, components as another, and the union of them stays one URL. A page downloads the tier it loads and nothing of the other tiers.
+- **The entries follow the tiers.** A view ships one entry per view, boards ship as one entry, components as another, and the union of them stays one URL. Each entry also registers `<dpk-app>` and `<dpk-page>`, so a page loads the entry of its view, `boards.js` for its boards, or both, and never the views it does not use.
 - **No compatibility aliases.** The template tags, a template that is the page root on its own, the board attribute, the variant attribute and the board action vocabulary are removed rather than aliased, as every earlier tag rename in this project was.
 
 ## Consequences

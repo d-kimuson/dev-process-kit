@@ -23,7 +23,7 @@ const LONG_JA_NO_SPACES = repeat(
 
 const MIXED_CHAOS_TEXT = `🧾💸 ${'🙆‍♀️ '.repeat(4)}هذا سؤال طويل جدا بدون أي مسافات كافية שלום עולם ${'ź̂̃̄̅'.repeat(8)} 測試文字`;
 
-/** Raw markdown-like syntax: these templates render description as plain text, so this checks overflow of literal pipes/backticks/newlines. */
+/** Raw markdown-like syntax: these views render description as plain text, so this checks overflow of literal pipes/backticks/newlines. */
 const RAW_MARKUP_AS_TEXT = `| col-a | col-b | col-c-that-is-quite-long-on-its-own |\n| --- | --- | --- |\n| 在庫あり | 受注 | ${repeat('長い値', 10)} |\n\n\`\`\`ts\nconst x = ${repeat('1+', 40)}1;\n\`\`\`\n\n- 箇条書き\n  - ネスト\n\n![missing](https://example.com/none.png)`;
 
 const storyOf = (id, name, extra) => ({ id, name, ...extra });

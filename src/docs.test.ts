@@ -130,11 +130,12 @@ const BACKTICKED = /`([^`\n]+)`/g;
 
 /**
  * The repo path a backticked span names, or `undefined` when the span only talks about a path: a
+ * path an example's own project owns (`docs/paging.md` in a sample task), a
  * wildcard (`src/views/*`), a placeholder (`<name>`, `${…}`), a question (`…?`) or a truncated
  * quotation of a diff line (`src/total.ts:12 export const …`).
  */
 const referencedPath = (span: string): string | undefined => {
-  if (!/^(?:src|dev|scripts)\//.test(span)) return undefined;
+  if (!/^(?:src|dev|scripts|dev-docs|lp|skills|docs\/(?:views|boards|components))\//.test(span)) return undefined;
   return /[*<>?{}\s…]/.test(span) ? undefined : span;
 };
 
@@ -171,7 +172,9 @@ describe('the prose names files that exist', () => {
     expect(referencedPath('src/views/<name>.ts')).toBeUndefined();
     expect(referencedPath('src/${name}.ts')).toBeUndefined();
     expect(referencedPath('src/total.ts:12 export const …')).toBeUndefined();
-    expect(referencedPath('docs/index.md')).toBeUndefined();
+    expect(referencedPath('docs/boards/kanban.md')).toBe('docs/boards/kanban.md');
+    expect(referencedPath('docs/paging.md')).toBeUndefined();
+    expect(referencedPath('docs/views/<name>.md')).toBeUndefined();
   });
 
   it('names only paths that exist', () => {
@@ -190,7 +193,15 @@ describe('the prose names files that exist', () => {
 });
 
 /** The names the retired template model used; a view, a board and a page replaced them. */
-const RETIRED_NAMES = ['dpk-template-', 'TemplateElement', 'TemplateDefinition', 'src/templates', 'board="'] as const;
+const RETIRED_NAMES = [
+  'dpk-template-',
+  'TemplateElement',
+  'TemplateDefinition',
+  'src/templates',
+  'board="',
+  'variant="board"',
+  'templates/',
+] as const;
 
 describe('the prose and the comments drop the retired template model', () => {
   it('reads an HTML page around its code and a module for its comments', () => {
@@ -248,34 +259,40 @@ const HTML_EXAMPLE = /```html\n([\s\S]*?)\n```/g;
 const htmlExamples = (markdown: string): readonly string[] =>
   [...markdown.matchAll(HTML_EXAMPLE)].map((match) => match[1] ?? '');
 
-/** The tag of an example's root element, i.e. the element a page is written as. */
-const rootTag = (html: string): string | undefined => {
+/** Each `<dpk-page>` of an example that is not inside a `<dpk-app>`, by its name. */
+const pagesOutsideApp = (html: string): readonly string[] => {
   const { document } = new Window();
-  document.body.innerHTML = html;
-  return (document.body as unknown as Element).firstElementChild?.localName;
+  document.write(html);
+  return [...document.querySelectorAll('dpk-page')]
+    .filter((page) => page.closest('dpk-app') === null)
+    .map((page) => page.getAttribute('name') ?? '(unnamed)');
 };
 
 /**
  * A page is not a document on its own: one HTML file holds exactly one `<dpk-app>`, and the page is a
- * child of it (docs/index.md, Minimal document). An example that roots at `<dpk-page>` teaches a
- * document that has no header, review, draft or storage.
+ * child of it (docs/index.md, Minimal document). A page outside it has no header, review, draft or storage.
  */
 describe('a page example sits inside one <dpk-app>', () => {
-  it.each(['docs/index.md', 'skills/dev-process-kit/SKILL.md'])('roots every page example at <dpk-app>: %s', (file) => {
-    const examples = htmlExamples(readFileSync(resolve(file), 'utf8')).filter((html) => /<dpk-page\b/.test(html));
-    const problems = examples.flatMap((html) => {
-      const root = rootTag(html);
-      return root === 'dpk-app' ? [] : [`a page example roots at <${root ?? 'nothing'}>`];
-    });
-    expect(problems, `${file} writes a page outside <dpk-app>`).toEqual([]);
+  it('reads a whole document as well as a fragment', () => {
+    expect(pagesOutsideApp('<style>p {}</style><dpk-app><dpk-page name="a"></dpk-page></dpk-app>')).toEqual([]);
+    expect(pagesOutsideApp('<!doctype html><html><body><dpk-page name="a"></dpk-page></body></html>')).toEqual(['a']);
   });
 
-  it('shows the document of docs/index.md "## Minimal document"', () => {
+  it('puts every page of docs/index.md inside <dpk-app>', () => {
+    const problems = htmlExamples(readFileSync(resolve('docs/index.md'), 'utf8')).flatMap(pagesOutsideApp);
+    expect(problems, 'docs/index.md writes a page outside <dpk-app>').toEqual([]);
+  });
+
+  it('shows <dpk-app> in docs/index.md "## Minimal document"', () => {
     const section = readFileSync(resolve('docs/index.md'), 'utf8')
       .split(/^## Minimal document$/m)[1]
       ?.split(/^## /m)[0];
     const [example] = htmlExamples(section ?? '');
     expect(example, 'docs/index.md has no "## Minimal document" example').toBeDefined();
-    expect(rootTag(example ?? '')).toBe('dpk-app');
+    expect(example).toMatch(/<dpk-app\b[\s\S]*<dpk-page\b/);
+  });
+
+  it('tells the skill reader to write <dpk-app>', () => {
+    expect(readFileSync(resolve('skills/dev-process-kit/SKILL.md'), 'utf8')).toMatch(/<dpk-app\b/);
   });
 });

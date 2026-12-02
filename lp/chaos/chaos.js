@@ -1,20 +1,20 @@
 /**
- * Chaos harness: renders any dev-process-kit template with any registered fixture,
- * the way an agent-generated page would (base data baked into a
- * `<script type="application/json">` child, loaded via `../kit.js`), so the result
- * can be screenshotted headlessly across viewport/theme/lang by `dev/qa/chaos-capture.ts`.
+ * Chaos harness: renders any dev-process-kit view or board with any registered fixture, the way an
+ * agent-generated page would (one `<dpk-app>` holding one `<dpk-page>`, whose content is the view or
+ * board, its base data baked into a `<script type="application/json">` child, loaded via
+ * `../kit.js`), so the result can be screenshotted headlessly across viewport/theme/lang by
+ * `dev/qa/chaos-capture.ts`.
  *
- * Not published: `.github/workflows/pages.yml` only copies top-level `lp/*.html`
- * and `lp/*.js`, so `lp/chaos/**` never reaches GitHub Pages.
+ * Not published: `.github/workflows/pages.yml` only copies top-level `lp/*.html` and `lp/*.js`, so
+ * `lp/chaos/**` never reaches GitHub Pages.
  *
- * URL contract: `?template=<name>&fixture=<name>[&theme=light|dark][&lang=ja|en][&notes=on]`.
- * With no `template`, this renders an index of every template x fixture as links.
+ * URL contract: `?content=<name>&fixture=<name>[&theme=light|dark][&lang=ja|en][&notes=on]`.
+ * With no `content`, this renders an index of every content x fixture as links.
  *
- * Fixture contract (see `lp/chaos/fixtures/plain.js` for a worked example).
- * `fixtures/components.js` and `fixtures/grill.js` are special-cased: components have
- * no template of their own, and grill (ADR 20261016_grill-in-core) is a feature of
- * every template's shell rather than a template of its own, so both render through
- * `plain` and are merged into `plain`'s registry.
+ * Fixture contract (see `lp/chaos/fixtures/plain.js` for a worked example). `fixtures/components.js`
+ * and `fixtures/grill.js` are special-cased: components are no content of their own, and grill
+ * (ADR 20261016_grill-in-core) is a feature of every content's shell rather than a content of its
+ * own, so both render through `plain` and are merged into `plain`'s registry.
  *
  * @typedef {{
  *   description: string,
@@ -33,46 +33,43 @@
 import { loadKit } from '../kit.js';
 
 /**
- * Whiteboard, Event Storming and Example Mapping are diagrams, not views
- * (ADR 20261023_diagram-as-board): each is its own board, shipped in
- * `components.js` rather than in an entry of its own. This harness still renders
- * one per fixture, same as any view, so they stay listed in `TEMPLATES`.
+ * Every content this kit can put in a page, in `docs/` order: the six views and the four boards
+ * that are a page's whole subject. `entries` is what must be loaded before the element exists — a
+ * view has an entry of its own, every board ships in `boards.js` — and `plain` also loads the
+ * components and boards that the fixtures merged into its registry embed.
  */
-const DIAGRAM_BOARDS = new Set(['whiteboard', 'event-storming', 'example-mapping', 'bpmn']);
-
-/** Every template (plus every diagram-as-board) this kit ships, in `docs/` order. */
-export const TEMPLATES = [
-  'prototype',
-  'usm',
-  'event-storming',
-  'example-mapping',
-  'plain',
-  'slides',
-  'task-board',
-  'delegation-poker',
-  'whiteboard',
-  'bpmn',
+const CONTENTS = [
+  { name: 'prototype', kind: 'view', entries: ['views/prototype.js'] },
+  { name: 'usm', kind: 'view', entries: ['views/usm.js'] },
+  { name: 'event-storming', kind: 'board', entries: ['boards.js'] },
+  { name: 'example-mapping', kind: 'board', entries: ['boards.js'] },
+  { name: 'plain', kind: 'view', entries: ['views/plain.js', 'components.js', 'boards.js'] },
+  { name: 'slides', kind: 'view', entries: ['views/slides.js'] },
+  { name: 'task-board', kind: 'view', entries: ['views/task-board.js'] },
+  { name: 'delegation-poker', kind: 'view', entries: ['views/delegation-poker.js'] },
+  { name: 'whiteboard', kind: 'board', entries: ['boards.js'] },
+  { name: 'bpmn', kind: 'board', entries: ['boards.js'] },
 ];
 
-const tagFor = (template) =>
-  template === 'bpmn'
-    ? 'dpk-board-bpmn'
-    : DIAGRAM_BOARDS.has(template)
-      ? `dpk-${template}`
-      : `dpk-template-${template}`;
+/**
+ * Attributes the app owns, because the app is the shell: the draft's storage, the color scheme and
+ * the review popover it opens on load. Everything else a fixture names belongs to the content
+ * element itself (`mode` on delegation poker, `style` on a board).
+ */
+const APP_ATTRIBUTES = new Set(['notes', 'theme', 'storage', 'storage-key']);
 
-/** The entries a template needs loaded: its own per-template entry, or none for a diagram-as-board. */
-const entriesFor = (template) =>
-  template === 'bpmn'
-    ? ['boards.js']
-    : DIAGRAM_BOARDS.has(template)
-      ? ['components.js']
-      : [`templates/${template}.js`, 'components.js'];
+const tagFor = (content) => `dpk-${content.kind}-${content.name}`;
 
-const app = document.getElementById('app');
+const root = document.getElementById('app');
 
-/** Escapes `</` so JSON embedded inside a `<script type="application/json">` string can't close the tag early. */
-const escapeJsonForScript = (json) => json.replace(/<\//g, '<\\/');
+/** The JSON block an element reads as its base data; the questions block goes after it (docs/index.md#base-data). */
+const jsonBlock = (value, attribute) => {
+  const script = document.createElement('script');
+  script.type = 'application/json';
+  if (attribute !== undefined) script.setAttribute(attribute, '');
+  script.textContent = JSON.stringify(value);
+  return script;
+};
 
 /** Loads one `lp/chaos/fixtures/*.js` registry module, or `null` when there is none (yet). */
 const loadFixtureModule = async (name) => {
@@ -86,28 +83,28 @@ const loadFixtureModule = async (name) => {
 };
 
 /**
- * Loads `lp/chaos/fixtures/<template>.js`, or `null` when there is none (yet).
+ * Loads `lp/chaos/fixtures/<content>.js`, or `null` when there is none (yet).
  *
- * Components aren't templates, so `fixtures/components.js` (diagrams and standalone
- * components, rendered through `slot="main"`) has no template of its own; neither is
- * grill (core now, not a template — see the file-level comment). Both sets of fixtures
- * are merged into `plain`'s, the template that hosts arbitrary slotted content.
+ * Components are no content, so `fixtures/components.js` (diagrams and standalone components,
+ * rendered through `slot="main"`) has no content of its own; neither is grill (core now, not a
+ * content — see the file-level comment). Both sets of fixtures are merged into `plain`'s, the
+ * content that hosts arbitrary slotted content.
  */
-const loadFixtures = async (template) => {
-  const own = await loadFixtureModule(template);
-  if (template !== 'plain') return own;
+const loadFixtures = async (name) => {
+  const own = await loadFixtureModule(name);
+  if (name !== 'plain') return own;
   const components = await loadFixtureModule('components');
   const grill = await loadFixtureModule('grill');
   return { ...own, ...components, ...grill };
 };
 
-/** `{ template: [fixtureName, ...] }` for every template that has a fixture file. Exposed for chaos-capture.ts. */
+/** `{ content: [fixtureName, ...] }` for every content that has a fixture file. Exposed for chaos-capture.ts. */
 const discoverAll = async () => {
-  const entries = await Promise.all(TEMPLATES.map(async (template) => [template, await loadFixtures(template)]));
+  const entries = await Promise.all(CONTENTS.map(async (content) => [content.name, await loadFixtures(content.name)]));
   /** @type {Record<string, string[]>} */
   const discovered = {};
-  for (const [template, fixtures] of entries) {
-    if (fixtures !== null) discovered[template] = Object.keys(fixtures);
+  for (const [name, fixtures] of entries) {
+    if (fixtures !== null) discovered[name] = Object.keys(fixtures);
   }
   return discovered;
 };
@@ -119,24 +116,24 @@ const link = (href, text) => {
   return a;
 };
 
-/** No `template`: list every template x fixture as links. */
+/** No `content`: list every content x fixture as links. */
 const renderIndex = async () => {
   const discovered = await discoverAll();
   window.chaosFixtures = discovered;
 
   const title = document.createElement('h1');
   title.textContent = 'dev-process-kit — chaos harness';
-  app.append(title);
+  root.append(title);
 
   const intro = document.createElement('p');
-  intro.textContent = 'Pick a template x fixture to render it in isolation, with memory-only storage.';
-  app.append(intro);
+  intro.textContent = 'Pick a content x fixture to render it in isolation, with memory-only storage.';
+  root.append(intro);
 
-  for (const template of TEMPLATES) {
-    const fixtureNames = discovered[template];
+  for (const content of CONTENTS) {
+    const fixtureNames = discovered[content.name];
     const section = document.createElement('section');
     const heading = document.createElement('h2');
-    heading.textContent = template;
+    heading.textContent = `${content.name} (${content.kind})`;
     section.append(heading);
 
     if (fixtureNames === undefined) {
@@ -148,33 +145,33 @@ const renderIndex = async () => {
       const list = document.createElement('ul');
       for (const fixtureName of fixtureNames) {
         const item = document.createElement('li');
-        item.append(link(`?template=${template}&fixture=${fixtureName}`, fixtureName));
+        item.append(link(`?content=${content.name}&fixture=${fixtureName}`, fixtureName));
         list.append(item);
       }
       section.append(list);
     }
-    app.append(section);
+    root.append(section);
   }
 
   document.documentElement.dataset.chaosReady = 'true';
 };
 
-/** A `template` given but no `fixture`: list that template's fixtures as a convenience. */
-const renderFixtureList = (template, fixtures) => {
-  window.chaosFixtures = { [template]: Object.keys(fixtures) };
+/** A `content` given but no `fixture`: list that content's fixtures as a convenience. */
+const renderFixtureList = (content, fixtures) => {
+  window.chaosFixtures = { [content.name]: Object.keys(fixtures) };
 
   const title = document.createElement('h1');
-  title.textContent = `${template} — fixtures`;
-  app.append(title);
+  title.textContent = `${content.name} — fixtures`;
+  root.append(title);
 
   const list = document.createElement('ul');
   for (const [name, fixture] of Object.entries(fixtures)) {
     const item = document.createElement('li');
-    item.append(link(`?template=${template}&fixture=${name}`, name));
+    item.append(link(`?content=${content.name}&fixture=${name}`, name));
     if (fixture.description) item.append(document.createTextNode(` — ${fixture.description}`));
     list.append(item);
   }
-  app.append(list);
+  root.append(list);
 
   document.documentElement.dataset.chaosReady = 'true';
 };
@@ -184,7 +181,7 @@ const renderError = (message) => {
   const p = document.createElement('p');
   p.setAttribute('role', 'alert');
   p.textContent = message;
-  app.append(p);
+  root.append(p);
 };
 
 const toTargetObject = (target) => {
@@ -194,137 +191,132 @@ const toTargetObject = (target) => {
 };
 
 /**
- * Wraps a fixture's plain domain target (the vocabulary its own `actions.ts`/`apply.ts` uses,
- * e.g. `{type:'element', id:'n1'}`) into the component-element-action envelope a diagram-as-board
- * (ADR 20261023_diagram-as-board) actually accepts through `.api` when unhosted: its own
- * `ViewDefinition` (`diagramBoardDefinition`) registers no actions of its own, so every
- * mutation must read as `{type:'element', id:'<providerId>/<domainType>/<domainId>'}` — the same
- * shape `ElementChromeBase#dispatchElementAction`/`commentRef` build, and the one its own
- * `reduce.ts#nativeTargetOf` unwraps back into the plain domain target before replaying it. The
- * "kind" segment is the domain target's own `type`, verbatim — not a display label like
- * `commentRef`'s own call sites sometimes use (event storming's notes answer to `element`, never
- * the human-facing `note`), which is why this reaches into the *target itself* rather than a
- * per-component lookup table.
+ * Inside an app, every target is addressed inside its page after an `@` (`story:checkout.pay@scope`,
+ * docs/page.md#targets), which is also how the draft stores it. A fixture writes the target its own
+ * content's `actions.ts`/`apply.ts` uses, so this is the one place that turns one into the other.
+ *
+ * A board takes no domain target through the app: its own chrome addresses every element as
+ * `element:<provider>/<domainType>/<domainId>` (ADR 20260924_component-element-actions), and its
+ * `reduce.ts#nativeTargetOf` unwraps that back into the plain domain target, so the "kind" segment is
+ * the domain target's own `type`, verbatim.
  */
-const elementTarget = (providerId, target) => {
-  const { type, id } = toTargetObject(target);
-  return { type: 'element', id: `${providerId}/${type}/${id}` };
+const actionTarget = (content, provider, target) => {
+  const resolved = toTargetObject(target);
+  const scoped = provider === null ? resolved : { type: 'element', id: `${provider}/${resolved.type}/${resolved.id}` };
+  return { type: scoped.type, id: `${scoped.id}@${content.name}` };
 };
 
 /**
- * `commentRef`'s own "kind" label mostly matches the domain target type its component's
- * `actions.ts` uses (whiteboard, example-mapping — verified call-by-call), so a fixture's
- * `comments` entry (already written in that domain vocabulary, e.g. `item:idea-1`) wraps the
- * same way a draft target does. Event storming's individual notes are the one exception: its
- * domain target type is `element` (every note, command, hotspot or actor alike), but
- * `commentRef('note', …)` gives it the human-facing kind `note` instead — so a fixture comment on
- * one (`element:customer`) needs that one kind translated to line up with the option
- * `commentTargets` actually offers, or it would dispatch fine (comments take any target) but never
- * highlight the note it was meant for.
+ * `commentRef`'s own "kind" label mostly matches the domain target type its board's `actions.ts` uses
+ * (whiteboard, example-mapping — verified call-by-call), so a fixture's `comments` entry (already
+ * written in that domain vocabulary, e.g. `item:idea-1`) wraps the same way a draft target does.
+ * Event storming's individual notes are the one exception: its domain target type is `element` (every
+ * note, command, hotspot or actor alike), but `commentRef('note', …)` gives it the human-facing kind
+ * `note` instead — so a fixture comment on one (`element:customer`) needs that one kind translated to
+ * line up with the option `commentTargets` actually offers, or it would dispatch fine (comments take
+ * any target) but never highlight the note it was meant for.
  */
 const COMMENT_KIND_OVERRIDES = { 'event-storming': { element: 'note' } };
 
-const commentTarget = (template, providerId, target) => {
-  if (providerId === null) return target;
+const commentTarget = (content, provider, target) => {
+  if (provider === null) return actionTarget(content, provider, target);
   const { type, id } = toTargetObject(target);
-  const kind = COMMENT_KIND_OVERRIDES[template]?.[type] ?? type;
-  return { type: 'element', id: `${providerId}/${kind}/${id}` };
+  const kind = COMMENT_KIND_OVERRIDES[content.name]?.[type] ?? type;
+  return { type: 'element', id: `${provider}/${kind}/${id}@${content.name}` };
 };
 
 /**
- * Dispatches the fixture's draft one action at a time. `dispatch()` rejects an action whose target
- * is missing, but a real page meets such actions all the time: a draft persisted against an older
- * base. Those are restored the way storage restores them (`importDraft`), so they show up stale.
+ * Dispatches the fixture's draft one action at a time. `dispatch()` rejects an action whose target is
+ * missing, but a real page meets such actions all the time: a draft persisted against an older base.
+ * Those are restored the way storage restores them (`importDraft`), so they show up stale.
  * `data-chaos-stale` counts them, so a fixture typo is still visible in the report.
- *
- * `providerId` is non-null only for a diagram-as-board (`el.id`, set by `renderFixture`): every
- * input's target is wrapped through `elementTarget` first, matching what `.api` demands unhosted —
- * `reduce.ts#nativeTargetOf` reads the domain type back out of its "kind" segment verbatim, so
- * (unlike `commentTarget`) this never needs event storming's `note` translation.
  */
-const applyDraft = (el, draft, providerId) => {
-  const wrap = (target) => elementTarget(providerId, target);
+const applyDraft = (app, content, provider, draft) => {
   const rejected = [];
   for (const input of draft) {
-    const outcome = el.api.dispatch(providerId === null ? input : { ...input, target: wrap(input.target) });
+    const outcome = app.api.dispatch({ ...input, target: actionTarget(content, provider, input.target) });
     if (!outcome.ok) rejected.push(input);
   }
   if (rejected.length === 0) return;
   const restored = rejected.map((input, index) => ({
     id: `chaos-stale-${index}`,
     type: input.type,
-    target: providerId === null ? toTargetObject(input.target) : wrap(input.target),
+    target: actionTarget(content, provider, input.target),
     payload: input.payload ?? {},
     createdAt: new Date(Date.UTC(2026, 0, 1, 0, index)).toISOString(),
   }));
-  el.api.importDraft([...el.api.actions, ...restored]);
-  const kept = el.api.actions.filter((action) => action.id.startsWith('chaos-stale-')).length;
+  app.api.importDraft([...app.api.actions, ...restored]);
+  const kept = app.api.actions.filter((action) => action.id.startsWith('chaos-stale-')).length;
   document.documentElement.dataset.chaosStale = `${kept}/${rejected.length}`;
 };
 
-/** Renders one template x fixture combination into `#app`, applying query overrides, then flags readiness. */
-const renderFixture = async (template, fixtureName, fixture, overrides) => {
+/**
+ * A page content draws no banner of its own (the app owns the shell), so the kit reports a base JSON
+ * its content rejects on the console and nowhere else. Turn that into `data-chaos-error`: a fixture
+ * whose data stopped validating must not read as an empty page that rendered.
+ */
+const KIT_DATA_ERROR = /^\[dev-process-kit\] invalid (?:base|element) data:/;
+const kitDataErrors = [];
+const logError = console.error.bind(console);
+console.error = (...args) => {
+  logError(...args);
+  const first = args[0];
+  if (typeof first === 'string' && KIT_DATA_ERROR.test(first)) kitDataErrors.push(String(args[1]));
+};
+
+/** Renders one content x fixture combination into `#app`, applying query overrides, then flags readiness. */
+const renderFixture = async (content, fixtureName, fixture, overrides) => {
   const explicitLang = overrides.lang ?? fixture.lang;
   if (explicitLang) document.documentElement.lang = explicitLang;
   document.documentElement.dataset.chaosLang = explicitLang ?? 'en';
 
-  // A fresh navigation starts with an empty hash; set it before the element connects so the
-  // template's initial navigation state (read once, on connect) picks it up.
+  // A fresh navigation starts with an empty hash; set it before the elements connect, so the app's
+  // initial navigation (read once, on connect) picks it up.
   location.hash = fixture.hash ?? '';
 
-  const tag = tagFor(template);
-  const el = document.createElement(tag);
-  el.setAttribute('storage', 'memory');
-  el.setAttribute('storage-key', `chaos:${template}:${fixtureName}`);
-  if (explicitLang) el.setAttribute('lang', explicitLang);
+  const app = document.createElement('dpk-app');
+  app.setAttribute('storage', 'memory');
+  app.setAttribute('storage-key', `chaos:${content.name}:${fixtureName}`);
+  if (explicitLang) app.setAttribute('lang', explicitLang);
+  app.append(jsonBlock({ title: `${content.name} — ${fixtureName}` }));
 
-  // A diagram-as-board (ADR 20261023_diagram-as-board) ignores `storage`/`storage-key`
-  // when unhosted: ElementChromeBase's own board controller falls back to real
-  // `localStorage`, under a key that is unique per template x fixture (it folds in the
-  // URL's query string) but never cleared. Drop any draft a previous capture run left
-  // there, so this fixture starts from its own `base`.
-  //
-  // `ElementChromeBase` also reads its `id` attribute once, in its constructor, to scope its
-  // own comment targets and component element actions (ADR 20260924_component-element-actions):
-  // with none, both are disabled outright. Give it one before it upgrades, and use it as the
-  // provider id `applyDraft`/`commentTarget` wrap every fixture target with below.
-  const providerId = DIAGRAM_BOARDS.has(template) ? template : null;
-  if (providerId !== null) {
-    el.setAttribute('id', providerId);
-    try {
-      localStorage.removeItem(`dev-process-kit:draft:${location.pathname}${location.search}:${tag}`);
-    } catch {
-      /* storage blocked (private mode, cookies off): nothing to clear */
-    }
-  }
+  const el = document.createElement(tagFor(content));
+  // A board scopes its own comment targets and element actions by its `id`, which is also the provider
+  // segment `actionTarget`/`commentTarget` build every fixture target with. Without one, both are
+  // addressed by the page name instead, and `commentTargets` groups every target under a blank label.
+  if (content.kind === 'board') el.id = content.name;
+  el.append(jsonBlock(fixture.base ?? {}));
+  if (fixture.grill !== undefined) el.append(jsonBlock(fixture.grill, 'data-dpk-grill'));
+  // The fixture's own markup is the author's, written as HTML exactly as a page's would be.
+  if (fixture.slots !== undefined) el.append(document.createRange().createContextualFragment(fixture.slots));
 
   for (const [name, value] of Object.entries(fixture.attributes ?? {})) {
-    el.setAttribute(name, value);
+    (APP_ATTRIBUTES.has(name) ? app : el).setAttribute(name, value);
   }
-  if (overrides.theme) el.setAttribute('theme', overrides.theme);
-  if (overrides.notes === 'on') el.setAttribute('notes', 'on');
+  if (overrides.theme) app.setAttribute('theme', overrides.theme);
+  if (overrides.notes === 'on') app.setAttribute('notes', 'on');
 
-  const baseJson = escapeJsonForScript(JSON.stringify(fixture.base ?? {}));
-  const grillScript =
-    fixture.grill === undefined
-      ? ''
-      : `<script type="application/json" data-dpk-grill>${escapeJsonForScript(JSON.stringify(fixture.grill))}</script>`;
-  el.innerHTML = `<script type="application/json">${baseJson}</script>${grillScript}${fixture.slots ?? ''}`;
+  const page = document.createElement('dpk-page');
+  page.setAttribute('name', content.name);
+  page.append(el);
+  app.append(page);
 
-  app.append(el);
+  root.append(app);
 
   try {
-    await loadKit(entriesFor(template));
+    await loadKit(content.entries);
 
-    if (typeof el.api === 'undefined') {
-      throw new Error(`${tag} did not upgrade — unknown custom element or load failure`);
+    const missing = ['dpk-app', el.localName].filter((tag) => customElements.get(tag) === undefined);
+    if (missing.length > 0) {
+      throw new Error(`${missing.join(', ')} not defined — ${content.entries.join(', ')} did not register it`);
     }
-    await el.api.ready;
+    await app.api.ready;
 
-    if (fixture.draft && fixture.draft.length > 0) applyDraft(el, fixture.draft, providerId);
+    const provider = content.kind === 'board' ? content.name : null;
+    if (fixture.draft && fixture.draft.length > 0) applyDraft(app, content, provider, fixture.draft);
 
     for (const [target, body] of fixture.comments ?? []) {
-      const outcome = el.api.comment(commentTarget(template, providerId, target), body);
+      const outcome = app.api.comment(commentTarget(content, provider, target), body);
       if (!outcome.ok) {
         console.error('chaos: comment dispatch failed', outcome.issues);
         document.documentElement.dataset.chaosError = JSON.stringify(outcome.issues);
@@ -332,6 +324,12 @@ const renderFixture = async (template, fixtureName, fixture, overrides) => {
     }
 
     await fixture.prepare?.(el);
+    await app.updateComplete;
+
+    if (kitDataErrors.length > 0) {
+      document.documentElement.dataset.chaosError = kitDataErrors.join('; ');
+      return;
+    }
 
     // Reached the end of the flow: the page is as rendered as this fixture gets, even if a
     // draft/comment above was rejected (that only sets chaosError; it does not block capture).
@@ -344,7 +342,7 @@ const renderFixture = async (template, fixtureName, fixture, overrides) => {
 
 const main = async () => {
   const params = new URLSearchParams(location.search);
-  const template = params.get('template');
+  const contentName = params.get('content');
   const fixtureName = params.get('fixture');
   const overrides = {
     theme: params.get('theme'),
@@ -352,33 +350,35 @@ const main = async () => {
     notes: params.get('notes'),
   };
 
-  if (template === null) {
+  if (contentName === null) {
     await renderIndex();
     return;
   }
-  if (!TEMPLATES.includes(template)) {
-    renderError(`unknown template "${template}"`);
+
+  const content = CONTENTS.find((entry) => entry.name === contentName);
+  if (content === undefined) {
+    renderError(`unknown content "${contentName}"`);
     return;
   }
 
-  const fixtures = await loadFixtures(template);
+  const fixtures = await loadFixtures(content.name);
   if (fixtures === null) {
-    renderError(`no fixtures registered for template "${template}" (lp/chaos/fixtures/${template}.js)`);
+    renderError(`no fixtures registered for content "${contentName}" (lp/chaos/fixtures/${contentName}.js)`);
     return;
   }
 
   if (fixtureName === null) {
-    renderFixtureList(template, fixtures);
+    renderFixtureList(content, fixtures);
     return;
   }
 
   const fixture = fixtures[fixtureName];
   if (fixture === undefined) {
-    renderError(`unknown fixture "${fixtureName}" for template "${template}"`);
+    renderError(`unknown fixture "${fixtureName}" for content "${contentName}"`);
     return;
   }
 
-  await renderFixture(template, fixtureName, fixture, overrides);
+  await renderFixture(content, fixtureName, fixture, overrides);
 };
 
 void main();

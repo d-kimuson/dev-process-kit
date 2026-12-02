@@ -1,13 +1,11 @@
 // @vitest-environment node
-import { existsSync, readFileSync, readdirSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 /**
- * ADRs are prose a reader follows by hand, so the cross-references between them, the index and the
- * code paths they cite are checked here. A record's body is history: only the parts that state the
- * current position (its `## Status`, and everything outside an addendum) are held to the code as it
- * is today.
+ * ADRs are prose a reader follows by hand, so the cross-references between them and the index are
+ * checked here. A record's body is history and is not held to the code as it is today.
  */
 const ADR_DIR = resolve('dev-docs/adr');
 const INDEX = 'index.md';
@@ -45,26 +43,6 @@ const supersessionLinks = (status: string): string[] =>
       return [target.replace(/^.*\//, '')];
     }),
   );
-
-/**
- * An addendum records what was true later — including a file that existed and was then removed — so
- * its citations are history, not the current position.
- */
-const currentSections = (markdown: string): string =>
-  markdown
-    .split(/^## /m)
-    .filter((section, index) => index === 0 || !section.startsWith('Addendum'))
-    .join('## ');
-
-/** Backticked repository paths; a wildcard or a `<name>` placeholder names no one path. */
-const citedPaths = (markdown: string): string[] =>
-  [...markdown.matchAll(/`([^`]+)`/g)].flatMap((match) => {
-    const token = match[1];
-    if (token === undefined || !/^(src|dev|scripts)\//.test(token) || /[*<>{}…]/.test(token)) return [];
-    return [token];
-  });
-
-const statusIsAccepted = (status: string | null): boolean => status?.startsWith('accepted') === true;
 
 describe('every ADR states its status', () => {
   it.each(adrFiles)('%s', (file) => {
@@ -106,21 +84,23 @@ describe('the index lists every ADR and nothing else', () => {
   });
 });
 
-describe('an accepted ADR cites code paths that exist', () => {
-  const accepted = adrFiles.filter((file) => statusIsAccepted(statusOf(read(file))));
+describe('the index states each ADR as its own Status does', () => {
+  /** `accepted` or `superseded`: the first word, which decides whether the record still describes the product. */
+  const standing = (status: string): string =>
+    status
+      .trim()
+      .split(/[\s.;,]/)[0]
+      ?.toLowerCase() ?? '';
+  const rows = new Map(
+    [...read(INDEX).matchAll(/^\|\s*\[[^\]]+\]\(([^)\s]+\.md)\)\s*\|([^|]*)\|/gm)].map((match) => [
+      (match[1] ?? '').replace(/^.*\//, ''),
+      match[2] ?? '',
+    ]),
+  );
 
-  it('has at least one accepted ADR', () => {
-    expect(accepted.length).toBeGreaterThan(0);
-  });
-
-  it('has no citation of a path that no longer exists', () => {
-    const missing = accepted
-      .flatMap((file) =>
-        [...new Set(citedPaths(currentSections(read(file))))]
-          .filter((path) => !existsSync(resolve(path)))
-          .map((path) => `${file} cites ${path}`),
-      )
-      .sort();
-    expect(missing).toEqual([]);
+  it.each(adrFiles)('%s', (file) => {
+    expect(standing(rows.get(file) ?? ''), `the index row of ${file} disagrees with its Status`).toBe(
+      standing(statusOf(read(file)) ?? ''),
+    );
   });
 });

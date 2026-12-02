@@ -1,6 +1,6 @@
 # dpk-comment-thread
 
-A thread of comments kept on one card or entity — part of the host template's own content, like a description or a label, not a review comment for the agent (`docs/components/comment-panel.md`'s composer handles those, and they travel with the hand-off instead of staying on the entity).
+A thread of comments kept on one card or entity — part of the host view's or board's own content, like a description or a label, not a review comment for the agent (`docs/components/comment-panel.md`'s composer handles those, and they travel with the hand-off instead of staying on the entity).
 
 With `inline`, it renders the list and the add field directly, for a surface that is already open (a drawer, a panel). Without it, a small badge shows the comment count and opens the thread in a popover anchored to itself — the usual way to put a persisted comment thread directly on a card.
 
@@ -39,4 +39,4 @@ It owns no storage: the host passes `comments` and listens for `dpk-thread-comme
 
 ## Where it is used today
 
-The user story map keeps each story's comments as part of the map (`UserStory.comments`, `docs/views/usm.md`); its story panel uses `<dpk-comment-thread inline>` for that thread, inside the already-open drawer. A card-level trigger (the default, non-`inline` mode) suits templates whose cards may host their own small tools.
+The user story map keeps each story's comments as part of the map (`UserStory.comments`, `docs/views/usm.md`); its story panel uses `<dpk-comment-thread inline>` for that thread, inside the already-open drawer. A card-level trigger (the default, non-`inline` mode) suits a view or board whose cards may host their own small tools.

@@ -583,7 +583,7 @@ When you revise the page with the next round of questions, move the answered rou
 
 ### Marking what a question is about
 
-Mark page content a question is about with `data-grill-questions="Q1 Q4"` (space-separated refs), either in your own light DOM markup or, inside a board's data, on a node, field or message that supports it (see `docs/boards/index.md`, `docs/components/kanban.md`, `docs/components/mind-map.md`, `docs/components/table.md`), or on a card a view or board renders from its base data: give the card `questions` (`"Q1 Q4"`) as its own page lists (usm, task-board, delegation-poker; event-storming, example-mapping, whiteboard). The shell lays a badge for each reference over the main column — on the right, level with the element, for your own markup; on the corner of a board node (following its pan and zoom) or of a view's card. A reference no question matches is ignored, and pressing a badge opens that question.
+Mark page content a question is about with `data-grill-questions="Q1 Q4"` (space-separated refs), either in your own light DOM markup or, inside a board's data, on a node, field or message that supports it (see `docs/boards/index.md`, `docs/boards/kanban.md`, `docs/boards/mind-map.md`, `docs/components/table.md`), or on a card a view or board renders from its base data: give the card `questions` (`"Q1 Q4"`) as its own page lists (usm, task-board, delegation-poker; event-storming, example-mapping, whiteboard). The shell lays a badge for each reference over the main column — on the right, level with the element, for your own markup; on the corner of a board node (following its pan and zoom) or of a view's card. A reference no question matches is ignored, and pressing a badge opens that question.
 
 ### The questions toggle
 

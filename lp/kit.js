@@ -212,7 +212,7 @@ export const loadKit = async (entries) => {
     }
   }
 
-  // No view or board to hang the select on: its samples carry their own.
+  // No view or board to hang the select on.
   const content = [...document.body.querySelectorAll('*')].find(
     (element) => element.localName.startsWith('dpk-view-') || element.localName.startsWith('dpk-board-'),
   );

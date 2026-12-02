@@ -479,7 +479,7 @@ const elementNaming = {
           context.report({
             node: tagNode,
             message:
-              'The name after `dpk-` is reserved: a component cannot register `dpk-app`, `dpk-page`, or a name starting with `view-`, `board-` or `internal-`. A view or a board owns those, whatever the component is called.',
+              'The name after `dpk-` is reserved: a component cannot register `dpk-app`, `dpk-page`, or a name starting with `view-`, `board-` or `internal-`. The app, the page, the contents and the shell own those names.',
           });
           return;
         }
