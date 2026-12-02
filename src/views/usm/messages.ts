@@ -120,6 +120,8 @@ export const usmMessages = defineMessages({
       `${stories === 1 ? '1 story' : `${stories} stories`} · ${
         dependencies === 1 ? '1 dependency' : `${dependencies} dependencies`
       }`,
+    dependenciesUnrelated: (stories: number) =>
+      `${stories === 1 ? '1 story' : `${stories} stories`} without dependencies not shown`,
     dependenciesArrowHint: 'An arrow runs from the story that must come first to the story waiting on it.',
     dependenciesCriticalLegend: 'Critical path',
     dependenciesFinishedLegend: 'Finished',
@@ -454,6 +456,7 @@ export const usmMessages = defineMessages({
     // ---------------------------------------------- 依存グラフ（ページのタブ）
     dependenciesCanvas: 'ストーリーの依存関係',
     dependencySummary: (stories: number, dependencies: number) => `${stories} ストーリー · ${dependencies} つの依存`,
+    dependenciesUnrelated: (stories: number) => `依存のない ${stories} ストーリーは省略`,
     dependenciesArrowHint: '矢印は、先に必要なストーリーから、それを待つストーリーへ。',
     dependenciesCriticalLegend: 'クリティカルパス',
     dependenciesFinishedLegend: '完了',

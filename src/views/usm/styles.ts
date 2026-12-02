@@ -703,7 +703,8 @@ export const usmStyles = css`
     gap: 4px 14px;
     min-width: 0;
   }
-  .dep-summary {
+  .dep-summary,
+  .dep-unrelated {
     color: var(--dpk-ink-soft);
     font-family: var(--dpk-mono);
     font-size: 11.5px;

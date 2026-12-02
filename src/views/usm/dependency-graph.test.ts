@@ -11,15 +11,14 @@ const base = {
   activities: [{ id: 'a1', name: 'A1', steps: [{ id: 's1', name: 'S1' }] }],
 };
 
-const state = parseUsmBase({
-  ...base,
-  stories: [
-    { id: 'u1', name: 'U1', activityId: 'a1', stepId: 's1', statusId: 'done' },
-    { id: 'u2', name: 'U2', activityId: 'a1', stepId: 's1', statusId: 'idea' },
-    { id: 'u3', name: 'U3', activityId: 'a1', stepId: 's1', statusId: 'idea', blockedBy: ['u2'] },
-    { id: 'u4', name: 'U4', activityId: 'a1', stepId: 's1', statusId: 'idea', blockedBy: ['u1', 'u3'] },
-  ],
-});
+const stories = [
+  { id: 'u1', name: 'U1', activityId: 'a1', stepId: 's1', statusId: 'done' },
+  { id: 'u2', name: 'U2', activityId: 'a1', stepId: 's1', statusId: 'idea' },
+  { id: 'u3', name: 'U3', activityId: 'a1', stepId: 's1', statusId: 'idea', blockedBy: ['u2'] },
+  { id: 'u4', name: 'U4', activityId: 'a1', stepId: 's1', statusId: 'idea', blockedBy: ['u1', 'u3'] },
+];
+
+const state = parseUsmBase({ ...base, stories });
 
 describe('usm dependency graph', () => {
   it('draws every story as a node and every blocking relation as an arrow', () => {
@@ -58,6 +57,17 @@ describe('usm dependency graph', () => {
     ]);
   });
 
+  it('leaves out the stories in no relation, only counting them', () => {
+    const graph = presentDependencyGraph(
+      parseUsmBase({
+        ...base,
+        stories: [...stories, { id: 'u5', name: 'U5', activityId: 'a1', stepId: 's1', statusId: 'idea' }],
+      }),
+    );
+    expect(graph.nodes.map((node) => node.id)).toEqual(['u1', 'u2', 'u3', 'u4']);
+    expect(graph.unrelated).toBe(1);
+  });
+
   it('reports no dependencies for a map whose stories wait on nothing', () => {
     const flat = parseUsmBase({
       ...base,
@@ -66,6 +76,7 @@ describe('usm dependency graph', () => {
     const graph = presentDependencyGraph(flat);
     expect(graph.dependencies).toBe(0);
     expect(graph.edges).toEqual([]);
-    expect(graph.nodes).toHaveLength(1);
+    expect(graph.nodes).toEqual([]);
+    expect(graph.unrelated).toBe(1);
   });
 });

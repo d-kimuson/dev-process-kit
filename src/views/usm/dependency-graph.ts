@@ -55,6 +55,8 @@ export type DependencyGraph = {
   readonly height: number;
   /** How many blocking relations are drawn: `0` is what the empty state answers. */
   readonly dependencies: number;
+  /** Stories that neither wait on nor hold up anything: left out of the figure, only counted. */
+  readonly unrelated: number;
 };
 
 const placeOf = (state: UsmState, story: UserStory): string => {
@@ -64,9 +66,10 @@ const placeOf = (state: UsmState, story: UserStory): string => {
 
 /**
  * The map's blocking relations as a left-to-right graph: one box per story, one
- * arrow from each blocker to the story waiting on it. Every story is a node,
- * including ones that neither wait on nor hold up anything, so the figure
- * answers "what depends on what" without the reader filtering the map first.
+ * arrow from each blocker to the story waiting on it. Only the stories in some
+ * relation are drawn: one that neither waits on nor holds up anything adds a
+ * box with no line, and on a real map those boxes outnumber the rest, shrinking
+ * the figure until the chains cannot be read. They are counted instead.
  *
  * The layout is the kit's own layered layout — the one `dpk-diagram` and the
  * boards place their boxes with — which also routes each line around the boxes.
@@ -83,10 +86,12 @@ export const presentDependencyGraph = (state: UsmState): DependencyGraph => {
       to: story.id,
     })),
   );
+  const related = new Set(edges.flatMap((edge) => [edge.from, edge.to]));
+  const stories = state.stories.filter((story) => related.has(story.id));
   // `layeredLayout` breaks cycles itself; the model already rejects them, so the
   // arrows keep the direction the stories were written in.
   const result = layeredLayout(
-    state.stories.map((story) => ({
+    stories.map((story) => ({
       id: story.id,
       width: DEPENDENCY_NODE_SIZE.width,
       height: DEPENDENCY_NODE_SIZE.height,
@@ -96,7 +101,7 @@ export const presentDependencyGraph = (state: UsmState): DependencyGraph => {
   );
   const placed = new Map(result.nodes.map((node) => [node.id, node] as const));
   const routed = new Map(result.routes.map((route) => [route.id, route.points] as const));
-  const nodes = state.stories.flatMap((story): readonly DependencyNode[] => {
+  const nodes = stories.flatMap((story): readonly DependencyNode[] => {
     const box = placed.get(story.id);
     if (box === undefined) return [];
     return [
@@ -125,5 +130,6 @@ export const presentDependencyGraph = (state: UsmState): DependencyGraph => {
     width: result.width,
     height: result.height,
     dependencies: edges.length,
+    unrelated: state.stories.length - stories.length,
   };
 };

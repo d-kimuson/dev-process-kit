@@ -7,7 +7,7 @@ import type { UsmMessages } from '../messages';
 import { statusIcon, statusToneStyle } from './tone';
 
 /**
- * The dependencies tab: every story as a box, every blocking relation as an
+ * The dependencies tab: every story in a relation as a box, every blocking relation as an
  * arrow from the story that must come first to the one waiting on it. The
  * figure sits in the kit's canvas panel (`dpk-dialog-panel canvas`), so it pans,
  * zooms and fits like the boards do, and a box is a button that opens its story
@@ -44,6 +44,7 @@ export const renderDependencyGraph = (
     >
       <div slot="heading" class="dep-head">
         <span class="dep-summary">${m.dependencySummary(graph.nodes.length, graph.dependencies)}</span>
+        ${graph.unrelated === 0 ? nothing : html`<span class="dep-unrelated">${m.dependenciesUnrelated(graph.unrelated)}</span>`}
         <span class="dep-legend">
           <span class="dep-legend-item" data-kind="critical">${m.dependenciesCriticalLegend}</span>
           <span class="dep-legend-item" data-kind="finished">${m.dependenciesFinishedLegend}</span>

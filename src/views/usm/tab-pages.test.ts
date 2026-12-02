@@ -59,7 +59,7 @@ describe('usm dependencies tab', () => {
     document.body.innerHTML = '';
   });
 
-  it('draws every story as a box and every blocking relation as an arrow', async () => {
+  it('draws every story in a relation as a box and every blocking relation as an arrow', async () => {
     const el = mount('#tab=dependencies');
     await settle(el);
     const section = el.shadowRoot!.querySelector('[data-testid="usm-dependencies"]')!;
@@ -67,9 +67,10 @@ describe('usm dependencies tab', () => {
     expect([...section.querySelectorAll('.dep-node')].map((node) => node.getAttribute('data-story'))).toEqual([
       'u1',
       'u2',
-      'u3',
       'u4',
     ]);
+    // u3 waits on nothing and holds nothing up: counted, not drawn
+    expect(section.querySelector('.dep-unrelated')?.textContent).toContain('1');
     expect(section.querySelectorAll('.dep-line')).toHaveLength(2);
     // the finished story is dimmed, and the chain that decides the end is marked
     expect(section.querySelector('.dep-node[data-story="u1"]')?.getAttribute('data-finished')).toBe('true');
