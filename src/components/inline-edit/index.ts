@@ -5,7 +5,7 @@ import { unsafeHTML } from 'lit/directives/unsafe-html.js';
 import { COMMIT_EVENT } from '../../core/events';
 import { LocaleController } from '../../core/locale-controller';
 import { handleTextSubmitKey } from '../../core/text-submit-controller';
-import { prose, tokens } from '../../core/theme';
+import { prose, tokens } from '../../core/theme-styles';
 import { elementOf } from '../../lib/dom/element';
 import { renderMarkdown } from '../../lib/markdown';
 import { inlineEditMessages } from './messages';

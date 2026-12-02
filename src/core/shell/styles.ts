@@ -1,6 +1,6 @@
 import { css } from 'lit';
 
-import { controls, tokens } from '../theme';
+import { controls, tokens } from '../theme-styles';
 
 export const settingsOptionStyles = css`
   .dpk-settings-option {

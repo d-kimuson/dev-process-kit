@@ -4,7 +4,7 @@ import type { DpkDialogPanel } from '../../components/dialog-panel/index';
 import type { ContextMenuRequest } from '../../core/context-menu/types';
 import type { LayoutPoint } from '../../lib/layout/layered';
 
-import { currentPositionStorageKey } from '../../core/layout-position-storage';
+import { currentPositionStorageKey } from '../../core/dom/layout-position-storage';
 import { parseTargetRef } from '../../core/target';
 import { scoreLayout, type LayoutGeometry } from '../../lib/layout/metrics';
 import { stepsData } from '../../lib/layout/path-steps';

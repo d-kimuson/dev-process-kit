@@ -2,7 +2,7 @@ import { css, html, svg, type TemplateResult } from 'lit';
 
 import type { LinkKind } from '../../../lib/link-label';
 
-import { iconLink } from '../../../core/icons';
+import { iconLink } from '../../../core/render/icons';
 
 const MARKS: Record<Exclude<LinkKind, 'web'>, TemplateResult> = {
   // Octicons `mark-github` (MIT).

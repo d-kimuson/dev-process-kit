@@ -5,7 +5,7 @@ import type { UsmStatusIntents } from '../intents';
 import type { UsmMessages } from '../messages';
 import type { StatusOverview, StatusRow } from '../status-overview';
 
-import { iconTrash } from '../../../core/icons';
+import { iconTrash } from '../../../core/render/icons';
 import { targetRef } from '../../../core/target';
 import { onCommit } from '../../../lib/dom/events';
 import { STATUS_ICONS, STATUS_TONES, type StatusTone } from '../model';

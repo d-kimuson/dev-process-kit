@@ -1,14 +1,7 @@
 import { describe, expect, expectTypeOf, it } from 'vitest';
 
-import {
-  DEFAULT_LOCALE,
-  defineMessages,
-  localeOf,
-  matchLocale,
-  parseLocale,
-  pickedPreference,
-  resolveLocale,
-} from './i18n';
+import { DEFAULT_LOCALE, defineMessages, matchLocale, parseLocale, pickedPreference, resolveLocale } from './i18n';
+import { localeOf } from './locale-controller';
 
 describe('matchLocale', () => {
   it('matches on the primary subtag, case-insensitively', () => {

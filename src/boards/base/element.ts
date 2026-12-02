@@ -1,6 +1,7 @@
 import { LitElement, html, nothing, type CSSResultGroup, type TemplateResult } from 'lit';
 
 import type { ContextMenuActions, ContextMenuGroup, ContextMenuRequest } from '../../core/context-menu/types';
+import type { ViewportController } from '../../core/dom/viewport';
 import type { DetailIntent } from '../../core/panel/model';
 import type { ElementActionReplay, ElementActionStep } from '../../core/replay';
 import type { BoundSettingsSection, ViewApi } from '../../core/shell/contracts';
@@ -13,7 +14,6 @@ import type {
   DraftAction,
   ViewDefinition,
 } from '../../core/types';
-import type { ViewportController } from '../../core/viewport';
 import type { ViewportAlign, ViewportBox, ViewState } from '../../lib/layout/viewport';
 
 import { CommentPopoverController, reviewCommentMenuGroup } from '../../components/comment-composer/controller';
@@ -25,8 +25,9 @@ import { toTagMatch } from '../../core/board-model';
 import { contextMenuMessages } from '../../core/context-menu/messages';
 import { DraftController } from '../../core/controller';
 import { diagramBoardDefinition, type DiagramBoardState } from '../../core/diagram-board';
+import { defaultStorageKey } from '../../core/dom/draft-storage';
 import { settingsRootOf } from '../../core/element';
-import { ElementActionHost } from '../../core/element-action-host';
+import { ElementActionHost } from '../../core/element-action-host-controller';
 import { elementActionsFor, type ComponentSnapshot, type ElementActionResult } from '../../core/element-actions';
 import {
   COMMENT_SUBMIT_EVENT,
@@ -37,7 +38,7 @@ import {
 import { type Locale } from '../../core/i18n';
 import { inSidePanel } from '../../core/layouts/panel/index';
 import { LocaleController } from '../../core/locale-controller';
-import { pageHostOf, pageNameOf } from '../../core/page/host';
+import { pageHostOf, pageNameOf } from '../../core/page/dom/host';
 import { resolvePageTarget } from '../../core/page/page-target';
 import {
   panelHostOf,
@@ -45,8 +46,7 @@ import {
   type PanelHost,
   type PanelSectionHandle,
   type PanelSectionSpec,
-} from '../../core/panel/host';
-import { defaultStorageKey } from '../../core/persistence';
+} from '../../core/panel/dom/host';
 import { createViewApi, snapshotOf, type ViewFacadeSource } from '../../core/shell/api';
 import { BASE_DATA_EXCLUDE } from '../../core/shell/base-data';
 import { requestDraftSync } from '../../core/sync/request';

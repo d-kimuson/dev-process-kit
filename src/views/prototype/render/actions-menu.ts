@@ -4,7 +4,7 @@ import { ChevronDown, WandSparkles } from 'lucide';
 import type { PrototypeMessages } from '../messages';
 import type { ScreenActionGroup } from '../present';
 
-import { lucide } from '../../../core/icons';
+import { lucide } from '../../../core/render/icons';
 
 export type ActionsMenuView = {
   readonly groups: readonly ScreenActionGroup[];

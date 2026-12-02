@@ -20,7 +20,7 @@ import {
   type GrillAnswers,
   type GrillQuestion,
 } from '../grill';
-import { iconChevronRight } from '../icons';
+import { iconChevronRight } from '../render/icons';
 import { targetRef } from '../target';
 import { handleTextSubmitKey } from '../text-submit-controller';
 

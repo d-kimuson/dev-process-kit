@@ -2,10 +2,10 @@ import { LitElement, css, html, nothing, type CSSResultGroup, type PropertyValue
 import { repeat } from 'lit/directives/repeat.js';
 
 import { COMBOBOX_CHANGE_EVENT } from '../../core/events';
-import { iconCheck, iconChevronDown, iconClose } from '../../core/icons';
 import { LocaleController } from '../../core/locale-controller';
 import { PopoverController } from '../../core/popover-controller';
-import { tokens } from '../../core/theme';
+import { iconCheck, iconChevronDown, iconClose } from '../../core/render/icons';
+import { tokens } from '../../core/theme-styles';
 import { observeJsonChild } from '../../lib/dom/base-data';
 import { DismissController } from '../../lib/dom/dismiss';
 import { comboboxMessages, type ComboboxMessages } from './messages';

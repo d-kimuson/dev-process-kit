@@ -11,7 +11,7 @@
 import { defineAppElement } from '../app/index';
 import { registerBoardElements } from '../boards/index';
 import { registerComponentElements } from '../components/index';
-import { startEntry } from '../core/version-loader';
+import { startEntry } from '../core/dom/version-loader';
 import { definePageElement } from '../page/index';
 
 export * from '../core/index';

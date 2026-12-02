@@ -8,10 +8,10 @@ import type { CommentTargetOption, DraftAction } from '../../core/types';
 
 import { commentBody } from '../../core/comment';
 import { contextMenuMessages } from '../../core/context-menu/messages';
-import { ElementActionHost } from '../../core/element-action-host';
+import { ElementActionHost } from '../../core/element-action-host-controller';
 import { COMMENT_SUBMIT_EVENT, ELEMENT_ACTION_EVENT } from '../../core/events';
-import { iconChevronRight, iconComment, iconPencil, iconPlus } from '../../core/icons';
 import { LocaleController } from '../../core/locale-controller';
+import { iconChevronRight, iconComment, iconPencil, iconPlus } from '../../core/render/icons';
 import { targetRef } from '../../core/target';
 import { handleTextSubmitKey } from '../../core/text-submit-controller';
 import { CommentPopoverController, reviewCommentMenuGroup } from '../comment-composer/controller';

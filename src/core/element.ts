@@ -37,10 +37,12 @@ import { contextMenuMessages } from './context-menu/messages';
 import { contextMenuStyles } from './context-menu/styles';
 import { DraftController } from './controller';
 import { dialogStyles } from './dialog/styles';
+import { defaultStorage, defaultStorageKey } from './dom/draft-storage';
 import { componentElementActionSchema, type ComponentSnapshot } from './element-actions';
-import { findNodeTarget, locateNode } from './element-comment/locator';
+import { findNodeTarget, locateNode } from './element-comment/dom/locator';
+import { pickedElement } from './element-comment/dom/picked-element';
 import { ELEMENT_COMMENT_STATE_EVENT, type ElementCommentSurface } from './element-comment/surface';
-import { NODE_TARGET_TYPE, nodeTargetId, nodeTargetLabel, pickedElement } from './element-comment/target';
+import { NODE_TARGET_TYPE, nodeTargetId, nodeTargetLabel } from './element-comment/target';
 import { withNodeTargets } from './element-comment/targets';
 import { hasRole } from './element-role';
 import {
@@ -67,16 +69,6 @@ import {
   type Grill,
 } from './grill';
 import { presentDock, type DockViewModel } from './handoff-dock';
-import {
-  iconChecklist,
-  iconComment,
-  iconHistory,
-  iconMoon,
-  iconQuestion,
-  iconSun,
-  brandMark,
-  iconPointer,
-} from './icons';
 import { defineLayoutElements, type DpkInternalLayoutSidebar } from './layouts/index';
 import {
   DEFAULT_SIDEBAR_LAYOUT,
@@ -86,10 +78,10 @@ import {
 } from './layouts/sidebar/model';
 import { coreMessages, type CoreMessages } from './messages';
 import { EMPTY_NAVIGATION, formatHash, parseHash, patchNavigation } from './navigation';
-import { inDraftPage, pageAround, pageDeliveryOf, pageHostOf, pageNameOf, type PageHost } from './page/host';
+import { inDraftPage, pageAround, pageDeliveryOf, pageHostOf, pageNameOf, type PageHost } from './page/dom/host';
 import { pageNavigation, pagePatchFor } from './page/navigation';
 import { pageLocalRef, pageLocalTarget, resolvePageTarget } from './page/page-target';
-import { PANEL_HOST, panelHostOf, type PanelDetail, type PanelHost } from './panel/host';
+import { PANEL_HOST, panelHostOf, type PanelDetail, type PanelHost } from './panel/dom/host';
 import {
   isReviewSection,
   parsePanelMode,
@@ -97,9 +89,19 @@ import {
   type ReviewSectionName,
   type ReviewTab,
 } from './panel/model';
-import { PanelOwner } from './panel/owner';
-import { defaultStorage, defaultStorageKey, MemoryDraftStorage, type DraftStorage } from './persistence';
+import { PanelOwner } from './panel/owner-controller';
+import { MemoryDraftStorage, type DraftStorage } from './persistence';
 import { PopoverController } from './popover-controller';
+import {
+  iconChecklist,
+  iconComment,
+  iconHistory,
+  iconMoon,
+  iconQuestion,
+  iconSun,
+  brandMark,
+  iconPointer,
+} from './render/icons';
 import { SelectController } from './select/controller';
 import { createViewApi, renderContextOf, snapshotOf, type ViewFacadeSource } from './shell/api';
 import { BASE_DATA_EXCLUDE, BaseDataController, type BaseRead } from './shell/base-data';

@@ -52,7 +52,7 @@ import type {
   VIDEO_TIMEUPDATE_EVENT,
 } from '../core/events';
 import type { PageContentState } from '../core/page/element';
-import type { PanelChangeDetail } from '../core/panel/owner';
+import type { PanelChangeDetail } from '../core/panel/owner-controller';
 import type { ViewSnapshot } from '../core/shell/contracts';
 import type { RevealTargetDetail } from '../core/shell/reveal';
 import type { SyncRequestDetail } from '../core/sync/protocol';

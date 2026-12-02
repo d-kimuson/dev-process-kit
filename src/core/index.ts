@@ -19,9 +19,10 @@ export {
 } from './schema';
 export type { ActionName, ActionSpec, ActionSpecs, PayloadOfSpec, ViewAction } from './schema';
 export { parseHash, formatHash, patchNavigation, EMPTY_NAVIGATION } from './navigation';
-export { createActionId } from './action-id';
+export { createActionId } from './dom/action-id';
 export { createEntityId, parseTargetRef, slugify, targetRef, toTarget } from './target';
-export { WebStorageDraftStorage, MemoryDraftStorage, defaultStorage, defaultStorageKey } from './persistence';
+export { WebStorageDraftStorage, MemoryDraftStorage } from './persistence';
+export { defaultStorage, defaultStorageKey } from './dom/draft-storage';
 export type { DraftStorage, StorageLike } from './persistence';
 // The element's side of sharing a draft; the host's side is the `sync` entry.
 export { SYNC_PROTOCOL, SYNC_REQUEST_EVENT } from './sync/protocol';
@@ -38,7 +39,7 @@ export type {
   SyncSink,
   SyncStatus,
 } from './sync/protocol';
-export { tokens, controls } from './theme';
+export { tokens, controls } from './theme-styles';
 // The reveal a component answers when it keeps a comment target out of sight.
 export { REVEAL_TARGET_EVENT, askToShow, isShown } from './shell/reveal';
 export type { RevealTargetDetail } from './shell/reveal';
@@ -54,7 +55,7 @@ export {
   iconPencil,
   iconPlus,
   iconTrash,
-} from './icons';
+} from './render/icons';
 export type {
   ActionDescriptor,
   ActionDescription,

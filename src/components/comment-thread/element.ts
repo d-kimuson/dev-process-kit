@@ -4,11 +4,11 @@ import { repeat } from 'lit/directives/repeat.js';
 import type { CommentThreadItem } from './model';
 
 import { THREAD_COMMENT_ADD_EVENT, THREAD_COMMENT_DELETE_EVENT } from '../../core/events';
-import { iconNote, iconTrash } from '../../core/icons';
 import { LocaleController } from '../../core/locale-controller';
 import { PopoverController } from '../../core/popover-controller';
+import { iconNote, iconTrash } from '../../core/render/icons';
 import { handleTextSubmitKey } from '../../core/text-submit-controller';
-import { controls, popoverSurface, tokens } from '../../core/theme';
+import { controls, popoverSurface, tokens } from '../../core/theme-styles';
 import { commentThreadMessages, type CommentThreadMessages } from './messages';
 
 const threadStyles = css`

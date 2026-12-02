@@ -7,7 +7,7 @@ import type { PokerIntents } from '../intents';
 import type { DelegationPokerMessages } from '../messages';
 import type { BoardCell, BoardLevel, BoardRow, PokerPageView } from '../present';
 
-import { iconTrash } from '../../../core/icons';
+import { iconTrash } from '../../../core/render/icons';
 import { onCommit } from '../../../lib/dom/events';
 import { DELEGATION_LEVELS } from '../model';
 import { commentButton } from './shared';

@@ -6,7 +6,7 @@ import type { DraftAction } from '../../core/types';
 
 import { defineInlineEdit } from '../../components/inline-edit';
 import { DpkSelectionBar } from '../../components/selection-bar/index';
-import { PANEL_HOST, type DetailReport, type PanelDetail, type PanelHost } from '../../core/panel/host';
+import { PANEL_HOST, type DetailReport, type PanelDetail, type PanelHost } from '../../core/panel/dom/host';
 import { eventStormingAction } from './actions';
 import { applyEventStormingAction } from './apply';
 import { DpkInternalEventStormingNoteDetail } from './components/note-detail';

@@ -10,7 +10,7 @@ import type {
 } from '../present';
 
 import { END_MARKERS, edgeEnds } from '../../../components/diagram/edge';
-import { iconChevronDown, iconChevronRight } from '../../../core/icons';
+import { iconChevronDown, iconChevronRight } from '../../../core/render/icons';
 import { PARTICIPANT_PITCH } from '../model';
 
 export type SequenceHandlers = {

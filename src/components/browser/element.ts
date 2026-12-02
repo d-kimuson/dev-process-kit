@@ -2,7 +2,7 @@ import { LitElement, css, html, type CSSResultGroup, type PropertyValues } from 
 
 import { BROWSER_NAVIGATE_EVENT, RELOAD_EVENT } from '../../core/events';
 import { LocaleController } from '../../core/locale-controller';
-import { tokens } from '../../core/theme';
+import { tokens } from '../../core/theme-styles';
 import { typedAddress } from './address';
 import { browserMessages, type BrowserMessages } from './messages';
 import { pageAt, presentSite, siteShortcuts, type BrowserAddress, type BrowserSitePage } from './model';

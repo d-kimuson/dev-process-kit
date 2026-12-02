@@ -3,20 +3,20 @@ import { LitElement, html, nothing, type CSSResultGroup, type TemplateResult } f
 import type { Locale } from '../../core/i18n';
 import type { ActionTarget, DraftAction } from '../../core/types';
 
-import { findNodeTarget, nodeTargetOf } from '../../core/element-comment/locator';
+import { findNodeTarget, nodeTargetOf } from '../../core/element-comment/dom/locator';
+import { nearestCommentTarget, pickableTargetOf } from '../../core/element-comment/dom/pick';
+import { pickedElement } from '../../core/element-comment/dom/picked-element';
 import { COMMENT_MODE_OFF, reduceCommentMode, type CommentMode } from '../../core/element-comment/mode';
-import { nearestCommentTarget, pickableTargetOf } from '../../core/element-comment/pick';
 import { elementCommentPins, pinTitle } from '../../core/element-comment/present';
 import {
   ELEMENT_COMMENT_EXIT_EVENT,
   type ElementCommentLabel,
   type ElementCommentSubmission,
 } from '../../core/element-comment/surface';
-import { pickedElement } from '../../core/element-comment/target';
 import { coreMessages } from '../../core/messages';
 import { pageLocalRef, pageLocalTarget } from '../../core/page/page-target';
 import { targetRef } from '../../core/target';
-import { controls, popoverSurface, tokens } from '../../core/theme';
+import { controls, popoverSurface, tokens } from '../../core/theme-styles';
 import { queryAllDeep } from '../../lib/dom/deep';
 import { placeBoxOver, placeMarkOver } from '../../lib/dom/overlay';
 import { CommentPopoverController } from '../comment-composer/controller';

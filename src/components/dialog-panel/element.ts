@@ -4,9 +4,9 @@ import type { ContextMenuActions } from '../../core/context-menu/types';
 import type { ViewportAlign, ViewportBox, ViewportPoint, ViewState } from '../../lib/layout/viewport';
 
 import { CANVAS_CHANGE_EVENT, CANVAS_DISMISS_EVENT, MAXIMIZE_CHANGE_EVENT } from '../../core/events';
-import { iconGripHorizontal, iconMaximize, iconMinimize, iconMinus, iconPlus } from '../../core/icons';
 import { LocaleController } from '../../core/locale-controller';
-import { controls, tokens } from '../../core/theme';
+import { iconGripHorizontal, iconMaximize, iconMinimize, iconMinus, iconPlus } from '../../core/render/icons';
+import { controls, tokens } from '../../core/theme-styles';
 import { PanelCanvasController, type CanvasInitial } from './canvas-controller';
 import { PanelHeightController } from './height-controller';
 import { panelMessages, type PanelMessages } from './messages';

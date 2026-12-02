@@ -21,11 +21,11 @@ import { PAGE_STATE_EVENT } from '../events';
 import { defineLayoutElements } from '../layouts/index';
 import { LocaleController } from '../locale-controller';
 import { coreMessages } from '../messages';
-import { PANEL_HOST, type PanelHost } from '../panel/host';
+import { PANEL_HOST, type PanelHost } from '../panel/dom/host';
 import { parsePanelMode } from '../panel/model';
-import { PanelOwner } from '../panel/owner';
+import { PanelOwner } from '../panel/owner-controller';
 import { SUPPLEMENT_SLOT, supplementsOf, supplementStyles } from '../shell/supplements';
-import { appHostOf, PAGE_HOST, type PageHost } from './host';
+import { appHostOf, PAGE_HOST, type PageHost } from './dom/host';
 export { PAGE_STATE_EVENT } from '../events';
 
 export type PageContentElement = HTMLElement & {

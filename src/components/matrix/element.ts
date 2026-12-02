@@ -1,8 +1,8 @@
 import { LitElement, html, type PropertyValues } from 'lit';
 import { repeat } from 'lit/directives/repeat.js';
 
-import { iconGrip } from '../../core/icons';
-import { tokens } from '../../core/theme';
+import { iconGrip } from '../../core/render/icons';
+import { tokens } from '../../core/theme-styles';
 import { placeWithin, type DropPlace } from '../../lib/dom/drag';
 import { setCompositeDragImage } from '../../lib/dom/drag-image';
 import { reorderAnchor } from '../../lib/reorder';

@@ -2,9 +2,9 @@ import { css, html, LitElement, nothing, type CSSResultGroup, type TemplateResul
 
 import type { ErDiagramMessages } from '../messages';
 
-import { iconDiamond, iconKey, iconLink, iconPencil, iconPlus, iconTrash } from '../../../core/icons';
+import { iconDiamond, iconKey, iconLink, iconPencil, iconPlus, iconTrash } from '../../../core/render/icons';
 import { SelectController } from '../../../core/select/controller';
-import { controls, tokens } from '../../../core/theme';
+import { controls, tokens } from '../../../core/theme-styles';
 import { revealWithin } from '../../../lib/dom/scroll';
 import {
   CARDINALITIES,

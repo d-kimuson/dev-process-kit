@@ -10,7 +10,7 @@ import type { UsmSettingsView } from '../present';
 import { controlAtom } from '../../../components/atoms/render/controls';
 import { memberSettingsStyles, renderMemberSettings } from '../../../components/members/render/settings';
 import { PopoverController } from '../../../core/popover-controller';
-import { controls, popoverSurface, tokens } from '../../../core/theme';
+import { controls, popoverSurface, tokens } from '../../../core/theme-styles';
 import { usmMessages } from '../messages';
 import { renderLabelOverview } from '../render/label-overview';
 import { renderStatusOverview, type IconMenu } from '../render/status-overview';

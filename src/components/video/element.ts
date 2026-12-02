@@ -6,8 +6,9 @@ import type { ElementActionResult } from '../../core/element-actions';
 import type { ElementActionReplay } from '../../core/replay';
 import type { CommentTargetOption, DraftAction } from '../../core/types';
 
-import { ElementActionHost } from '../../core/element-action-host';
+import { ElementActionHost } from '../../core/element-action-host-controller';
 import { COMMENT_SUBMIT_EVENT, ELEMENT_ACTION_EVENT, VIDEO_TIMEUPDATE_EVENT } from '../../core/events';
+import { LocaleController } from '../../core/locale-controller';
 import {
   iconClose,
   iconComment,
@@ -22,9 +23,8 @@ import {
   iconVolume,
   iconVolumeLow,
   iconVolumeOff,
-} from '../../core/icons';
-import { LocaleController } from '../../core/locale-controller';
-import { controls, iconButtonCss, popoverSurface, tokens } from '../../core/theme';
+} from '../../core/render/icons';
+import { controls, iconButtonCss, popoverSurface, tokens } from '../../core/theme-styles';
 import { composerMessages } from '../comment-composer/messages';
 import { presentComposer } from '../comment-composer/present';
 import { inlineComposerCss, renderInlineComposer, type ComposerIntent } from '../comment-composer/view';

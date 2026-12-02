@@ -3,9 +3,9 @@ import { LitElement, css, html, nothing, type CSSResultGroup, type PropertyValue
 import type { SelectionBarAction, SelectionBarActionDetail, SelectionBarOption } from './types';
 
 import { SELECTION_ACTION_EVENT, SELECTION_CLEAR_EVENT } from '../../core/events';
-import { iconCheck, iconChevronDown, iconClose, iconMinus } from '../../core/icons';
 import { LocaleController } from '../../core/locale-controller';
-import { controls, tokens } from '../../core/theme';
+import { iconCheck, iconChevronDown, iconClose, iconMinus } from '../../core/render/icons';
+import { controls, tokens } from '../../core/theme-styles';
 import { claimSelectionBar, releaseSelectionBar, type SelectionBarClaim } from './coordinator';
 import { selectionBarMessages } from './messages';
 

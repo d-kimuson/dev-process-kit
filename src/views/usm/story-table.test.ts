@@ -7,9 +7,9 @@ import type { ContextMenuGroup } from '../../core/context-menu/types';
 import type { DpkViewUsm } from './element';
 
 import { DpkTable, rowTarget } from '../../components/table';
-import { buildCommonContextMenuGroup } from '../../core/context-menu/common-actions';
+import { buildCommonContextMenuGroup } from '../../core/context-menu/dom/common-actions';
+import { collectContextMenuGroups } from '../../core/context-menu/dom/provider';
 import { contextMenuMessages } from '../../core/context-menu/messages';
-import { collectContextMenuGroups } from '../../core/context-menu/provider';
 import { parseTargetRef } from '../../core/target';
 import '../../index';
 import { settleDetail, storyDetailOf } from './testing';

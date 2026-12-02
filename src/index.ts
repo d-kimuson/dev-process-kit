@@ -1,8 +1,8 @@
 import { defineAppElement } from './app/index';
 import { registerBoardElements } from './boards/index';
 import { registerComponentElements } from './components/index';
+import { startEntry } from './core/dom/version-loader';
 import { FRAMEWORK_VERSION } from './core/index';
-import { startEntry } from './core/version-loader';
 import { VERSION_PARAM } from './core/version-switch';
 /**
  * dev-process-kit.

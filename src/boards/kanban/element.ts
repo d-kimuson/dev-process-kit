@@ -2,7 +2,7 @@ import { nothing, type CSSResultGroup, type TemplateResult } from 'lit';
 
 import type { SelectionBarActionDetail } from '../../components/selection-bar/index';
 import type { ContextMenuGroup, ContextMenuRequest } from '../../core/context-menu/types';
-import type { PanelDetail } from '../../core/panel/host';
+import type { PanelDetail } from '../../core/panel/dom/host';
 import type { ElementActionStep } from '../../core/replay';
 import type { BoundSettingsSection } from '../../core/shell/contracts';
 import type { ActionTarget, CommentTargetOption, DraftAction } from '../../core/types';

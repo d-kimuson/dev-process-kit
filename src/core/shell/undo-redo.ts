@@ -2,7 +2,7 @@ import { html, type ReactiveController, type ReactiveControllerHost, type Templa
 
 import type { CoreMessages } from '../messages';
 
-import { iconRedo, iconUndo } from '../icons';
+import { iconRedo, iconUndo } from '../render/icons';
 
 export type UndoRedoIntents = {
   readonly undo: () => void;

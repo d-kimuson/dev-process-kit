@@ -7,13 +7,13 @@ import type { ElementActionReplay } from '../../core/replay';
 import type { CommentTargetOption, DraftAction } from '../../core/types';
 
 import { contextMenuMessages } from '../../core/context-menu/messages';
-import { ElementActionHost } from '../../core/element-action-host';
+import { ElementActionHost } from '../../core/element-action-host-controller';
 import { COMMENT_REQUEST_EVENT, ELEMENT_ACTION_EVENT, TABLE_SELECT_EVENT } from '../../core/events';
-import { iconArrowDown, iconArrowUp, iconGrip, iconTrash } from '../../core/icons';
 import { LocaleController } from '../../core/locale-controller';
+import { iconArrowDown, iconArrowUp, iconGrip, iconTrash } from '../../core/render/icons';
 import { SelectController } from '../../core/select/controller';
 import { createEntityId } from '../../core/target';
-import { controls, tokens } from '../../core/theme';
+import { controls, tokens } from '../../core/theme-styles';
 import { observeJsonChild } from '../../lib/dom/base-data';
 import { onInputChange } from '../../lib/dom/events';
 import { reviewCommentMenuGroup } from '../comment-composer/controller';

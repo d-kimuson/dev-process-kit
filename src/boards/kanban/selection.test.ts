@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import type { DpkSelectionBar } from '../../components/selection-bar/index';
 
 import { AppElement } from '../../core/app/element';
-import { PANEL_HOST, type PanelHost } from '../../core/panel/host';
+import { PANEL_HOST, type PanelHost } from '../../core/panel/dom/host';
 import { DpkBoardKanban } from './element';
 import '../../index';
 

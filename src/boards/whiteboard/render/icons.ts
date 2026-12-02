@@ -5,7 +5,7 @@ import { ArrowDown, ArrowUp, BringToFront, Layers, Scan, SendToBack, Spline, typ
 import type { ArrangeDirection } from '../arrange';
 import type { WbConnectorRoute } from '../model';
 
-import { lucide } from '../../../core/icons';
+import { lucide } from '../../../core/render/icons';
 
 const ARRANGE = {
   front: lucide(BringToFront),

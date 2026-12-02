@@ -18,7 +18,7 @@ import { coreMessages } from '../messages';
 import { floatingMenuStyles } from '../shell/floating-menu-view';
 import { chromeStyles } from '../shell/styles';
 import { AppElement, type PageContent } from './element';
-import { SWITCHER_ID } from './switcher';
+import { SWITCHER_ID } from './render/switcher';
 import '../../index';
 
 const BASE = '<script type="application/json">{"title":"Screens","activities":[]}</script>';

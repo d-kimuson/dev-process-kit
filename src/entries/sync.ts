@@ -4,7 +4,7 @@ export {
   type ArtifactDbNameResolver,
   type ArtifactDbOptions,
 } from '../core/sync/artifact-db';
-export { polling, type PollingOptions, type Visibility } from '../core/sync/polling';
+export { polling, type PollingOptions, type Visibility } from '../core/sync/dom/polling';
 export {
   SYNC_PROTOCOL,
   SYNC_REQUEST_EVENT,
@@ -26,5 +26,5 @@ export {
   type Transport,
   type TransportContext,
   type WakeSource,
-} from '../core/sync/serve';
+} from '../core/sync/dom/serve';
 export type { StorageLike } from '../core/persistence';

@@ -3,7 +3,7 @@ import { css, html, nothing, type TemplateResult } from 'lit';
 import type { ComposerMessages } from './messages';
 import type { ComposerChoice, ComposerViewModel } from './present';
 
-import { iconArrowUp } from '../../core/icons';
+import { iconArrowUp } from '../../core/render/icons';
 import { handleTextSubmitKey } from '../../core/text-submit-controller';
 
 export type ComposerIntent =

@@ -1,8 +1,8 @@
 import { LitElement, html, nothing, type CSSResultGroup } from 'lit';
 
-import { iconCheck, iconCopy } from '../../core/icons';
 import { LocaleController } from '../../core/locale-controller';
-import { tokens } from '../../core/theme';
+import { iconCheck, iconCopy } from '../../core/render/icons';
+import { tokens } from '../../core/theme-styles';
 import { copyText } from '../../lib/dom/clipboard';
 import { highlight } from './highlight';
 import { codeMessages, type CodeMessages } from './messages';

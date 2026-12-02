@@ -1,8 +1,8 @@
 import { css, html, nothing, type TemplateResult } from 'lit';
 import { repeat } from 'lit/directives/repeat.js';
 
-import { iconTrash } from '../../../core/icons';
 import { MEMBER_TONES, initialOf, memberToneStyle, type MemberRow, type MemberTone } from '../../../core/members';
+import { iconTrash } from '../../../core/render/icons';
 import { onCommit } from '../../../lib/dom/events';
 
 /** The words the members' settings show; each content passes its own dictionary's. */

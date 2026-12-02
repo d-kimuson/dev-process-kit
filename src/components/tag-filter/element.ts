@@ -13,7 +13,7 @@ import {
 import { TAG_FILTER_CHANGE_EVENT } from '../../core/events';
 import { LocaleController } from '../../core/locale-controller';
 import { SelectController } from '../../core/select/controller';
-import { controls, tokens } from '../../core/theme';
+import { controls, tokens } from '../../core/theme-styles';
 import { observeJsonChild } from '../../lib/dom/base-data';
 import { tagFilterMessages, type TagFilterMessages } from './messages';
 import { normalizeOptions, parseTagFilterData, type TagFilterOption } from './model';

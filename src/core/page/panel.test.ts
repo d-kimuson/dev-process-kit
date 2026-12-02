@@ -3,8 +3,8 @@ import { html } from 'lit';
 import { afterEach, describe, expect, it } from 'vitest';
 
 import { definePanelSection } from '../../components/panel-section';
-import { PANEL_HOST, panelHostOf, type PanelHost } from '../panel/host';
-import { PANEL_CHANGE_EVENT, type PanelChangeDetail } from '../panel/owner';
+import { PANEL_HOST, panelHostOf, type PanelHost } from '../panel/dom/host';
+import { PANEL_CHANGE_EVENT, type PanelChangeDetail } from '../panel/owner-controller';
 import { PageElement } from './element';
 
 if (!customElements.get('dpk-page')) customElements.define('dpk-page', PageElement);

@@ -9,7 +9,7 @@ import type { TodoStatus } from '../model';
 import type { TaskLaneViewModel, TasksViewModel, TodoFilter, TodoViewModel } from '../present';
 
 import { DpkSelect } from '../../../components/select/element';
-import { iconTrash } from '../../../core/icons';
+import { iconTrash } from '../../../core/render/icons';
 import { elementOf } from '../../../lib/dom/element';
 import { commentButton } from './shared';
 

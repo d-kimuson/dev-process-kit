@@ -1,6 +1,6 @@
 import { LitElement, css, html, nothing, type CSSResultGroup, type PropertyValues } from 'lit';
 
-import { tokens } from '../../core/theme';
+import { tokens } from '../../core/theme-styles';
 import { closePopover, openPopover } from '../../lib/dom/popover';
 
 /** The most the tooltip may grow before its text wraps, and of the screen it may take. */

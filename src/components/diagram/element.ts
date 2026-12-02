@@ -4,10 +4,10 @@ import type { ContextMenuGroup, ContextMenuRequest } from '../../core/context-me
 import type { CommentTargetOption } from '../../core/types';
 
 import { contextMenuMessages } from '../../core/context-menu/messages';
-import { ElementActionHost } from '../../core/element-action-host';
+import { ElementActionHost } from '../../core/element-action-host-controller';
 import { COMMENT_SUBMIT_EVENT, DIAGRAM_SELECT_EVENT } from '../../core/events';
 import { LocaleController } from '../../core/locale-controller';
-import { controls, popoverSurface, tokens } from '../../core/theme';
+import { controls, popoverSurface, tokens } from '../../core/theme-styles';
 import { watchShortenedLabels } from '../../core/tooltip/watch';
 import { CommentPopoverController, reviewCommentMenuGroup } from '../comment-composer/controller';
 import { defineTooltip } from '../tooltip/index';

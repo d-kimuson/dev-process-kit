@@ -4,7 +4,7 @@ import { ArrowLeft, ArrowRight, Globe, Lock, RotateCw } from 'lucide';
 
 import type { BrowserEntry } from '../sim';
 
-import { iconClose, iconPlus, lucide } from '../../../core/icons';
+import { iconClose, iconPlus, lucide } from '../../../core/render/icons';
 
 /** Renders inside an element of class `browser` that adopts `browserStyles`: renderBrowserTop, the page area with renderBrowserBody in it, then renderBrowserBottom. */
 

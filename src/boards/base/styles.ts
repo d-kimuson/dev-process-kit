@@ -1,7 +1,7 @@
 import { css } from 'lit';
 
 import { edgeStyles } from '../../components/diagram/edge/styles';
-import { controls, popoverSurface, tokens } from '../../core/theme';
+import { controls, popoverSurface, tokens } from '../../core/theme-styles';
 import { chromelessCanvasStyles } from './chrome-styles';
 
 /**

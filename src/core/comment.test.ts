@@ -5,7 +5,7 @@ import { buildAction, COMMENT_ACTION } from './action';
 import { COMMENT_DESCRIPTOR, commentActionSchema, commentBody, commentElementTag, commentQuote } from './comment';
 
 const build = (payload: unknown) =>
-  buildAction({ type: COMMENT_ACTION, target: 'page:plain', payload }, COMMENT_DESCRIPTOR);
+  buildAction({ type: COMMENT_ACTION, target: 'page:plain', payload }, COMMENT_DESCRIPTOR, () => 'a1');
 
 describe('a comment with a quote', () => {
   it('keeps the words the comment is about beside its body', () => {

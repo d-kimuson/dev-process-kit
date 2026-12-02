@@ -8,7 +8,7 @@ import type { PrototypeNavIntents } from '../intents';
 import type { PrototypeMessages } from '../messages';
 import type { AppScreen, AppSection, NavStep, PrototypeNavView, ScreenLocation, ScreenTreeNode } from '../present';
 
-import { iconClose } from '../../../core/icons';
+import { iconClose } from '../../../core/render/icons';
 import { onCommit } from '../../../lib/dom/events';
 import { renderMarkdown } from '../../../lib/markdown';
 import { PROTOTYPE_VIEWS, type PrototypeView } from '../view-mode';

@@ -1,7 +1,7 @@
 import { LitElement, type CSSResultGroup } from 'lit';
 
 import { ConfirmDialogController, type ConfirmDialogOptions } from '../../core/confirm-dialog/controller';
-import { controls, tokens } from '../../core/theme';
+import { controls, tokens } from '../../core/theme-styles';
 
 export type { ConfirmDialogOptions } from '../../core/confirm-dialog/controller';
 

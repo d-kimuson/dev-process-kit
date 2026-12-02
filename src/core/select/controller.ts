@@ -9,8 +9,8 @@ import {
 } from 'lit';
 
 import { DismissController } from '../../lib/dom/dismiss';
-import { iconCheck, iconChevronDown } from '../icons';
 import { PopoverController } from '../popover-controller';
+import { iconCheck, iconChevronDown } from '../render/icons';
 import { clampActiveIndex, indexOfValue, moveActiveIndex, typeAheadMatch, type SelectOption } from './model';
 
 export type SelectRenderOptions = {

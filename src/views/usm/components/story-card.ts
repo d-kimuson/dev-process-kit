@@ -6,10 +6,10 @@ import type { ContextMenuGroup, ContextMenuRequest } from '../../../core/context
 
 import { cardAtom } from '../../../components/atoms/render/card';
 import { linkIcon, linkStyles } from '../../../components/atoms/render/link';
-import { iconComment, iconNote, lucide } from '../../../core/icons';
 import { LocaleController } from '../../../core/locale-controller';
 import { initialOf } from '../../../core/members';
-import { controls } from '../../../core/theme';
+import { iconComment, iconNote, lucide } from '../../../core/render/icons';
+import { controls } from '../../../core/theme-styles';
 import { describeLink } from '../../../lib/link-label';
 import { renderMarkdown } from '../../../lib/markdown';
 import { storyMenuGroup } from '../dom/story-menu';

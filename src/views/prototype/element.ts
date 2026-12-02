@@ -21,7 +21,7 @@ import { parseHash } from '../../core/navigation';
 import { PopoverController } from '../../core/popover-controller';
 import { SelectController } from '../../core/select/controller';
 import { createEntityId } from '../../core/target';
-import { popoverSurface, prose } from '../../core/theme';
+import { popoverSurface, prose } from '../../core/theme-styles';
 import { clipOutRects } from '../../lib/dom/clip';
 import { containDialog, releaseModalDialog } from '../../lib/dom/contained-dialog';
 import { DismissController } from '../../lib/dom/dismiss';

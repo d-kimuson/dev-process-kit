@@ -8,7 +8,7 @@ import type { UiCommentIntent, UiCommentKind, UiCommentMode } from '../ui-mode';
 
 import { presentComposer } from '../../../components/comment-composer/present';
 import { renderComposer } from '../../../components/comment-composer/view';
-import { iconComment } from '../../../core/icons';
+import { iconComment } from '../../../core/render/icons';
 
 export type UiCommentView = {
   readonly mode: UiCommentMode;

@@ -17,7 +17,7 @@ import {
   type MemberSettingsActions,
   type MemberSettingsMessages,
 } from '../../../components/members/render/settings';
-import { controls, tokens } from '../../../core/theme';
+import { controls, tokens } from '../../../core/theme-styles';
 
 const sectionStyles = css`
   :host {

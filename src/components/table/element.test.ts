@@ -6,7 +6,7 @@
 // real browsers, so this suite runs under jsdom instead.
 import { afterEach, describe, expect, it } from 'vitest';
 
-import { resolveContextMenuTarget } from '../../core/context-menu/provider';
+import { resolveContextMenuTarget } from '../../core/context-menu/dom/provider';
 import { parseTargetRef } from '../../core/target';
 import { DpkTable } from './element';
 import { defineTable } from './index';

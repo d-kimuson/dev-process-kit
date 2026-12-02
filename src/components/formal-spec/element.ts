@@ -5,11 +5,11 @@ import type { ContextMenuGroup, ContextMenuRequest } from '../../core/context-me
 import type { CommentTargetOption } from '../../core/types';
 
 import { contextMenuMessages } from '../../core/context-menu/messages';
-import { ElementActionHost } from '../../core/element-action-host';
+import { ElementActionHost } from '../../core/element-action-host-controller';
 import { COMMENT_SUBMIT_EVENT } from '../../core/events';
-import { iconChevronRight } from '../../core/icons';
 import { LocaleController } from '../../core/locale-controller';
 import { PopoverController } from '../../core/popover-controller';
+import { iconChevronRight } from '../../core/render/icons';
 import { observeJsonChild } from '../../lib/dom/base-data';
 import { CommentPopoverController, reviewCommentMenuGroup } from '../comment-composer/controller';
 import { formalSpecMessages, type FormalSpecMessages } from './messages';

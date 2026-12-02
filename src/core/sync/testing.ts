@@ -1,5 +1,6 @@
 import type { StorageLike } from '../persistence';
 
+import { serveDraftSync, type Transport } from './dom/serve';
 import {
   SYNC_PROTOCOL,
   SYNC_REQUEST_EVENT,
@@ -10,7 +11,6 @@ import {
   type SyncHost,
   type SyncedAction,
 } from './protocol';
-import { serveDraftSync, type Transport } from './serve';
 
 export class MemoryStorageLike implements StorageLike {
   readonly #items = new Map<string, string>();

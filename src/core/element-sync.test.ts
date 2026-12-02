@@ -6,7 +6,7 @@ import { DpkBoardKanban } from '../boards/kanban/element';
 import { COMMENT_ACTION } from './action';
 import { shownCommentPanelOf } from './layouts/review/element.testing';
 import { coreMessages } from './messages';
-import { serveDraftSync, type Transport } from './sync/serve';
+import { serveDraftSync, type Transport } from './sync/dom/serve';
 import { MemoryStorageLike, MemorySyncHub, settle as settleHub } from './sync/testing';
 import '../index';
 

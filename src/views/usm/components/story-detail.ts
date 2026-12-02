@@ -15,7 +15,7 @@ import {
   type DependencySearch,
 } from '../../../components/dependencies/render/picker';
 import { assigneeFieldStyles } from '../../../components/members/render/field';
-import { controls, tokens } from '../../../core/theme';
+import { controls, tokens } from '../../../core/theme-styles';
 import { copyText } from '../../../lib/dom/clipboard';
 import { renderStoryDetail, storyDetailStyles } from '../render/story-detail';
 import { statusStyles } from '../render/tone';

@@ -5,11 +5,11 @@ import type { ElementActionResult } from '../../core/element-actions';
 import type { ElementActionReplay } from '../../core/replay';
 import type { CommentTargetOption, DraftAction } from '../../core/types';
 
-import { ElementActionHost } from '../../core/element-action-host';
+import { ElementActionHost } from '../../core/element-action-host-controller';
 import { COMMENT_REQUEST_EVENT, ELEMENT_ACTION_EVENT } from '../../core/events';
-import { iconCheck, iconComment } from '../../core/icons';
 import { LocaleController } from '../../core/locale-controller';
-import { tokens } from '../../core/theme';
+import { iconCheck, iconComment } from '../../core/render/icons';
+import { tokens } from '../../core/theme-styles';
 import { observeJsonChild } from '../../lib/dom/base-data';
 import { checklistMessages, type ChecklistMessages } from './messages';
 import {

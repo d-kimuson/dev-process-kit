@@ -25,11 +25,11 @@
 import { css, html, LitElement, nothing, type CSSResultGroup, type PropertyValues, type TemplateResult } from 'lit';
 import { keyed } from 'lit/directives/keyed.js';
 
-import { iconChevronLeft, iconClose, iconComment } from '../../icons';
 import { panelMessages } from '../../panel/messages';
 import { DETAIL_SECTION, isReviewSection, PANEL_WIDTH, tabKeyTarget, type PanelTab } from '../../panel/model';
-import { SIDE_PANEL_ATTRIBUTE, type PanelOwner } from '../../panel/owner';
-import { controls, tokens } from '../../theme';
+import { SIDE_PANEL_ATTRIBUTE, type PanelOwner } from '../../panel/owner-controller';
+import { iconChevronLeft, iconClose, iconComment } from '../../render/icons';
+import { controls, tokens } from '../../theme-styles';
 import { NarrowScreenController } from '../sidebar/narrow-screen-controller';
 import { SidebarResizeController } from '../sidebar/resize-controller';
 

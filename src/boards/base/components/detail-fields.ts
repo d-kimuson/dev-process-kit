@@ -1,6 +1,6 @@
 import { css, html, LitElement, nothing, type CSSResultGroup, type TemplateResult } from 'lit';
 
-import { controls, tokens } from '../../../core/theme';
+import { controls, tokens } from '../../../core/theme-styles';
 
 /** A `null` or empty `value` leaves the row out. */
 export type DetailField = { readonly label: string; readonly value: string | null };

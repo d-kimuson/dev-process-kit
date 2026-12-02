@@ -4,7 +4,7 @@ import type { CommentTargetOption } from '../../core/types';
 
 import { COMMENT_SUBMIT_EVENT } from '../../core/events';
 import { LocaleController } from '../../core/locale-controller';
-import { controls, popoverSurface, tokens } from '../../core/theme';
+import { controls, popoverSurface, tokens } from '../../core/theme-styles';
 import { CommentPopoverController } from '../comment-composer/controller';
 import { commentPopoverMessages } from './messages';
 

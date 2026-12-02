@@ -3,7 +3,7 @@ import { css, html, LitElement, nothing, type CSSResultGroup, type TemplateResul
 import type { EventStormingMessages } from '../messages';
 import type { StickyNote } from '../model';
 
-import { controls, tokens } from '../../../core/theme';
+import { controls, tokens } from '../../../core/theme-styles';
 import { onCommit } from '../../../lib/dom/events';
 import { notePaletteStyle } from './note-card';
 

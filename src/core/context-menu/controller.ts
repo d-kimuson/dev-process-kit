@@ -7,7 +7,15 @@ import type { ContextMenuEntry, ContextMenuGroup } from './types';
 
 import { DismissController } from '../../lib/dom/dismiss';
 import { closePopover, openPopover, pointAnchor } from '../../lib/dom/popover';
-import { buildCommonContextMenuGroup, type CommonActionsHost } from './common-actions';
+import { buildCommonContextMenuGroup, type CommonActionsHost } from './dom/common-actions';
+import {
+  collectContextMenuGroups,
+  contextMenuOrigin,
+  findContextMenuAction,
+  findMarkedElement,
+  resolveContextMenuTarget,
+} from './dom/provider';
+import { selectionAt } from './dom/selection';
 import { isTextEditingSurface } from './keyboard';
 import {
   CLOSED_CONTEXT_MENU,
@@ -19,15 +27,7 @@ import {
   openSubmenuById,
   type ContextMenuState,
 } from './model';
-import {
-  collectContextMenuGroups,
-  contextMenuOrigin,
-  findContextMenuAction,
-  findMarkedElement,
-  resolveContextMenuTarget,
-} from './provider';
 import { CONTEXT_MENU_ID, renderContextMenu, type ContextMenuIntents } from './render';
-import { selectionAt } from './selection';
 
 const MENU_SIZE = { width: 220, height: 420 } as const;
 

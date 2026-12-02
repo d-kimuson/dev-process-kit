@@ -2,8 +2,8 @@
 import * as v from 'valibot';
 
 import type { DraftAction } from '../types';
+import type { Transport } from './dom/serve';
 import type { Author, Cursor, LocalOp, SyncedAction } from './protocol';
-import type { Transport } from './serve';
 
 export type ArtifactDbSnapshot = {
   readonly exists: boolean;

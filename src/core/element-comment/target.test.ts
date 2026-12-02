@@ -2,7 +2,8 @@
 import { describe, expect, it } from 'vitest';
 
 import { coreMessages } from '../messages';
-import { pickedElement, nodeTargetLabel } from './target';
+import { pickedElement } from './dom/picked-element';
+import { nodeTargetLabel } from './target';
 
 const elementOf = (markup: string): Element => {
   const parsed = new DOMParser().parseFromString(markup, 'text/html');

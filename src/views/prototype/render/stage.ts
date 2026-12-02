@@ -7,7 +7,7 @@ import type { PrototypeStageIntents } from '../intents';
 import type { PrototypeMessages } from '../messages';
 import type { PrototypePreview } from '../model';
 
-import { iconMaximize, iconMinimize, lucide } from '../../../core/icons';
+import { iconMaximize, iconMinimize, lucide } from '../../../core/render/icons';
 import { renderMarkdown } from '../../../lib/markdown';
 import {
   deviceClassOf,

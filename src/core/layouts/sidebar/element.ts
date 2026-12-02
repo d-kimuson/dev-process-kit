@@ -2,9 +2,9 @@ import { LitElement, css, html, nothing, type CSSResultGroup, type TemplateResul
 
 import { scrollByWheel } from '../../../lib/dom/scroll';
 import { SIDEBAR_FOLD_EVENT } from '../../events';
-import { iconChevronLeft, iconChevronRight } from '../../icons';
 import { LocaleController } from '../../locale-controller';
-import { tokens } from '../../theme';
+import { iconChevronLeft, iconChevronRight } from '../../render/icons';
+import { tokens } from '../../theme-styles';
 import { SidebarCollapseController } from './collapse-controller';
 import { sidebarMessages } from './messages';
 import {

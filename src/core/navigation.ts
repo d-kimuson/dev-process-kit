@@ -45,7 +45,3 @@ export const patchNavigation = (
   }
   return next;
 };
-
-export const navigateHash = (navigation: Navigation): string => {
-  return `${location.pathname}${location.search}${formatHash(navigation)}`;
-};

@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { DpkDialogPanel } from '../../components/dialog-panel/index';
 import type { ContextMenuEntry, ContextMenuRequest } from '../../core/context-menu/types';
 
-import { PANEL_HOST, type DetailReport, type PanelDetail, type PanelHost } from '../../core/panel/host';
+import { PANEL_HOST, type DetailReport, type PanelDetail, type PanelHost } from '../../core/panel/dom/host';
 import { parseTargetRef } from '../../core/target';
 import { DpkInternalKanbanCardDetail } from './components/card-detail';
 import { DpkBoardKanban } from './element';

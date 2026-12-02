@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import type { ActionTarget, DraftAction } from '../../core/types';
 
-import { locateNode } from '../../core/element-comment/locator';
+import { locateNode } from '../../core/element-comment/dom/locator';
 import { ELEMENT_COMMENT_EXIT_EVENT } from '../../core/element-comment/surface';
 import { nodeTargetId } from '../../core/element-comment/target';
 import { DpkInternalElementCommentOverlay, defineElementCommentOverlay } from './index';

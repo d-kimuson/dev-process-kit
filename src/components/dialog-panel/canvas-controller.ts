@@ -1,6 +1,6 @@
 import type { ReactiveController, ReactiveControllerHost } from 'lit';
 
-import { createScrollCanvas, createViewport, type ViewportController } from '../../core/viewport';
+import { createScrollCanvas, createViewport, type ViewportController } from '../../core/dom/viewport';
 import {
   MIN_SCALE,
   type ViewportAlign,

@@ -1,4 +1,4 @@
-import { documentTokens } from '../../core/theme';
+import { documentTokens } from '../../core/theme-styles';
 import { ensurePaperFont } from './render/mock';
 import { atomStyles } from './styles';
 

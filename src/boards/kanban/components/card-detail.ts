@@ -12,8 +12,8 @@ import {
   type DependencySearch,
 } from '../../../components/dependencies/render/picker';
 import { assigneeFieldStyles, renderAssigneeField } from '../../../components/members/render/field';
-import { iconClose } from '../../../core/icons';
-import { controls, tokens } from '../../../core/theme';
+import { iconClose } from '../../../core/render/icons';
+import { controls, tokens } from '../../../core/theme-styles';
 import { onCommit } from '../../../lib/dom/events';
 import { describeLink } from '../../../lib/link-label';
 import {

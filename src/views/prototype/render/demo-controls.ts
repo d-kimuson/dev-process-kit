@@ -2,7 +2,7 @@ import { html, nothing, type TemplateResult } from 'lit';
 
 import type { PrototypeMessages } from '../messages';
 
-import { iconClose } from '../../../core/icons';
+import { iconClose } from '../../../core/render/icons';
 import { renderActionsToggle, type ActionsMenuView } from './actions-menu';
 import { renderUiCommentToggle, type UiCommentView } from './ui-comment';
 

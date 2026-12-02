@@ -1,4 +1,3 @@
-import { closestLang } from '../lib/dom/lang';
 export { LOCALE_CHANGE_EVENT } from './events';
 
 export const LOCALES = ['en', 'ja'] as const;
@@ -17,7 +16,6 @@ export const matchLocale = (tag: string | null | undefined): Locale => {
 };
 
 /** The locale an element renders in: its closest `lang`, crossing shadow roots. */
-export const localeOf = (element: Element): Locale => matchLocale(closestLang(element));
 
 export const parseLocale = (value: unknown): Locale | null =>
   typeof value === 'string' && isLocale(value) ? value : null;

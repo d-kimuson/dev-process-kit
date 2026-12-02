@@ -3,7 +3,7 @@ import { repeat } from 'lit/directives/repeat.js';
 
 import { TAB_CHANGE_EVENT } from '../../core/events';
 import { REVEAL_TARGET_EVENT } from '../../core/shell/reveal';
-import { tokens } from '../../core/theme';
+import { tokens } from '../../core/theme-styles';
 import { keyTarget, selectedIndex } from './model';
 
 const PANEL_SELECTOR = ':scope > [data-name]';

@@ -6,14 +6,14 @@
 import { css, html, LitElement, nothing, type CSSResultGroup, type TemplateResult } from 'lit';
 
 import type { Locale } from '../../i18n';
-import type { PanelHost } from '../../panel/host';
+import type { PanelHost } from '../../panel/dom/host';
 import type { PanelTab } from '../../panel/model';
 
 import { deepActiveElement } from '../../../lib/dom/focus';
 import { closePopover, openPopover } from '../../../lib/dom/popover';
-import { iconCheck, iconChevronDown, iconList } from '../../icons';
 import { panelMessages } from '../../panel/messages';
-import { tokens } from '../../theme';
+import { iconCheck, iconChevronDown, iconList } from '../../render/icons';
+import { tokens } from '../../theme-styles';
 import { fittingLaunchers } from './model';
 
 const GAP = 4;
