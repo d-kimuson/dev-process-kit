@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { DpkDiagram } from '../../components/diagram';
 import type { DpkViewUsm } from './element';
@@ -62,9 +62,14 @@ const diagramOf = (el: DpkViewUsm): DpkDiagram => {
 };
 
 /** Lets the diagram collect a child attribute change and draw it again. */
+/** Waits until the diagram has redrawn its edges with the emphasis its edge children carry. */
 const drawnSettled = async (el: DpkViewUsm): Promise<void> => {
-  await new Promise((resolve) => setTimeout(resolve, 10));
-  await diagramOf(el).updateComplete;
+  const diagram = diagramOf(el);
+  await vi.waitFor(() => {
+    const asked = el.shadowRoot!.querySelectorAll('dpk-diagram-edge[emphasis]').length;
+    expect(diagram.shadowRoot!.querySelectorAll('.d-edge.is-emphasized')).toHaveLength(asked);
+  });
+  await diagram.updateComplete;
 };
 
 const nodeState = (el: DpkViewUsm, storyId: string): string | null =>
