@@ -135,13 +135,29 @@ export type SheetRowGeometry = { readonly top: number; readonly height: number }
 
 /**
  * The drawn table's sizes, in the coordinates of the frame's grid: the strips
- * of letters and numbers are laid over the cells with these.
+ * of letters and numbers are laid over the cells with these, and the blank
+ * columns and rows past the table fill the rest of the reader's view.
  */
 export type SheetGeometry = {
   readonly columns: readonly SheetColumnGeometry[];
   readonly rows: readonly SheetRowGeometry[];
   readonly cells: ReadonlyMap<HTMLTableCellElement, SheetRect>;
+  /** The columns drawn past the author's table, which hold no data. */
+  readonly blankColumns: readonly SheetColumnGeometry[];
+  /** The rows drawn past the author's table, which hold no data. */
+  readonly blankRows: readonly SheetRowGeometry[];
 };
+
+/** The width of a blank column and the height of a blank row, as a spreadsheet's default. */
+export const BLANK_COLUMN_WIDTH = 84;
+export const BLANK_ROW_HEIGHT = 28;
+
+/** The room a blank column or row needs to be worth drawing (a letter, a number). */
+const BLANK_MIN_COLUMN = 28;
+const BLANK_MIN_ROW = 8;
+
+/** How far the blank columns and rows may reach: the reader's view of the grid, less a hair. */
+export type SheetViewport = { readonly width: number; readonly height: number };
 
 const round = (value: number): number => Math.round(value * 10) / 10;
 
@@ -156,28 +172,75 @@ const rectIn = (element: Element, origin: DOMRect, scale: number): SheetRect => 
 };
 
 /**
+ * One column boundary per edge the cells really share. Two cells that meet at
+ * the same edge report it a hair apart once the sizes are rounded, so edges
+ * within `SLACK` pixels are one boundary — otherwise a table of six columns
+ * would measure as many more.
+ */
+const SLACK = 0.6;
+const cluster = (edges: Iterable<number>): number[] => {
+  const sorted = [...edges].sort((a, b) => a - b);
+  const out: number[] = [];
+  let group: number[] = [];
+  const flush = (): void => {
+    const sum = group.reduce((total, edge) => total + edge, 0);
+    if (group.length > 0) out.push(round(sum / group.length));
+    group = [];
+  };
+  for (const edge of sorted) {
+    const last = group[group.length - 1];
+    if (last !== undefined && edge - last > SLACK) flush();
+    group.push(edge);
+  }
+  flush();
+  return out;
+};
+
+/**
+ * Fills the room past `from` with steps of `size`, the last one clipped to what
+ * is left. It stops a hair short of `view` so that the blanks never give the
+ * sheet a scrollbar of its own, which would then change the room again.
+ */
+const fillPast = (from: number, view: number, size: number, least: number): number[] => {
+  const sizes: number[] = [];
+  const limit = view - 1;
+  let at = from;
+  while (at + size <= limit) {
+    sizes.push(size);
+    at += size;
+  }
+  const rest = limit - at;
+  if (rest >= least) sizes.push(round(rest));
+  return sizes;
+};
+
+/**
  * Measures the drawn table inside `origin`, the element the strips sit in.
  * Every cell edge is a column boundary and every row a row boundary, so a
  * merged cell simply spans the boundaries its neighbours set.
  *
  * The app view draws a device smaller with `zoom`. The strips are laid out in
  * the frame's own CSS pixels, so measured client pixels are scaled back to
- * them (`offsetWidth` stays in CSS pixels under a zoom).
+ * them (`offsetWidth` stays in CSS pixels under a zoom). `view` is the room
+ * the grid has on screen, which the blank columns and rows fill up.
  */
-export const sheetGeometryOf = (origin: Element, table: HTMLTableElement, grid: SheetGrid): SheetGeometry => {
+export const sheetGeometryOf = (
+  origin: Element,
+  table: HTMLTableElement,
+  grid: SheetGrid,
+  view: SheetViewport = { width: 0, height: 0 },
+): SheetGeometry => {
   const box = origin.getBoundingClientRect();
   const layoutWidth = origin instanceof HTMLElement ? origin.offsetWidth : 0;
   const scale = layoutWidth > 0 && box.width > 0 ? box.width / layoutWidth : 1;
-  const starts = new Set<number>();
-  const ends = new Set<number>();
+  const edges: number[] = [];
   for (const cell of grid.byElement.keys()) {
     const rect = rectIn(cell, box, scale);
     if (rect.width <= 0) continue;
-    starts.add(rect.left);
-    ends.add(round(rect.left + rect.width));
+    edges.push(rect.left, round(rect.left + rect.width));
   }
 
-  const boundaries = [...new Set([...starts, ...ends])].sort((a, b) => a - b);
+  const boundaries = cluster(edges);
   const columns = boundaries.flatMap((left, index) => {
     const right = boundaries[index + 1];
     return right === undefined || right <= left ? [] : [{ left, width: round(right - left) }];
@@ -217,7 +280,24 @@ export const sheetGeometryOf = (origin: Element, table: HTMLTableElement, grid: 
     });
   }
 
-  return { columns, rows, cells };
+  // Past the data the frame keeps the sheet going: empty columns and rows up to
+  // the edge of what the reader can see.
+  const dataWidth = columns.reduce((total, column) => round(total + column.width), 0);
+  const dataHeight = rows.reduce((total, row) => round(total + row.height), 0);
+  const blankColumns: SheetColumnGeometry[] = [];
+  let left = dataWidth;
+  for (const width of fillPast(dataWidth, view.width, BLANK_COLUMN_WIDTH, BLANK_MIN_COLUMN)) {
+    blankColumns.push({ left, width });
+    left = round(left + width);
+  }
+  const blankRows: SheetRowGeometry[] = [];
+  let bottom = dataHeight;
+  for (const height of fillPast(dataHeight, view.height, BLANK_ROW_HEIGHT, BLANK_MIN_ROW)) {
+    blankRows.push({ top: bottom, height });
+    bottom = round(bottom + height);
+  }
+
+  return { columns, rows, cells, blankColumns, blankRows };
 };
 
 /** A cell of the sheet on screen: a position in the grid, never inside a merged cell's span. */
@@ -314,5 +394,7 @@ export const sheetSignature = (grid: SheetGrid, geometry: SheetGeometry): string
     .join(';');
   const columns = geometry.columns.map((column) => `${column.left}:${column.width}`).join(',');
   const rows = geometry.rows.map((row) => `${row.top}:${row.height}`).join(',');
-  return `${grid.columns}/${grid.rows.length}/${grid.frozen ? 'frozen' : 'free'}|${cells}|${columns}|${rows}`;
+  const blankColumns = geometry.blankColumns.map((column) => `${column.left}:${column.width}`).join(',');
+  const blankRows = geometry.blankRows.map((row) => `${row.top}:${row.height}`).join(',');
+  return `${grid.columns}/${grid.rows.length}/${grid.frozen ? 'frozen' : 'free'}|${cells}|${columns}|${rows}|${blankColumns}|${blankRows}`;
 };

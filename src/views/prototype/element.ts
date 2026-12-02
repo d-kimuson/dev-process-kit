@@ -94,6 +94,7 @@ import {
   type SheetGeometry,
   type SheetGrid,
   type SheetSelection,
+  type SheetViewport,
 } from './sheet';
 import { prototypeDocumentStyles, prototypeStyles } from './styles';
 import { reduceUiComment, UI_COMMENT_OFF, type UiCommentIntent, type UiCommentMode } from './ui-mode';
@@ -260,6 +261,14 @@ export class DpkViewPrototype extends ViewElement<PrototypeState> {
   #devices: DeviceChoice = {};
   /** How much smaller the device on stage is drawn, so it fits the stage. */
   #deviceZoom = 1;
+  /**
+   * Watches the drawn sheet tables: a webfont or a new value changes a
+   * column's width without the stage itself resizing.
+   */
+  readonly #sheetTables =
+    typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(() => this.#onSheetTableSize());
+  /** The tables the observer above watches. */
+  readonly #observedSheetTables = new Set<Element>();
   /** Measures the stage again when its width changes (the window, the sidebar). */
   readonly #canvasSize =
     typeof ResizeObserver === 'undefined'
@@ -372,6 +381,9 @@ export class DpkViewPrototype extends ViewElement<PrototypeState> {
     // Arrow keys move a sheet's selection while the sheet has the focus.
     this.addEventListener('keydown', this.#onSheetKeydown);
     this.#mockChanges?.observe(this, { subtree: true, childList: true, attributes: true, characterData: true });
+    // A webfont lands after the first draw and changes the columns it measures: lay the headings again.
+    void document.fonts?.ready.then(() => this.#syncSheets());
+    document.fonts?.addEventListener?.('loadingdone', this.#onFontsLoaded);
     this.#urlChanges?.observe(this, { subtree: true, attributes: true, attributeFilter: ['data-url'] });
     installDocumentStyles();
   }
@@ -389,6 +401,9 @@ export class DpkViewPrototype extends ViewElement<PrototypeState> {
     this.#observedCanvas = null;
     this.#mockChanges?.disconnect();
     this.#urlChanges?.disconnect();
+    this.#sheetTables?.disconnect();
+    this.#observedSheetTables.clear();
+    document.fonts?.removeEventListener?.('loadingdone', this.#onFontsLoaded);
     this.#frames.disconnect();
     if (this.#placementFrame !== null) cancelAnimationFrame(this.#placementFrame);
     this.#placementFrame = null;
@@ -908,6 +923,7 @@ export class DpkViewPrototype extends ViewElement<PrototypeState> {
       string,
       { readonly grid: SheetGrid; readonly geometry: SheetGeometry; readonly signature: string }
     >();
+    const tables = new Set<Element>();
     for (const wrapper of Array.from(this.children)) {
       const previewId = wrapper.getAttribute('data-preview-id');
       if (previewId === null) continue;
@@ -918,8 +934,9 @@ export class DpkViewPrototype extends ViewElement<PrototypeState> {
       const gridElement = this.renderRoot.querySelector<HTMLElement>(`.dpk-sheet-grid[data-sheet="${previewId}"]`);
       if (table === null || gridElement === null) continue;
       const grid = sheetGridOf(table);
-      const geometry = sheetGeometryOf(gridElement, table, grid);
+      const geometry = sheetGeometryOf(gridElement, table, grid, this.#sheetViewport(gridElement));
       sheets.set(previewId, { grid, geometry, signature: sheetSignature(grid, geometry) });
+      tables.add(table);
       const selection = this.#sheetSelections.get(previewId);
       if (selection !== undefined) this.#sheetSelections.set(previewId, clampSheetSelection(grid, selection));
     }
@@ -928,8 +945,47 @@ export class DpkViewPrototype extends ViewElement<PrototypeState> {
       if (this.#sheets.get(previewId)?.signature !== measured.signature) changed = true;
     }
     this.#sheets = sheets;
+    this.#observeSheetTables(tables);
     // The table's sizes are only known once it is drawn, so the frame is drawn again with them.
     if (changed) queueMicrotask(() => this.requestUpdate());
+  }
+
+  /** Watches the tables of the sheets on stage, and only those. */
+  #observeSheetTables(tables: ReadonlySet<Element>): void {
+    if (this.#sheetTables === null) return;
+    for (const table of this.#observedSheetTables) {
+      if (tables.has(table)) continue;
+      this.#sheetTables.unobserve(table);
+      this.#observedSheetTables.delete(table);
+    }
+    for (const table of tables) {
+      if (this.#observedSheetTables.has(table)) continue;
+      this.#sheetTables.observe(table);
+      this.#observedSheetTables.add(table);
+    }
+  }
+
+  /** The drawn table changed size: its columns may have, so the headings are laid again. */
+  #onSheetTableSize = (): void => {
+    if (this.#sheets.size > 0) this.#syncSheets();
+  };
+
+  #onFontsLoaded = (): void => this.#syncSheets();
+
+  /**
+   * The room the grid has on the reader's screen, headings aside: the blank
+   * columns and rows past the author's data fill it. A body that is not laid
+   * out yet has none, and the sheet is drawn without them until it is.
+   */
+  #sheetViewport(gridElement: Element): SheetViewport {
+    const body = gridElement.closest('.dpk-sheet-body');
+    if (!(body instanceof HTMLElement)) return { width: 0, height: 0 };
+    const gutter = body.querySelector<HTMLElement>('.dpk-sheet-rows')?.offsetWidth ?? 0;
+    const head = body.querySelector<HTMLElement>('.dpk-sheet-cols')?.offsetHeight ?? 0;
+    return {
+      width: Math.max(0, body.clientWidth - gutter),
+      height: Math.max(0, body.clientHeight - head),
+    };
   }
 
   /** The outer element of the sheet a preview id belongs to, when it is on screen. */

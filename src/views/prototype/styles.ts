@@ -1541,16 +1541,9 @@ export const prototypeStyles = css`
     background: #dbe7f8;
   }
 
-  /* Measured: the letters sit where the columns do. Unmeasured, they share the room. */
+  /* A sheet the browser has not measured draws no letters: a guessed width would drift. */
   .dpk-sheet-cols:not([data-measured]) {
-    display: flex;
     min-width: 100%;
-  }
-
-  .dpk-sheet-cols:not([data-measured]) > span {
-    position: static;
-    flex: 1 0 64px;
-    min-height: var(--dpk-sheet-head);
   }
 
   .dpk-sheet-rows {
@@ -1567,16 +1560,6 @@ export const prototypeStyles = css`
     left: 0;
     right: 0;
     border-bottom: 1px solid #e3e7ed;
-  }
-
-  .dpk-sheet-rows:not([data-measured]) {
-    display: flex;
-    flex-direction: column;
-  }
-
-  .dpk-sheet-rows:not([data-measured]) > span {
-    position: static;
-    min-height: 24px;
   }
 
   /* The first row of a frozen sheet stays under the letters, with its own number. */
@@ -1597,6 +1580,24 @@ export const prototypeStyles = css`
     border: 2px solid #1f6feb;
     box-sizing: border-box;
     pointer-events: none;
+  }
+
+  /*
+   * The empty part of the sheet, past the last column and row of the author's
+   * table: grid lines to the edge of the reader's view, the way a spreadsheet
+   * keeps going. One element for all of it, drawn over the grid (it only ever
+   * runs outside the table's cells).
+   */
+  .dpk-sheet-lattice {
+    position: absolute;
+    top: 0;
+    left: 0;
+    overflow: visible;
+    pointer-events: none;
+    fill: none;
+    stroke: #e0e4eb;
+    stroke-width: 1;
+    shape-rendering: crispEdges;
   }
 
   /* The tabs of the workbook, the one the reader is on marked. */

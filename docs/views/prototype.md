@@ -228,6 +228,8 @@ The frame numbers every row and letters every column from the table itself, so t
 </div>
 ```
 
+The letters and the row numbers take the width and height of the columns and rows they name, so a cell that is wide because of what it holds gets a wide heading too, and a merged cell spans the letters of the columns it covers. Past the last column and the last row the frame keeps the sheet going with empty columns and rows and their grid lines, up to the edge of what the reader can see; those cells hold no data and cannot be selected.
+
 Everything a preview has works here the same way: comments and notes on any cell, `data-dpk-navigate` on a link inside a cell, [screen actions](#screen-actions) filling and clicking cells, and the app view's device sizing — a sheet runs in a desktop window, and what does not fit scrolls inside the grid, under its own headings. A `<table>` the view cannot find (an empty wrapper, or an iframe) leaves the frame empty.
 
 ### Wire every link (required)

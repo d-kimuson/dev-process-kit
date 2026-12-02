@@ -872,18 +872,21 @@ describe('<dpk-view-prototype> sheet preview', () => {
 
   it('draws the app around the author table: the file, the letters and the numbers', async () => {
     const el = mountSheet();
+    await el.updateComplete;
+    layOutSheet(el);
+    el.requestUpdate();
     await settle(el);
     const frame = el.shadowRoot!.querySelector('figure.frame')!;
     expect(frame.getAttribute('data-kind')).toBe('sheet');
     expect(frame.querySelector('.dpk-sheet-file')?.textContent?.trim()).toBe('在庫棚卸_2027-01.xlsx');
-    expect([...frame.querySelectorAll('.dpk-sheet-cols > span')].map((span) => span.textContent)).toEqual([
+    expect([...frame.querySelectorAll('.dpk-sheet-cols > span')].slice(0, 5).map((span) => span.textContent)).toEqual([
       'A',
       'B',
       'C',
       'D',
       'E',
     ]);
-    expect([...frame.querySelectorAll('.dpk-sheet-rows > span')].map((span) => span.textContent)).toEqual([
+    expect([...frame.querySelectorAll('.dpk-sheet-rows > span')].slice(0, 4).map((span) => span.textContent)).toEqual([
       '1',
       '2',
       '3',
@@ -891,6 +894,85 @@ describe('<dpk-view-prototype> sheet preview', () => {
     ]);
     // The sheet's own cell styles reach the author's table through the wrapper.
     expect(el.querySelector('[data-preview-id="stock-sheet"]')?.hasAttribute('data-dpk-sheet')).toBe(true);
+  });
+
+  /** Gives the drawn sheet the sizes a browser would: five columns, four rows, and a 600x400 port. */
+  const layOutSheet = (el: DpkViewPrototype): void => {
+    const root = el.shadowRoot!;
+    const body = root.querySelector<HTMLElement>('.dpk-sheet-body')!;
+    const grid = root.querySelector<HTMLElement>('.dpk-sheet-grid')!;
+    Object.defineProperty(body, 'clientWidth', { configurable: true, value: 600 });
+    Object.defineProperty(body, 'clientHeight', { configurable: true, value: 400 });
+    Object.defineProperty(grid, 'offsetWidth', { configurable: true, value: 340 });
+    const box = (left: number, top: number, width: number, height: number): DOMRect =>
+      ({
+        left,
+        top,
+        width,
+        height,
+        right: left + width,
+        bottom: top + height,
+        x: left,
+        y: top,
+        toJSON: () => ({}),
+      }) as DOMRect;
+    grid.getBoundingClientRect = () => box(0, 0, 340, 100);
+    const widths = [70, 90, 60, 60, 60];
+    const table = el.querySelector<HTMLTableElement>('[data-preview-id="stock-sheet"] table')!;
+    Array.from(table.rows).forEach((row, index) => {
+      row.getBoundingClientRect = () => box(0, index * 25, 340, 25);
+      let left = 0;
+      for (const [col, cell] of Array.from(row.cells).entries()) {
+        const width = widths[col] ?? 60;
+        const start = left;
+        cell.getBoundingClientRect = () => box(start, index * 25, width, 25);
+        left += width;
+      }
+    });
+  };
+
+  it('lays each column letter over its own column, however wide the author’s columns are', async () => {
+    const el = mountSheet();
+    await el.updateComplete;
+    layOutSheet(el);
+    el.requestUpdate();
+    await settle(el);
+    const root = el.shadowRoot!;
+    const strip = root.querySelector('.dpk-sheet-cols')!;
+    expect(strip.getAttribute('data-measured')).toBe('true');
+    const letters = [...strip.querySelectorAll<HTMLElement>('span')].slice(0, 5);
+    const headers = [...el.querySelectorAll<HTMLTableCellElement>('thead th')];
+    expect(letters.map((letter) => letter.textContent)).toEqual(['A', 'B', 'C', 'D', 'E']);
+    for (const [index, letter] of letters.entries()) {
+      const width = Number.parseFloat(letter.style.width);
+      const left = Number.parseFloat(letter.style.left);
+      const header = headers[index]!.getBoundingClientRect();
+      expect(width).toBe(header.width);
+      expect(left).toBe(header.left);
+    }
+    // The real widths, not an equal share of the strip: B is the wide one.
+    expect(letters.map((letter) => Number.parseFloat(letter.style.width))).toEqual([70, 90, 60, 60, 60]);
+  });
+
+  it('keeps the sheet going past the data with empty columns, rows and grid lines', async () => {
+    const el = mountSheet();
+    await el.updateComplete;
+    layOutSheet(el);
+    el.requestUpdate();
+    await settle(el);
+    const root = el.shadowRoot!;
+    const letters = [...root.querySelectorAll('.dpk-sheet-cols > span')].map((span) => span.textContent);
+    expect(letters).toEqual(['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H']);
+    const numbers = [...root.querySelectorAll('.dpk-sheet-rows > span')].map((span) => span.textContent);
+    expect(numbers.slice(0, 5)).toEqual(['1', '2', '3', '4', '5']);
+    expect(numbers.at(-1)).toBe(String(numbers.length));
+    // The empty part is not the author's data: no cell of it, and no selection.
+    const lattice = root.querySelector('.dpk-sheet-lattice')!;
+    expect(lattice).not.toBeNull();
+    // The empty part runs to a hair short of the port, so it never adds a scrollbar of its own.
+    expect(Number(lattice.getAttribute('width'))).toBeLessThanOrEqual(600 - 1);
+    expect(lattice.querySelector('path')?.getAttribute('d')).not.toBe('');
+    expect(root.querySelector('.dpk-sheet-address')?.textContent?.trim()).toBe('A1');
   });
 
   it('shows the workbook tabs, the one the reader is on marked, and links the others', async () => {
@@ -914,6 +996,9 @@ describe('<dpk-view-prototype> sheet preview', () => {
 
   it('selects the cell the reader clicks, and shows the formula behind its value', async () => {
     const el = mountSheet();
+    await el.updateComplete;
+    layOutSheet(el);
+    el.requestUpdate();
     await settle(el);
     const cell = el.querySelectorAll<HTMLTableRowElement>('tbody tr')[0]!.cells[4]!;
     expect(cell.textContent?.trim()).toBe('-2');

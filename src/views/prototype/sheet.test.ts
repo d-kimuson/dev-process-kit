@@ -178,6 +178,59 @@ describe('the drawn geometry of a sheet', () => {
     expect(merged).toEqual({ left: 200, top: 0, width: 200, height: 20 });
   });
 
+  it('reads the edges two cells share as one column, however the pixels round', () => {
+    const table = tableOf(
+      `<tbody><tr><td>A</td><td>B</td><td>C</td></tr><tr><td>D</td><td>E</td><td>F</td></tr></tbody>`,
+    );
+    const origin = document.createElement('div');
+    place(origin, rect(0, 0, 300, 40));
+    const rows = Array.from(table.rows);
+    place(rows[0]!, rect(0, 0, 300, 20));
+    place(rows[1]!, rect(0, 20, 300, 20));
+    // The same edge reported a hair apart by the two cells that meet there.
+    const [a, b, c] = Array.from(rows[0]!.cells);
+    place(a!, rect(0, 0, 84.54, 20));
+    place(b!, rect(84.56, 0, 130.02, 20));
+    place(c!, rect(214.58, 0, 85.42, 20));
+    const [d, e, f] = Array.from(rows[1]!.cells);
+    place(d!, rect(0, 20, 84.51, 20));
+    place(e!, rect(84.5, 20, 130.1, 20));
+    place(f!, rect(214.6, 20, 85.4, 20));
+
+    const grid = sheetGridOf(table);
+    const geometry = sheetGeometryOf(origin, table, grid);
+    expect(grid.columns).toBe(3);
+    expect(geometry.columns).toHaveLength(3);
+    expect(geometry.columns.map((column) => column.width)).toEqual([84.5, 130.1, 85.4]);
+  });
+
+  it('fills the room left on screen with empty columns and rows past the data', () => {
+    const table = stockTable();
+    const origin = document.createElement('div');
+    Object.defineProperty(origin, 'offsetWidth', { value: 400 });
+    place(origin, rect(0, 0, 400, 200));
+    for (const [index, row] of Array.from(table.rows).entries()) place(row, rect(0, index * 20, 400, 20));
+    const cells = Array.from(table.querySelectorAll('th, td'));
+    for (const [index, cell] of cells.entries())
+      place(cell, rect((index % 5) * 80, Math.floor(index / 5) * 20, 80, 20));
+
+    const geometry = sheetGeometryOf(origin, table, sheetGridOf(table), { width: 520, height: 300 });
+    // The data ends at 400: one full column, then the rest of the room, a hair short of the edge.
+    expect(geometry.blankColumns).toEqual([
+      { left: 400, width: 84 },
+      { left: 484, width: 35 },
+    ]);
+    expect(geometry.blankRows[0]?.top).toBe(60);
+    const bottom = geometry.blankRows.reduce((total, row) => total + row.height, 0);
+    // Down to the hair short of the bottom edge, so the blanks never give the sheet a scrollbar.
+    expect(60 + bottom).toBe(300 - 1);
+    expect(geometry.blankRows.length).toBeGreaterThan(7);
+
+    // A sheet with no room on screen draws no empty part at all.
+    expect(sheetGeometryOf(origin, table, sheetGridOf(table)).blankColumns).toEqual([]);
+    expect(sheetGeometryOf(origin, table, sheetGridOf(table)).blankRows).toEqual([]);
+  });
+
   it('scales back the sizes of a device the app view draws with zoom', () => {
     const table = tableOf(`<tbody><tr><td>A</td><td>B</td></tr></tbody>`);
     const origin = document.createElement('div');

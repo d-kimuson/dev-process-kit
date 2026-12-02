@@ -37,64 +37,138 @@ const inlineStyle = (style: Readonly<Record<string, string | undefined>>): strin
 };
 
 /**
- * The letters above the grid: one per column, laid where the column is drawn.
- * A sheet that has not been measured yet keeps them in a plain row, so the
- * author still sees a header before the browser has laid the table out.
+ * The letters above the grid: one per column, laid where the column is drawn,
+ * and, past the author's data, the empty columns that keep the sheet going.
+ * A sheet the browser has not measured yet draws none: a guessed width would
+ * put a letter over another column's cells.
  */
 const renderColumns = (frame: SheetFrame): TemplateResult => {
   const { grid, geometry, selection } = frame;
-  const measured = geometry.columns.length === grid.columns && grid.columns > 0;
-  const letters = Array.from({ length: grid.columns }, (_, col) => {
-    const column = measured ? geometry.columns[col] : undefined;
+  const measured = measuredColumns(frame);
+  const letter = (col: number, place: { left: number; width: number } | undefined, active: boolean): TemplateResult => {
     return html`<span
       data-col=${col}
-      data-active=${col === selection.col ? 'true' : nothing}
-      style=${
-        column === undefined
-          ? nothing
-          : inlineStyle({
-              left: `${column.left}px`,
-              width: `${column.width}px`,
-            })
-      }
+      data-active=${active ? 'true' : nothing}
+      style=${place === undefined ? nothing : inlineStyle({ left: `${place.left}px`, width: `${place.width}px` })}
       >${sheetColumnName(col)}</span
     >`;
-  });
-  return html`<div class="dpk-sheet-cols" data-measured=${measured ? 'true' : nothing}>${letters}</div>`;
+  };
+  const letters = measured
+    ? [
+        ...Array.from({ length: grid.columns }, (_, col) => letter(col, geometry.columns[col], col === selection.col)),
+        ...geometry.blankColumns.map((place, index) => letter(grid.columns + index, place, false)),
+      ]
+    : [];
+  const width = measured ? extentOf(geometry).width : undefined;
+  return html`<div
+    class="dpk-sheet-cols"
+    data-measured=${measured ? 'true' : nothing}
+    style=${width === undefined ? nothing : inlineStyle({ width: `${width}px` })}
+  >
+    ${letters}
+  </div>`;
 };
 
-/** The numbers down the left: one per row, laid where the row is drawn. */
+/** The numbers down the left: one per row, laid where the row is drawn, and the empty rows after the data. */
 const renderRows = (frame: SheetFrame): TemplateResult => {
   const { grid, geometry, selection } = frame;
-  const measured = geometry.rows.length === grid.rows.length && grid.rows.length > 0;
-  const numbers = Array.from({ length: grid.rows.length }, (_, row) => {
-    const line = measured ? geometry.rows[row] : undefined;
+  const measured = measuredRows(frame);
+  const number = (row: number, place: { top: number; height: number } | undefined): TemplateResult => {
     const frozen = grid.frozen && row === 0;
     return html`<span
       data-row=${row}
       data-active=${row === selection.row ? 'true' : nothing}
       data-frozen=${frozen ? 'true' : nothing}
       style=${
-        line === undefined
+        place === undefined
           ? nothing
           : frozen
             ? // The frozen row holds itself under the letters (see the template's styles): a top here would win over it.
-              inlineStyle({ height: `${line.height}px` })
-            : inlineStyle({ top: `${line.top}px`, height: `${line.height}px` })
+              inlineStyle({ height: `${place.height}px` })
+            : inlineStyle({ top: `${place.top}px`, height: `${place.height}px` })
       }
       >${row + 1}</span
     >`;
-  });
+  };
+  const numbers = measured
+    ? [
+        ...Array.from({ length: grid.rows.length }, (_, row) => number(row, geometry.rows[row])),
+        ...geometry.blankRows.map((place, index) => number(grid.rows.length + index, place)),
+      ]
+    : [];
+  const height = measured ? extentOf(geometry).height : undefined;
   return html`<div
     class="dpk-sheet-rows"
     data-measured=${measured ? 'true' : nothing}
-    style=${
-      measured ? inlineStyle({ height: `${geometry.rows.reduce((total, row) => total + row.height, 0)}px` }) : nothing
-    }
+    style=${height === undefined ? nothing : inlineStyle({ height: `${height}px` })}
   >
     ${numbers}
   </div>`;
 };
+
+/**
+ * The grid lines of the empty part of the sheet, past the last column and the
+ * last row of the author's table. One path each way keeps the drawn sheet a
+ * single element instead of a cell per empty position.
+ */
+const renderLattice = (frame: SheetFrame): TemplateResult | typeof nothing => {
+  const { geometry } = frame;
+  if (geometry.blankColumns.length === 0 && geometry.blankRows.length === 0) return nothing;
+  const { width, height, dataWidth, dataHeight } = extentsOf(geometry);
+  const vertical = [
+    ...geometry.columns.map((column) => column.left),
+    dataWidth,
+    ...geometry.blankColumns.map((column) => column.left),
+    width,
+  ];
+  const horizontal = [
+    ...geometry.rows.map((row) => row.top),
+    dataHeight,
+    ...geometry.blankRows.map((row) => row.top),
+    height,
+  ];
+  const path = [
+    ...vertical.map((x) => `M${x} ${x > dataWidth ? 0 : dataHeight}V${height}`),
+    ...horizontal.map((y) => `M${y > dataHeight ? 0 : dataWidth} ${y}H${width}`),
+  ].join('');
+  return html`<svg
+    class="dpk-sheet-lattice"
+    aria-hidden="true"
+    width=${width}
+    height=${height}
+    viewBox=${`0 0 ${width} ${height}`}
+  >
+    <path d=${path} />
+  </svg>`;
+};
+
+/** Whether the letters can be laid where the columns are drawn. */
+const measuredColumns = (frame: SheetFrame): boolean =>
+  frame.grid.columns > 0 && frame.geometry.columns.length === frame.grid.columns;
+
+/** Whether the numbers can be laid where the rows are drawn. */
+const measuredRows = (frame: SheetFrame): boolean =>
+  frame.grid.rows.length > 0 && frame.geometry.rows.length === frame.grid.rows.length;
+
+/** How far the sheet is drawn: the author's table and the empty part after it. */
+type SheetExtents = {
+  readonly width: number;
+  readonly height: number;
+  readonly dataWidth: number;
+  readonly dataHeight: number;
+};
+
+const tenth = (value: number): number => Math.round(value * 10) / 10;
+
+const extentsOf = (geometry: SheetGeometry): SheetExtents => {
+  const dataWidth = tenth(geometry.columns.reduce((total, column) => total + column.width, 0));
+  const dataHeight = tenth(geometry.rows.reduce((total, row) => total + row.height, 0));
+  const width = tenth(geometry.blankColumns.reduce((total, column) => total + column.width, dataWidth));
+  const height = tenth(geometry.blankRows.reduce((total, row) => total + row.height, dataHeight));
+  return { width, height, dataWidth, dataHeight };
+};
+
+const extentOf = (geometry: SheetGeometry): { readonly width: number; readonly height: number } => extentsOf(geometry);
 
 /** The selection ring, laid over the cell the reader is on. */
 const renderSelection = (outline: SheetRect | undefined): TemplateResult | typeof nothing => {
@@ -164,7 +238,7 @@ export const renderSheet = (options: SheetRenderOptions): TemplateResult => {
       <div class="dpk-sheet-corner" aria-hidden="true"></div>
       ${frame === null ? nothing : html`${renderColumns(frame)}${renderRows(frame)}`}
       <div class="dpk-sheet-grid" data-sheet=${preview.id}>
-        ${table}
+        ${table} ${frame === null ? nothing : renderLattice(frame)}
         ${
           hasContent
             ? nothing
