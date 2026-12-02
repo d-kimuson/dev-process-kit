@@ -188,50 +188,66 @@ const renderGroups = (m: PanelMessages, vm: PanelViewModel, send: PanelSend): Te
   </div>`;
 };
 
-const renderItem = (m: PanelMessages, item: PanelItem, send: PanelSend): TemplateResult => html`
-  <li class="item" data-tone=${item.tone} data-stale=${String(item.stale !== null)} data-id=${item.id}>
-    <div class="item-head">
-      <span class="item-icon">${iconForTone(item.tone)}</span>
-      <span class="item-title">${item.title}</span>
-      ${item.stale ? html`<span class="stale-badge">${item.stale}</span>` : nothing}
-      ${
-        item.edit.kind === 'available'
-          ? html`<button
-              class="dpk-icon-btn item-edit"
-              type="button"
-              aria-label=${m.editComment}
-              title=${m.editComment}
-              @click=${() => send({ kind: 'edit-start', id: item.id, body: item.text.body })}
-            >
-              ${iconPencil()}
-            </button>`
-          : nothing
-      }
-      <button
-        class="dpk-icon-btn"
-        type="button"
-        aria-label=${m.deleteAction}
-        @click=${() => send({ kind: 'delete', id: item.id })}
-      >
-        ${iconClose()}
-      </button>
-    </div>
-    <div class="item-meta">
-      <span class="item-target">${item.targetLabel}</span>
-      ${item.author === null ? nothing : html`<span class="item-author">${item.author}</span>`}
-    </div>
+const renderItemActions = (m: PanelMessages, item: PanelItem, send: PanelSend): TemplateResult => html`
+  <span class="item-actions">
     ${
-      item.edit.kind === 'editing'
-        ? renderEditor(m, item.edit, send)
-        : item.text.kind === 'comment'
-          ? html`<p class="item-body">${item.text.body}</p>`
-          : item.text.body
-            ? html`<div class="item-summary">${item.text.body}</div>`
-            : nothing
+      item.edit.kind === 'available'
+        ? html`<button
+            class="dpk-icon-btn item-edit"
+            type="button"
+            aria-label=${m.editComment}
+            title=${m.editComment}
+            @click=${() => send({ kind: 'edit-start', id: item.id, body: item.text.body })}
+          >
+            ${iconPencil()}
+          </button>`
+        : nothing
     }
-    ${item.code === null ? nothing : html`<code class="item-code">${item.code}</code>`}
-  </li>
+    <button
+      class="dpk-icon-btn"
+      type="button"
+      aria-label=${m.deleteAction}
+      @click=${() => send({ kind: 'delete', id: item.id })}
+    >
+      ${iconClose()}
+    </button>
+  </span>
 `;
+
+/**
+ * A comment is read for what it says: its words lead, under one quiet line
+ * naming where it was left. A change has no words of the reader's own, so it
+ * leads with what changed and shows its target beneath.
+ */
+const renderItem = (m: PanelMessages, item: PanelItem, send: PanelSend): TemplateResult => {
+  const stale = item.stale ? html`<span class="stale-badge">${item.stale}</span>` : nothing;
+  const author = item.author === null ? nothing : html`<span class="item-author">${item.author}</span>`;
+  const body =
+    item.edit.kind === 'editing'
+      ? renderEditor(m, item.edit, send)
+      : item.text.kind === 'comment'
+        ? html`<p class="item-body">${item.text.body}</p>`
+        : item.text.body
+          ? html`<div class="item-summary">${item.text.body}</div>`
+          : nothing;
+  return html`
+    <li class="item" data-tone=${item.tone} data-stale=${String(item.stale !== null)} data-id=${item.id}>
+      ${
+        item.text.kind === 'comment'
+          ? html`<div class="item-head">
+              <span class="item-target" title=${item.targetLabel}><bdi>${item.targetLabel}</bdi></span
+              >${author}${stale} ${renderItemActions(m, item, send)}
+            </div>`
+          : html`<div class="item-head">
+                <span class="item-icon">${iconForTone(item.tone)}</span>
+                <span class="item-title">${item.title}</span>${stale} ${renderItemActions(m, item, send)}
+              </div>
+              <div class="item-meta"><span class="item-target">${item.targetLabel}</span>${author}</div>`
+      }
+      ${body} ${item.code === null ? nothing : html`<code class="item-code">${item.code}</code>`}
+    </li>
+  `;
+};
 
 const renderEditor = (
   m: PanelMessages,

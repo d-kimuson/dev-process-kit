@@ -305,7 +305,9 @@ export abstract class BoardChromeBase<D, S extends SelectionRef = GraphSelection
   /** Full-data targets: filtering or folding the view never makes a comment stale. */
   get commentTargets(): readonly CommentTargetOption[] {
     if (!this.id || this.#dataError !== null) return [];
-    const group = `${this.subject ?? this.heading ?? this.defaultHeading()} · ${this.id}`;
+    // A board the author named is told apart by that name; only an unnamed one
+    // needs its id beside the kind of board it is.
+    const group = this.subject ?? this.heading ?? `${this.defaultHeading()} · ${this.id}`;
     return this.commentItems().map((item) => ({ ...item, group }));
   }
 

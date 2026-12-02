@@ -179,8 +179,8 @@ export const panelStyles = [
       position: relative;
       display: grid;
       grid-template-columns: minmax(0, 1fr);
-      gap: 5px;
-      padding: 10px 12px 11px;
+      gap: 4px;
+      padding: 8px 8px 10px 12px;
       border: 1px solid var(--dpk-rule);
       border-radius: var(--dpk-radius);
       background: var(--dpk-paper-raised);
@@ -292,13 +292,21 @@ export const panelStyles = [
       color: var(--dpk-amber);
     }
 
-    .item-head .dpk-icon-btn {
-      margin-left: auto;
+    /* Edit and delete sit together at the end of the row, small beside the words. */
+    .item-actions {
+      display: inline-flex;
+      flex: none;
+      margin: -2px 0 -2px auto;
     }
 
-    /* Edit and delete sit together at the end of the row. */
-    .item-head .item-edit + .dpk-icon-btn {
-      margin-left: -4px;
+    .item-actions .dpk-icon-btn {
+      width: 22px;
+      height: 22px;
+    }
+
+    .item-actions .dpk-icon-btn svg {
+      width: 13px;
+      height: 13px;
     }
 
     .item-meta {
@@ -314,16 +322,23 @@ export const panelStyles = [
     }
 
     .item-target {
-      display: inline-flex;
-      align-items: center;
-      width: fit-content;
-      padding: 1px 7px;
-      border-radius: var(--dpk-radius-xs);
-      background: var(--dpk-paper-sunken);
-      font-family: var(--dpk-mono);
-      font-size: 10px;
+      min-width: 0;
+      font-size: 11px;
       color: var(--dpk-ink-faint);
       overflow-wrap: anywhere;
+    }
+
+    /*
+     * Above a comment the target is one line: where it was left, not what it
+     * says. The label runs from the page down to the element, so a long one
+     * gives up its start and keeps the element the comment is on.
+     */
+    .item-head .item-target {
+      direction: rtl;
+      text-align: left;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
     }
 
     .item-summary {
@@ -332,8 +347,11 @@ export const panelStyles = [
     }
 
     .item-body {
-      margin: 2px 0 0;
-      font-size: 12.5px;
+      margin: 0;
+      padding-right: 4px;
+      font-size: 14px;
+      line-height: 1.55;
+      color: var(--dpk-ink);
       white-space: pre-wrap;
       overflow-wrap: anywhere;
     }
