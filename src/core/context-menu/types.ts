@@ -57,6 +57,12 @@ export type ContextMenuAction = {
 /** The common group's actions that one element offers, keyed by the item each becomes. */
 export type ContextMenuActions = {
   readonly resetView?: ContextMenuAction;
+  /**
+   * Turns what the element shows into its editable form (a page's name on its
+   * row): the element that offers it knows which of its rows the click landed
+   * on, so it is the innermost element on the path that carries this action.
+   */
+  readonly renamePage?: ContextMenuAction;
 };
 
 /** An element that offers common actions, read fresh on every right-click so it may follow the element's own mode. */

@@ -28,8 +28,10 @@ dpk-app
 The sidebar lists the app's pages on the left of the page shown, one tab per page with its icon and
 the count of the draft's changes and comments on it. Folded, it is a column of icons; the toggle at
 its top expands it to one row per page — icon, name and count — with every icon where it was, and
-folds it again. A click or the arrow keys, Home and End switch pages. While it is expanded, the
-page shown is renamed in place on its row (Enter or blur commits, Escape cancels). A tab's ×
+folds it again. A click or the arrow keys, Home and End switch pages. Every row is a link to its
+page; it becomes that page's name only while the reader renames it: a right-click on the row
+opens the context menu with **Rename** ([index.md](index.md#context-menu)), which turns the row into
+the name (Enter or blur commits, Escape cancels) and puts it back to a link afterwards. A tab's ×
 removes its page, and asks first, since what the draft says about the page goes with it. **+** at
 the bottom of the sidebar opens a popover of what a page can be added from.
 
@@ -115,7 +117,7 @@ Example Mapping, Event Storming, Kanban) — whether or not their entry is loade
 | `dpk-app`   | `page-nav="sidebar"`                       | Starts the sidebar of pages folded to its icons; so does an absent or unknown value (`switcher` and `header` of earlier bundles included).                                                    |
 | `dpk-app`   | `page-nav="sidebar-wide"`                  | Starts the sidebar of pages expanded, one row per page in a column the reader can widen.                                                                                                      |
 | `dpk-page`  | `name` (required)                          | The page's id: letters, digits, `_`, `-`; unique in the app. Targets and the hash use it.                                                                                                     |
-| `dpk-page`  | `label`                                    | The page's name in the sidebar of pages. Defaults to the content's name; the reader can rename it in place.                                                                                   |
+| `dpk-page`  | `label`                                    | The page's name in the sidebar of pages. Defaults to the content's name; the reader can rename it on its row.                                                                                 |
 | the content | —                                          | Exactly one `dpk-view-*` or `dpk-board-*`. Its base JSON, slots and light DOM are exactly those of the view or board on its own; `storage-key` is ignored, since the draft is the app's.      |
 | `dpk-page`  | `panel`                                    | The page's side panel: `auto` (default), `open` or `none` ([dpk-panel-section](components/panel-section.md#the-owners-panel)).                                                                |
 
