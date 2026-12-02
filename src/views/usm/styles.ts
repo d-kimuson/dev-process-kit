@@ -658,10 +658,14 @@ export const usmStyles = css`
 
   /* The flat view of every story: dpk-table supplies its own
      chrome, this just gives it the page's margins. */
+  /* The tab names the list, so the table starts where the other tabs' content does. */
   .story-table {
     display: block;
     max-width: 1200px;
-    padding: 28px 0 40px;
+    padding: 12px 0 40px;
+  }
+  .story-table dpk-table {
+    margin-block: 0;
   }
 
   /* ------------------------------------------------- dependencies tab */

@@ -102,6 +102,14 @@ describe('<dpk-table>', () => {
     expect(row(element, 's1').dataset['grillQuestions']).toBeUndefined();
   });
 
+  it('draws no head row for an empty heading, closing the toolbar with the count', async () => {
+    const element = await mount();
+    element.heading = '';
+    await settle(element);
+    expect(element.renderRoot.querySelector('.head')).toBeNull();
+    expect(element.renderRoot.querySelector('.toolbar .count')?.textContent?.trim()).toBe(m.rowCount(2, 2));
+  });
+
   it('filters rows by a case-insensitive substring over every cell', async () => {
     const element = await mount();
     const filter = element.renderRoot.querySelector<HTMLInputElement>('.filter');

@@ -167,10 +167,14 @@ export class DpkTable extends LitElement {
     const shown = groups.reduce((sum, group) => sum + group.rows.length, 0);
     const reorderable = this.#reorderable();
     return html`
-      <div class="head" data-titled=${String(this.#titled)}>
-        ${this.#titled ? html`<span class="heading">${this.#heading}</span>` : nothing}
-        <span class="count">${m.rowCount(shown, total)}</span>
-      </div>
+      ${
+        this.#titled
+          ? html`<div class="head">
+              <span class="heading">${this.#heading}</span>
+              <span class="count">${m.rowCount(shown, total)}</span>
+            </div>`
+          : nothing
+      }
       <div class="toolbar">
         <input
           type="search"
@@ -207,6 +211,7 @@ export class DpkTable extends LitElement {
             ? html`<button type="button" class="add-row" @click=${() => this.#addRow()}>${m.addRowButton}</button>`
             : nothing
         }
+        ${this.#titled ? nothing : html`<span class="count">${m.rowCount(shown, total)}</span>`}
       </div>
       ${this.#unrecorded === 'row' ? html`<p class="error" role="alert">${m.notRecorded}</p>` : nothing}
       ${
