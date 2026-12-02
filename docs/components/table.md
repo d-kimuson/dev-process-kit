@@ -50,7 +50,7 @@ A generic table of typed columns — text, number, tag, status, person. Reviewer
 | ----------- | -------- | --------------------------------------------------------------------------------------------------------------- |
 | `id`        | yes      | Stable id, unique on the table. It is the comment target (`element:<table-id>/row/<id>`) and the action target. |
 | `cells`     | no       | A record keyed by column id. A column with no entry renders empty.                                              |
-| `questions` | no       | Question references for the page's questions (`docs/index.md`, Questions (grill)).                              |
+| `questions` | no       | Question references for the page's questions (`docs/questions.md`).                                             |
 
 Each cell's shape depends on its column's `type`:
 

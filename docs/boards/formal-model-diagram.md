@@ -185,7 +185,7 @@ With an `id`, every part is a comment target: right-click it and choose "Review 
 | `machine/<m>`   | One state machine's section.           |
 | `code`          | The whole Code pane.                   |
 
-A machine's states and transitions are the nested board's own targets (`element:<id>__<m>/node/…`, `…/edge/…`). As a page's content the board folds the nested targets into its own snapshot and forwards a nested submission into its own draft, so a state comment saves either way. Following a comment on a target in another pane opens that pane, then scrolls to the target and highlights it ([Show](../index.md#change-notices)); the pane pick is still the reader's view state.
+A machine's states and transitions are the nested board's own targets (`element:<id>__<m>/node/…`, `…/edge/…`). As a page's content the board folds the nested targets into its own snapshot and forwards a nested submission into its own draft, so a state comment saves either way. Following a comment on a target in another pane opens that pane, then scrolls to the target and highlights it ([Show](../changes.md)); the pane pick is still the reader's view state.
 
 ## Attributes and properties
 

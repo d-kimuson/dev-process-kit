@@ -40,16 +40,16 @@ a `member` link keeps two notes in the same slice; a `flow` link is succession
 }
 ```
 
-| Field                                           | Required | Notes                                                                                                                                                    |
-| ----------------------------------------------- | -------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `title`                                         | no       | shown in the header; defaults to `Event Storming`                                                                                                        |
-| `contexts[].id` / `name`                        | yes      | `description` optional                                                                                                                                   |
-| `elements[].id` / `name`                        | yes      | `description` optional, `contextId` optional (must reference a known context)                                                                            |
-| `elements[].type`                               | yes      | one of `actor \| command \| aggregate \| event \| policy \| readmodel \| external \| hotspot`                                                            |
-| `links[].id` / `from` / `to`                    | yes      | `from`/`to` must reference known note ids; `label` optional                                                                                              |
-| `links[].kind`                                  | no       | `member` (same slice) \| `flow` (succession); inferred from the note types when omitted                                                                  |
-| `contexts` / `elements` / `links`               | no       | each defaults to `[]`                                                                                                                                    |
-| `contexts[].questions` / `elements[].questions` | no       | Refs of the page's questions (grill) the note or context is about, space-separated (`"Q1 Q4"`); each gets a Q badge (`docs/index.md`, Questions (grill)) |
+| Field                                           | Required | Notes                                                                                                                                     |
+| ----------------------------------------------- | -------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| `title`                                         | no       | shown in the header; defaults to `Event Storming`                                                                                         |
+| `contexts[].id` / `name`                        | yes      | `description` optional                                                                                                                    |
+| `elements[].id` / `name`                        | yes      | `description` optional, `contextId` optional (must reference a known context)                                                             |
+| `elements[].type`                               | yes      | one of `actor \| command \| aggregate \| event \| policy \| readmodel \| external \| hotspot`                                             |
+| `links[].id` / `from` / `to`                    | yes      | `from`/`to` must reference known note ids; `label` optional                                                                               |
+| `links[].kind`                                  | no       | `member` (same slice) \| `flow` (succession); inferred from the note types when omitted                                                   |
+| `contexts` / `elements` / `links`               | no       | each defaults to `[]`                                                                                                                     |
+| `contexts[].questions` / `elements[].questions` | no       | Refs of the page's questions (grill) the note or context is about, space-separated (`"Q1 Q4"`); each gets a Q badge (`docs/questions.md`) |
 
 | Type        | Lane meaning                             |
 | ----------- | ---------------------------------------- |
@@ -125,7 +125,7 @@ A note's hover comment button and the right-click "Review comment" item open the
 
 ## Change notices
 
-[Change notices](../index.md#change-notices)'s "Show" pans the wall into view rather than scrolling it, since notes sit on a fixed grid:
+[Change notices](../changes.md)'s "Show" pans the wall into view rather than scrolling it, since notes sit on a fixed grid:
 
 | Target         | What "Show" does                                                                                             |
 | -------------- | ------------------------------------------------------------------------------------------------------------ |
