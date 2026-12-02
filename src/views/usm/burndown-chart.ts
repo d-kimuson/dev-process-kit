@@ -6,14 +6,11 @@ const TICK_ROOM = 48;
 /** How close (in viewBox units) the pointer must come to a point to read that point. */
 const SNAP = 8;
 
-/** How far apart the time axis ticks are. */
 export type AxisUnit = 'day' | 'week' | 'biweek' | 'month' | 'quarter' | 'year';
 
-/** The drawing area of a chart, in its own viewBox units. */
 export type ChartSize = {
   readonly width: number;
   readonly height: number;
-  /** Room left around the plot for the axis labels. */
   readonly inset: { readonly top: number; readonly right: number; readonly bottom: number; readonly left: number };
 };
 
@@ -26,33 +23,23 @@ export type ChartDot = {
   readonly snapshotId?: string;
 };
 
-/** Where everything of one burndown chart goes. Pure geometry: the renderer only draws it. */
 export type ChartLayout = {
   readonly size: ChartSize;
   readonly plot: { readonly left: number; readonly top: number; readonly right: number; readonly bottom: number };
   /** The actual line, as an SVG `points` list. */
   readonly line: string;
   readonly dots: readonly ChartDot[];
-  /** From the first point straight down to 0 at the due date; `null` without a due date. */
   readonly ideal: { readonly x1: number; readonly y1: number; readonly x2: number; readonly y2: number } | null;
   readonly nowX: number;
   readonly dueX: number | null;
   readonly yTicks: readonly { readonly y: number; readonly value: number }[];
-  /** The value at the top of the plot. */
   readonly valueTop: number;
   readonly xUnit: AxisUnit;
   readonly xTicks: readonly { readonly x: number; readonly at: number }[];
-  /** The time the plot spans, left edge to right edge. */
   readonly domain: { readonly start: number; readonly end: number };
-  /** Where the ideal line starts (the first point) and where it reaches 0; `null` without a due date. */
   readonly idealSpan: { readonly at: number; readonly value: number; readonly due: number } | null;
 };
 
-/**
- * Lays out a burndown: time runs from the first point to the due date (or
- * now, whichever is later), the values from 0 up to a round number above
- * the highest one.
- */
 export const layoutChart = (
   points: readonly BurndownPoint[],
   due: number | null,
@@ -102,17 +89,12 @@ export const layoutChart = (
   };
 };
 
-/**
- * The value axis ticks, from 0 up to the first tick at or above `max`: a
- * whole step of 1, 2, 2.5 or 5 × 10ⁿ chosen so there are about four of them.
- */
 export const valueTicks = (max: number): readonly number[] => {
   const step = tickStep(max / 4);
   const count = Math.max(1, Math.ceil(max / step));
   return Array.from({ length: count + 1 }, (_tick, index) => index * step);
 };
 
-/** The smallest whole step of 1, 2, 2.5 or 5 × 10ⁿ at or above `span`. */
 const tickStep = (span: number): number => {
   if (span <= 1) return 1;
   const magnitude = 10 ** Math.floor(Math.log10(span));
@@ -122,11 +104,6 @@ const tickStep = (span: number): number => {
 
 const round = (value: number): number => Math.round(value * 100) / 100;
 
-/**
- * The time axis ticks between `start` and `end` (local midnights): by the
- * finest unit that keeps them to `max` — days, Monday weeks, every other
- * Monday, months, quarters, then years.
- */
 export const timeTicks = (start: number, end: number, max: number): { unit: AxisUnit; ats: readonly number[] } => {
   const limit = Math.max(1, max);
   const units: readonly AxisUnit[] = ['day', 'week', 'biweek', 'month', 'quarter'];
@@ -137,7 +114,6 @@ export const timeTicks = (start: number, end: number, max: number): { unit: Axis
   return { unit: 'year', ats: ticksOf('year', start, end, Infinity) ?? [] };
 };
 
-/** Every `unit` boundary from `start` to `end`, or `null` once there are more than `limit`. */
 const ticksOf = (unit: AxisUnit, start: number, end: number, limit: number): readonly number[] | null => {
   const ats: number[] = [];
   for (let at = firstBoundary(unit, start); at <= end; at = nextBoundary(unit, at)) {
@@ -183,20 +159,16 @@ const nextBoundary = (unit: AxisUnit, at: number): number => {
     : new Date(year, month + months[unit], 1).getTime();
 };
 
-/** What a chart reads where the pointer is: the time there and both lines' values (`null` where a line has none). */
 export type ChartReadout = {
   readonly x: number;
   readonly at: number;
   readonly actual: number | null;
   readonly ideal: number | null;
-  /** Where each value sits on the plot, to mark it there. */
   readonly actualY: number | null;
   readonly idealY: number | null;
-  /** The point the pointer is on, if it is close to one. */
   readonly dot: ChartDot | null;
 };
 
-/** Reads the chart at `x` (viewBox units): on a point when one is close, else at that moment of the plot. */
 export const readoutAt = (layout: ChartLayout, x: number): ChartReadout => {
   const { plot, domain, dots } = layout;
   const clamped = Math.min(plot.right, Math.max(plot.left, x));
@@ -213,7 +185,6 @@ export const readoutAt = (layout: ChartLayout, x: number): ChartReadout => {
   return { x: dot?.x ?? clamped, at, actual, ideal, actualY: y(actual), idealY: y(ideal), dot };
 };
 
-/** The actual line between the two points around `at`; `null` outside the points. */
 const actualAt = (dots: readonly ChartDot[], at: number): number | null => {
   const after = dots.findIndex((dot) => dot.at >= at);
   const next = dots[after];

@@ -1,12 +1,4 @@
-/**
- * The host's queue of a reader's ops, in the units the reader pushed them.
- * Pure; `serve.ts` keeps it in storage and sends the head unit.
- *
- * A remove of an append still waiting in the queue takes the append out
- * instead of being queued — except in the head unit once it was sent: the
- * answer may have been lost after the host applied it, so the remove must
- * reach the host.
- */
+/** A remove of an append still waiting in the queue takes the append out instead of being queued — except in the head unit once it was sent: the answer may have been lost after the host applied it. */
 import * as v from 'valibot';
 
 import type { StorageLike } from '../persistence';
@@ -46,13 +38,9 @@ export const enqueue = (outbox: Outbox, ops: readonly LocalOp[]): Outbox => {
   return { units: units.filter((unit) => unit.length > 0), tried: outbox.tried };
 };
 
-/** The head unit is on its way. */
 export const markTried = (outbox: Outbox): Outbox => (outbox.units.length === 0 ? outbox : { ...outbox, tried: true });
 
-/** The head unit is settled: acknowledged, or rejected for good. */
 export const dropHead = (outbox: Outbox): Outbox => ({ units: outbox.units.slice(1), tried: false });
-
-// ----------------------------------------------------------------- storage
 
 const recordSchema = v.object({
   v: v.literal(1),

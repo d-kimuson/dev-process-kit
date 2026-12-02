@@ -46,7 +46,6 @@ describe('browser simulation', () => {
     const back = reduceBrowser(start, { kind: 'back' });
     expect(activeEntry(back)).toEqual(page(pay));
     expect(canGoForward(back)).toBe(true);
-    // The hash follows the screen back: observing it is not a new visit.
     const observed = reduceBrowser(back, { kind: 'observe', page: pay });
     expect(activeTab(observed).history).toHaveLength(3);
     const forward = reduceBrowser(observed, { kind: 'forward' });
@@ -88,7 +87,6 @@ describe('browser simulation', () => {
   it('a new tab starts on the new tab page; the next page visited goes into it', () => {
     let sim = reduceBrowser(startBrowser(cart), { kind: 'new-tab' });
     expect(activeEntry(sim)).toEqual({ kind: 'new-tab' });
-    // The hash still names the page of the other tab: nothing new was visited.
     sim = reduceBrowser(sim, { kind: 'observe', page: cart });
     expect(activeEntry(sim)).toEqual({ kind: 'new-tab' });
     sim = visit(sim, pay);
@@ -99,9 +97,7 @@ describe('browser simulation', () => {
     let sim = reduceBrowser(startBrowser(cart), { kind: 'new-tab' });
     sim = reduceBrowser(sim, { kind: 'visit', page: cart });
     expect(activeTab(sim).history).toEqual([{ kind: 'new-tab' }, page(cart)]);
-    // The navigation that follows shows the page just visited.
     expect(reduceBrowser(sim, { kind: 'observe', page: cart })).toBe(sim);
-    // Visiting the page already on screen is a no-op, like re-entering its address.
     expect(reduceBrowser(sim, { kind: 'visit', page: cart })).toBe(sim);
   });
 
@@ -121,7 +117,6 @@ describe('browser simulation', () => {
   it('closing the active tab moves to its right neighbour, else its left one', () => {
     let sim = reduceBrowser(startBrowser(cart), { kind: 'open-tab', entry: page(done), background: true });
     sim = reduceBrowser(sim, { kind: 'open-tab', entry: page(pay), background: false });
-    // cart | pay* | done
     sim = reduceBrowser(sim, { kind: 'close-tab', id: activeTab(sim).id });
     expect(activeEntry(sim)).toEqual(page(done));
     sim = reduceBrowser(sim, { kind: 'close-tab', id: activeTab(sim).id });
@@ -148,7 +143,6 @@ describe('browser simulation', () => {
     const sim = visit(startBrowser(cart), pay);
     const away = reduceBrowser(sim, { kind: 'observe', page: null });
     expect(activeTab(away).history).toEqual([page(cart), page(pay)]);
-    // Coming back to the page the tab is on is not a new visit either.
     expect(activeTab(reduceBrowser(away, { kind: 'observe', page: pay })).history).toHaveLength(2);
   });
 });

@@ -1,16 +1,9 @@
 import type { ReactiveController, ReactiveControllerHost } from 'lit';
 
 /**
- * Native HTML5 drag & drop as a ReactiveController.
- *
- * The controller owns the two pieces of ephemeral state every drag needs — what
- * is being dragged and which drop target is under the pointer — and turns the
- * seven DOM events into two sets of handlers a template binds with `@event`.
- * A host uses one controller for all its draggable kinds; each target says
- * which kind it accepts, so a milestone row never lights up for a story.
- *
- * Everything that decides *where* the drop lands (`hoveredId` + `place`) is
- * handed to the target's `onDrop`; the controller never dispatches anything.
+ * Native HTML5 drag & drop as a ReactiveController: it owns the ephemeral state (what is drawn, which
+ * target is under the pointer) and hands everything that decides where a drop lands to the target's
+ * `onDrop`, dispatching nothing itself.
  */
 export type DragItem<T extends string = string> = {
   readonly type: T;
@@ -30,15 +23,14 @@ const IDLE: DragState<never> = { kind: 'idle' };
 
 const MIME = 'text/plain';
 
-/** `story:u1` — the transfer payload also travels between documents. */
+/** The payload travels between documents, so it is plain text. */
 export const formatDragData = (item: DragItem): string => {
   return `${item.type}:${item.id}`;
 };
 
 /**
- * Inverse of `formatDragData`. A bare string (no `type:` prefix) is read as an
- * id of `fallbackType`, so a drop synthesized without a typed payload still
- * lands. Ids never contain `:` (see `entityIdSchema`).
+ * A bare string (no `type:` prefix) is read as an id of `fallbackType`, so a drop synthesized without a
+ * typed payload still lands; ids never contain `:` (see `entityIdSchema`).
  */
 export const parseDragData = (raw: string | null | undefined, fallbackType: string): DragItem<string> | null => {
   const text = (raw ?? '').trim();
@@ -51,7 +43,6 @@ export const parseDragData = (raw: string | null | undefined, fallbackType: stri
   return { type, id };
 };
 
-/** Above or below the vertical midpoint of the hovered element. */
 export const placeWithin = (rect: { readonly top: number; readonly height: number }, clientY: number): DropPlace => {
   return clientY <= rect.top + rect.height / 2 ? 'before' : 'after';
 };
@@ -65,12 +56,11 @@ export type Drop<T extends string> = {
 };
 
 export type DropTargetOptions<T extends string> = {
-  /** Identifies the target for the `isOver` highlight. */
   readonly key: string;
   readonly accepts: T;
   /**
-   * The element under the pointer that decides `before` / `after`. Returning
-   * `null` means the drop landed on empty space (`place: 'end'`).
+   * The element under the pointer that decides `before` / `after`; `null` means the drop landed on empty
+   * space (`place: 'end'`).
    */
   readonly hovered?: (event: DragEvent) => { readonly id: string | null; readonly element: Element } | null;
   readonly onDrop: (drop: Drop<T>) => void;
@@ -128,11 +118,9 @@ export class DragController<T extends string = string> implements ReactiveContro
   /**
    * Handlers for the element that can be picked up (also give it `draggable="true"`).
    *
-   * The `dragging` state is applied a task later, not inside `dragstart`: the
-   * browser snapshots the drag image and re-hit-tests the source only after
-   * the handler (and Lit's microtask re-render) ran, so a synchronous
-   * re-render would bake the faded source into the ghost — or, if it hides
-   * the source from hit testing, cancel the drag outright.
+   * The `dragging` state is applied a task later, not inside `dragstart`: the browser snapshots the drag
+   * image and re-hit-tests the source only after the handler ran, so a synchronous re-render would bake
+   * the faded source into the ghost or, by hiding the source from hit testing, cancel the drag.
    */
   source(item: DragItem<T>): DragSourceHandlers {
     return {
@@ -151,7 +139,6 @@ export class DragController<T extends string = string> implements ReactiveContro
     };
   }
 
-  /** Handlers for an element things can be dropped on. */
   target<A extends T>(options: DropTargetOptions<A>): DropTargetHandlers {
     const enter = (event: DragEvent): void => {
       if (!this.#mayAccept(options.accepts)) return;
@@ -188,12 +175,10 @@ export class DragController<T extends string = string> implements ReactiveContro
   }
 
   /**
-   * One element that takes several kinds (a cell takes stories, and is part
-   * of a column that takes columns), as `[kind, target]` pairs. The pointer
-   * events reach every target, each ignoring the kinds it does not accept; a
-   * drag started elsewhere, whose kind is not known yet, reaches only the
-   * `fallback` kind's. The drop goes to the target of the kind it carries (a
-   * bare id is the fallback kind), and one no target takes is ignored.
+   * One element that takes several kinds (a cell takes stories, and is part of a column that takes
+   * columns), as `[kind, target]` pairs. The pointer events reach every target, each ignoring the kinds it
+   * does not accept; a drag started elsewhere, whose kind is not known yet, reaches only the `fallback`
+   * kind's.
    */
   combine(fallback: T, targets: readonly (readonly [T, DropTargetHandlers])[]): DropTargetHandlers {
     const reached = (): readonly DropTargetHandlers[] => {
@@ -217,10 +202,8 @@ export class DragController<T extends string = string> implements ReactiveContro
     };
   }
 
-  /**
-   * A drag that started elsewhere (another host, or a synthetic event) has no
-   * known item yet; it is accepted until the drop reveals its type.
-   */
+  /** A drag that started elsewhere (another host, or a synthetic event) has no known item yet; it is
+   * accepted until the drop reveals its type. */
   #mayAccept(type: T): boolean {
     const item = this.item;
     return item === null || item.type === type;

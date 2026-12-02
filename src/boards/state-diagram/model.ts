@@ -2,12 +2,6 @@ import * as v from 'valibot';
 
 import type { DiagramEdgeInput, DiagramNodeInput } from '../base/model';
 
-/**
- * Domain model of the state diagram. The JSON child is external input, so the
- * shape is validated strictly and every id is checked for uniqueness and for
- * dangling transition endpoints.
- */
-
 const positionSchema = v.strictObject({ x: v.number(), y: v.number() });
 
 const stateSchema = v.strictObject({

@@ -1,12 +1,3 @@
-/**
- * The context menu's one group that needs no per-component or per-template
- * code at all: it reads the target already resolved from the DOM
- * (`data-dpk-target` / `data-dpk-comment`, see `./provider.ts`) against
- * surface the template already exposes — `ViewDefinition.hasTarget`
- * and `ViewElement`'s own public `requestComment` — so "copy text",
- * "give feedback" and so on map to behaviour that already exists, rather
- * than inventing new review semantics.
- */
 import type { ViewDefinition, ActionTarget } from '../types';
 import type { ContextMenuMessages } from './messages';
 import type { ContextMenuGroup, ContextMenuItem } from './types';
@@ -14,7 +5,6 @@ import type { ContextMenuGroup, ContextMenuItem } from './types';
 import { copyText } from '../../lib/dom/clipboard';
 import { targetRef } from '../target';
 
-/** What `buildCommonContextMenuGroup` needs from the host element — `ViewElement`'s public surface. */
 export type CommonActionsHost = {
   readonly definition: ViewDefinition<unknown>;
   readonly requestComment: (target: string | ActionTarget) => void;
@@ -23,11 +13,8 @@ export type CommonActionsHost = {
 export type CommonActionsParams = {
   readonly host: CommonActionsHost;
   readonly state: unknown;
-  /** The resolved target under the pointer, from `resolveContextMenuTarget`. */
   readonly target: ActionTarget | null;
-  /** The element that carries that target (for its `textContent`), if any. */
   readonly targetElement: Element | null;
-  /** The nearest element along the path with a callable `resetView()`, if any. */
   readonly resetViewElement: (Element & { resetView(): void }) | null;
   readonly messages: ContextMenuMessages;
 };

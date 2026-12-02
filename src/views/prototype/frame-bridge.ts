@@ -1,31 +1,21 @@
 import { frameDocument, isFrame } from '../../lib/dom/frames';
 
-/** The CSS custom property a preview iframe takes its height from: the height of the page it shows. */
 export const FRAME_HEIGHT_PROPERTY = '--dpk-frame-height';
 
 export type FrameBridgeHost = {
-  /** The page in a frame moved, scrolled, resized or changed its markup: the marks over it follow. */
   readonly changed: () => void;
-  /** A click in the page of a frame, after the page's own handlers (as a preview's own markup hears it). */
   readonly click: (event: MouseEvent, frame: HTMLIFrameElement) => void;
-  /** A key pressed while the focus is in the page of a frame. */
   readonly keydown: (event: KeyboardEvent) => void;
-  /** A frame finished loading a page. */
   readonly loaded: (frame: HTMLIFrameElement, doc: Document) => void;
 };
 
 type Watched = {
   readonly onLoad: () => void;
-  /** Undoes what was attached to the page the frame shows now. */
   detach: () => void;
 };
 
 /**
- * Watches the same-origin iframes among a prototype's preview elements: what
- * happens in the page a frame shows does not reach this document, so each
- * page loaded in a frame is listened to on its own, and the frame is given
- * that page's height. A cross-origin frame's page cannot be reached, and is
- * left alone.
+ * A frame's page does not reach this document, so each page loaded is listened to on its own and given that page's height; a cross-origin page is left alone.
  */
 export class FrameBridge {
   readonly #host: FrameBridgeHost;
@@ -35,7 +25,6 @@ export class FrameBridge {
     this.#host = host;
   }
 
-  /** Starts watching the frames among `elements` and stops watching the ones no longer there. */
   sync(elements: Iterable<Element>): void {
     const frames = new Set<HTMLIFrameElement>();
     for (const element of elements) if (isFrame(element)) frames.add(element);

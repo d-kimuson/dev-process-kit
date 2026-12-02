@@ -1,17 +1,12 @@
 import type { UiTarget } from './model';
 
 /**
- * What the reader writes on an element: feedback is a review comment for the
- * agent, gone once it is answered; a note is kept on the element as part of
- * the prototype (`previews[].notes`).
+ * Feedback is a review comment, gone once answered; a note is kept on the element as part of the prototype.
  */
 export type UiCommentKind = 'feedback' | 'note';
 
 /**
- * Commenting on the UI itself: the reader turns the mode on, clicks an element
- * of a preview, and writes a comment anchored to that element. The mode is the
- * reader's ephemeral UI state, never part of the draft or the navigation. It
- * keeps the kind last chosen, so several notes in a row need one choice.
+ * The reader's ephemeral state, never part of the draft or the navigation; it keeps the kind last chosen, so several notes in a row need one choice.
  */
 export type UiCommentMode =
   | { readonly kind: 'off' }
@@ -29,9 +24,7 @@ export type UiCommentIntent =
   | { readonly kind: 'pick'; readonly target: UiTarget }
   | { readonly kind: 'input'; readonly body: string }
   | { readonly kind: 'choose'; readonly as: UiCommentKind }
-  /** Closes the composer and keeps picking. */
   | { readonly kind: 'dismiss' }
-  /** The comment went into the draft: keep picking for the next one. */
   | { readonly kind: 'submitted' };
 
 export const UI_COMMENT_OFF: UiCommentMode = { kind: 'off' };

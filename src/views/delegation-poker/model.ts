@@ -3,17 +3,7 @@ import * as v from 'valibot';
 import { questionRefsSchema } from '../../core/grill';
 import { entityIdSchema } from '../../core/schema';
 
-/**
- * Meaning model of the delegation poker template (Management 3.0, Jurgen
- * Appelo): for each key decision area, every player privately picks one of
- * the seven delegation levels, the cards are revealed together, the lowest and
- * the highest explain, and the group settles on one level. The settled levels
- * make up the delegation board.
- *
- * The base carries what the other players already played. The reader's own
- * card only ever comes from the draft (`yours`), so the board can keep a row's
- * other cards face down until the reader has played on it.
- */
+/** The base carries only the other players' cards; the reader's own comes from the draft (`yours`). */
 export const DELEGATION_LEVELS = [1, 2, 3, 4, 5, 6, 7] as const;
 
 /** 1 Tell · 2 Sell · 3 Consult · 4 Agree · 5 Advise · 6 Inquire · 7 Delegate. */
@@ -26,7 +16,6 @@ export type PokerPlayer = {
   readonly name: string;
 };
 
-/** A card another player has put on the table for one decision area. */
 export type PlayedCard = {
   readonly player: string;
   readonly level: DelegationLevel;
@@ -38,17 +27,14 @@ export type DecisionArea = {
   readonly name: string;
   readonly description?: string;
   readonly cards: readonly PlayedCard[];
-  /** The reader's card: played on the board, sent back as a draft action. */
+  /** The reader's own card, never part of the base. */
   readonly yours?: DelegationLevel;
   readonly agreed?: DelegationLevel;
-  /** The page's questions (grill) this is about, space-separated refs (`Q1 Q4`): its Q badges. */
+  /** Space-separated grill refs (`Q1 Q4`) this area is about: its Q badges. */
   readonly questions?: string;
 };
 
-/**
- * Who hands authority to whom. The level phrases read with these names
- * ("Manager decides and tells Team"); the messages supply a default pair.
- */
+/** Names the level phrases read with ("Leader decides and tells Team"); the messages supply defaults. */
 export type DelegationParties = {
   readonly delegator?: string;
   readonly delegate?: string;
@@ -61,7 +47,6 @@ export type DelegationPokerState = {
   readonly decisions: readonly DecisionArea[];
 };
 
-/** Where a decision area stands in the game, as the reader sees it. */
 export type DecisionStatus = 'to-play' | 'discuss' | 'consensus' | 'agreed';
 
 const nameSchema = v.pipe(v.string(), v.minLength(1));

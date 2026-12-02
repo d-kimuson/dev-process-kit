@@ -1,10 +1,6 @@
 import { findSlideIndex, type SlidesState } from './model';
 
-/**
- * Moving through the deck. The keys are the ones a presenter (or a clicker,
- * which sends PageUp / PageDown) uses; the vertical arrows are left to scroll
- * the page, and modified keys to the browser.
- */
+/** The keys a presenter (or a clicker's PageUp / PageDown) uses; arrows up and down are left to scroll. */
 
 export type SlideStep = 'next' | 'previous' | 'first' | 'last';
 
@@ -30,7 +26,6 @@ export const slideKeyStep = (event: SlideKey): SlideStep | null => {
   return KEY_STEPS[event.key] ?? null;
 };
 
-/** The slide a step lands on; it stays put at either end of the deck. */
 export const stepSlide = (state: SlidesState, currentId: string | undefined, step: SlideStep): string | undefined => {
   const last = state.slides.length - 1;
   if (last < 0) return undefined;

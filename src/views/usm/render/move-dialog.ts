@@ -8,17 +8,11 @@ import type { UsmUiMode } from '../ui-mode';
 import { findActivity, findStory, type UsmState } from '../model';
 
 export type MoveDialogHandlers = {
-  /** The reader picked a step in the list, before confirming. */
   readonly pick: (stepId: string) => void;
   readonly confirm: (stepId: string) => void;
   readonly cancel: () => void;
 };
 
-/**
- * Step picker for a cross-activity drop. Rendered once (not per card) and
- * shown as a popover at the drop point by the host; the milestone comes from
- * the drop cell and the story is appended to the chosen step.
- */
 export const renderMoveDialog = (
   m: UsmMessages,
   context: ViewRenderContext<UsmState>,

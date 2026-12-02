@@ -5,29 +5,19 @@ import type { EndFrame, EndSide } from '../../../lib/layout/path-steps';
 import type { EndMarker, GlyphPaint, GlyphShape } from './glyphs';
 import type { LineStyle } from './spec';
 
-/**
- * The Lit half of the edge vocabulary: the shapes every diagram draws a line
- * with, named consistently so one stylesheet paints them all. A board writes
- * the outer `<g>` (keeping its own `data-*` attributes and state classes) and
- * hands `edgeBody` the path, the ends and the hit area.
- */
-
 export type EdgeEndView = { readonly side: EndSide; readonly marker: EndMarker; readonly frame: EndFrame };
 
 export type EdgeBodyView = {
   readonly d: string;
   readonly ends: readonly EdgeEndView[];
-  /** Whether to draw the animated flow path. A board usually sets this from its lit/selected state via CSS instead. */
   readonly flow: boolean;
   readonly hit: {
     readonly label: string;
     readonly onSelect: () => void;
-    /** Space-separated grill question refs, so an unlabeled line can carry them too. */
     readonly questions?: string;
   } | null;
 };
 
-/** The shared paths of an edge, for a highlight pass that moves their `d` without a re-render. */
 export const EDGE_PATHS = ':scope > .d-edge-path, :scope > .d-edge-flow, :scope > .d-edge-hit';
 
 const paintOf = (paint: GlyphPaint): string | typeof nothing =>
@@ -49,11 +39,6 @@ const shape = (glyph: GlyphShape): TemplateResult => {
 const endGroup = (end: EdgeEndView): TemplateResult =>
   svg`<g class="d-edge-end" data-end=${end.side} data-glyph=${end.marker.name}>${end.marker.shapes(end.frame).map(shape)}</g>`;
 
-/**
- * Just the end glyphs of an edge, for a board that keeps its own line and hit
- * paths (a hand-drawn shape, a `sequence-message` class) and only wants the
- * inline heads the shared vocabulary draws.
- */
 export const edgeEnds = (ends: readonly EdgeEndView[]): TemplateResult => svg`${ends.map(endGroup)}`;
 
 /**
@@ -85,7 +70,6 @@ export const edgeBody = (view: EdgeBodyView): TemplateResult => svg`
   }
 `;
 
-/** The class a line style adds to the edge group, so the stylesheet dashes it. */
 export const lineStyleClass = (style: LineStyle): 'is-dashed' | 'is-dotted' | false =>
   style === 'dashed' ? 'is-dashed' : style === 'dotted' ? 'is-dotted' : false;
 
@@ -97,7 +81,6 @@ export type EdgeTextLabelView = {
   readonly className?: string;
 };
 
-/** A text label drawn on the line, with a paper halo so it reads over its own stroke. */
 export const edgeTextLabel = (label: EdgeTextLabelView): TemplateResult => svg`
   <text
     class=${['d-edge-label', label.className].filter(Boolean).join(' ')}

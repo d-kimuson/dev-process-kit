@@ -31,7 +31,6 @@ import {
   type RelationScope,
 } from './view';
 
-/** Whether any segment of `points` passes through `box`'s open interior. */
 const routeHitsBox = (points: readonly { readonly x: number; readonly y: number }[], box: ErBox): boolean =>
   points.some((p, i) => {
     const prev = points[i - 1];
@@ -277,8 +276,6 @@ describe('roundedPath', () => {
   });
 
   it('rounds each corner of an orthogonal route', () => {
-    // `0`: the port straight run is exercised on its own below; this case is
-    // about the rounding itself.
     expect(
       roundedPath(
         [
@@ -310,8 +307,8 @@ describe('roundedPath', () => {
 
   it('keeps the run at each port straight, squaring a corner that would eat into it', () => {
     // The end glyphs are laid out along the port's own direction, so a corner
-    // inside `PORT_STRAIGHT` of a port has to be left square — otherwise the
-    // crow's foot and its "zero" circle are drawn beside the stroke.
+    // inside `PORT_STRAIGHT` of a port must be left square, or the crow's foot and
+    // its "zero" circle are drawn beside the stroke.
     const route = [
       { x: 0, y: 0 },
       { x: 20, y: 0 },
@@ -319,7 +316,6 @@ describe('roundedPath', () => {
       { x: 50, y: 40 },
     ];
     expect(roundedPath(route, 8, 20)).toBe('M0 0 L20 0 L20 32 Q20 40 28 40 L50 40');
-    // The same route with a longer run at both ends keeps its rounded corners.
     expect(
       roundedPath(
         [
@@ -341,8 +337,7 @@ describe('roundedPath', () => {
 
 describe('relationPath', () => {
   it('curves a route that runs forward, leaving and entering its tables level', () => {
-    // `0` here isolates the curving; see `roundedPath`'s port-run case and
-    // "relation end glyphs sit on the drawn line" below for the reserved run.
+    // `0` here isolates the curving; the reserved port run is covered below.
     expect(
       relationPath(
         [
@@ -386,9 +381,9 @@ describe('relationPath', () => {
   });
 
   it('starts its first curve after the straight run out of the port, not across it', () => {
-    // Runs of exactly `PORT_STRAIGHT` on both sides: nothing is left to curve,
-    // so both jogs stay square and the line leaves/enters level for the whole
-    // glyph — this is the shape a `0..N` end needs.
+    // Runs of exactly `PORT_STRAIGHT` on both sides: nothing is left to curve, so
+    // the line leaves and enters level for the whole glyph, which is the shape a
+    // `0..N` end needs.
     expect(
       relationPath(
         [
@@ -414,12 +409,9 @@ describe('relationPath', () => {
 });
 
 /**
- * The ER board's own S-curve through `jumpedPaths`: the routing used to test
- * the jump pass against the real `relationSteps` output, and this keeps that
- * coverage after the pass moved to `lib/layout`. Whatever draws the curve, the
- * jump must land where the curve actually crosses the level — not at the jog's
- * own x, which on a forward route is only right when the curve is symmetric
- * about its middle.
+ * The ER board's own S-curve through `jumpedPaths`. Whatever draws the curve, the
+ * jump must land where the curve actually crosses the level, not at the jog's own
+ * x, which is only right when the curve is symmetric about its middle.
  */
 describe('jumpedPaths over a real relation route', () => {
   const r = LINE_JUMP_RADIUS;
@@ -452,8 +444,8 @@ describe('jumpedPaths over a real relation route', () => {
       new Set(['level', 'curve']),
       { clearance: 0 },
     );
-    // Point-symmetric about the jog's middle, so `relationSteps`' S-curve
-    // crosses y=50 exactly at the jog (x=100).
+    // Point-symmetric about the jog's middle, so the S-curve crosses y=50 exactly
+    // at the jog (x=100).
     expect(paths.get('level')).toBe(`M0 50 L${100 - r} 50 A${r} ${r} 0 0 1 ${100 + r} 50 L200 50`);
   });
 
@@ -481,10 +473,9 @@ describe('jumpedPaths over a real relation route', () => {
 describe('detourRoute', () => {
   const start = { x: 0, y: 100 };
 
-  // Behavioural assertions, not exact coordinates: `detourRoute` delegates to
-  // the general router in `lib/layout` (see `orthogonal-router.test.ts` for
-  // its own, thorough coverage), so this only has to prove the delegation —
-  // the result never clips a table and always starts/ends at the given ports.
+  // Behavioural assertions, not exact coordinates: `detourRoute` delegates to the
+  // router in `lib/layout`, so this only has to prove the delegation — the result
+  // never clips a table and always starts/ends at the given ports.
 
   it('reaches a port not level with the start without crossing anything, when nothing is in the way', () => {
     const route = detourRoute(start, { x: 200, y: 160 }, [], 20);
@@ -514,10 +505,8 @@ describe('detourRoute', () => {
   });
 
   it('detours around a table even when the ports are not left-to-right (the compound-layout case)', () => {
-    // A table placed squarely between a port below it and one above and to the
-    // side: the case the old column-based detour (which assumed start.x <=
-    // end.x) had no answer for, and the one that let relation lines cut
-    // through unrelated tables in the 2D Bounded Context pack.
+    // A table squarely between a port below it and one above and to the side: the
+    // case that let relation lines cut through unrelated tables.
     const box = { x: 100, y: 100, width: 200, height: 200 };
     const route = detourRoute({ x: 150, y: 350 }, { x: 250, y: 50 }, [box], 10);
     expect(routeHitsBox(route, box)).toBe(false);
@@ -546,13 +535,10 @@ describe('relationRoute', () => {
       { x: 100, y: 20 },
       { x: 400, y: 20 },
     ];
-    // A frame is a semantic grouping, not an obstacle: a cross-context relation
-    // has to be able to cross it. A tall frame around `c` would force a hard
-    // detour far above/below under the old "frame = wall" model.
+    // A frame is a semantic grouping, not an obstacle: a cross-context relation has
+    // to be able to cross it.
     const frame = { box: { x: 200, y: -200, width: 100, height: 400 }, members: ['c'] };
     const route = relationRoute({ from: 'a', to: 'd' }, points, [tables[0]!, d], 20, [frame]);
-    // The frame spans the whole vertical area; a hard obstacle would force the
-    // route far outside it. Crossing it near y = 20 proves it is permeable.
     expect(Math.max(...route.map((point) => Math.abs(point.y - 20)))).toBeLessThan(100);
   });
 
@@ -561,8 +547,6 @@ describe('relationRoute', () => {
       { x: 100, y: 20 },
       { x: 150, y: 20 },
     ];
-    // The frame spans both endpoints' tables (a, c), so it must not be
-    // charged as an obstacle even though the direct route crosses its box.
     const frame = { box: { x: 50, y: 0, width: 150, height: 40 }, members: ['a', 'c'] };
     expect(relationRoute({ from: 'a', to: 'c' }, points, [tables[0]!, tables[2]!], 20, [frame])).toEqual(points);
   });
@@ -572,8 +556,8 @@ describe('relationRoute', () => {
       { x: 100, y: 20 },
       { x: 150, y: 20 },
     ];
-    // a and c would collide with each other if either were passed through as an obstacle;
-    // excluding both endpoints means the direct route is returned untouched.
+    // a and c would collide with each other if either were an obstacle; excluding
+    // both endpoints returns the direct route untouched.
     expect(relationRoute({ from: 'a', to: 'c' }, points, tables, 20)).toEqual(points);
   });
 
@@ -603,12 +587,8 @@ describe('relationRoute', () => {
 });
 
 describe('relationRoutes (direction-aware ports)', () => {
-  // The old model always left through a card's right edge and arrived at its
-  // left edge, so a relation whose target was left/above had to detour around
-  // its own card (and its cardinality label sat opposite the visible line).
-  // `relationRoute` now picks the side that faces the other end and escapes
-  // straight out of it, so the plain case leaves through the right edge —
-  // because `b` really is to the right — and never hugs either border.
+  // The plain case leaves through the right edge, because `b` really is to the
+  // right, and never hugs either border.
   const a = { id: 'a', box: { x: 0, y: 0, width: 160, height: 120 } };
   const b = { id: 'b', box: { x: 400, y: 280, width: 160, height: 40 } };
   const relations = [{ id: 'a-b', from: 'a', to: 'b' }];
@@ -627,8 +607,8 @@ describe('relationRoutes (direction-aware ports)', () => {
     const route = routed.get('a-b')!;
     expect(route[0]).toEqual({ x: 160, y: 60 });
     expect(routeHugsOutline(route, [a.box, b.box])).toBe(false);
-    // Same shape `relationRoute` alone produces: `relationRoutes` orders and
-    // nudges, it does not pick a different port behind its back.
+    // The shape `relationRoute` alone produces: `relationRoutes` orders and nudges,
+    // it does not pick a port.
     const naive = relationRoute({ from: 'a', to: 'b' }, pointsById.get('a-b')!, [a, b], 10);
     expect(route).toEqual(naive);
   });
@@ -652,17 +632,11 @@ describe('relationRoutes (direction-aware ports)', () => {
 });
 
 describe('relation end glyphs sit on the drawn line', () => {
-  // The reader's report: "a relation line begins at a point that is separate
-  // from the source-side circle/marker … it should start at the circle/marker
-  // on the table edge". `notation.ts` lays the crow's foot, its bars and its
-  // "zero" circle out along the port's outgoing direction only; when the
-  // route bent sooner than the glyph was long, the glyph was drawn beside the
-  // stroke instead of on it. These assertions are geometric (they read the
-  // drawn `d`, not the DOM): each glyph element has to touch the stroke, and
-  // the stroke has to leave each port straight for the whole glyph.
+  // Geometric assertions, read off the drawn `d` rather than the DOM: each glyph
+  // element has to touch the stroke, and the stroke has to leave each port
+  // straight for the whole glyph.
   const STROKE_TOLERANCE = 0.75;
 
-  /** Every point of an SVG path's `M`/`L`/`Q`/`C` commands, with curves sampled between their endpoints. */
   const strokeOf = (d: string, steps = 24): readonly LayoutPoint[] => {
     const tokens = d.match(/[MLQC]|-?\d+(?:\.\d+)?/gu) ?? [];
     const out: LayoutPoint[] = [];
@@ -743,12 +717,7 @@ describe('relation end glyphs sit on the drawn line', () => {
     return best;
   };
 
-  /**
-   * Everything one end glyph draws, as the segments and circle it is made of:
-   * a bar's midpoints and a foot's apex are meant to lie *on* the stroke, and
-   * the "zero" circle is meant to be centred there, so each element only has
-   * to come within the stroke's tolerance somewhere along itself.
-   */
+  /** Everything one end glyph draws, as the segments and circle it is made of. */
   const glyphDistance = (
     stroke: readonly LayoutPoint[],
     points: readonly LayoutPoint[],
@@ -768,11 +737,6 @@ describe('relation end glyphs sit on the drawn line', () => {
     return Math.min(...elements.map((element) => Math.min(...element.map((point) => distanceToStroke(stroke, point)))));
   };
 
-  /**
-   * Asserts the invariant for one relation: the drawn path starts and ends at
-   * the ports the glyphs are anchored on, stays straight for the glyph's whole
-   * length there, and each glyph element touches the stroke.
-   */
   const expectGlyphsOnStroke = (
     points: readonly LayoutPoint[],
     cardinality: { parent: string; child: string },
@@ -781,7 +745,6 @@ describe('relation end glyphs sit on the drawn line', () => {
     const stroke = strokeOf(d);
     const start = points[0]!;
     const end = points.at(-1)!;
-    // The path's own `M` is the port, exactly where the glyph's tip sits.
     expect(stroke[0]).toEqual(start);
     expect(stroke.at(-1)).toEqual(end);
     for (const side of ['start', 'end'] as const) {
@@ -789,8 +752,6 @@ describe('relation end glyphs sit on the drawn line', () => {
       const next = side === 'start' ? points[1]! : points[points.length - 2]!;
       const length = Math.hypot(next.x - tip.x, next.y - tip.y);
       const direction = { x: (next.x - tip.x) / length, y: (next.y - tip.y) / length };
-      // Straight for the glyph's whole reach: every stroke sample within it
-      // stays on the port's own row/column.
       for (const point of stroke) {
         const along = (point.x - tip.x) * direction.x + (point.y - tip.y) * direction.y;
         const across = Math.abs((point.x - tip.x) * direction.y - (point.y - tip.y) * direction.x);
@@ -804,24 +765,23 @@ describe('relation end glyphs sit on the drawn line', () => {
   };
 
   it('keeps the port run long enough for the glyph, and the escape inside the lane margin', () => {
-    // `PORT_STRAIGHT` is the router's port escape *and* the straight run the
-    // path reserves; a longer one would land the route's first point inside
-    // the margin-inflated box of the card across the nearest gap.
+    // `PORT_STRAIGHT` is the router's port escape and the straight run the path
+    // reserves; a longer one would land the first point inside the next card's
+    // margin-inflated box.
     expect(PORT_STRAIGHT).toBe(END_GLYPH_REACH);
     expect(PORT_STRAIGHT).toBeLessThanOrEqual(LANE_MARGIN);
   });
 
   it('leaves the lane beside a card room for a line jump clear of the port glyph', () => {
-    // A level run leaving a port crosses the lane beside the card one lane
-    // margin out; `jumpedPaths` only jumps a crossing that far from an end
-    // glyph, so a narrower gap keeps every such crossing a plain one.
+    // A level run leaving a port crosses the lane one margin out; `jumpedPaths`
+    // only jumps a crossing that far from an end glyph, so a narrower gap keeps it
+    // plain.
     expect(LANE_MARGIN).toBeGreaterThanOrEqual(END_GLYPH_REACH + LINE_JUMP_RADIUS);
   });
 
   it('draws a `0..N` end on the stroke even when the route bends right after the port', () => {
-    // The reported shape: the source leaves sideways and the FK end arrives
-    // level, one port-escape from a corner. The old 12px escape put the
-    // "zero" circle (21px out) past that corner, in empty space.
+    // The reported shape: the source leaves sideways and the FK end arrives level,
+    // one port-escape from a corner.
     const tables = [
       { id: 'tenants', box: { x: 0, y: 0, width: 160, height: 120 } },
       { id: 'retry_policies', box: { x: 400, y: 400, width: 160, height: 100 } },
@@ -831,9 +791,6 @@ describe('relation end glyphs sit on the drawn line', () => {
       { x: 400, y: 450 },
     ];
     const route = relationRoute({ from: 'tenants', to: 'retry_policies' }, points, tables, LANE_MARGIN);
-    // The bend sits exactly one port-escape out, so the glyph's own reach is
-    // all the straight run there is — the case that used to put the circle past
-    // the corner.
     expect(Math.hypot(route[1]!.x - route[0]!.x, route[1]!.y - route[0]!.y)).toBe(PORT_STRAIGHT);
     expectGlyphsOnStroke(route, { parent: '1', child: '0..N' });
     expectGlyphsOnStroke(route, { parent: '0..1', child: '1..N' });

@@ -1,11 +1,3 @@
-/**
- * Pure pieces shared by the board tier and the components it composes.
- *
- * Tags, element-reference paths and selections are not board-specific: a
- * table, a checklist and the tag filter read the same shapes. They live in
- * core so neither tier has to import the other.
- */
-
 export type TagMatch = 'single' | 'all' | 'any';
 
 export type TagState = {
@@ -33,7 +25,6 @@ export const elementRefSegments = (id: string): readonly string[] | null => {
 
 export type SelectionRef = { readonly kind: string; readonly id: string };
 
-/** A bounded context's tag is shared by the ER diagram and the generic tag filter. */
 export const BC_TAG_PREFIX = 'BC:';
 
 export const boundedContextTag = (boundedContext: string): string => `${BC_TAG_PREFIX}${boundedContext}`;

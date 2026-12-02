@@ -1,14 +1,7 @@
 import * as v from 'valibot';
 
-/**
- * Text the reader has typed but not committed yet (a comment being written, a
- * name being edited) lives only in the memory of the page. A reload, an update
- * of the page the agent republished, or a stray Escape would lose it, so each
- * field's unsent text is kept for the tab's session and offered back the next
- * time the same field opens from the same starting text.
- */
+/** Typed but uncommitted text lives only in the page's memory: a reload, a republished page or a stray Escape would lose it, so each field keeps its unsent text for the tab's session. */
 
-/** What a field shows when the reader starts typing, and what they have typed since. */
 export type UnsentText = {
   readonly base: string;
   readonly value: string;
@@ -26,24 +19,15 @@ export const parseUnsentTexts = (input: unknown): UnsentTexts | null => {
   return parsed.success ? parsed.output : null;
 };
 
-/** Where in the page a field sits, as the element reads it from the DOM. */
 export type TextFieldIdentity = {
   /** `data-dpk-text-key` of the field or its nearest ancestor: what the field is about (a comment target). */
   readonly key?: string;
-  /** Tag names of the custom elements from the template down to the field. */
   readonly hosts: readonly string[];
-  /** The field's accessible name (its label, placeholder or name). */
   readonly name: string;
-  /** What the field showed when the reader started typing. */
   readonly base: string;
 };
 
-/**
- * The record a field's unsent text is filed under. A field the template keys
- * explicitly is found again by that key alone; any other field by where it sits
- * and the text it started from, so the text of one entity never lands in the
- * editor of another.
- */
+/** A keyed field is found by that key alone; any other by where it sits and the text it started from, so one entity's text never lands in another's editor. */
 export const unsentTextId = (field: TextFieldIdentity): string =>
   field.key === undefined
     ? JSON.stringify(['field', field.hosts, field.name, field.base])
@@ -64,11 +48,7 @@ export const forgetUnsentText = (texts: UnsentTexts, id: string): UnsentTexts =>
   return rest;
 };
 
-/**
- * The text to put back into a field that just opened showing `current`, or
- * `null`. Only a field that still starts where the reader left it gets the text
- * back: one that already shows something else holds newer text of its own.
- */
+/** Only a field that still starts where the reader left it gets the text back: one showing something else holds newer text of its own. */
 export const textToRestore = (texts: UnsentTexts, id: string, current: string): string | null => {
   const unsent = texts[id];
   if (unsent === undefined || unsent.base !== current || unsent.value === current) return null;

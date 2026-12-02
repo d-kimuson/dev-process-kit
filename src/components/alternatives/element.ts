@@ -8,22 +8,6 @@ import { emptyAlternativesData, parseAlternativesData, type AlternativesData } f
 import { presentAlternatives, type AlternativeView } from './present';
 import { alternativesStyles } from './styles';
 
-/**
- * `<dpk-alternatives>` — the options a decision weighed, side by side, and which
- * one it took.
- *
- * Each option is the kit's own card, and its status is a chip in the card's
- * head: `Adopted` (green), `Rejected` (amber) or `Considered` (blue). The taken
- * option wears its tone on all four sides and a soft green face, so it is the
- * one card the eye finds first; the others stay neutral, each with the reason it
- * was dropped. It replaces the hand-rolled "left-border note" a design doc
- * reaches for: a rationale belongs on a card surface, and a status belongs in a
- * chip, not in a stripe down one edge (`dev-docs/guidelines/coding.md`).
- *
- * Give the data as the `data` property or as a JSON child. There are no element
- * actions and no comment targets: the decision is the author's, and the reader
- * reads it.
- */
 export class DpkAlternatives extends LitElement {
   static override styles: CSSResultGroup = alternativesStyles;
   static override properties = {
@@ -31,9 +15,8 @@ export class DpkAlternatives extends LitElement {
     heading: { type: String },
   };
 
-  /** The whole comparison as a typed property. The JSON child is the HTML-side path. */
   declare data: AlternativesData | null;
-  /** The section label above the cards; `''` hides it. Defaults to the dictionary's. */
+  /** `''` hides it; the default is the dictionary's label. */
   declare heading: string | null;
 
   readonly #i18n = new LocaleController(this);
@@ -50,8 +33,6 @@ export class DpkAlternatives extends LitElement {
   override connectedCallback(): void {
     super.connectedCallback();
     this.#stopJsonChild = observeJsonChild(this, parseAlternativesData, (result) => {
-      // A reactive `.data` property wins over the JSON child, the same way it does in every
-      // other component that takes both.
       if (this.data !== null) return;
       if (result.ok) this.#apply(result.value);
       else this.#fail(result.error);
@@ -68,7 +49,6 @@ export class DpkAlternatives extends LitElement {
     if (changed.has('data') && this.data !== null) this.#apply(this.data);
   }
 
-  /** Validation error from the JSON child (read-only). */
   get dataError(): string | null {
     return this.#dataError;
   }

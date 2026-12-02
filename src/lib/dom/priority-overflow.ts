@@ -3,10 +3,8 @@ import type { ReactiveController, ReactiveControllerHost } from 'lit';
 import { fitPriority } from '../layout/priority';
 
 /**
- * Where the items of a "priority+" row are. The row is a flex box whose width
- * the items (in a box of their own) and the more button share, its gap apart;
- * the items stay laid out while hidden (`visibility: hidden`, out of the flow)
- * so they can still be measured, and so does the more button while unused.
+ * Where the items of a "priority+" row are. The items stay laid out while hidden (`visibility: hidden`) so
+ * they can still be measured, and so does the more button while unused.
  */
 export type PriorityOverflowOptions = {
   readonly row: () => Element | null;
@@ -21,10 +19,9 @@ export type PriorityOverflowOptions = {
 const NOTHING_HIDDEN: ReadonlySet<string> = new Set();
 
 /**
- * Measures a row of items after every update and whenever the row resizes,
- * and keeps which of them do not fit (`hidden`, by key) for the host to fold
- * behind a more button. The host re-renders only when that set changes, so
- * folding an item never measures differently and loops.
+ * Measures a row of items after every update and whenever the row resizes, and keeps which of them do not
+ * fit (`hidden`, by key) for the host to fold behind a more button. The host re-renders only when that set
+ * changes, so folding an item never loops.
  */
 export class PriorityOverflowController implements ReactiveController {
   readonly #host: ReactiveControllerHost;
@@ -40,12 +37,10 @@ export class PriorityOverflowController implements ReactiveController {
     host.addController(this);
   }
 
-  /** The keys of the items that do not fit. */
   get hidden(): ReadonlySet<string> {
     return this.#hidden;
   }
 
-  /** The least width the row needs: the kept item and the more button. */
   get minimum(): number {
     return this.#minimum;
   }

@@ -11,7 +11,6 @@ export type SendStatus =
   | { readonly kind: 'idle' | 'pending' | 'sent' }
   | { readonly kind: 'failed'; readonly reason: HandoffFailure };
 
-/** A posted comment being rewritten in place, with its unsaved text. */
 export type CommentEdit = { readonly id: string; readonly body: string };
 
 export type PanelState = {
@@ -72,7 +71,6 @@ export const reducePanel = (state: PanelState, event: PanelEvent): PanelState =>
       return { ...state, attachment: { kind: event.current ? 'current' : 'page' } };
     case 'clear-target':
       return { ...state, attachment: clearExplicit(state.attachment) };
-    // One comment at a time: starting another edit drops the unsaved one.
     case 'edit-start':
       return { ...state, editing: { id: event.id, body: event.body } };
     case 'edit-input':
@@ -99,7 +97,6 @@ export const reducePanel = (state: PanelState, event: PanelEvent): PanelState =>
         send: { kind: 'idle' },
         sendRequest: state.sendRequest + 1,
       };
-    // One flash at a time: starting a copy or a send forgets the other's outcome.
     case 'copy-started':
       return {
         ...state,
@@ -133,7 +130,6 @@ export const commentSubmission = (
   return body === '' ? null : { target, body };
 };
 
-/** The edit to save, or `null` while there is none or its text is blank. */
 export const commentEditSubmission = (state: PanelState): CommentEdit | null => {
   if (!state.editing) return null;
   const body = state.editing.body.trim();

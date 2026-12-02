@@ -1,9 +1,3 @@
-/**
- * Drives a change's "Show" from a template's tests: the change log to mount
- * with the page, and the element "Show" highlighted.
- */
-
-/** A change log with one change about `target`, to mount as a child of the template element. */
 export const changeLogScript = (target: string): string => {
   const log = { revision: 'r1', changes: [{ id: 'change', title: 'Changed', target }] };
   return `<script type="application/json" data-dpk-changes>${JSON.stringify(log)}</script>`;

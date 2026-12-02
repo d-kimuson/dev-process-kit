@@ -23,14 +23,12 @@ import { findEstimate, findMember, type UsmState } from '../model';
 import { statusViews } from '../status-view';
 import { statusIcon, statusToneStyle } from './tone';
 
-/** The one filter menu the map may have open, and how to open or close it. */
 export type FilterMenu = {
   readonly openFor: MapFilterKey | null;
   readonly toggle: (key: MapFilterKey) => void;
   readonly close: () => void;
 };
 
-/** One choice of a filter, as its menu lists it. */
 type FilterOption = {
   readonly id: string;
   readonly name: string;
@@ -39,11 +37,6 @@ type FilterOption = {
   readonly style: string;
 };
 
-/**
- * The map's filters in one row: a select-like trigger per filter (status,
- * label, estimate, assignee) that opens a menu of its choices. A filter the map has no
- * choices for is left out.
- */
 export const renderMapFilter = (
   m: UsmMessages,
   context: ViewRenderContext<UsmState>,
@@ -60,12 +53,6 @@ export const renderMapFilter = (
   </div>`;
 };
 
-/**
- * The checkbox that brings the finished stories (the done status and those
- * past it) onto the map, with how many there are. Like the filters it is
- * navigation. A map with fewer than two statuses leaves nothing out, so it
- * has none.
- */
 const renderShowFinished = (m: UsmMessages, context: ViewRenderContext<UsmState>): TemplateResult | typeof nothing => {
   const { state } = context;
   const done = doneStatusOf(state);
@@ -115,14 +102,12 @@ const renderFilterSelect = (
   </span>`;
 };
 
-/** "All", the one choice, or the first choice and how many more. */
 const summary = (m: UsmMessages, chosen: readonly FilterOption[]): string => {
   const [first] = chosen;
   if (!first) return m.filterAll;
   return chosen.length === 1 ? first.name : `${first.name} +${chosen.length - 1}`;
 };
 
-/** The choices of a filter as checkboxes; picking one keeps the menu open for the next. */
 const renderFilterMenu = (
   m: UsmMessages,
   context: ViewRenderContext<UsmState>,
@@ -172,7 +157,6 @@ const renderFilterMenu = (
   })}
 </div>`;
 
-/** The choices of a filter, counting the stories on the map: none in a status left out, which is no choice either. */
 const filterOptions = (
   m: UsmMessages,
   state: UsmState,

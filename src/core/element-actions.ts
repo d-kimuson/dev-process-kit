@@ -4,18 +4,7 @@ import type { ActionDescriptor, ActionTarget, CommentTargetOption, DraftAction }
 
 import { COMMENT_ACTION } from './action';
 
-/**
- * Component element actions (ADR 20260924_component-element-actions).
- *
- * A component inside a template (a diagram, a custom provider) owns its own
- * authored JSON. It may still record change requests against its elements: the
- * core stores them in the same draft as template actions and comments, and the
- * component reports how each one applied. The core never interprets them.
- *
- * Component references always carry a provider segment
- * (`element:<provider-id>/<kind>/<item-id>`). Template entity ids cannot
- * contain `/`, so a template's own `element:<id>` targets never collide.
- */
+/** Component references always carry a provider segment (`element:<provider-id>/<kind>/<item-id>`); template entity ids cannot contain `/`, so `element:<id>` targets never collide. */
 export const ELEMENT_TARGET_TYPE = 'element';
 
 export const elementActionTypeSchema = v.pipe(
@@ -63,11 +52,7 @@ export const elementActionResultSchema = v.strictObject({
 
 export type ElementActionResult = v.InferOutput<typeof elementActionResultSchema>;
 
-/**
- * What the shell reads from the components of one template.
- * A malformed provider must not hide the others, so each part is checked on
- * its own and invalid entries are dropped.
- */
+/** Each part is checked on its own, so a malformed provider cannot hide the others. */
 export type ComponentSnapshot = {
   readonly targets: readonly CommentTargetOption[];
   readonly providers: readonly { readonly id: string; readonly results: readonly ElementActionResult[] }[];
@@ -89,11 +74,9 @@ export const providerOf = (target: ActionTarget): string | null => {
 export const isElementAction = (action: { readonly type: string; readonly target: ActionTarget }): boolean =>
   action.type !== COMMENT_ACTION && providerOf(action.target) !== null;
 
-/** The actions one provider replays, in draft order. */
 export const elementActionsFor = (actions: readonly DraftAction[], provider: string): readonly DraftAction[] =>
   actions.filter((action) => isElementAction(action) && providerOf(action.target) === provider);
 
-/** The review comments on one provider's targets, in draft order. */
 export const elementCommentsFor = (actions: readonly DraftAction[], provider: string): readonly DraftAction[] =>
   actions.filter((action) => action.type === COMMENT_ACTION && providerOf(action.target) === provider);
 

@@ -1,12 +1,6 @@
 import { css, unsafeCSS, type CSSResult } from 'lit';
 
-/**
- * The palette as `[light, dark]` pairs. A template sets `color-scheme` on its
- * host from the resolved theme, and `light-dark()` picks the matching value
- * wherever a token is used — in the chrome, in nested components and in the
- * author's light DOM alike. A standalone component follows the page's own
- * `color-scheme`.
- */
+/** The palette as `[light, dark]` pairs, picked by `light-dark()` wherever a token is used. */
 const palette = {
   paper: ['#f6f7f9', '#0e1014'],
   'paper-raised': ['#ffffff', '#171a20'],
@@ -32,7 +26,7 @@ const palette = {
   'shade-1': ['rgba(17, 24, 39, 0.06)', 'rgba(0, 0, 0, 0.32)'],
   'shade-2': ['rgba(17, 24, 39, 0.08)', 'rgba(0, 0, 0, 0.38)'],
   'shade-3': ['rgba(17, 24, 39, 0.13)', 'rgba(0, 0, 0, 0.5)'],
-  /** Top-edge highlight of a raised surface: the light catching its bevel. */
+  /** Top-edge highlight of a raised surface. */
   highlight: ['rgba(255, 255, 255, 0.9)', 'rgba(255, 255, 255, 0.05)'],
 } as const satisfies Record<string, readonly [light: string, dark: string]>;
 
@@ -43,23 +37,7 @@ const declarations = (value: (light: string, dark: string) => string) =>
       .join('\n'),
   );
 
-/**
- * The two inputs that scope a theme to a subtree: `--dpk-brand-primary` (the
- * `--dpk-accent` family below — primary actions, selection, the kit's own
- * mark) and `--dpk-brand-secondary` (the `--dpk-blue` family — focus rings,
- * links). Neither is ever assigned a literal value on `:host` or `:root`:
- * every derived token reads it through `var(<input>, <dev-process-kit's own
- * color>)`, so a subtree that never sets them keeps the kit's own
- * indigo-violet and blue, and one that does (a class, an inline style)
- * recolors every atom and component inside it — `var()` resolves again at
- * each shadow root, from that root's own position in the (possibly themed)
- * tree. See `dev-docs/adr/20261023_scoped-brand-theme.md` and docs/index.md
- * ("Theme").
- *
- * Brand colors sampled from the dev-process-kit mark, darkened per stop so
- * white button text (`--dpk-accent-ink`) keeps WCAG AA contrast (>= 4.5:1) in
- * both schemes — a theme should keep the same property.
- */
+/** Neither brand input is ever assigned a literal value on `:host` or `:root`: every derived token reads it through `var(<input>, <kit's own color>)`, so a subtree that never sets them keeps the kit's own colors. */
 const brandInput = (
   variable: '--dpk-brand-primary' | '--dpk-brand-secondary',
   [light, dark]: readonly [light: string, dark: string],
@@ -71,13 +49,7 @@ const brandInput = (
 const primaryInput = brandInput('--dpk-brand-primary', ['#6253d4', '#6858e0']);
 const secondaryInput = brandInput('--dpk-brand-secondary', ['#3563d9', '#7aa2f7']);
 
-/**
- * The accent (primary) and blue (secondary) token families, derived from the
- * two brand inputs above with `color-mix()` so a theme only has to supply
- * two base colors. Called once per `declarations()` pass (plain, then the
- * `light-dark()` one under `@supports`), with that pass's own `.bare` or
- * `.schemed` fallback for each input.
- */
+/** With `color-mix()`, so a theme only has to supply two base colors. */
 const brandTokens = (primary: string, secondary: string) =>
   unsafeCSS(`
   --dpk-accent: ${primary};
@@ -90,20 +62,7 @@ const brandTokens = (primary: string, secondary: string) =>
   --dpk-blue-soft: color-mix(in srgb, var(--dpk-blue) 9%, transparent);
 `);
 
-/**
- * The keyframes of the kit's motion language.
- *
- * `@keyframes` are scoped to the tree that declares them, so a shadow root and
- * the document each need their own copy: `tokens` interpolates this for every
- * component, `atomStyles` for author content. Nothing else declares a
- * keyframe of its own — a surface picks one of these six and supplies the
- * duration (fast / base / slow) and curve from the tokens in `scale`.
- *
- * Every entrance is one-shot, `from`-only, and moves nothing but `opacity`
- * and `transform`: an element that ends where the layout already put it costs
- * no layout pass, so a reveal never shifts the page under the reader.
- * `dpk-shimmer` is the one loop, and only a loading state uses it.
- */
+/** `@keyframes` are scoped to the tree that declares them, so a shadow root and the document each need their own copy. */
 export const motion = css`
   /* A surface appearing where it stands: a popover, a menu, a dialog backdrop. */
   @keyframes dpk-fade-in {
@@ -173,17 +132,7 @@ export const motion = css`
   }
 `;
 
-/**
- * The non-color tokens: type, shape, elevation and motion.
- *
- * Motion is a three-step duration scale (`fast` for a pointer's feedback,
- * `--dpk-dur` for a surface changing state, `slow` for a surface arriving) on
- * two named curves: `--dpk-ease` for anything that moves between two states,
- * `--dpk-ease-spring` for a figure that should land with a little weight.
- * `--dpk-stagger` is the step between siblings in a revealed group;
- * `--dpk-lift` and `--dpk-press` are how far a surface rises under the pointer
- * and how small it gets under the press. Nothing is slower than the slow step.
- */
+/** Motion is a three-step duration scale (`fast`, `--dpk-dur`, `slow`) on two named curves. */
 const scale = css`
   --dpk-display: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
   --dpk-body: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
@@ -230,10 +179,7 @@ const scale = css`
   --dpk-dots: radial-gradient(circle at 1px 1px, var(--dpk-rule-strong) 1px, transparent 0) 0 0 / 20px 20px;
 `;
 
-/**
- * Shared design tokens. They are declared on `:host`, so they inherit into the
- * light DOM as well — user CSS can theme pages with `var(--dpk-*)`.
- */
+/** Declared on `:host`, so they inherit into the light DOM as well — user CSS can theme pages with `var(--dpk-*)`. */
 export const tokens = css`
   ${motion}
 
@@ -320,11 +266,7 @@ export const tokens = css`
   }
 `;
 
-/**
- * The same tokens declared on the document root, for author content outside any
- * template (a standalone component, a page built from atoms only). A template
- * redeclares them on its host, so content inside it keeps the template's scheme.
- */
+/** The same tokens on the document root, for author content outside any template. */
 export const documentTokens = css`
   :where(:root) {
     ${declarations((light) => light)}
@@ -340,20 +282,7 @@ export const documentTokens = css`
   }
 `;
 
-/**
- * The scope hook for a brand set somewhere other than `:host` or `:root`.
- *
- * `--dpk-accent*` / `--dpk-blue*` only re-derive from `--dpk-brand-primary` /
- * `--dpk-brand-secondary` where some rule declares them again — `tokens`
- * does that once per component instance (`:host`), `documentTokens` once for
- * the document (`:root`); a `var()` reference does not re-resolve lazily at
- * every inheriting descendant. Content with neither boundary — a page's own
- * light DOM nested inside a component's slot, an app screen a UX Prototype
- * renders with its own brand — needs an explicit third place to redeclare
- * them, so it carries `data-dpk-theme` (shipped with the CSS atoms, so it is
- * wherever atoms are) on the same element that sets the two brand inputs, or
- * on any element between that element and the atoms it should recolor.
- */
+/** A `var()` reference does not re-resolve lazily at every inheriting descendant, so `--dpk-accent*` and `--dpk-blue*` only re-derive where a rule declares them again. */
 export const themeScope = css`
   :where([data-dpk-theme]) {
     ${brandTokens(primaryInput.bare, secondaryInput.bare)}
@@ -366,16 +295,7 @@ export const themeScope = css`
   }
 `;
 
-/**
- * The icon-only button's rules, parameterized by how a selector is scoped:
- * identity for a shadow root (`controls` below, read by components), or
- * `:where(...)` for the light-DOM atom (`src/components/atoms/styles.ts`,
- * author content) so a page's own CSS still outranks it. One source for a
- * button used both inside the shell/components and over author content —
- * `data-size='sm'` for a quieter control beside dense text, `data-active`
- * for a toggled one, `data-variant='subtle'` for one with nothing else
- * around it to show where it is before the pointer arrives.
- */
+/** `:where(...)` in the light DOM, so a page's own CSS still outranks it; identity in a shadow root. */
 export const iconButtonCss = (wrap: (selector: string) => string = (selector) => selector): CSSResult =>
   unsafeCSS(`
   ${wrap('.dpk-icon-btn')} {
@@ -1019,10 +939,7 @@ export const popoverSurface = css`
   }
 `;
 
-/**
- * Formatted text (`lib/markdown`) inside a `.dpk-prose` box: compact enough
- * for a sidebar, with the spacing taken from the surrounding type scale.
- */
+/** Formatted text (`lib/markdown`) inside a `.dpk-prose` box. */
 export const prose = css`
   .dpk-prose {
     overflow-wrap: anywhere;

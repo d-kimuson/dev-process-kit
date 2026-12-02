@@ -1,14 +1,9 @@
 /**
  * A small, deterministic layered graph layout (Sugiyama-lite).
  *
- * The framework ships one ESM bundle with no runtime dependencies, so the
- * diagrams cannot delegate layout to a graph engine: this is the replacement.
- * It is a pure function — given the same input it produces the same coordinates
- * — which is what makes diagram snapshots stable across reloads.
- *
- * Pipeline: break cycles → rank by longest path → order within layers (median
- * heuristic) → assign coordinates (pack by desired position) → route edges with
- * orthogonal poly-lines → normalise the bounding box.
+ * The framework ships one ESM bundle with no runtime dependencies, so the diagrams cannot delegate layout to a graph
+ * engine: this is the replacement. It is a pure function — the same input produces the same coordinates — which is
+ * what makes diagram snapshots stable across reloads.
  */
 
 export type LayoutPoint = { readonly x: number; readonly y: number };
@@ -28,14 +23,10 @@ export type LayoutNodeSpec = {
    */
   readonly group?: string;
   /**
-   * Outer nesting on top of `group`: every `group` whose nodes declare the
-   * same `superGroup` is kept together, in one band that contains all of
-   * them, the same way `group` itself contains its own nodes — so a box
-   * drawn around one `superGroup`'s nodes never overlaps another's, and
-   * always contains every one of its groups' boxes whole. A node without
-   * `group` is still placed as a singleton band inside its `superGroup`. A
-   * node without `superGroup` forms a top-level band of its own, same as
-   * today when no node in the graph sets it at all.
+   * Outer nesting on top of `group`: every `group` whose nodes declare the same `superGroup` is kept together, in one
+   * band that contains all of them, the same way `group` contains its own nodes — so a box drawn around one
+   * `superGroup`'s nodes never overlaps another's, and always contains every one of its groups' boxes whole. A node
+   * without `superGroup` forms a top-level band of its own.
    */
   readonly superGroup?: string;
 };
@@ -82,33 +73,22 @@ export type LayoutOptions = {
   /** Gap kept between two different `superGroup`s' bands, on top of `groupSpacing`. Defaults to `groupSpacing`. */
   readonly superGroupSpacing?: number;
   /**
-   * Extra gap added between two different `superGroup`s' boxes stacked in
-   * different rows, on top of `superGroupSpacing`, by `compoundLayout` only
-   * — applied as a pure post-process after `arrangeBoxes` has already picked
-   * the `superGroup` order and row/column split from `superGroupSpacing`
-   * alone, so widening it can never change which arrangement that
-   * crossing-minimising search chose, only how far apart the chosen boxes
-   * end up. Defaults to 0 (no extra gap beyond `superGroupSpacing`, i.e. the
-   * pre-existing behaviour).
+   * Extra gap between two different `superGroup`s' boxes stacked in different rows, on top of `superGroupSpacing`, by
+   * `compoundLayout` only: a pure post-process after `arrangeBoxes` has already picked the order and the row split, so
+   * widening it can never change which arrangement that crossing-minimising search chose, only how far apart the chosen
+   * boxes end up. Defaults to 0.
    */
   readonly superGroupRowGap?: number;
   /**
-   * Same as `superGroupRowGap`, but for two `superGroup`s' boxes sitting
-   * side by side in the same row. Kept separate because, on this component's
-   * bench corpus, widening the side-by-side gap regresses routed edge
-   * crossings at a much smaller value than widening the stacked gap does
-   * (see `view.ts`'s `BC_GAP_ROW`/`BC_GAP_COLUMN` for the measured numbers).
+   * Same as `superGroupRowGap`, for two `superGroup`s' boxes side by side in the same row. Kept separate because widening
+   * the side-by-side gap measurably regresses routed edge crossings at a much smaller value than the stacked one.
    * Defaults to 0.
    */
   readonly superGroupColumnGap?: number;
   /**
-   * Force the number of rows the top-level Bounded Context pack uses, instead
-   * of letting `arrangeBoxes` choose it from its centre-line proxy. 0 (the
-   * default) keeps the automatic choice. This exists so the tuning loop can
-   * measure what each row count actually costs once real routing runs — the
-   * proxy alone cannot see the difference between a vertical stack and a
-   * grid, and the live budget is too tight to run several full routings on
-   * every load.
+   * Force the number of rows the top-level Bounded Context pack uses, instead of letting `arrangeBoxes` choose it from its
+   * centre-line proxy, so the tuning loop can measure what each row count actually costs once real routing runs. 0 (the
+   * default) keeps the automatic choice.
    */
   readonly superGroupRowCount?: number;
 };
@@ -144,7 +124,6 @@ const median = (values: readonly number[]): number => {
   return ((sorted[middle - 1] ?? 0) + (sorted[middle] ?? 0)) / 2;
 };
 
-/** Depth-first cycle breaking: an edge back into the current stack is reversed. */
 const breakCycles = (
   nodes: readonly LayoutNodeSpec[],
   edges: readonly LayoutEdgeSpec[],
@@ -167,7 +146,6 @@ const breakCycles = (
   return { reversed, forward: edges.filter((edge) => !reversed.has(edge.id)) };
 };
 
-/** Longest-path ranking on the acyclic forward graph. */
 const rankNodes = (nodes: readonly LayoutNodeSpec[], forward: readonly LayoutEdgeSpec[]): Map<string, number> => {
   const incoming = new Map<string, LayoutEdgeSpec[]>();
   const outgoing = new Map<string, LayoutEdgeSpec[]>();
@@ -194,7 +172,6 @@ const rankNodes = (nodes: readonly LayoutNodeSpec[], forward: readonly LayoutEdg
   return rank;
 };
 
-/** Median heuristic, alternating direction; ties keep the current order. */
 const orderLayers = (
   layers: Map<number, string[]>,
   neighbours: ReadonlyMap<string, readonly string[]>,
@@ -245,7 +222,6 @@ const packLayer = (
   return { height: Math.max(0, y - nodeSpacing) };
 };
 
-/** Packs each layer, then pulls nodes toward their neighbours' centres. */
 const assignCoordinates = (
   layers: Map<number, string[]>,
   byId: ReadonlyMap<string, MutableNode>,
@@ -299,13 +275,9 @@ const assignCoordinates = (
 };
 
 /**
- * Group-aware variant of `packLayer`: every node is given a fixed vertical
- * band, keyed by `bandOf`, in `bandOrder`'s sequence — the same band, at the
- * same `y`, in every layer, regardless of which bands that particular layer
- * happens to use. `desired` only breaks ties inside one band's members in one
- * layer; it never moves a node outside its band. Because the bands are fixed
- * and disjoint, a bounding box drawn around one band's nodes can never reach
- * into another band's — the invariant `clusterByGroup` exists to guarantee.
+ * Group-aware variant of `packLayer`: every node gets a fixed vertical band, at the same `y` in every layer regardless
+ * of which bands that layer uses, so a box drawn around one band's nodes can never reach into another band's.
+ * `desired` only orders the members of one band in one layer; it never moves a node out of its band.
  */
 const bandPackLayer = (
   ids: readonly string[],
@@ -332,7 +304,6 @@ const bandPackLayer = (
   }
 };
 
-/** The tallest a band's members ever get packed to, across every layer — the band's reserved height. */
 const bandHeightOf = (
   layers: ReadonlyMap<number, readonly string[]>,
   byId: ReadonlyMap<string, MutableNode>,
@@ -352,19 +323,11 @@ const bandHeightOf = (
 };
 
 /**
- * Packs and refines coordinates like `assignCoordinates`, but keeps every
- * `group`'s nodes (and every ungrouped node, each its own singleton band) in
- * one fixed vertical band, identical in every layer — and, when any node
- * declares a `superGroup`, nests those bands inside a second, outer level the
- * same way: every `superGroup`'s own bands sit together, with extra room
- * (`superGroupSpacing`) between two different `superGroup`s so a frame drawn
- * around one never touches its neighbour's. A band's order is the average of
- * its members' plain, ungrouped ordering, so grouping never fights the
- * crossing-minimising heuristic more than it has to; a `superGroup`'s order
- * is likewise the average ordering of everything it contains, so two that
- * exchange many edges still end up drawn close together. When no node in the
- * graph sets `superGroup` at all, every band is its own top-level band and
- * this produces exactly the single-level result it always has.
+ * Packs and refines coordinates like `assignCoordinates`, but keeps every `group`'s nodes in one fixed vertical band,
+ * identical in every layer — and, when any node declares a `superGroup`, nests those bands the same way, with extra
+ * room (`superGroupSpacing`) between two different `superGroup`s so a frame drawn around one never touches its
+ * neighbour's. A band's order is the average of its members' plain ordering, so grouping fights the
+ * crossing-minimising heuristic as little as possible.
  */
 const assignCoordinatesGrouped = (
   nodes: readonly LayoutNodeSpec[],
@@ -378,9 +341,8 @@ const assignCoordinatesGrouped = (
   const bandOf = new Map<string, string>(nodes.map((n) => [n.id, n.group ?? n.id]));
   const realGroups = new Set(nodes.flatMap((n) => (n.group === undefined ? [] : [n.group])));
   const usesSuperGroup = nodes.some((n) => n.superGroup !== undefined);
-  // The outer band a `group` (or ungrouped node) belongs to: whichever of its
-  // members declares a `superGroup` first, else its own band key (a top-level
-  // band of its own) — so one aggregate is never split across two BCs.
+  // The outer band a `group` (or ungrouped node) belongs to: whichever of its members declares a `superGroup` first,
+  // else its own band key — so one aggregate is never split across two BCs.
   const superOf = new Map<string, string>();
   for (const n of nodes) {
     const band = bandOf.get(n.id) ?? n.id;
@@ -400,9 +362,8 @@ const assignCoordinatesGrouped = (
     const members = nodes.filter((n) => (bandOf.get(n.id) ?? n.id) === key).map((n) => n.id);
     return members.length === 0 ? 0 : members.reduce((sum, id) => sum + normalisedOrder(id), 0) / members.length;
   };
-  // Order the outer (superGroup) bands first, by the centroid of everything
-  // they contain, then order each one's own inner bands by their own
-  // centroid — so crossing-minimising order is respected at both levels.
+  // The outer (superGroup) bands are ordered first, by the centroid of everything they contain, then each one's own
+  // inner bands by their own centroid — so crossing-minimising order is respected at both levels.
   const superKeys = [...new Set(bandKeys.map(bandSuper))];
   const superCentreOf = (key: string): number => {
     const members = nodes.filter((n) => bandSuper(bandOf.get(n.id) ?? n.id) === key).map((n) => n.id);
@@ -552,7 +513,6 @@ const routeEdges = (
   return routes;
 };
 
-/** Shifts everything so the bounding box starts at `padding`, and sizes it. */
 const normalise = (nodes: readonly MutableNode[], routes: readonly LayoutRoute[], padding: number): LayoutResult => {
   const points = routes.flatMap((route) => [...route.points]);
   const xs = [
@@ -624,7 +584,6 @@ const layerMapOf = (nodes: readonly LayoutNodeSpec[], layerOf: ReadonlyMap<strin
   return layers;
 };
 
-/** Ranks, orders and places nodes in left-to-right layers. */
 export const layeredLayout = (
   nodes: readonly LayoutNodeSpec[],
   edges: readonly LayoutEdgeSpec[],
@@ -668,7 +627,6 @@ export const layeredLayout = (
 
 type Box = { readonly id: string; readonly width: number; readonly height: number };
 
-/** The side of a box a relation leaves or enters through. */
 export type LayoutSide = 'left' | 'right' | 'top' | 'bottom';
 
 /** Keeps a port this far from a box corner, so an end glyph never spills off the edge. */
@@ -684,7 +642,6 @@ const centreOf = (box: {
   y: box.y + box.height / 2,
 });
 
-/** The side of `from` that faces `to`: the dominant axis first. */
 export const facingSide = (
   from: { readonly x: number; readonly y: number; readonly width: number; readonly height: number },
   to: { readonly x: number; readonly y: number; readonly width: number; readonly height: number },
@@ -700,10 +657,9 @@ export const facingSide = (
 const clampPort = (value: number, low: number, high: number): number => Math.min(high, Math.max(low, value));
 
 /**
- * Moves a field-row anchor onto `side` of `box`. On left/right the anchor's
- * own y (the FK column's row) is preserved; on top/bottom the same row
- * fraction picks an x along the edge, so two relations leaving different
- * columns still separate when they leave vertically.
+ * Moves a field-row anchor onto `side` of `box`: on left/right the anchor's own y (the FK column's row) is kept, and
+ * on top/bottom the same row fraction picks an x along the edge, so two relations leaving different columns still
+ * separate when they leave vertically.
  */
 export const portOnSide = (
   box: { readonly x: number; readonly y: number; readonly width: number; readonly height: number },
@@ -729,12 +685,8 @@ export const portOnSide = (
 };
 
 /**
- * A box's position purely from the crossing-minimising order the plain pipeline
- * already computes (rank by longest path, then median ordering) — the ranks and
- * in-rank order flattened into one sequence. Used to decide what order boxes
- * (aggregates, Bounded Contexts) go into `shelfPack`'s rows, not to place them:
- * two boxes that exchange many edges end up near each other in the sequence,
- * and an upstream box (little or nothing referencing it) sorts first.
+ * A box's position in the crossing-minimising order the plain pipeline already computes, flattened into one sequence.
+ * Used to decide the order boxes go into the pack's rows, not to place them.
  */
 const sequenceByLayeredOrder = (
   boxes: readonly Box[],
@@ -759,7 +711,6 @@ export type Packed = {
   readonly height: number;
 };
 
-/** The on-screen width of a contiguous run `list[from, to)`, laid out left to right with `spacing` between members. */
 const rowWidth = (list: readonly Box[], from: number, to: number, spacing: number): number => {
   let sum = 0;
   for (let i = from; i < to; i++) sum += list[i]!.width;
@@ -767,17 +718,9 @@ const rowWidth = (list: readonly Box[], from: number, to: number, spacing: numbe
 };
 
 /**
- * Splits `list`, in order, into exactly `rowCount` contiguous rows, minimizing
- * the widest row — the classic "split an array into k parts, minimize the
- * largest part" problem, by DP over (prefix length, row count). A simple
- * running-width-budget greedy (the first version of this function) breaks a
- * row as soon as the next box would cross a shared budget; with only a few,
- * unevenly sized boxes — which a handful of Bounded Contexts, or a handful of
- * aggregates, routinely are — that stops after just the first box far more
- * often than it should, stranding one box alone in a row with everything else
- * crammed into the rest: a wide empty gap beside the lone box, not balanced
- * rows. Minimizing the widest row directly avoids that: no row is left far
- * narrower than the others unless the sizes themselves force it.
+ * Splits `list`, in order, into exactly `rowCount` contiguous rows, minimizing the widest row — the classic "split an
+ * array into k parts, minimize the largest part" problem, by DP over (prefix length, row count). Breaking greedily at a
+ * shared budget instead strands one box alone in a row with everything else crammed into the rest.
  */
 const packForRowCount = (list: readonly Box[], spacing: number, rowCount: number): Packed => {
   const n = list.length;
@@ -824,14 +767,9 @@ const packForRowCount = (list: readonly Box[], spacing: number, rowCount: number
 };
 
 /**
- * Classic orientation-based test for two line segments crossing at a point
- * interior to both (collinear touching, and segments sharing an endpoint, are
- * both treated as "not crossing": a shared endpoint is two edges meeting at
- * the same box centre, which happens whenever they share a `from`/`to`, not a
- * readability problem). Used only to *estimate* crossings between boxes
- * (centre-to-centre), as a cheap proxy to rank candidate arrangements before
- * any real per-table routing exists yet — `src/lib/layout/metrics.ts`'s
- * `scoreLayout` is the authority on the geometry actually drawn.
+ * Orientation-based test for two line segments crossing at a point interior to both. Collinear touching and a shared
+ * endpoint are not crossings: a shared endpoint is two edges meeting at the same box centre, not a readability problem.
+ * Only an estimate for ranking arrangements, since `metrics.ts`'s `scoreLayout` is the authority on what is drawn.
  */
 const SEGMENT_EPSILON = 1e-6;
 const pointsEqual = (a: LayoutPoint, b: LayoutPoint): boolean =>
@@ -865,11 +803,8 @@ const segmentsCrossEstimate = (
 };
 
 /**
- * A box's port on the side facing `other`, at the middle of that side. Used
- * only by the arrangement proxy below: a centre-to-centre straight line
- * bears little resemblance to the orthogonal route the reader actually sees,
- * so two arrangements that tie on straight-line crossings can differ by
- * dozens of real ones.
+ * A box's port on the side facing `other`, at the middle of that side: the arrangement proxy's stand-in for a real
+ * route, since boxes tie on centre-to-centre crossings that differ by dozens of real ones once routed.
  */
 const facingPoint = (box: Box & { x: number; y: number }, other: Box & { x: number; y: number }): LayoutPoint => {
   const cx = box.x + box.width / 2;
@@ -883,13 +818,8 @@ const facingPoint = (box: Box & { x: number; y: number }, other: Box & { x: numb
 };
 
 /**
- * How many orthogonal L-routes cross each other for an arrangement, choosing
- * each edge's bend orientation greedily against the edges already placed (the
- * same order-independent rule the real router applies, at box level). This
- * replaces a centre-to-centre straight-line count, which could not tell a
- * vertical stack of BCs from a 2×2 grid: both have few straight-line
- * crossings, but the stack forces long parallel runs while the grid routes
- * through gutters.
+ * How many orthogonal L-routes cross each other for an arrangement, each edge's bend orientation chosen greedily against
+ * the edges already placed. A centre-to-centre straight-line count cannot tell a vertical stack of BCs from a 2×2 grid.
  */
 export const estimatePackedCrossings = (
   packed: Packed,
@@ -945,7 +875,7 @@ export const estimatePackedCrossings = (
   return crossings;
 };
 
-/** Total centre-to-centre length of `edges`, given boxes placed at `packed.positions`. Companion term to `estimatePackedCrossings`. */
+/** Total centre-to-centre length of `edges`, given boxes placed at `packed.positions`. */
 const estimatePackedEdgeLength = (
   packed: Packed,
   sizeOf: ReadonlyMap<string, { readonly width: number; readonly height: number }>,
@@ -968,10 +898,8 @@ const estimatePackedEdgeLength = (
 };
 
 /**
- * Two axis-aligned segments crossing at a point interior to both. Collinear
- * overlap and a shared endpoint are *not* crossings (the general
- * `segmentsCrossEstimate` above does count them, which is right for diagonal
- * centre-to-centre lines and badly wrong for orthogonal L routes).
+ * Two axis-aligned segments crossing at a point interior to both. Collinear overlap and a shared endpoint are not
+ * crossings here, which `segmentsCrossEstimate` would count: right for diagonal lines, wrong for orthogonal L routes.
  */
 const axisCross = (a: readonly [LayoutPoint, LayoutPoint], b: readonly [LayoutPoint, LayoutPoint]): boolean => {
   const aVertical = a[0].x === a[1].x;
@@ -983,7 +911,6 @@ const axisCross = (a: readonly [LayoutPoint, LayoutPoint], b: readonly [LayoutPo
   return x > Math.min(h1.x, h2.x) && x < Math.max(h1.x, h2.x) && y > Math.min(v1.y, v2.y) && y < Math.max(v1.y, v2.y);
 };
 
-/** An edge's port on a placed node, falling back to the right/left edge centre when the spec has no port. */
 const placedPort = (
   node: LayoutNodeSpec,
   position: LayoutPoint,
@@ -998,15 +925,9 @@ const placedPort = (
 };
 
 /**
- * The table-level crossing count for an *already composed* set of node
- * positions: every edge's real field-row ports, projected onto the side that
- * faces the other end, joined by a one-bend route (the orientation that
- * crosses fewer already-placed routes wins). This is the arrangement proxy
- * the outer BC pack uses to choose its row count. The BC-level centre-line
- * proxy it replaces reported 0 crossings for both a vertical stack and a 2×2
- * grid — it literally could not see the difference — while this one tracks
- * the routed count closely enough to pick the right arrangement (for
- * `synthetic-random-2`, 18 vs 25 for 37 vs 62 real crossings).
+ * The table-level crossing count for an already composed set of node positions: every edge's real field-row ports,
+ * joined by a one-bend route. This is the outer BC pack's arrangement proxy, since a BC-level centre-line proxy cannot
+ * see the difference between a vertical stack and a 2×2 grid.
  */
 export const estimateArrangementCrossings = (
   nodes: readonly LayoutNodeSpec[],
@@ -1059,11 +980,10 @@ export const estimateArrangementCrossings = (
 const ARRANGEMENT_WEIGHTS = { crossings: 10_000, edgeLength: 1, aspectDeviation: 50 } as const;
 
 /**
- * Interior packs (a table inside its aggregate, an aggregate inside its BC)
- * care more about being square than the outer BC pack does: an interior pack
- * that ends up a tall strip forces every outer arrangement into a tall world
- * and leaves no gutter for cross-context lines. The outer pack keeps the
- * crossing-first weight, so a square interior never buys a crossing.
+ * Interior packs (a table inside its aggregate, an aggregate inside its BC) care more about being square than the
+ * outer BC pack does: an interior pack that ends up a tall strip forces every outer arrangement into a tall world and
+ * leaves no gutter for cross-context lines. The outer pack keeps the crossing-first weight, so a square interior never
+ * buys a crossing.
  */
 const INTERIOR_ASPECT_WEIGHT = 50;
 const OUTER_ASPECT_WEIGHT = ARRANGEMENT_WEIGHTS.aspectDeviation;
@@ -1084,10 +1004,7 @@ const arrangementCost = (
   );
 };
 
-/**
- * Every permutation of `items`, via Heap's algorithm: deterministic order,
- * yielded lazily so a capped caller never has to materialise the whole set.
- */
+/** Every permutation of `items`, via Heap's algorithm: deterministic order, yielded lazily. */
 const permutationsOf = function* <T>(items: readonly T[]): Generator<readonly T[]> {
   const arr = [...items];
   const n = arr.length;
@@ -1111,28 +1028,20 @@ const permutationsOf = function* <T>(items: readonly T[]): Generator<readonly T[
   }
 };
 
-/** Exhaustive search stays well within the layout time budget up to this many boxes (7! = 5,040 orders). Past it, `arrangeBoxes` falls back to a barycenter start plus a bounded local search. */
+/** Exhaustive search stays well within the layout time budget up to this many boxes (7! = 5,040 orders); past it,
+ * the search falls back to a barycenter start plus a bounded local search. */
 const EXHAUSTIVE_ORDER_CAP = 7;
-/** Hard cap on adjacent-swap attempts for the local-search fallback — guarantees termination regardless of input size. */
+/** Hard cap on adjacent-swap attempts for the local-search fallback: termination regardless of input size. */
 const LOCAL_SEARCH_CAP = 400;
 const LOCAL_SEARCH_EPSILON = 1e-6;
 
 /**
- * Chooses the order and row-split of `boxes` that minimises an estimated
- * crossing count between `edges`' centre-to-centre lines (then edge length,
- * then aspect), instead of `shelfPack`'s predecessor, which only ever tried
- * one order (the plain crossing-minimising layered order) and picked a row
- * count by aspect ratio alone — ignoring whether that order's particular row
- * split happened to interleave two boxes' connections into an X.
+ * Chooses the order and row-split of `boxes` that minimises an estimated crossing count between `edges`' routes, then
+ * edge length, then aspect.
  *
- * The boxes this is used for — Bounded Contexts, an aggregate's own boxes, a
- * handful of tables inside one aggregate — are small in practice (a handful
- * to a few dozen), so an exhaustive permutation search (`EXHAUSTIVE_ORDER_CAP`)
- * covers the common case outright; past that cap, a barycenter-ordered start
- * (the same heuristic `shelfPack`'s caller used to compute) is refined by a
- * bounded adjacent-swap local search, scored by the same real cost function,
- * so the result is never worse than the old behaviour and both paths
- * terminate deterministically with a hard cap.
+ * The box counts here (Bounded Contexts, an aggregate's boxes, a handful of tables) are small, so an exhaustive
+ * permutation search covers the common case; past `EXHAUSTIVE_ORDER_CAP`, a barycenter-ordered start is refined by a
+ * bounded adjacent-swap local search, scored by the same real cost function.
  */
 export const arrangeBoxes = (
   boxes: readonly Box[],
@@ -1192,12 +1101,9 @@ export const arrangeBoxes = (
     return best.packed;
   }
 
-  // A forced row count is a probe from the outer arrangement search: it still
-  // hill-climbs the order (otherwise the probe's arrangement is not the one
-  // the real pack would choose), but with a much smaller cap than the final,
-  // unforced search. The full 400-swap search on every candidate multiplied
-  // the layout pass on schemas with several loose tables (~18ms of probes);
-  // 50 swaps keeps the compared arrangements representative.
+  // A forced row count is a probe from the outer arrangement search: it still hill-climbs the order, but with a much
+  // smaller cap than the final, unforced search, since the full 400-swap search on every candidate multiplied the
+  // layout pass on schemas with several loose tables (~18ms of probes).
   const searchCap = forcedRowCount > 0 ? Math.min(localSearchCap, 50) : localSearchCap;
   let order = sequenceByLayeredOrder(boxes, usableEdges, sweeps);
   const initial = bestForOrder(order);
@@ -1230,40 +1136,12 @@ export const arrangeBoxes = (
 };
 
 /**
- * Spreads `packed`'s boxes further apart by `rowGap`/`columnGap`, strictly
- * *after* their order and row/column split have already been chosen (by
- * `arrangeBoxes`, scored against the un-widened spacing it was called with)
- * — so this can never change which arrangement was picked, only how far
- * apart the chosen boxes end up. `packForRowCount` always places a whole row
- * at one shared `y`, so grouping boxes by exact `y` recovers the row
- * structure without `arrangeBoxes` needing to expose it explicitly.
+ * Spreads `packed`'s boxes further apart by `rowGap`/`columnGap`, strictly *after* their order and row/column split have
+ * been chosen, so this can never change which arrangement was picked — only how far apart the chosen boxes end up.
+ * `packForRowCount` places a whole row at one shared `y`, so grouping boxes by exact `y` recovers the rows.
  *
- * `rowGap` and `columnGap` are separate, rather than one scalar for both,
- * because `compoundLayout`'s one `superGroupSpacing` already leaves two
- * different visual gaps once a frame's label space is accounted for: a BC
- * frame only reserves `BC_LABEL_SPACE` on its own top edge, so two BCs
- * sharing a row (side by side) end up `superGroupSpacing - 2*BC_PADDING`
- * apart, while two BCs in different rows (stacked) end up the much tighter
- * `superGroupSpacing - (2*BC_PADDING + BC_LABEL_SPACE)` apart — the gap #150
- * reported as cramped. Both axes still needed widening (#150's own repro
- * page arranges its Bounded Contexts in a single row, so only the
- * side-by-side gap was ever visible there), but the two tolerate very
- * different amounts before routing turns the extra room into new crossings
- * on this component's bench corpus: see `compoundLayout`'s call site for the
- * measured, independently-bisected ceiling each one gets.
- *
- * `hasFrame` tells a real Bounded Context (a drawn frame) apart from a loose
- * table with no `superGroup` of its own (`compoundLayout` still bands it as
- * its own singleton "super" band internally, but no frame is ever drawn
- * around it — see `boundedContextGroups`). A gap is only ever inserted at a
- * row/column boundary where at least one side has a frame: two loose tables
- * next to each other keep their original spacing, since there is no pair of
- * frames there for the reader to read as "too close". Without this, widening
- * would also push every loose table away from its neighbours — often many of
- * them in a schema with few declared Bounded Contexts — which reshapes the
- * whole canvas far beyond the BC-to-BC gap this exists to widen.
- *
- * A no-op when both gaps are 0 (the default) or there is nothing to move.
+ * A gap is only inserted at a row/column boundary where at least one side has a drawn frame: two loose tables keep their
+ * original spacing, since there is no pair of frames there to read as "too close".
  */
 const spreadPacked = (
   packed: Packed,
@@ -1309,43 +1187,24 @@ const spreadPacked = (
   return { positions, width, height };
 };
 
-// A little over square, not exactly 1: a handful of Bounded Context boxes
-// (often as few as three or four) can only combine into a wide *overall*
-// bounding box through a grid-like arrangement (two columns of two rows,
-// three of one, ...), and a grid built from boxes of aspect `a` comes out at
-// close to that same aspect `a` itself — rows and columns of it roughly
-// cancel. A box of exactly 1 (perfectly square) built that way gives an
-// overall shape close to 1 too, which satisfies "roughly square, not a
-// strip" for the single Bounded Context but leaves nothing for the *outer*
-// pack (step 3) to work with: there is no integer row count between "all in
-// one row" (too wide) and "two rows" (tipped back under 1 by the boxes' own
-// portrait-ish table cards) for a small handful of them. A little over
-// square avoids a strip just as well while giving step 3 the margin it needs.
+// A little over square: boxes of aspect `a` packed into a grid come out at close to `a` themselves, so a perfectly
+// square box leaves the outer pack no integer row count between "all in one row" (too wide) and "two rows" to work with.
 const BC_INTERIOR_ASPECT = 1.3;
-// A little under the ~16:10 viewport itself: `arrangeBoxes` only ever tries
-// whole row counts, so its closest result to a given target routinely
-// overshoots it a bit — aiming a bit squarer leaves room for that and still
-// reads as wide.
+// A little under the ~16:10 viewport itself: `arrangeBoxes` only ever tries whole row counts, so its closest result
+// routinely overshoots the target a bit, and aiming squarer still reads as wide.
 const BC_PACK_ASPECT = 1.45;
 
 /**
- * A compound, bottom-up layout for `group`/`superGroup` data, replacing a
- * single global rank axis (which collapses a Bounded Context's mostly-same-rank
- * tables into one tall column) with three nested packing passes:
+ * A compound, bottom-up layout for `group`/`superGroup` data: a single global rank axis would collapse a Bounded
+ * Context's mostly-same-rank tables into one tall column, so this nests three packing passes instead:
  *
- * 1. Each `group` (aggregate) is laid out on its own, with the plain pipeline,
- *    from only the edges between its own members — that sizes its box.
- * 2. Inside each `superGroup` (Bounded Context), those aggregate boxes and any
- *    loose tables are arranged by `arrangeBoxes` (order and row split chosen
- *    together, minimising estimated crossings between them) — that sizes the
- *    Bounded Context's box.
- * 3. The Bounded Context boxes are, the same way, arranged into rows aiming
- *    for the viewport's own aspect ratio.
+ * 1. Each `group` (aggregate) is laid out on its own, from only the edges between its own members — that sizes its box.
+ * 2. Inside each `superGroup` (Bounded Context), those aggregate boxes and any loose tables are arranged by
+ *    `arrangeBoxes` — that sizes the Bounded Context's box.
+ * 3. The Bounded Context boxes are arranged into rows the same way.
  *
- * Every node keeps the exact relative arrangement its own aggregate's
- * sub-layout gave it; only whole aggregate and Bounded Context boxes move
- * between the three passes, so a box drawn around one of them (`view.ts`'s
- * `aggregateGroups`/`boundedContextGroups`) never overlaps another's.
+ * Every node keeps the exact relative arrangement its own aggregate's sub-layout gave it; only whole aggregate and
+ * Bounded Context boxes move between the passes, so each box never overlaps another's.
  */
 export const compoundLayout = (
   nodes: readonly LayoutNodeSpec[],
@@ -1370,7 +1229,7 @@ export const compoundLayout = (
     else byGroup.set(key, [node]);
   }
 
-  // Step 1: lay out each aggregate (or lone table) on its own.
+  // Step 1
   type GroupLayout = {
     readonly size: { readonly width: number; readonly height: number };
     readonly relative: ReadonlyMap<string, LayoutPoint>;
@@ -1387,13 +1246,9 @@ export const compoundLayout = (
     }
     const memberIds = new Set(members.map((member) => member.id));
     const intra = usable.filter((edge) => memberIds.has(edge.from) && memberIds.has(edge.to));
-    // An ER table card already reads wide (a header plus a few field rows), so
-    // even a short FK chain laid out strictly left-to-right — full rank columns,
-    // a `layerSpacing` apart — comes out several tables wide and only one tall.
-    // `arrangeBoxes` picks both the order and the row split by minimising
-    // estimated crossings between the intra-aggregate edges (falling back to
-    // the FK-direction reading order only to break remaining ties), the same
-    // way steps 2 and 3 do one level up.
+    // An ER table card already reads wide (a header plus a few field rows), so even a short FK chain laid out strictly
+    // left-to-right — full rank columns, a `layerSpacing` apart — comes out several tables wide and only one tall, so
+    // the order and row split are chosen together by minimising estimated crossings between the intra-aggregate edges.
     const packed = arrangeBoxes(
       members.map((member) => ({ id: member.id, width: member.width, height: member.height })),
       intra,
@@ -1418,8 +1273,7 @@ export const compoundLayout = (
     else byBc.set(superKey, [key]);
   }
 
-  // Step 2: inside each Bounded Context, wrap its aggregate boxes (and loose
-  // tables) into rows ordered by the edges between them.
+  // Step 2
   type BcLayout = {
     readonly size: { readonly width: number; readonly height: number };
     readonly relative: ReadonlyMap<string, LayoutPoint>;
@@ -1454,13 +1308,11 @@ export const compoundLayout = (
     bcLayouts.set(superKey, { size: { width: packed.width, height: packed.height }, relative: packed.positions });
   }
 
-  // Step 3: wrap the Bounded Context boxes into rows aiming for ~16:10.
+  // Step 3
   const bcBoxSizes = new Map([...bcLayouts].map(([key, bc]) => [key, bc.size] as const));
   const bcKeys = [...bcLayouts.keys()];
-  // Only a key backed by a real `superGroup` gets a drawn frame
-  // (`boundedContextGroups` in `view.ts` skips tables without one); the
-  // `__top:` fallback keys above band a loose table on its own but draw
-  // nothing, so `spreadPacked` must not treat them as BCs to widen around.
+  // Only a key backed by a real `superGroup` gets a drawn frame; the `__top:` fallback keys band a loose table on its
+  // own but draw nothing, so `spreadPacked` must not treat them as BCs to widen around.
   const realSuperKeys = new Set(nodes.flatMap((node) => (node.superGroup === undefined ? [] : [node.superGroup])));
   const composeAbsolute = (offsets: ReadonlyMap<string, LayoutPoint>): Map<string, LayoutPoint> => {
     const absolute = new Map<string, LayoutPoint>();
@@ -1501,10 +1353,9 @@ export const compoundLayout = (
         rows,
         OUTER_ASPECT_WEIGHT,
       );
-    // The BC-level crossing proxy cannot see the difference between a stack
-    // and a grid (it reported zero for both). Score each legal row count with
-    // the table-level proxy instead, and only move away from the automatic
-    // arrangement when it is a clear crossing win that does not cost fit.
+    // The BC-level crossing proxy cannot see the difference between a stack and a grid, so each legal row count is
+    // scored with the table-level proxy instead, and the automatic arrangement is only left for a clear crossing win
+    // that does not cost fit.
     const auto = packAt(config.superGroupRowCount);
     const rowChoices = config.superGroupRowCount > 0 ? [] : [1, 2, 3, 4].filter((rows) => rows <= bcKeys.length);
     const candidates = [auto, ...rowChoices.map((rows) => packAt(rows))];
@@ -1534,13 +1385,11 @@ export const compoundLayout = (
     bcOffsets = new Map(best.offsets);
   }
 
-  // Compose: Bounded Context offset + its aggregate box's offset inside it + the
-  // table's own offset inside that aggregate's sub-layout.
+  // Compose: Bounded Context offset + its aggregate box's offset inside it + the table's offset inside that aggregate.
   const absolute = composeAbsolute(bcOffsets);
 
-  // Routing only needs to tell a forward-looking edge from a backward one; with
-  // boxes placed in a 2D pack rather than along one rank axis, comparing the
-  // ports' own x (routeEdges' same-layer fallback) carries that, so every node
+  // Routing only needs to tell a forward-looking edge from a backward one; with boxes placed in a 2D pack rather than
+  // along one rank axis, comparing the ports' own x (`routeEdges`' same-layer fallback) carries that, so every node
   // shares one nominal layer and is ordered by nothing more than input order.
   const reversed = breakCycles(nodes, usable).reversed;
   const placed: MutableNode[] = nodes.map((node, index) => {
@@ -1553,11 +1402,9 @@ export const compoundLayout = (
 };
 
 /**
- * Merges reader-dragged absolute positions into a computed layout: an overridden
- * node moves to its stored position and everything else stays exactly where the
- * layout put it (no re-ranking, no re-packing, no shifting the whole canvas).
- * Edges are re-routed so they still reach the nodes they connect. Returns the
- * input layout unchanged when there is nothing to override.
+ * Merges reader-dragged absolute positions into a computed layout: an overridden node moves to its stored position and
+ * everything else stays exactly where the layout put it (no re-ranking, no re-packing). Edges are re-routed so they
+ * still reach the nodes they connect.
  */
 export const applyPositionOverrides = (
   layout: LayoutResult,
@@ -1595,7 +1442,6 @@ export const applyPositionOverrides = (
   return { width, height, nodes, routes };
 };
 
-/** Places nodes exactly where the data says, and routes the same way. */
 export const fixedLayout = (
   nodes: readonly LayoutNodeSpec[],
   edges: readonly LayoutEdgeSpec[],

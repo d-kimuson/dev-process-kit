@@ -132,7 +132,6 @@ describe('task board base data', () => {
     expect(() => parseTaskBoardBase({ context: { how: 'x' } })).toThrow();
     expect(() => parseTaskBoardBase({ summary: 'x' })).toThrow();
     expect(() => parseTaskBoardBase({ reports: [] })).toThrow();
-    // A task names a design doc the board has, and a doc has a title.
     expect(() => parseTaskBoardBase({ todos: [{ id: 'a', title: 'A', design: 'ghost' }] })).toThrow(/not in designs/);
     expect(() =>
       parseTaskBoardBase({
@@ -212,11 +211,9 @@ describe('task board presentation', () => {
       { id: 'paging', title: 'カーソルページングの設計', taskCount: 4 },
       { id: 'ops', title: 'リリースと運用', taskCount: 1 },
     ]);
-    // The first doc opens until the reader picks another.
     expect(vm.selected?.id).toBe('paging');
     expect(vm.selected?.comments).toBe(2);
     expect(vm.selected?.body).toContain('## 背景');
-    // One doc, many tasks: the todos that name it are its group, in the agent's order.
     expect(vm.selected?.tasks.map((task) => [task.id, task.status, task.statusLabel, task.proposal])).toEqual([
       ['design', 'done', 'Done', null],
       ['impl', 'doing', 'In progress', null],
@@ -420,8 +417,6 @@ describe('task board definition', () => {
   });
 });
 
-/* ---------------------------------------------------------------- element */
-
 const mountWith = (data: unknown, lang = 'en', change = ''): DpkViewTaskBoard => {
   document.body.innerHTML = `
     <dpk-view-task-board storage="memory" lang="${lang}">
@@ -469,7 +464,7 @@ const chooseAssignee = async (element: DpkViewTaskBoard, value: string): Promise
   await settleSelect(select);
 };
 
-/** Opens the `.board-todo-status` rich select within the element matching `rowSelector` and picks `value`. */
+/** Opens the rich select within the element matching `rowSelector` and picks `value`. */
 const chooseRich = async (element: DpkViewTaskBoard, rowSelector: string, value: string): Promise<void> => {
   query<HTMLButtonElement>(element, `${rowSelector} .board-todo-status`).click();
   await settle(element);
@@ -504,7 +499,6 @@ describe('<dpk-view-task-board>', () => {
     const main = root?.querySelector('.dpk-main');
     const side = root?.querySelector('.dpk-sidebar');
     expect(side?.hasAttribute('hidden')).toBe(false);
-    // The rail is the left-hand one: the review floats over the page's right edge and would cover it there.
     expect(side?.getAttribute('slot')).toBe('left');
     expect(root?.querySelector('.dpk-aside')).toBeNull();
     expect((side?.compareDocumentPosition(main ?? element) ?? 0) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
@@ -518,25 +512,20 @@ describe('<dpk-view-task-board>', () => {
     expect(
       [...panel('designs').querySelectorAll('[data-design-item]')].map((node) => node.getAttribute('data-design-item')),
     ).toEqual(['paging', 'ops']);
-    // The first doc is open, and the index says which one.
     expect(panel('designs').querySelector('[data-design]')?.getAttribute('data-design')).toBe('paging');
     expect(panel('designs').querySelector('[data-design-item="paging"]')?.getAttribute('aria-current')).toBe('true');
     expect(panel('designs').querySelector('[data-design-item="ops"]')?.getAttribute('aria-current')).toBeNull();
     expect(panel('designs').querySelector('[data-design="paging"] .board-design-body')?.textContent).toContain(
       '深いページで一覧が遅い。',
     );
-    // Each doc lists the tasks it groups: one doc, many todos.
     expect(panel('designs').querySelectorAll('[data-design="paging"] .board-design-task')).toHaveLength(4);
     expect(panel('designs').querySelectorAll('[data-design="ops"]')).toHaveLength(0);
-    // The overall status stays in the header, not in the docs.
     expect(root?.querySelector('.board-status')?.getAttribute('data-status')).toBe('waiting');
     expect(panel('designs').querySelector('.board-status')).toBeNull();
     expect(panel('questions').querySelectorAll('.board-question')).toHaveLength(3);
-    // The rail holds what the agent produced and nothing else: the todos are the Tasks board.
     expect(side?.querySelectorAll('.board-output')).toHaveLength(2);
     expect(side?.querySelector('[data-section="todos"]')).toBeNull();
     expect(side?.querySelector('.board-todo')).toBeNull();
-    // The "waiting on you" card and its hand-back button are gone: the review button does that.
     expect(root?.querySelector('.board-overview')).toBeNull();
     expect(root?.querySelector('.board-hand-back')).toBeNull();
   });
@@ -566,14 +555,11 @@ describe('<dpk-view-task-board>', () => {
     expect(review?.getAttribute('data-dpk-target')).toBe('todo:review');
     expect(review?.querySelector('.board-assignee')?.getAttribute('data-kind')).toBe('human');
     expect(review?.querySelector('.board-todo-status')).not.toBeNull();
-    // The card names the design doc it belongs to: the link back to the intent.
     expect(review?.querySelector('.board-tag[data-tone="design"]')?.textContent).toBe('カーソルページングの設計');
-    // The board is only drawn when its tab is open.
     query<HTMLButtonElement>(element, '[data-tab="tasks"]').click();
     await settle(element);
     expect(query<HTMLElement>(element, '#board-panel-tasks').hidden).toBe(false);
     expect(query<HTMLElement>(element, '#board-panel-designs').hidden).toBe(true);
-    // The progress and the filter moved with the todos, out of the rail.
     expect(query(element, '#board-panel-tasks .board-tasks-progress-label').textContent).toBe('1 of 4 done');
     expect(query(element, '#board-panel-tasks [data-filter="all"]')).not.toBeNull();
   });
@@ -581,7 +567,6 @@ describe('<dpk-view-task-board>', () => {
   it('switches the open design doc from the left-hand index', async () => {
     const element = mount();
     await settle(element);
-    // Only the open doc is drawn: the index carries the rest.
     const detail = (): HTMLElement => query(element, '#board-panel-designs [data-design]');
     expect(detail().getAttribute('data-design')).toBe('paging');
     expect(detail().querySelector('.board-design-title')?.textContent).toBe('カーソルページングの設計');
@@ -589,12 +574,10 @@ describe('<dpk-view-task-board>', () => {
     expect(
       [...detail().querySelectorAll('.board-design-task')].map((task) => task.getAttribute('data-design-task')),
     ).toEqual(['design', 'impl', 'review', 'index']);
-    // A proposal in the group keeps its "?" mark.
     expect(query(element, '[data-design="paging"] [data-design-task="index"] .board-card-mark')).not.toBeNull();
     const requested = vi.spyOn(element, 'requestComment');
     query<HTMLButtonElement>(element, '[data-design="paging"] .board-comment').click();
     expect(requested).toHaveBeenCalledWith('design:paging');
-    // Clicking another title opens its body and its tasks instead.
     query<HTMLButtonElement>(element, '[data-design-item="ops"]').click();
     await settle(element);
     expect(detail().getAttribute('data-design')).toBe('ops');
@@ -623,7 +606,6 @@ describe('<dpk-view-task-board>', () => {
         .map((node) => node.id),
     ).toEqual(['figure-paging']);
     expect(query(element, '[data-design="paging"] .board-design-figures')).not.toBeNull();
-    // Opening another doc takes its own figures with it, and leaves the others behind.
     query<HTMLButtonElement>(element, '[data-design-item="ops"]').click();
     await settle(element);
     expect(
@@ -648,7 +630,6 @@ describe('<dpk-view-task-board>', () => {
     const tab = (name: string): HTMLButtonElement => query(element, `[data-tab="${name}"]`);
     expect(tab('questions').querySelector('.board-tab-count')?.textContent).toBe('3');
     expect(tab('questions').getAttribute('data-alert')).toBe('true');
-    // Tasks says what it holds in its columns, not in a count.
     expect(tab('tasks').querySelector('.board-tab-count')).toBeNull();
     tab('questions').click();
     await settle(element);
@@ -658,7 +639,6 @@ describe('<dpk-view-task-board>', () => {
     await settle(element);
     expect(tab('tasks').getAttribute('aria-selected')).toBe('true');
     expect(tab('tasks').getAttribute('tabindex')).toBe('0');
-    // Stepping past the last tab wraps to the first, and back.
     tab('tasks').dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
     await settle(element);
     expect(tab('designs').getAttribute('aria-selected')).toBe('true');
@@ -671,10 +651,8 @@ describe('<dpk-view-task-board>', () => {
     tab('designs').dispatchEvent(new KeyboardEvent('keydown', { key: 'End', bubbles: true }));
     await settle(element);
     expect(tab('tasks').getAttribute('aria-selected')).toBe('true');
-    // A tab stays selected across the renders its own actions cause.
     tab('questions').click();
     await settle(element);
-    // Answering the blockers turns the badge from red to plain.
     query<HTMLButtonElement>(element, '[data-question="legacy"] .board-approve').click();
     type(query(element, '[data-answer-text="deadline"]'), '来週');
     await settle(element);
@@ -729,7 +707,6 @@ describe('<dpk-view-task-board>', () => {
     await settle(element);
     expect(element.api.state.answers['legacy']).toEqual({ kind: 'answer', text: '今回で消す' });
     expect(query(element, '[data-question="legacy"]').getAttribute('data-resolved')).toBe('true');
-    // Pressing "answer differently" again takes the answer back.
     query<HTMLButtonElement>(element, '[data-question="legacy"] .board-other').click();
     await settle(element);
     expect(element.api.actions).toEqual([]);
@@ -753,7 +730,6 @@ describe('<dpk-view-task-board>', () => {
     const todo = (): HTMLElement => query(element, '[data-todo="index"]');
     expect(todo().getAttribute('data-proposal')).toBe('pending');
     expect(todo().querySelector('.board-todo-state')).toBeNull();
-    // A proposal is drawn apart from the work: a "?" beside its title, no status to set.
     expect(todo().querySelector('.board-card-mark')?.textContent?.trim()).toBe('?');
     expect(todo().closest('[data-column]')?.getAttribute('data-column')).toBe('todo');
     query<HTMLButtonElement>(element, '[data-todo="index"] [data-decision="accept"]').click();
@@ -767,7 +743,6 @@ describe('<dpk-view-task-board>', () => {
     query<HTMLButtonElement>(element, '[data-todo="index"] [data-decision="decline"]').click();
     await settle(element);
     expect(todo().getAttribute('data-proposal')).toBe('decline');
-    // Declined, it keeps its column and offers the way back.
     expect(todo().closest('[data-column]')?.getAttribute('data-column')).toBe('todo');
     expect(todo().querySelector('.board-undo')).not.toBeNull();
   });
@@ -783,9 +758,7 @@ describe('<dpk-view-task-board>', () => {
     await chooseRich(element, '[data-todo="review"]', 'doing');
     expect(element.api.actions.map((entry) => entry.type)).toEqual(['SET_TODO_STATUS']);
     expect(query(element, '[data-todo="review"]').getAttribute('data-changed')).toBe('true');
-    // Set the status and the card moves to that status's column.
     expect(query(element, '[data-todo="review"]').closest('[data-column]')?.getAttribute('data-column')).toBe('doing');
-    // Setting it back leaves nothing to hand back.
     await chooseRich(element, '[data-todo="review"]', 'todo');
     expect(element.api.actions).toEqual([]);
   });
@@ -805,7 +778,6 @@ describe('<dpk-view-task-board>', () => {
       ['SET_TODO_STATUS', { status: 'doing' }],
     ]);
     expect(query(element, '[data-todo="review"]').closest('[data-column]')?.getAttribute('data-column')).toBe('doing');
-    // Dropping a card back where it was records nothing.
     drag(query(element, '[data-todo="review"]'), 'dragstart');
     drag(lane('doing'), 'drop');
     await settle(element);
@@ -820,7 +792,6 @@ describe('<dpk-view-task-board>', () => {
         card.getAttribute('data-todo'),
       );
     expect(cards('done')).toEqual(['design']);
-    // Finishing a todo moves its card to the done column rather than folding it away.
     await chooseRich(element, '[data-todo="review"]', 'done');
     expect(cards('done')).toEqual(['design', 'review']);
     expect(cards('todo')).toEqual(['index']);
@@ -909,7 +880,6 @@ describe('<dpk-view-task-board>', () => {
     expect(query(element, '#board-panel-questions .board-empty')).not.toBeNull();
     expect(query(element, '[data-tab="questions"]').getAttribute('data-alert')).toBe('false');
     expect(element.shadowRoot?.querySelector('[data-filter]')).toBeNull();
-    // Nobody is named, so there is nobody to add a todo for.
     expect(element.shadowRoot?.querySelector('.board-add-assignee')).toBeNull();
   });
 
@@ -925,9 +895,6 @@ describe('<dpk-view-task-board>', () => {
   });
 
   it('marks a design doc with its card and its head, never with a stripe along an edge', () => {
-    // A doc is the same card as the rest of the kit: a colored bar down one
-    // side would be decoration the title already says better
-    // (dev-docs/guidelines/coding.md).
     const css = String(taskBoardStyles);
     const partRules = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].filter(([, selector]) =>
       /(^|[\s,>])\.board-design(?![\w-])/.test(selector ?? ''),

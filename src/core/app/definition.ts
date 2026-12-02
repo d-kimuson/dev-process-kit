@@ -1,16 +1,8 @@
 /**
- * The app as one view definition over its pages.
- *
- * Every action of a page carries the page in its target
- * (`story:pay@scope`), so one draft, one controller and one storage record
- * hold the whole document. Each action is validated, applied, canonicalized
- * and described by its own page content's definition against that page's
- * slice of the state; the app never interprets an action across pages. An
- * action whose page is gone cannot apply, and the core reports it as stale
- * (`target-missing`) like an action on any missing target.
- *
- * Which pages the app holds is state as well (`layout`): the app's own
- * actions add a page of any view or board it knows, or take one away.
+ * Every action of a page carries the page in its target, so one draft, one
+ * controller and one storage record hold the whole document; each action is
+ * applied by its own page content's definition, and one whose page is gone is
+ * reported stale.
  */
 import { any, object, optional, parse, string } from 'valibot';
 
@@ -35,32 +27,25 @@ import { appActions } from './actions';
 // oxlint-disable-next-line typescript/no-explicit-any -- each page brings its own state type; the app only routes it.
 export type AnyDefinition = ViewDefinition<any>;
 
-/** One page as the app sees it: its id, how the switcher names it, and its content's definition. */
 export type PageSpec = {
   readonly id: string;
   readonly label: string;
   readonly definition: AnyDefinition;
 };
 
-/** Where a page sits in the app and what it holds; its model lives in `AppState.pages`. */
 export type PageEntry = {
   readonly id: string;
-  /** Which tier the page's content belongs to. */
   readonly kind: 'view' | 'board';
-  /** The view's or board's name (`usm`, `er-diagram`), so `dpk-view-<content>` or `dpk-board-<content>` renders it. */
   readonly content: string;
   readonly label: string;
 };
 
 export type AppState = {
   readonly title: string;
-  /** The pages in switcher order. */
   readonly layout: readonly PageEntry[];
-  /** Each page's content state, by page id. */
   readonly pages: Readonly<Record<string, unknown>>;
 };
 
-/** The pages the app's markup holds, each with the base its own JSON gives. */
 export type AppBase = {
   readonly layout: readonly PageEntry[];
   readonly pages: Readonly<Record<string, unknown>>;
@@ -69,9 +54,8 @@ export type AppBase = {
 export type AppSource = {
   /** Every page element in the app, read on every call: pages may still be arriving. */
   readonly pages: () => readonly PageSpec[];
-  /** The pages written in the app's markup, not the ones a draft added. */
+  /** Not the pages a draft added. */
   readonly base: () => AppBase;
-  /** The views and boards a page can be added from. */
   readonly catalog: () => readonly AnyDefinition[];
   readonly messages: AppMessages;
 };
@@ -86,7 +70,6 @@ const ORPHAN_DESCRIPTOR: ActionDescriptor = { schema: any(), mode: 'append', tar
 
 export const APP_TEMPLATE_NAME = 'app';
 
-/** A page id for a new page of `content` that no page of the app has yet. */
 export const freshPageId = (content: string, taken: ReadonlySet<string>): string => {
   if (!taken.has(content)) return content;
   let index = 2;
@@ -98,7 +81,7 @@ export const appDefinition = (source: AppSource): ViewDefinition<AppState> => {
   const m = source.messages;
   const contentOf = (kind: 'view' | 'board', name: string): AnyDefinition | undefined =>
     source.catalog().find((definition) => definition.kind === kind && definition.name === name);
-  /** A page of the state, rendered by its element when it has one and by its content's definition until then. */
+  /** Rendered by its element when it has one, by its content's definition until then. */
   const specOf = (state: AppState, id: string): PageSpec | undefined => {
     const entry = state.layout.find((page) => page.id === id);
     if (entry === undefined || !Object.hasOwn(state.pages, id)) return undefined;
@@ -135,7 +118,6 @@ export const appDefinition = (source: AppSource): ViewDefinition<AppState> => {
     return { title, layout: base.layout, pages: base.pages };
   };
 
-  /** The app's own actions: a page comes or goes. */
   const applyAppAction = (state: AppState, action: DraftAction): AppState | null => {
     const parsed = parseViewAction(appActions, action);
     if (parsed === null) return null;
@@ -188,7 +170,6 @@ export const appDefinition = (source: AppSource): ViewDefinition<AppState> => {
     label: m.label,
     parseBase: (input) => baseState(parse(appBaseSchema, input).title ?? m.untitled),
     emptyBase: () => baseState(m.untitled),
-    // Read on every lookup: pages may still be arriving when the app starts.
     get actions() {
       return Object.fromEntries([
         ...source.pages().flatMap((page) => Object.entries(page.definition.actions)),
@@ -199,7 +180,7 @@ export const appDefinition = (source: AppSource): ViewDefinition<AppState> => {
       if (target === undefined || isAppWide(target)) return ownAction(appActions, type);
       const split = splitPage(target);
       if (split === null) return undefined;
-      // Without the state, only a page that is in the app can name its vocabulary.
+      // Without the state, only a page in the app can name its vocabulary.
       const page = source.pages().find((spec) => spec.id === split.page);
       if (page === undefined) return ORPHAN_DESCRIPTOR;
       return ownAction(page.definition.actions, type);

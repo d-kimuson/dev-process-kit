@@ -1,17 +1,6 @@
 import { css } from 'lit';
 
-/**
- * The chart atom: a framed plot with its head above it, shared by the line-chart
- * component and author-drawn SVG. The component sets --tone per series and mark.
- */
 export const chartAtom = css`
-  /*
-   * A chart: a framed plot with its head above it. CSS only — the author draws
-   * the SVG and this styles it, so a line chart reads as the kit's own: rules
-   * in the grid, an axis, ticks, the line with the area under it, its points,
-   * the ideal it should have followed and the mark where a moment is called
-   * out.
-   */
   :where(.dpk-chart) {
     display: grid;
     gap: 8px;
@@ -68,7 +57,6 @@ export const chartAtom = css`
     stroke-width: 1;
   }
 
-  /* Ticks read as text on both sides: an SVG text is filled, an HTML one is colored. */
   :where(.dpk-chart-tick) {
     color: var(--dpk-ink-faint);
     fill: currentColor;
@@ -96,7 +84,6 @@ export const chartAtom = css`
     stroke-width: 2;
   }
 
-  /* Where the line should have gone: the same shape, dashed and gray. */
   :where(.dpk-chart-ideal) {
     fill: none;
     stroke: var(--dpk-ink-faint);
@@ -104,7 +91,6 @@ export const chartAtom = css`
     stroke-dasharray: 5 4;
   }
 
-  /* The moment the chart calls out, ruled down through the plot. */
   :where(.dpk-chart-mark) {
     stroke: var(--tone, var(--dpk-accent));
     stroke-width: 1.5;

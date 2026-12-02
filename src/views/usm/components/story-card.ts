@@ -35,11 +35,6 @@ const iconWaits = lucide(Lock);
 const MAX_LINK_CHIPS = 3;
 
 const cardStyles = css`
-  /*
-   * The card is the kit's card atom (it was back-ported from this one); what
-   * stays here is the map's own: the status icon, the dependency chips and the
-   * host's states mapped onto the card.
-   */
   :host {
     --dpk-card-tone: var(--usm-tone, var(--dpk-ink-faint));
     display: block;
@@ -49,7 +44,6 @@ const cardStyles = css`
     outline: none;
   }
 
-  /* The card is the button that opens its story; the keyboard ring is the focused look. */
   :host(:focus-visible) .dpk-card {
     border-color: var(--dpk-blue);
     box-shadow: var(--dpk-focus);
@@ -60,7 +54,6 @@ const cardStyles = css`
     filter: none;
   }
 
-  /* With a story open, the cards it waits on and the cards waiting on it stand out. */
   :host([data-relation='blocker']) {
     --dpk-card-mark: var(--dpk-amber);
   }
@@ -75,11 +68,7 @@ const cardStyles = css`
     margin-top: 1.5px;
   }
 
-  /*
-   * Where the story sits among the others. A story that holds others up is
-   * work to pull forward (a spike), so its chip is the loud one; one still
-   * waiting reads quieter and goes away once its blockers are done.
-   */
+  /* A story that holds others up is work to pull forward (a spike), so its chip is the loud one. */
   .dep-chip {
     display: inline-flex;
     align-items: center;
@@ -119,15 +108,6 @@ const cardStyles = css`
   }
 `;
 
-/**
- * `<dpk-internal-usm-story-card>` — one user story on the map, read-only.
- *
- * Everything about a story is edited in the story panel a click on the card
- * opens; the host binds that click, the keys that do the same (the card is a
- * button to the keyboard) and the drag & drop on this element, so `focused`
- * and `dragging` are plain reflected inputs. Its link chips stay out of the
- * tab order: the panel lists every link.
- */
 export class DpkInternalUsmStoryCard extends LitElement {
   static override styles = [controls, cardAtom, statusStyles, linkStyles, cardStyles];
 
@@ -150,26 +130,19 @@ export class DpkInternalUsmStoryCard extends LitElement {
 
   declare story: UserStory | null;
   /**
-   * The map the card sits in, for the Markdown its right-click menu copies
-   * (the step's path, the other stories' keys). The host that renders the map
-   * hands it to every card; a card shown on its own copies what it has.
+   * The map the card sits in, for the Markdown its menu copies; a card shown on its own copies what it has.
    */
   declare map: UsmState;
   /** The story's step, shown where the column does not already say it; `''` hides it. */
   declare stepName: string;
-  /** The statuses the map defines; with none, the card shows no status. */
   declare statuses: readonly StatusView[];
-  /** The labels the story carries, in the order of the labels. */
   declare labels: readonly StoryLabel[];
-  /** How many review comments in the draft ask the agent for a change to this story. */
   declare reviewCount: number;
   /** The story's estimate, `null` while it has none (or estimates are off). */
   declare estimate: Estimate | null;
   /** Who the story is assigned to, `null` while no one is (or assignees are off). */
   declare assignee: Member | null;
-  /** How many stories wait on this one. */
   declare blocks: number;
-  /** How many unfinished stories this one waits on. */
   declare waits: number;
   declare focused: boolean;
   declare dragging: boolean;
@@ -199,9 +172,7 @@ export class DpkInternalUsmStoryCard extends LitElement {
   }
 
   /**
-   * The card's own context-menu contribution: the story's key (`STORY-6`), its
-   * key and title, or the whole card as Markdown — how people pass a story on
-   * to someone else, rather than the page's URL.
+   * The story's key, its key and title, or the whole card as Markdown: how a story is passed on, rather than the page's URL.
    */
   getContextMenuItems(_request: ContextMenuRequest): readonly ContextMenuGroup[] | null {
     const story = this.story;
@@ -287,7 +258,6 @@ export class DpkInternalUsmStoryCard extends LitElement {
     </div>`;
   }
 
-  /** The host's states as the card atom's `data-state` words. */
   #cardState(): string | typeof nothing {
     const words = [
       this.focused ? 'selected' : '',
@@ -354,7 +324,6 @@ export class DpkInternalUsmStoryCard extends LitElement {
     </div>`;
   }
 
-  /** The first links as chips (the service's mark and a short label); the rest as a count. */
   #renderLinks(links: readonly StoryLink[]): TemplateResult {
     const shown = links.slice(0, MAX_LINK_CHIPS);
     return html`<div class="dpk-card-row card-links">

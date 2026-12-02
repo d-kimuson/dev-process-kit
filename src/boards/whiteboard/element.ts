@@ -65,7 +65,6 @@ import { toggleSelection } from './selection';
 import { whiteboardStyles } from './styles';
 import { isEditing, WB_IDLE, type WbMode } from './ui-mode';
 
-/** What the chrome's own comment trigger (and `hasSelection`) addresses: one item or one connector. */
 export type WbSelectionRef = { readonly kind: 'item' | 'connector'; readonly id: string };
 
 /** Canvas units an arrow key moves the selection (Shift: a single unit). */
@@ -76,12 +75,7 @@ const TOOLBAR_MARGIN = 8;
 const FIT_PADDING = 72;
 
 /** Where the last press landed: a double-click edits an item, and adds a sticky only on open ground. */
-type WbPress =
-  | { readonly on: 'item'; readonly itemId: string }
-  /** Empty canvas, or the empty inside of a frame. */
-  | { readonly on: 'ground' }
-  /** A handle, a connector, or a pan. */
-  | { readonly on: 'other' };
+type WbPress = { readonly on: 'item'; readonly itemId: string } | { readonly on: 'ground' } | { readonly on: 'other' };
 
 type ClientPoint = { readonly clientX: number; readonly clientY: number };
 
@@ -89,58 +83,31 @@ const isDefined = <T>(value: T | undefined): value is T => value !== undefined;
 
 const BOARD_ANCHOR = 'whiteboard';
 
-/**
- * `<dpk-board-whiteboard>` — a free-form board, like a shared whiteboard.
- *
- * The element is the seam between the pure parts: it owns the ephemeral UI
- * state (viewport, pointer gesture, mode, the multi-item selection), measures
- * its canvas, and turns gestures and toolbar intents into element actions.
- * Geometry lives in `layout.ts`, pan / zoom in `interactions.ts`, gestures in
- * `gesture.ts`, stacking order in `arrange.ts`, and drawing in `render/` — all
- * unchanged since the template days (ADR 20261023_diagram-as-board). Comments
- * open the chrome's own contextual composer over an item from the right-click
- * menu.
- */
 export class DpkBoardWhiteboard extends BoardChromeBase<WhiteboardState, WbSelectionRef> {
   protected override boardAddable(): boolean {
     return true;
   }
   static override styles: CSSResultGroup = [chromeStyles, whiteboardStyles];
 
-  // Ephemeral UI state (viewport, gesture, mode, selection) is plain fields, not Lit
-  // reactive properties: `BoardChromeBase.properties` is an unannotated object
-  // literal, so TypeScript's static-side inheritance check requires any subclass
-  // override to be structurally identical to it, not just a superset. The rest of
-  // this file calls `requestUpdate()` after mutating these (see `example-mapping`'s
-  // `#mode` for the same pattern).
   private mode: WbMode = WB_IDLE;
+  // Plain fields, not Lit reactive properties: a subclass override of `properties` must be structurally identical to the base's literal.
   private viewport: Viewport = INITIAL_VIEWPORT;
   private gesture: WbGesture | undefined = undefined;
-  /** Space is held on the canvas: a drag pans instead of selecting. */
   private panReady = false;
-  /** The toolbar's stacking order menu is open. */
   private arrangeMenu = false;
-  /** The ids the reader has picked; several may be items, or one a connector. */
   private selectedIds: readonly string[] = [];
 
-  /** Whether the view has been placed once. */
   #placed = false;
   /** The view is still the one a fit chose: until the reader pans or zooms, a canvas that changes size fits again. */
   #fitted = false;
-  /** Watches the canvas, once it is drawn, for a change of size. */
   #resize: ResizeObserver | undefined;
   #observed: HTMLElement | undefined;
-  /** The item whose in-place editor has been focused for the current edit. */
   #editorOpened: string | undefined;
-  /** Where the caret goes when the editor opens; `undefined` puts it at the end. */
   #caret: number | undefined;
   #lastPress: WbPress = { on: 'other' };
-  /** The press landed on the item that was already the whole selection: a click then edits it. */
   #pressedSelected = false;
-  /** The press landed on one item of a larger selection: a click (no drag) then selects just it. */
   #pressedInGroup = false;
   #pressPoint: ClientPoint | undefined;
-  /** Items copied with Ctrl/Cmd+C; each paste lands a step further from the originals. */
   #clipboard: readonly WbItem[] = [];
   #pasteCount = 0;
 
@@ -180,7 +147,6 @@ export class DpkBoardWhiteboard extends BoardChromeBase<WhiteboardState, WbSelec
     ];
   }
 
-  /** An item, a connector or a frame offers "Review comment" whether or not the board has an `id`. */
   override getContextMenuItems(request: ContextMenuRequest): readonly ContextMenuGroup[] | null {
     const group = this.ownReviewCommentGroup(request.target);
     return group === null ? null : [group];
@@ -313,8 +279,6 @@ export class DpkBoardWhiteboard extends BoardChromeBase<WhiteboardState, WbSelec
     bar.style.setProperty('--wb-nudge-y', `${y}px`);
   }
 
-  /* ------------------------------------------------------------ selection */
-
   #select(ids: readonly string[]): void {
     this.arrangeMenu = false;
     this.selectedIds = ids;
@@ -331,8 +295,6 @@ export class DpkBoardWhiteboard extends BoardChromeBase<WhiteboardState, WbSelec
   #selectedItems(state: WhiteboardState): readonly WbItem[] {
     return this.selectedIds.map((id) => findItem(state, id)).filter(isDefined);
   }
-
-  /* -------------------------------------------------------------- overlay */
 
   #renderOverlay(state: WhiteboardState, m: WhiteboardMessages): TemplateResult | typeof nothing {
     if (this.mode.kind === 'editing') return nothing;
@@ -374,8 +336,6 @@ export class DpkBoardWhiteboard extends BoardChromeBase<WhiteboardState, WbSelec
       },
     });
   }
-
-  /* ------------------------------------------------------------- editing */
 
   #editorField(itemId: string): HTMLInputElement | HTMLTextAreaElement | null {
     return this.renderRoot.querySelector<HTMLInputElement | HTMLTextAreaElement>(
@@ -465,7 +425,6 @@ export class DpkBoardWhiteboard extends BoardChromeBase<WhiteboardState, WbSelec
     return overflow;
   }
 
-  /** Commits an open editor before anything else changes the board. */
   #commitEditor(): void {
     if (this.mode.kind !== 'editing') return;
     const { itemId } = this.mode;
@@ -496,8 +455,6 @@ export class DpkBoardWhiteboard extends BoardChromeBase<WhiteboardState, WbSelec
     }
   }
 
-  /* ------------------------------------------------------------ pointers */
-
   #canvasEl(): HTMLElement | null {
     return this.renderRoot.querySelector<HTMLElement>('.wb-canvas');
   }
@@ -507,7 +464,6 @@ export class DpkBoardWhiteboard extends BoardChromeBase<WhiteboardState, WbSelec
     return { width: canvas?.clientWidth ?? 0, height: canvas?.clientHeight ?? 0 };
   }
 
-  /** A pointer position relative to the canvas element. */
   #local(event: ClientPoint): Point {
     const rect = this.#canvasEl()?.getBoundingClientRect();
     return rect === undefined
@@ -539,7 +495,6 @@ export class DpkBoardWhiteboard extends BoardChromeBase<WhiteboardState, WbSelec
     this.requestUpdate();
   }
 
-  /** Focus moves to the canvas, so its keys work. */
   #focusCanvas(): void {
     this.#canvasEl()?.focus({ preventScroll: true });
   }
@@ -795,8 +750,6 @@ export class DpkBoardWhiteboard extends BoardChromeBase<WhiteboardState, WbSelec
     event.preventDefault();
   }
 
-  /* ------------------------------------------------------------ mutations */
-
   #dispatch(input: ActionInput): boolean {
     const { target, payload } = input;
     if (typeof target === 'string') return false;
@@ -833,7 +786,6 @@ export class DpkBoardWhiteboard extends BoardChromeBase<WhiteboardState, WbSelec
     this.#dispatchAll(arrangeActions(this.items(), this.selectedIds, direction));
   }
 
-  /** Connectors first: deleting an item takes its connectors along, which would leave theirs stale. */
   #deleteSelection(): void {
     const state = this.items();
     const ids = this.selectedIds;
@@ -878,8 +830,6 @@ export class DpkBoardWhiteboard extends BoardChromeBase<WhiteboardState, WbSelec
     if (this.#dispatch(whiteboardAction.connect(id, from, to))) this.#select([id]);
   }
 
-  /* ------------------------------------------------------------- viewport */
-
   #setViewport(next: Viewport): void {
     this.#fitted = false;
     const clamped = constrainViewport(next, boardBounds(this.items().items), this.#canvasSize());
@@ -902,7 +852,6 @@ export class DpkBoardWhiteboard extends BoardChromeBase<WhiteboardState, WbSelec
     return true;
   }
 
-  /** The board, or the part of it a fit can show (see `focusRect`). */
   #boardFocus(): Rect | null {
     return focusRect(this.items().items, this.#canvasSize(), FIT_PADDING);
   }
@@ -915,7 +864,6 @@ export class DpkBoardWhiteboard extends BoardChromeBase<WhiteboardState, WbSelec
     this.#observed = canvas;
   }
 
-  /** The canvas changed size: place the view if it never was, and fit it again if the reader has not moved it. */
   #refit(): void {
     if (!this.#placed) {
       this.#placeView();
@@ -929,7 +877,6 @@ export class DpkBoardWhiteboard extends BoardChromeBase<WhiteboardState, WbSelec
     this.#fit(this.#boardFocus());
   }
 
-  /** The view opens on the whole board, once the canvas has a size. */
   #placeView(): void {
     if (this.#placed) return;
     const size = this.#canvasSize();

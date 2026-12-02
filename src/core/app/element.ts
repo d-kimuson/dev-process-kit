@@ -1,17 +1,12 @@
 /**
- * `<dpk-app>`: the document that holds the app's pages.
+ * The app is a view element whose definition routes every action to a page, so
+ * the shell is the ordinary one, once per document. Each child `<dpk-page>`
+ * holds one view or board and hands everything to the app through `PAGE_HOST`;
+ * the app mirrors each page's part of the draft back into it.
  *
- * The app is a view element whose definition routes every action to a page
- * (`definition.ts`), so the shell — header, review, draft, storage, brief,
- * questions, change notices and hash — is the ordinary one, once per
- * document. Each child `<dpk-page name="<id>">` holds exactly one view or
- * board and hands everything to the app through `PAGE_HOST`. The app mirrors
- * each page's part of the draft back into it, so a page renders the same
- * state and comment counts it would on its own.
- *
- * The switcher lists the pages of the app's state, not of its markup: a page
- * the draft adds gets an element the app makes for it, and a page the draft
- * removes is hidden until the agent takes it out.
+ * The switcher lists the pages of the app's state, not of its markup: a page the
+ * draft adds gets an element the app makes for it, and one the draft removes is
+ * hidden until the agent takes it out.
  */
 import { css, html, nothing, type CSSResultGroup, type PropertyDeclarations, type TemplateResult } from 'lit';
 import { LayoutTemplate } from 'lucide';
@@ -65,38 +60,30 @@ import { renderRail, type RailIntents, type RailTab } from './rail';
 import { renderSwitcherMenu, renderSwitcherTrigger, SWITCHER_ID, type SwitcherRow } from './switcher';
 import { boardEntryUrl, siblingEntryUrl } from './template-loader';
 
-/** A view or board a page can be added from, with the icon the switcher shows for its pages. */
 export type PageContent = {
-  /** Which tier it belongs to; picks the `dpk-view-` or `dpk-board-` tag. */
   readonly kind: 'view' | 'board';
-  /** The content's name (`usm`, `er-diagram`); `dpk-view-<name>` / `dpk-board-<name>` must be defined. */
   readonly name: string;
-  /** The label the add menu shows, read before the content's own element may even be loaded. */
+  /** Read before the content's own element may even be loaded. */
   readonly label: string;
   readonly icon: () => TemplateResult;
   /**
-   * Whether the "+" add menu offers an empty page of this content. Mirrors
-   * the content's own `ViewDefinition.addable` — kept here too so the menu
-   * can gate it before its entry is loaded. Defaults to `true`.
+   * Mirrors the content's own `ViewDefinition.addable`, kept here too so the
+   * menu can gate it before its entry is loaded. Defaults to `true`.
    */
   readonly addable?: boolean;
 };
 
 /**
- * A page as the app reaches it. Read structurally: each entry bundles its own
- * core, so a page may not share this module's classes.
+ * Read structurally: each entry bundles its own core, so a page may not share
+ * this module's classes.
  */
 type PageElementLike = HTMLElement & {
-  /** The view or board this page holds, once it is there. */
   readonly content: HTMLElement | null;
   readonly definition: AnyDefinition;
   /**
-   * `definition`, extended with this page content's own component-registered
-   * targets; the app's own `hasTarget` etc. delegate through this one when a
-   * page has it. Only `ViewElement` content does — a board (a diagram or
-   * `dpk-board-kanban` used as a page) is structurally a `PageElementLike`
-   * (`definition` + `api`) without one, so this stays optional and `#specs()`
-   * falls back to `definition` for it.
+   * `definition` extended with this page content's own component-registered
+   * targets. Only `ViewElement` content has one, so it stays optional and
+   * `#specs()` falls back to `definition`.
    */
   readonly liveDefinition?: AnyDefinition;
   readonly api: ViewApi<unknown>;
@@ -105,11 +92,8 @@ type PageElementLike = HTMLElement & {
   readonly componentSnapshot?: ComponentSnapshot | null;
   /** What the page found where its content belongs; `null` until it is inspected. */
   readonly contentState: PageContentState | null;
-  /** Resolves once the page knows what its content is (ready, empty or unavailable). */
   readonly ready: Promise<void>;
-  /** The page's content asks to render again (the page itself is a slot). */
   refreshContent(): void;
-  /** The app says this page's content now has its part of the draft and its navigation. */
   deliver(): void;
 };
 
@@ -117,11 +101,8 @@ const isPageElement = (element: Element): element is PageElementLike =>
   element instanceof HTMLElement && 'definition' in element && 'api' in element && appPageNameOf(element) !== null;
 
 /**
- * A page's content, as the app reads its settings: the page's own switches
- * (`ViewDefinition.settings`) and the sections it renders itself. Read
- * structurally, like `PageElementLike`, because each entry bundles its own
- * core — but only a view or board element (`ViewElement`) has them, which is
- * why a plain `HTMLElement` is narrowed with `in`.
+ * Read structurally, like `PageElementLike`: only a view or board element has
+ * them, which is why a plain `HTMLElement` is narrowed with `in`.
  */
 type SettingsContent = HTMLElement & {
   readonly settingsSections: readonly BoundSettingsSection[];
@@ -136,9 +117,8 @@ const isDefinition = (value: unknown): value is AnyDefinition =>
 const PAGE_GRILL_SELECTOR = `:scope > script[type="application/json"][${GRILL_ATTRIBUTE}]`;
 
 /**
- * A page's part of the app's draft, as the page itself knows its targets.
- * A page's questions are the app's (`grill:retry@<page>`), so what the draft
- * says about them stays with the app.
+ * A page's questions are the app's, so what the draft says about them stays with
+ * the app.
  */
 const sliceOf = (actions: readonly DraftAction[], page: string): readonly DraftAction[] =>
   actions.flatMap((action) => {
@@ -165,7 +145,7 @@ const isPopoverOpen = (element: Element): boolean => {
 
 const iconPage = lucide(LayoutTemplate);
 const SWITCHER_SIZE = { width: 240, height: 420 } as const;
-/** Long enough that the pointer can cross the gap from the trigger into the popover. */
+/** Long enough for the pointer to cross the gap from the trigger into the popover. */
 const SWITCHER_CLOSE_DELAY_MS = 220;
 
 const pageStyles = css`
@@ -173,12 +153,9 @@ const pageStyles = css`
     animation: none;
   }
 
-  /* The switcher trigger is a .dpk-chrome-action icon button in the header; its
-     popover is sized here, the rest of its rows reuse .dpk-settings as-is. With
-     two or more pages it widens to fit a quiet inline count next to the icon,
-     instead of the corner badge other icon buttons use for something unread
-     (there's nothing to read here, only to pick from). With one page, or none
-     shown, it stays the plain icon square. */
+  /* With two or more pages it widens to fit a quiet inline count next to the
+     icon, instead of the corner badge other icon buttons use for something
+     unread. With one page, or none shown, it stays the plain icon square. */
   .dpk-page-switcher-trigger {
     width: auto;
     min-width: 32px;
@@ -187,9 +164,8 @@ const pageStyles = css`
   }
 
   .dpk-page-switcher-count {
-    /* Inherits the trigger's own color (and its accent tint while the popover is
-       open) rather than a fixed token, so it stays legible in both states; the
-       lower opacity is what keeps it quiet next to the icon. */
+    /* Inherits the trigger's own color rather than a fixed token, so it stays
+       legible while the popover is open too. */
     color: inherit;
     opacity: 0.68;
     font-family: var(--dpk-mono);
@@ -208,7 +184,6 @@ const pageStyles = css`
     height: 16px;
   }
 
-  /* A page row of the switcher, with its optional remove button beside it. */
   .dpk-page-switcher-row {
     position: relative;
     display: flex;
@@ -219,8 +194,8 @@ const pageStyles = css`
     flex: 1 1 auto;
   }
 
-  /* The page shown now: its name is renamed where it is listed, so the row is
-     that name rather than a button that would only re-open the page it is on. */
+  /* The page shown is renamed where it is listed, so its row is that name rather
+     than a button that would only re-open the page it is on. */
   .dpk-page-switcher-option[data-current] {
     cursor: default;
     align-items: center;
@@ -265,7 +240,6 @@ const pageStyles = css`
     outline-offset: -2px;
   }
 
-  /* The page shown, with the column of pages page-nav asks for before it. */
   .dpk-app-body {
     flex: 1 1 0%;
     display: flex;
@@ -287,7 +261,6 @@ const pageStyles = css`
     gap: 2px;
   }
 
-  /* One page of the rail: its tab and, beside it, the controls a tab cannot hold. */
   .dpk-page-tab-item {
     position: relative;
     display: flex;
@@ -445,9 +418,8 @@ const pageStyles = css`
   }
 
   /*
-   * page-nav="sidebar-wide": the same pages, one row each, in a column the
-   * reader widens. The rail's rules above are left as they are and every row
-   * rule below overrides them, so neither column changes the other.
+   * page-nav="sidebar-wide": the rail's rules above are left as they are and
+   * every row rule below overrides them, so neither column changes the other.
    */
   .dpk-page-list {
     flex: 0 0 auto;
@@ -459,7 +431,6 @@ const pageStyles = css`
     overflow-y: auto;
   }
 
-  /* The rows share one set of columns, so every name starts where the others do. */
   .dpk-page-list .dpk-page-tabs {
     display: grid;
     grid-template-columns: auto minmax(0, 1fr) auto auto;
@@ -478,8 +449,7 @@ const pageStyles = css`
 
   /*
    * No side padding: a subgrid's own padding would shift its tracks off the
-   * rows'. The button's own text-align is the browser's centred default, and
-   * the name would inherit it rather than the row's start.
+   * rows'. The name would inherit the button's own centred text-align.
    */
   .dpk-page-list .dpk-page-tab {
     grid-column: 1 / -1;
@@ -497,7 +467,6 @@ const pageStyles = css`
     height: 16px;
   }
 
-  /* A row holds its name on one line; the whole of it is the row's title. */
   .dpk-page-list .dpk-page-tab-label {
     grid-column: 2;
     display: block;
@@ -508,7 +477,6 @@ const pageStyles = css`
     text-overflow: ellipsis;
   }
 
-  /* The page shown is renamed over its own name's column, at that column's width. */
   .dpk-page-list dpk-inline-edit.dpk-page-tab-label {
     position: relative;
     grid-column: 2;
@@ -523,7 +491,6 @@ const pageStyles = css`
     position: static;
     grid-column: 3;
     justify-self: end;
-    /* The row aligns its text to the start; the count is a circle, so its number sits in the middle. */
     text-align: center;
   }
 
@@ -538,7 +505,6 @@ const pageStyles = css`
     margin: 0 4px 0 2px;
   }
 
-  /* The "+" of a wide column names what it does, since the column has the room. */
   .dpk-page-list .dpk-page-add {
     display: flex;
     align-items: center;
@@ -554,8 +520,7 @@ const pageStyles = css`
 
   /*
    * The edge between the wide column and the page: a hit area straddling the
-   * border that takes no room of its own, with an accent line while hovered,
-   * focused or dragged.
+   * border that takes no room of its own.
    */
   .dpk-page-list-resizer {
     position: relative;
@@ -590,7 +555,6 @@ const pageStyles = css`
     outline: none;
   }
 
-  /* While dragging, the cursor stays put and nothing under the pointer reacts. */
   .dpk-app-body[data-resizing] {
     cursor: col-resize;
     user-select: none;
@@ -600,8 +564,7 @@ const pageStyles = css`
     pointer-events: none;
   }
 
-  /* With a column, the header's switcher shows only where the column does not: a
-     phone has no column to spare. */
+  /* A phone has no column to spare, so the header's switcher shows there. */
   .dpk-page-switcher-narrow {
     display: none;
   }
@@ -632,7 +595,7 @@ const pageStyles = css`
     min-height: 0;
   }
 
-  /* Important: the app.s own CSS often gives a page display: block. */
+  /* The app's own CSS often gives a page display: block. */
   ::slotted([hidden]) {
     display: none !important;
   }
@@ -640,10 +603,8 @@ const pageStyles = css`
 
 export class AppElement extends ViewElement<AppState> {
   /**
-   * The shell's chrome, plus the dialog frame its confirmation draws. The app
-   * owns the screen's header row and its floating menu, so their styles are
-   * part of this set too: `static styles` replaces — not merges with — the
-   * `ViewElement` one.
+   * `static styles` replaces — not merges with — the `ViewElement` one, so every
+   * set the app needs is listed here.
    */
   static override styles: CSSResultGroup = [
     chromeStyles,
@@ -658,47 +619,37 @@ export class AppElement extends ViewElement<AppState> {
   };
 
   /**
-   * `page-nav="none"` draws no page nav at all: no switcher, no "+" — the
-   * app's own header (comment, history, …) still shows, for a document
-   * embedded where pages are chosen some other way (a catalog's own
-   * showcase). `page-nav="sidebar"` lists the pages in a rail beside the page
-   * shown, for a document of many pages, in place of the header's switcher;
-   * `page-nav="sidebar-wide"` lists the same pages one per row in a column the
-   * reader can widen, for pages named in longer words. Absent (or any other
-   * value) switches pages from a control in the header — the app's base form
-   * for every document of several pages.
+   * `none` draws no page nav at all (the app's own header still shows), for a
+   * document embedded where pages are chosen some other way; `sidebar` lists the
+   * pages in a rail beside the page, `sidebar-wide` one per row in a column the
+   * reader can widen. Absent or unknown switches pages from a control in the
+   * header.
    */
   declare pageNav: string | null;
 
   #pagesReady = false;
-  /** Set once the app's own draft exists; pages find no host before that. */
+  /** Pages find no host before the app's own draft exists. */
   #started = false;
-  /** The pages the app's base was last read from, so only a real change re-reads it. */
+  /** Only a real change re-reads the base. */
   #baseIds = '';
-  /** The pages the questions were last read from. */
   #askingIds = '';
-  /** The app draft each page was last given, so a render that changed nothing gives nothing. */
+  /** A render that changed nothing gives a page nothing. */
   #mirrored = new WeakMap<PageElementLike, readonly DraftAction[]>();
-  /** Whether each page has read its base: a page is given its part of the draft only after that. */
+  /** A page is given its part of the draft only after it has read its base. */
   readonly #ready = new WeakMap<PageElementLike, boolean>();
   readonly #catalogs = new Map<Locale, readonly AnyDefinition[]>();
-  /** One dynamic import per view name, so a second click before it settles does not import it twice. */
+  /** One import per view name, so a second click before it settles does not import it twice. */
   readonly #pendingImports = new Map<string, Promise<unknown>>();
   #host: PageHost | undefined;
-  /** The app's navigation as of the last `dpk-navigate` handed to its pages. */
   #lastPageNavigation: Navigation | null = null;
-  /** Whether the switcher popover is open. */
   #switcherOpen = false;
-  /** Within the open switcher, whether it shows addable content instead of the app's pages. */
   #switcherAdding = false;
-  /** Whether the page column's "+" opened the popover, which then stands beside the column. */
   #switcherFromColumn = false;
   #switcherCloseTimer: ReturnType<typeof setTimeout> | undefined;
   readonly #popovers = new PopoverController(this);
   /**
-   * The width the reader gave the wide column of pages (`page-nav="sidebar-wide"`),
-   * kept with the document's own view state rather than in its draft: how wide a
-   * column suits this reader is how they look at the document, not a change to it.
+   * Kept with the document's own view state, not in its draft: how wide a column
+   * suits this reader is how they look at the document, not a change to it.
    */
   readonly #pageListWidth = new SidebarResizeController(this, {
     persistKey: () => {
@@ -729,12 +680,12 @@ export class AppElement extends ViewElement<AppState> {
     });
   }
 
-  /** The views and boards a page can be added from; an app without them offers no "+". */
+  /** An app without them offers no "+". */
   protected pageContents(): readonly PageContent[] {
     return [];
   }
 
-  /** The app's base is only its title, and an untitled app is a whole document. */
+  /** An untitled app is still a whole document. */
   protected override baseOptional(): boolean {
     return true;
   }
@@ -878,7 +829,6 @@ export class AppElement extends ViewElement<AppState> {
     return Array.from(this.children).filter(isPageElement);
   }
 
-  /** The pages written in the app's markup, apart from the ones the app made for the draft. */
   #markupPages(): readonly PageElementLike[] {
     return this.#pages().filter((page) => !page.hasAttribute(DRAFT_PAGE_ATTRIBUTE));
   }
@@ -913,7 +863,6 @@ export class AppElement extends ViewElement<AppState> {
     };
   }
 
-  /** Reads the document's base again: a page became renderable, or the markup's pages changed. */
   #refreshBase(): void {
     this.#mirrored = new WeakMap();
     this.controller.setBase({ ...this.controller.base, ...this.#base() });
@@ -933,9 +882,8 @@ export class AppElement extends ViewElement<AppState> {
   }
 
   /**
-   * The definitions of the views and boards a page can be added from, in the
-   * app's language. A definition is read from an element of its own, never
-   * connected, since each entry bundles its own copy.
+   * A definition is read from an element of its own, never connected, since each
+   * entry bundles its own copy.
    */
   #catalog(): readonly AnyDefinition[] {
     const locale = this.locale;
@@ -951,7 +899,6 @@ export class AppElement extends ViewElement<AppState> {
     return definitions;
   }
 
-  /** A content's definition, read from an element of its own; `undefined` while its entry is not loaded. */
   #definitionFor(kind: 'view' | 'board', name: string, locale: Locale): AnyDefinition | undefined {
     const tag = `${kind === 'view' ? 'dpk-view' : 'dpk-board'}-${name}`;
     if (customElements.get(tag) === undefined) return undefined;
@@ -962,16 +909,13 @@ export class AppElement extends ViewElement<AppState> {
   }
 
   /**
-   * The contents the "+" menu offers: those the catalog does not mark
-   * unaddable, whether or not their entry is loaded. A view and a board each
-   * live in an entry that is a sibling of the running one, so a pick can load
-   * it ([`template-loader.ts`](template-loader.ts)).
+   * Whether or not their entry is loaded: a view and a board each live in an
+   * entry that is a sibling of the running one, so a pick can load it.
    */
   #addableContents(): readonly PageContent[] {
     return this.pageContents().filter((content) => content.addable !== false && this.#reachable(content));
   }
 
-  /** Whether the content's entry can be loaded now: it is here, or it is one of the running entry's siblings. */
   #reachable(content: PageContent): boolean {
     const tag = `${content.kind === 'view' ? 'dpk-view' : 'dpk-board'}-${content.name}`;
     if (customElements.get(tag) !== undefined) return true;
@@ -982,11 +926,9 @@ export class AppElement extends ViewElement<AppState> {
   }
 
   /**
-   * The clicked content's definition, loading its entry first when its element
-   * is not registered yet — every entry of one version ships as a sibling of
-   * the running one ([ADR](../../../dev-docs/adr/20260920_per-template-entries.md)),
-   * so an app that loaded any entry can still reach another view's entry or
-   * `boards.js` by URL. Concurrent clicks for the same entry share one import.
+   * Every entry of one version ships as a sibling of the running one, so an app
+   * that loaded any entry can still reach another view's entry or `boards.js` by
+   * URL. Concurrent clicks for the same entry share one import.
    */
   async #ensureContent(content: PageContent): Promise<AnyDefinition | undefined> {
     const locale = this.locale;
@@ -995,7 +937,6 @@ export class AppElement extends ViewElement<AppState> {
     const entryUrl = announcedEntryUrl();
     const url = content.kind === 'view' ? siblingEntryUrl(content.name, entryUrl) : boardEntryUrl(entryUrl);
     if (url === null) return undefined;
-    // One import per entry: every board shares `boards.js`, every view its own.
     const key = content.kind === 'view' ? `view:${content.name}` : 'boards';
     let pending = this.#pendingImports.get(key);
     pending ??= import(/* @vite-ignore */ url);
@@ -1011,7 +952,6 @@ export class AppElement extends ViewElement<AppState> {
     return this.#definitionFor(content.kind, content.name, locale);
   }
 
-  /** Resolves the clicked content's definition (loading it first if needed) and adds a page of it. */
   async #onAddContent(content: PageContent): Promise<void> {
     const definition = await this.#ensureContent(content);
     if (definition !== undefined) this.#addPage(content);
@@ -1031,7 +971,6 @@ export class AppElement extends ViewElement<AppState> {
     );
   }
 
-  /** The draft starts once every page is upgraded and has read its own base. */
   protected override pendingStart(): Promise<void> | null {
     if (this.#pagesReady) return null;
     return this.#whenPagesReady().then(() => {
@@ -1059,10 +998,9 @@ export class AppElement extends ViewElement<AppState> {
   }
 
   /**
-   * Pages may come and go after the app started (a page streamed in, a page
-   * taken out). The app's base is re-read from the pages its markup now
-   * holds, so the work on a page that is gone turns stale instead of
-   * vanishing. The pages the app makes for the draft are not its base.
+   * The base is re-read from the pages the markup now holds, so the work on a
+   * page that is gone turns stale instead of vanishing. The pages the app makes
+   * for the draft are not its base.
    */
   #onPagesChange(): void {
     if (!this.#started) return;
@@ -1079,7 +1017,6 @@ export class AppElement extends ViewElement<AppState> {
     return this.querySelector(`:scope > ${selector}`);
   }
 
-  /** The app asks its own questions and those of every page its markup holds. */
   protected override readGrill(): Grill {
     const own = super.readGrill();
     const asking = this.#askingPages();
@@ -1096,7 +1033,6 @@ export class AppElement extends ViewElement<AppState> {
     );
   }
 
-  /** The pages of the markup the draft still holds; a page it removed asks nothing. */
   #askingPages(): readonly PageElementLike[] {
     const pages = this.#markupPages();
     if (!this.#started) return pages;
@@ -1108,7 +1044,7 @@ export class AppElement extends ViewElement<AppState> {
     return refCandidates(token, pageOfMark(mark));
   }
 
-  /** The page fills the main column; a page scrolls or pans inside itself. */
+  /** A page scrolls or pans inside itself. */
   protected override get mainLayout(): 'flow' | 'fill' {
     return 'fill';
   }
@@ -1125,14 +1061,13 @@ export class AppElement extends ViewElement<AppState> {
     return state.layout.find((entry) => entry.id === navigation[PAGE_KEY]);
   }
 
-  /** The nav the author asked for; an unknown value is the header's switcher. */
   #nav(): PageNav {
     return parsePageNav(this.pageNav);
   }
 
   protected override renderRegions(context: ViewRenderContext<AppState>): ShellRegions {
-    // The pages themselves and, when the author asks for it, their column; the
-    // title (with the author's `slot="header"` markup) is the shell's own.
+    // Only the pages and their column: the title, with the author's
+    // `slot="header"` markup, is the shell's own.
     const column = pageColumnOf(this.#nav());
     const main = html`<div
       class="dpk-app-body"
@@ -1145,12 +1080,6 @@ export class AppElement extends ViewElement<AppState> {
     return { main };
   }
 
-  /**
-   * The column of pages `page-nav` asks for: the rail of icon tabs or the wider
-   * list of rows, with the edge that resizes it. Both are the app's pages, named
-   * and managed as the switcher names them, so the two differ only in how they
-   * are drawn ([`rail.ts`](rail.ts)).
-   */
   #renderPageColumn(context: ViewRenderContext<AppState>): TemplateResult | typeof nothing {
     const column = pageColumnOf(this.#nav());
     const layout = context.state.layout;
@@ -1161,7 +1090,6 @@ export class AppElement extends ViewElement<AppState> {
     return column === 'rail' ? nav : html`${nav}${this.#renderPageListResizer(messages)}`;
   }
 
-  /** One tab (or row) per page of the app's state, each carrying its part of the draft's count. */
   #pageTabs(context: ViewRenderContext<AppState>, messages: AppMessages): readonly RailTab[] {
     const layout = context.state.layout;
     const active = this.#activeEntry(context.state, context.navigation);
@@ -1190,7 +1118,6 @@ export class AppElement extends ViewElement<AppState> {
     });
   }
 
-  /** What a tab does: switch to it (following the focus when a key moved there), and add a page from the "+". */
   #pageIntents(messages: AppMessages): RailIntents {
     const addable = this.#addableContents();
     return {
@@ -1214,8 +1141,8 @@ export class AppElement extends ViewElement<AppState> {
   }
 
   /**
-   * The edge the reader drags (or focuses and moves with the arrow keys) to give
-   * the wide column its width: the shell's sidebar edge, over this column.
+   * Dragged, or focused and moved with the arrow keys, to give the wide column its
+   * width.
    */
   #renderPageListResizer(messages: AppMessages): TemplateResult {
     const resize = this.#pageListWidth;
@@ -1240,7 +1167,6 @@ export class AppElement extends ViewElement<AppState> {
     ></div>`;
   }
 
-  /** The column's "+": the switcher's popover, opened straight on what a page can be added from. */
   #toggleColumnAdd(): void {
     if (this.#switcherOpen) {
       this.#closeSwitcher();
@@ -1254,9 +1180,8 @@ export class AppElement extends ViewElement<AppState> {
   }
 
   /**
-   * The header's lead: the switcher trigger ahead of the page's title, so the
-   * trigger never moves as a page is added or renamed, and, while it is open,
-   * the popover of the app's pages.
+   * The trigger comes ahead of the page's title, so it never moves as a page is
+   * added or renamed.
    */
   protected override renderHeaderLead(context: ViewRenderContext<AppState>): TemplateResult | typeof nothing {
     if (this.#nav() === 'none') return nothing;
@@ -1266,11 +1191,9 @@ export class AppElement extends ViewElement<AppState> {
   }
 
   /**
-   * The switcher trigger — one icon in the header that opens the popover of the
-   * app's pages on hover, click or focus, "+" its last row — and, while open,
-   * that popover. The page shown is named in the trigger's own label and
-   * marked in the list, rather than written out beside it: the header names the
-   * document, not the page.
+   * The page shown is named in the trigger's own label and marked in the list,
+   * rather than written out beside it: the header names the document, not the
+   * page.
    */
   #renderPageSwitcher(
     layout: readonly PageEntry[],
@@ -1304,7 +1227,6 @@ export class AppElement extends ViewElement<AppState> {
     return layout.findIndex((candidate) => candidate.id === entry.id);
   }
 
-  /** The switcher's rows: the app's pages, or — past its trailing "+" — the views and boards it can add. */
   #switcherRows(
     layout: readonly PageEntry[],
     active: PageEntry | undefined,
@@ -1370,11 +1292,9 @@ export class AppElement extends ViewElement<AppState> {
   }
 
   /**
-   * Moves focus into the add view once it has rendered in place of the page list (#86). The
-   * "+" row that was just clicked does not survive that swap (the row sets differ in length), so
-   * the browser drops focus to nothing of its own accord; without somewhere to land it inside the
-   * menu, that reads as a press outside and schedules the whole menu closed (`@focusin` on the
-   * menu is what cancels that schedule once this focus lands).
+   * The "+" row that was just clicked does not survive the swap (the row sets
+   * differ in length), so the browser drops focus to nothing of its own accord;
+   * without somewhere to land inside the menu, that reads as a press outside.
    */
   #focusFirstSwitcherRowAfterUpdate(): void {
     void this.updateComplete.then(() => {
@@ -1382,7 +1302,6 @@ export class AppElement extends ViewElement<AppState> {
     });
   }
 
-  /** The page's own name, dispatched like any other change of the draft. */
   #renamePage(id: string, name: string): void {
     this.dispatch({ type: 'RENAME_PAGE', target: APP_WIDE_TARGET, payload: { page: id, label: name } });
   }
@@ -1416,8 +1335,7 @@ export class AppElement extends ViewElement<AppState> {
   }
 
   /**
-   * The active page content's sections, after the kit's `display` section: a
-   * page's settings belong to the content the page holds, and only that
+   * A page's settings belong to the content the page holds, and only that
    * content knows its own state.
    */
   protected override renderSettingsSections(
@@ -1433,9 +1351,8 @@ export class AppElement extends ViewElement<AppState> {
   }
 
   /**
-   * The active page content's switches, flipped on that content rather than on
-   * the app: a page's settings are a change of the page's own part of the
-   * draft, exactly as its template dispatches them on its own.
+   * Flipped on that content rather than on the app: a page's settings are a
+   * change of the page's own part of the draft.
    */
   protected override settingsSwitches(context: ViewRenderContext<AppState>): SettingsSwitches | null {
     const entry = this.#activeEntry(context.state, context.navigation);
@@ -1446,12 +1363,10 @@ export class AppElement extends ViewElement<AppState> {
     return { settings, flip: (input) => void page.api.dispatch(input) };
   }
 
-  /** The page element of one entry, once it is there. */
   #pageOf(id: string): PageElementLike | undefined {
     return this.#pages().find((element) => this.#nameOf(element) === id);
   }
 
-  /** The content of the page the reader is on, whose settings the panel shows. */
   #settingsContent(context: ViewRenderContext<AppState>): SettingsContent | null {
     const entry = this.#activeEntry(context.state, context.navigation);
     const content = (entry === undefined ? undefined : this.#pageOf(entry.id))?.content ?? null;
@@ -1459,9 +1374,9 @@ export class AppElement extends ViewElement<AppState> {
   }
 
   /**
-   * A page's label in the switcher: its own, given one, or else a fallback
-   * that is never the content's name — the app's title for the first page,
-   * an ordinal for the rest, since only the first can stand for the document.
+   * The fallback is never the content's name — the app's title for the first
+   * page, an ordinal for the rest, since only the first can stand for the
+   * document.
    */
   #switcherLabel(entry: PageEntry, index: number, title: string): string {
     const definition = this.#definitionOf(entry);
@@ -1500,9 +1415,9 @@ export class AppElement extends ViewElement<AppState> {
   }
 
   /**
-   * A page the draft added is taken back with everything the draft says about
-   * it; a page of the app's markup leaves through a change of the draft, so
-   * the agent takes it out.
+   * A page of the app's markup leaves through a change of the draft, so the agent
+   * takes it out; one the draft added is taken back here with everything the
+   * draft says about it.
    */
   #removePage(id: string): void {
     const actions = this.controller.actions;
@@ -1516,9 +1431,7 @@ export class AppElement extends ViewElement<AppState> {
       this.dispatch({ type: 'REMOVE_PAGE', target: APP_WIDE_TARGET, payload: { page: id } });
       return;
     }
-    // The page is gone, so is everything the draft said about it: its own
-    // actions, and the app-wide ones that name it (a rename targets no page
-    // in its target, only in its payload).
+    // A rename names its page only in its payload, so its target cannot say.
     for (const action of actions) {
       if (belongsToPage(action, id)) this.removeAction(action.id);
     }
@@ -1541,11 +1454,6 @@ export class AppElement extends ViewElement<AppState> {
     });
   }
 
-  /**
-   * Makes the pages the draft added and drops the ones it no longer adds,
-   * shows the active page, and gives each page its part of the draft and a
-   * chance to read the app's navigation, theme and language again.
-   */
   #syncPages(): void {
     if (!this.#pagesReady) return;
     const layout = this.api.state.layout;
@@ -1573,15 +1481,12 @@ export class AppElement extends ViewElement<AppState> {
       page.refreshContent();
       page.deliver();
     }
-    // The settings show the active page's own sections, and they read that
-    // page's state — which the page only takes in here, after this render drew
-    // the settings. One more render of the app, with the page's fresh state, is
-    // what makes an edit inside the open settings show itself (a status it
-    // just added, a name it just changed) instead of waiting for a reopen.
+    // The settings read the page's state, which the page only takes in here,
+    // after this render drew the settings: one more render with that state is what
+    // makes an edit inside the open settings show itself.
     if (handed && this.settingsShown) this.requestUpdate();
   }
 
-  /** An element for a page the draft added; it starts from its content's empty base. */
   #makePage(entry: PageEntry): void {
     const pageTag = 'dpk-page';
     const contentTag = `${entry.kind === 'view' ? 'dpk-view' : 'dpk-board'}-${entry.content}`;

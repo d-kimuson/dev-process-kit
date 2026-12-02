@@ -1,12 +1,3 @@
-/**
- * `<dpk-line-chart>` — a data-driven line chart.
- *
- * The data is one object (`data` property) or a `script[type="application/json"]`
- * child: `series` are the lines, `guides` the auxiliary lines, `marks` the
- * moments ruled through the plot, and `xAxis`/`yAxis` name the axes and may pin
- * the vertical range. The drawing is the chart atom's shape; this element only
- * turns numbers into an SVG.
- */
 import {
   css,
   html,

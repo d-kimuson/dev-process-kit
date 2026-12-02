@@ -18,18 +18,15 @@ import {
 const coordinate = v.pipe(v.number(), v.finite());
 const size = v.pipe(v.number(), v.finite(), v.minValue(MIN_ITEM_SIZE));
 
-/** The page-wide target that additions hang off. */
 export const BOARD_TARGET = { type: 'page', id: 'whiteboard' } as const;
 
 export const whiteboardActions = {
   ADD_ITEM: defineAction('ADD_ITEM', 'page', itemSchema, { dedupeKey: entityDedupeKey }),
-  /** A frame's title, every other item's body text. */
   SET_ITEM_TEXT: defineAction('SET_ITEM_TEXT', 'item', v.object({ text: v.string() })),
   MOVE_ITEM: defineAction('MOVE_ITEM', 'item', v.object({ x: coordinate, y: coordinate })),
   RESIZE_ITEM: defineAction('RESIZE_ITEM', 'item', v.object({ w: size, h: size })),
   SET_ITEM_COLOR: defineAction('SET_ITEM_COLOR', 'item', v.object({ color: v.picklist(WB_COLORS) })),
   SET_ITEM_FONT_SIZE: defineAction('SET_ITEM_FONT_SIZE', 'item', v.object({ fontSize: v.picklist(WB_FONT_SIZES) })),
-  /** Stacking order: just in front of the `after` item, or behind everything for `null`. */
   REORDER_ITEM: defineAction(
     'REORDER_ITEM',
     'item',
@@ -58,12 +55,10 @@ export const whiteboardActions = {
   DELETE_CONNECTOR: defineAction('DELETE_CONNECTOR', 'connector', v.object({})),
 } satisfies ActionSpecs;
 
-/** The discriminated union of this template's actions. */
 export type WhiteboardAction = ViewAction<typeof whiteboardActions>;
 
 const item = (id: string) => ({ type: 'item', id });
 
-/** Action builders the board (and tests) dispatch. */
 export const whiteboardAction = {
   addItem: (payload: v.InferInput<typeof itemSchema>): ActionInput => ({
     type: 'ADD_ITEM',

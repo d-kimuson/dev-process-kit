@@ -20,7 +20,6 @@ describe('announce', () => {
     announce('0.3.0', ['prototype'], 'dpk-version', 'https://host/views/prototype.js');
     announce('0.3.0', [], 'dpk-version', 'https://host/components.js');
 
-    // Still the template entry's own URL: a sibling view entry resolves against this one, not components.js's.
     expect(announcedEntryUrl()).toBe('https://host/views/prototype.js');
   });
 
@@ -31,7 +30,6 @@ describe('announce', () => {
     const { views, entryUrl } = (window as unknown as { devProcessKit: { views: readonly string[]; entryUrl: string } })
       .devProcessKit;
     expect(views).toEqual(['usm', 'event-storming']);
-    // Both name views: the later entry's own URL wins, and it still resolves siblings correctly.
     expect(entryUrl).toBe('https://host/views/event-storming.js');
   });
 });

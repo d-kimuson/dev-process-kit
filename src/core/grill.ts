@@ -4,14 +4,7 @@ import type { ActionDescriptor, ActionInput, ActionTarget, DraftAction } from '.
 
 import { entityIdSchema } from './schema';
 
-/**
- * Grill (ADR 20261016_grill-in-core): questions the agent asks the reader on
- * any page, to settle what is still open before building on it. The questions
- * are a block of their own after the base data
- * (`<script type="application/json" data-dpk-grill>`), so every template can
- * carry them; the answers are core-owned draft actions, so they travel with the
- * reader's changes and comments in one hand-off.
- */
+/** Questions the agent asks the reader, in a `<script type="application/json" data-dpk-grill>` block so every template can carry them. */
 export const GRILL_ATTRIBUTE = 'data-dpk-grill';
 
 /** `grill:<question id>`: what an answer (or a comment) on a question targets. */
@@ -23,20 +16,14 @@ export const ANSWER_ACTION = 'answer';
 /** Marks page content a question is about: `data-grill-questions="Q1 Q4"` (references, space-separated). */
 export const GRILL_QUESTIONS_ATTRIBUTE = 'data-grill-questions';
 
-/**
- * The `questions` field a template's card or a diagram's node may carry in its
- * data: the question references it is about (`"Q1 Q4"`), rendered as
- * `data-grill-questions` on that card.
- */
+/** The question references a card or node is about (`"Q1 Q4"`). */
 export const questionRefsSchema = v.exactOptional(v.string());
 
-/** The `data-grill-questions` value for a card's `questions`, or `undefined` when it names none. */
 export const grillMark = (questions: string | undefined): string | undefined => {
   const value = questions?.trim();
   return value === undefined || value === '' ? undefined : value;
 };
 
-/** `{ questions }` to spread into a card's model or view model, or nothing when it names none. */
 export const grillMarkEntry = (questions: string | undefined): { readonly questions?: string } => {
   const mark = grillMark(questions);
   return mark === undefined ? {} : { questions: mark };
@@ -53,7 +40,6 @@ export type GrillQuestion = {
   readonly ref: string;
   readonly title: string;
   readonly description: string | null;
-  /** One-line provocation shown with the question. */
   readonly note: string | null;
   readonly options: readonly GrillOption[];
   readonly freeText: boolean;
@@ -63,7 +49,7 @@ export type GrillAnswer =
   | { readonly kind: 'option'; readonly optionId: string }
   | { readonly kind: 'free'; readonly text: string };
 
-/** Keyed by question id. An unanswered question has no entry at all. */
+/** An unanswered question has no entry. */
 export type GrillAnswers = Readonly<Record<string, GrillAnswer>>;
 
 /** A question from an earlier round, with the answer the agent recorded (`null`: left unanswered). */
@@ -71,10 +57,7 @@ export type GrillPastQuestion = GrillQuestion & {
   readonly answer: GrillAnswer | null;
 };
 
-/**
- * An earlier round of questions. The agent keeps it when it asks the next
- * round, so the reader can look back; nothing can answer it again.
- */
+/** An earlier round; nothing can answer it again. */
 export type GrillRound = {
   /** Display label in the round select. Defaults to `v<1-based position>`. */
   readonly label: string;
@@ -226,8 +209,6 @@ export const nextOpenQuestion = (grill: Grill, answers: GrillAnswers, currentId:
   return order.find((question) => !isAnswered(question, answers[question.id]))?.id ?? null;
 };
 
-/* ------------------------------------------------------------ answer actions */
-
 /**
  * A question id as an answer targets it. A page that gathers its boards'
  * questions qualifies each with its board (`retry@scope`), so the id may carry
@@ -269,21 +250,13 @@ export const answerPayload = (action: DraftAction): AnswerPayload | null => {
   return parsed.success ? parsed.output : null;
 };
 
-/**
- * Answers depend on nothing else in the draft, so a new answer replaces the
- * question's last one wherever it stands. Answering and clearing again then
- * leaves nothing behind once the clear turns out to change nothing.
- */
+/** Answers depend on nothing else in the draft, so a new answer replaces the question's last one wherever it stands. */
 export const replaceAnswer = (actions: readonly DraftAction[], action: DraftAction): DraftAction[] => [
   ...actions.filter((existing) => !(isAnswerAction(existing) && existing.target.id === action.target.id)),
   action,
 ];
 
-/**
- * The answers after one answer action, the same object when it changes
- * nothing, or `null` when it does not apply to these questions (the question
- * or the option is gone, or free text is off), which makes the action stale.
- */
+/** The same object when the answer changes nothing, `null` when it does not apply (the question or option is gone, or free text is off), which makes the action stale. */
 export const applyAnswer = (grill: Grill, answers: GrillAnswers, action: DraftAction): GrillAnswers | null => {
   const question = findQuestion(grill, action.target.id);
   const payload = answerPayload(action);

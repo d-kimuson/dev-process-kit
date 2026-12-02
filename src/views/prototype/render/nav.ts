@@ -34,17 +34,12 @@ import {
 } from '../present';
 import { PROTOTYPE_VIEWS, prototypeViewOf, viewPatch, type PrototypeView } from '../view-mode';
 
-/** The nav's own selects: which app, which activity, which user story. */
 export type NavSelects = {
   readonly app: SelectController;
   readonly activity: SelectController;
   readonly story: SelectController;
 };
 
-/**
- * The view switch, then the scenario view's Activity select -> UserStory select
- * -> step list of the selected story, or the app view's screens.
- */
 export const renderNav = (
   context: ViewRenderContext<PrototypeState>,
   m: PrototypeMessages,
@@ -70,7 +65,6 @@ export const renderNav = (
 const VIEW_NAME = { scenario: 'viewScenario', app: 'viewApp' } as const;
 const VIEW_HINT = { scenario: 'viewScenarioHint', app: 'viewAppHint' } as const;
 
-/** Scenario or app: a pair of links, since the view is a place in the hash. */
 const renderViewSwitch = (
   context: ViewRenderContext<PrototypeState>,
   m: PrototypeMessages,
@@ -89,11 +83,6 @@ const renderViewSwitch = (
   )}
 </nav>`;
 
-/**
- * The screens of one app, picked with a select when the product has several:
- * its web pages as URL trees, then the screens outside the browser. The one on
- * stage is current, and its description follows.
- */
 const renderAppScreens = (
   context: ViewRenderContext<PrototypeState>,
   m: PrototypeMessages,
@@ -153,7 +142,6 @@ const renderAppScreens = (
   `;
 };
 
-/** Which app to show; picking one opens its first screen. */
 const renderAppSelect = (
   context: ViewRenderContext<PrototypeState>,
   m: PrototypeMessages,
@@ -176,14 +164,9 @@ const renderAppSelect = (
 
 type ScreenRow = {
   readonly context: ViewRenderContext<PrototypeState>;
-  /** The screen on stage. */
   readonly currentId: string | undefined;
 };
 
-/**
- * One path of the tree: a row per screen at it (a bare path when none, except
- * the root, which the origin heading stands for), then the paths below.
- */
 const renderTreeNode = (row: ScreenRow, node: ScreenTreeNode, depth: number): TemplateResult => html`<li
   class="tree-node"
 >
@@ -229,7 +212,6 @@ const screenPatch = (entry: AppScreen): Readonly<Record<string, string | null>> 
 const screenHref = (context: ViewRenderContext<PrototypeState>, entry: AppScreen): string =>
   context.hashFor(screenPatch(entry));
 
-/** Comments on the screen and on the UI of its renditions. */
 const renderNotes = (context: ViewRenderContext<PrototypeState>, entry: AppScreen): TemplateResult | typeof nothing => {
   const notes =
     context.commentCount({ type: 'screen', id: entry.screen.id }) +
@@ -242,7 +224,6 @@ const renderNotes = (context: ViewRenderContext<PrototypeState>, entry: AppScree
 
 const hostOf = (origin: string): string => origin.replace(/^[a-z][a-z0-9+.-]*:\/\//i, '');
 
-/** Activity select -> UserStory select -> step list of the selected story. */
 const renderScenarioNav = (
   context: ViewRenderContext<PrototypeState>,
   m: PrototypeMessages,
@@ -357,7 +338,6 @@ const renderScenarioNav = (
   `;
 };
 
-/** The screens the step shows: each a way into the app view, with what the screen is for. */
 const renderStepScreens = (
   context: ViewRenderContext<PrototypeState>,
   m: PrototypeMessages,
@@ -390,7 +370,6 @@ const renderStepScreens = (
   </div>`;
 };
 
-/** Appends a step to the story and navigates to it. */
 export const addStep = (context: ViewRenderContext<PrototypeState>, m: PrototypeMessages, storyId: string): void => {
   const id = createEntityId('new-step', allStepIds(context.state));
   const outcome = context.dispatch(prototypeAction.addStep(storyId, id, m.newStepName));

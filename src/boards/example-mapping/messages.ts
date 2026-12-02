@@ -36,32 +36,26 @@ const READINESS_LABEL_JA: Record<StoryReadiness, string> = {
 export const exampleMappingMessages = defineMessages({
   en: {
     heading: 'Example Mapping',
-    /** The four card kinds, board order: Story / Rule / Example / Question. */
     kindLabel: (kind: MappingCardKind) => KIND_LABEL_EN[kind],
     readinessLabel: (readiness: StoryReadiness) => READINESS_LABEL_EN[readiness],
     map: 'Map',
 
-    // --------------------------------------------------------- empty board
     noStoriesTitle: 'No stories yet',
     noStoriesBody:
       'Place one story (yellow), then line up the rules (blue) that accept it beneath it. For each rule, stack examples (green) in the top area and open questions (red) in the bottom area.',
     firstStory: '+ First story',
     addStoryButton: '+ Story',
 
-    // ------------------------------------------------------------- areas
     noExamples: 'No examples yet',
     noQuestions: 'No open questions',
 
-    // -------------------------------------------------------------- card
     nameField: (kindLabel: string) => `${kindLabel} name`,
 
-    // ------------------------------------------------------- new cards
     newStory: 'New story',
     newRule: 'New rule',
     newExample: 'New example',
     newQuestion: 'New question',
 
-    // ---------------------------------------------------- action titles
     storyRenamedTitle: 'Renamed the story',
     storyDescriptionUpdatedTitle: 'Updated the story’s description',
     storyReorderedTitle: 'Reordered the story',
@@ -86,7 +80,6 @@ export const exampleMappingMessages = defineMessages({
     questionAddedTitle: 'Added a question',
     questionDeletedTitle: 'Deleted the question',
 
-    // -------------------------------------------------- action summaries
     arrowTo: (after: string) => `→ “${after}”`,
     arrowFrom: (before: string, after: string) => `“${before}” → “${after}”`,
     added: (name: string) => `+ “${name}”`,
@@ -94,7 +87,6 @@ export const exampleMappingMessages = defineMessages({
     toTop: '→ To the top',
     afterPlacement: (after: string) => `→ After “${after}”`,
 
-    // -------------------------------------------------------- comment targets
     wholeMap: 'Whole map',
   },
   ja: {

@@ -16,12 +16,6 @@ import {
   resolvePrototypeNavigation,
 } from './present';
 
-/**
- * The product's screens live under the app they belong to; a scenario step
- * lays out what the user sees as panes, each a screen of the product or a
- * material only the story knows (a memo, a FAX). See the ADR
- * `20261009_prototype-screens-apart-from-scenarios.md`.
- */
 const base = (overrides: Record<string, unknown> = {}): unknown => ({
   apps: [
     {
@@ -217,10 +211,6 @@ describe('prototype screens', () => {
   });
 });
 
-/**
- * A shop and its admin console, and two stories: the buyer orders, and the
- * operator handles a refund with a FAX and a memo at hand.
- */
 const product = () =>
   parsePrototypeBase({
     apps: [
@@ -403,7 +393,6 @@ describe('prototype navigation to a screen', () => {
       screen: 'cart',
       preview: 'cart-desktop',
     });
-    // an unknown rendition falls back to the first
     expect(resolve({ view: 'app', screen: 'cart', preview: 'stuck-memo' })['preview']).toBe('cart-mobile');
   });
 
@@ -414,7 +403,6 @@ describe('prototype navigation to a screen', () => {
       preview: 'refund-desktop',
     });
     expect(resolve({ view: 'app', step: 'fax' })).toMatchObject({ screen: 'cart' });
-    // several screens: the first, on the rendition the scenario had
     expect(resolve({ view: 'app', step: 'side', preview: 'cart-desktop,refund-mobile' })).toEqual({
       view: 'app',
       screen: 'cart',
@@ -466,7 +454,6 @@ describe('prototype navigation to a screen', () => {
 });
 
 describe('prototype navigation between screens with the same kinds of rendition', () => {
-  /** A shop the buyer uses both in the phone's browser and as its app. */
   const shop = () =>
     parsePrototypeBase({
       apps: [
@@ -512,7 +499,6 @@ describe('prototype navigation between screens with the same kinds of rendition'
       ],
     });
   const resolve = (nav: Navigation) => resolvePrototypeNavigation(shop(), nav);
-  /** Where a link of a mock leads: the shell patches the hash with it, then the template resolves it. */
   const follow = (from: Navigation, link: Navigation) =>
     resolve(patchNavigation(resolve(from), link, prototypeNavigationHierarchy));
 

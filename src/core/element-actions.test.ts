@@ -20,8 +20,6 @@ const makeController = (initialActions?: readonly DraftAction[]) =>
 
 const addTopic = (id = 'new') => ({ type: 'ADD_TOPIC', target: TOPIC, payload: { id, label: 'New' } });
 
-// Components own their data: the core stores, orders and lists their actions,
-// and the component reports how each one applied.
 describe('component element actions', () => {
   it('stores an action on a component element even though the template does not know its type', () => {
     const controller = makeController();

@@ -14,7 +14,6 @@ describe('composeBoxes', () => {
   });
 
   it('cuts the picture to the frame, keeping each part at its own offset', () => {
-    // the frame scrolls: the column's last cell runs past its bottom edge
     const frame = box(0, 100, 800, 400);
     expect(composeBoxes(frame, [box(300, 100, 200, 40), box(300, 140, 200, 500)])).toEqual({
       box: box(300, 100, 200, 400),

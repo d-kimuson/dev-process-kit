@@ -59,7 +59,6 @@ export const usmHasTarget = (state: UsmState, target: ActionTarget): boolean => 
   }
 };
 
-/** The user story mapping template, describing its actions in `locale`. */
 export const usmDefinitionFor = (locale: Locale): ViewDefinition<UsmState> => {
   const m = usmMessages(locale);
   return {
@@ -83,7 +82,6 @@ export const usmDefinitionFor = (locale: Locale): ViewDefinition<UsmState> => {
     navigationFor: usmNavigationFor,
     commentTargets: (state: UsmState, navigation) => usmCommentTargets(m, state, navigation),
     currentTarget: (state, navigation) => usmCurrentTarget(m, state, navigation),
-    // Each optional feature is a switch in the shared header's settings.
     settings: (state) => ({
       items: USM_FEATURES.map((feature) => {
         const on = hasFeature(state, feature);

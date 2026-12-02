@@ -1,12 +1,4 @@
-/**
- * The contract between an element that owns a draft and the host that shares
- * it among readers (`dpk-sync-request`). The event's interface is the source
- * of truth; `dev-process-kit/sync` is one implementation of the host side.
- *
- * Every union is discriminated by `kind`, and a `kind` this version does not
- * know is ignored, so adding a kind is a compatible change. `protocol` only
- * goes up when the meaning of an existing kind changes.
- */
+/** The contract between an element that owns a draft and the host that shares it (`dpk-sync-request`); a `kind` this version does not know is ignored, so a newer host can add one. */
 import * as v from 'valibot';
 
 import type { DraftAction } from '../types';
@@ -83,8 +75,6 @@ const opKey = (op: LocalOp): string => {
   }
 };
 
-// ------------------------------------------------------------ reading input
-
 const authorSchema = v.object({
   id: v.pipe(v.string(), v.minLength(1)),
   name: v.exactOptional(v.string()),
@@ -106,7 +96,6 @@ const localOpSchema = v.variant('kind', [
 ]);
 const authorOfSchema = v.object({ author: v.fallback(v.optional(authorSchema), undefined) });
 
-/** An action as the reader's draft holds it, with who wrote it. */
 export type SyncEntry = { readonly action: DraftAction; readonly author: Author | undefined };
 
 export type IncomingOp =
@@ -118,14 +107,9 @@ export type IncomingUpdate =
   | { readonly kind: 'snapshot'; readonly cursor: Cursor; readonly entries: readonly SyncEntry[] }
   | { readonly kind: 'ops'; readonly cursor: Cursor; readonly ops: readonly IncomingOp[] };
 
-/** What the template accepts of an action, or `null`. */
 export type ActionReader = (input: unknown) => DraftAction | null;
 
-/**
- * Reads an update from the host. An update of a kind this version does not
- * know is `null`; an op of an unknown kind, or an action the template does
- * not accept, is left out. Nothing is written back.
- */
+/** An unknown `kind` is `null`, and an op of an unknown kind or an action the template does not accept is left out; nothing is written back. */
 export const readUpdate = (input: unknown, readAction: ActionReader): IncomingUpdate | null => {
   const parsed = v.safeParse(updateSchema, input);
   if (!parsed.success) return null;

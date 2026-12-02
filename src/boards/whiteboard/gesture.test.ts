@@ -108,7 +108,6 @@ describe('whiteboard gestures', () => {
     const shape = parseWhiteboardBase({
       items: [{ id: 's', kind: 'shape', x: 100, y: 100, w: 200, h: 100, text: '' }],
     });
-    /** The item as it would be drawn while `to` is pulled from `from` on `edge`. */
     const pull = (edge: WbResizeEdge, to: { x: number; y: number }, keepRatio = false): unknown =>
       findItem(
         previewState(
@@ -119,10 +118,8 @@ describe('whiteboard gestures', () => {
       );
 
     it('changes the pulled side and keeps the opposite one still', () => {
-      // East and south move no origin: the top-left corner is the anchor.
       expect(pull('e', { x: 100, y: 0 })).toMatchObject({ x: 100, y: 100, w: 300, h: 100 });
       expect(pull('s', { x: 0, y: 25 })).toMatchObject({ x: 100, y: 100, w: 200, h: 125 });
-      // West and north do: the right / bottom edge is what stays.
       expect(pull('w', { x: -50, y: 0 })).toMatchObject({ x: 50, y: 100, w: 250, h: 100 });
       expect(pull('n', { x: 0, y: -20 })).toMatchObject({ x: 100, y: 80, w: 200, h: 120 });
     });

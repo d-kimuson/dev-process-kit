@@ -76,7 +76,6 @@ const slicePins = (
 export type EsBoardHandlers = {
   readonly noteIntent: (noteId: string, intent: NoteCardIntent) => void;
   readonly addFirst: () => void;
-  /** A hovered slice's chip was clicked: add the missing role. */
   readonly attachNote: (sliceId: string, type: NoteType) => void;
   readonly viewportPointerDown: (event: PointerEvent) => void;
   readonly viewportPointerMove: (event: PointerEvent) => void;
@@ -93,9 +92,7 @@ export type EsBoardHandlers = {
   readonly assignSelection: (contextId: string) => void;
   readonly stripSelectionContext: () => void;
   readonly clearSelection: () => void;
-  /** A link stroke was clicked: select it (additive with shift/⌘/ctrl). */
   readonly linkClick: (linkId: string, additive: boolean) => void;
-  /** Delete the current selection: links first, else the selected slices. */
   readonly deleteSelection: () => void;
   readonly keyDown: (event: KeyboardEvent) => void;
   readonly renameContext: (contextId: string, point: Point) => void;
@@ -115,42 +112,31 @@ export type EsBoardProps = {
   readonly hoverSliceId: string | undefined;
   readonly selectedSliceIds: readonly string[];
   readonly selectedLinkIds: readonly string[];
-  /** The note the chrome's own selection currently names, if any. */
   readonly selectedNoteId: string | undefined;
-  /** The host's own `commentRef`, so the board can mark notes and contexts as right-click comment targets. */
   readonly commentRef: (kind: string, id: string) => string;
   readonly handlers: EsBoardHandlers;
 };
 
 type BandGeometry = {
   readonly sliceIds: readonly string[];
-  /** Wall-relative left offset: a continuation band sits under its source. */
   readonly x: number;
   readonly width: number;
   readonly height: number;
-  /** Wall-absolute top edge of this band's canvas. */
   readonly y: number;
-  /** Room above the slices for context labels and stacked hotspot pins. */
   readonly head: number;
-  /** The arrow this band continues from the band above, when a wrap cut it. */
   readonly cutFrom: SliceArrow | undefined;
 };
 
-/** Everything the renderers need to know about where the slices sit. */
 type WallGeometry = {
   readonly slices: readonly EsSlice[];
   readonly bands: readonly BandGeometry[];
-  /** Slice id → left edge inside its band's canvas. */
   readonly xOf: ReadonlyMap<string, number>;
-  /** Slice id → left edge in wall coordinates (padding excluded). */
   readonly absXOf: ReadonlyMap<string, number>;
-  /** Slice id → index of the band it sits in. */
   readonly bandOf: ReadonlyMap<string, number>;
   readonly widthOf: ReadonlyMap<string, number>;
   /** Pin id → its bottom edge's lift above the top of the note it names. */
   readonly pinLiftOf: ReadonlyMap<string, number>;
   readonly arrows: readonly SliceArrow[];
-  /** Full wall size: bands and the arrow layer are placed inside it absolutely. */
   readonly width: number;
   readonly height: number;
 };
@@ -398,8 +384,6 @@ const renderBand = (
   `;
 };
 
-/* ------------------------------------------------------- bounded contexts */
-
 const renderContextRegions = (
   props: EsBoardProps,
   geometry: WallGeometry,
@@ -461,8 +445,6 @@ const renderContextRegions = (
   return regions.length > 0 ? html`${regions}` : nothing;
 };
 
-/* -------------------------------------------------------- gesture overlay */
-
 const renderGestureOverlay = (gesture: EsGesture | undefined): TemplateResult | typeof nothing => {
   if (gesture === undefined || !gesture.moved) return nothing;
   if (gesture.kind === 'connect') {
@@ -483,8 +465,6 @@ const renderGestureOverlay = (gesture: EsGesture | undefined): TemplateResult | 
   }
   return nothing;
 };
-
-/* ------------------------------------------------------------ floating UI */
 
 const renderHud = (m: EventStormingMessages, state: EventStormingState, slices: readonly EsSlice[]): TemplateResult => {
   return html`<div class="board-hud">
@@ -507,7 +487,6 @@ const renderZoomControls = (props: EsBoardProps): TemplateResult => {
   </div>`;
 };
 
-/** What the bar offers for the selected links (delete) or slices (group, assign, strip, delete). */
 const selectionActions = (props: EsBoardProps): readonly SelectionBarAction[] => {
   const { m, state, selectedLinkIds } = props;
   if (selectedLinkIds.length > 0) return [{ name: 'delete', label: m.deleteLinks, tone: 'accent' }];
@@ -547,8 +526,6 @@ const renderSelectionBar = (props: EsBoardProps): TemplateResult | typeof nothin
     @dpk-selection-clear=${() => handlers.clearSelection()}
   ></dpk-selection-bar>`;
 };
-
-/* ------------------------------------------------------------------ arrows */
 
 type Pt = {
   readonly x: number;

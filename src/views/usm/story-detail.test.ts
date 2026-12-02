@@ -77,7 +77,6 @@ const card = (el: DpkViewUsm, id: string): HTMLElement =>
 
 const panel = (el: DpkViewUsm): HTMLElement | null => storyDetailOf(el);
 
-/** The element that has the focus, looked up through the view's and the panel's shadow roots. */
 const focused = (el: DpkViewUsm): Element | null => {
   const active = el.shadowRoot!.activeElement;
   return active === panelFrameOf(el) ? (panelFrameOf(el)!.shadowRoot!.activeElement ?? active) : active;
@@ -266,7 +265,6 @@ describe('usm story copy: the detail buttons and the card menu', () => {
     const copied = copyButton(el, 'copy-id-title');
     expect(copied.getAttribute('data-copied')).toBe('true');
     expect(copied.getAttribute('aria-label')).toBe('Copied');
-    // The other copy buttons are still the ones they were.
     expect(copyButton(el, 'copy-info').getAttribute('data-copied')).toBe('false');
     expect(copyButton(el, 'copy-key').getAttribute('data-copied')).toBe('false');
   });

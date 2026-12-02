@@ -6,7 +6,6 @@ import { defineMessages } from '../../core/i18n';
 
 export const usmMessages = defineMessages({
   en: {
-    // -------------------------------------------------------- action titles
     renameActivity: 'Rename activity',
     changeActivityActor: 'Change whose experience',
     renameStep: 'Rename step',
@@ -59,7 +58,6 @@ export const usmMessages = defineMessages({
     recordSnapshot: 'Record burndown snapshot',
     deleteSnapshot: 'Delete burndown snapshot',
 
-    // ------------------------------------------------- action summary bodies
     toValue: (value: string) => `→ “${value}”`,
     fromTo: (before: string, value: string) => `“${before}” → “${value}”`,
     added: (name: string) => `+ “${name}”`,
@@ -70,7 +68,6 @@ export const usmMessages = defineMessages({
     toName: (name: string) => `→ ${name}`,
     snapshotSummary: (at: string, stories: number) => `${at} · ${stories === 1 ? '1 story' : `${stories} stories`}`,
 
-    // ----------------------------------------------------------- target labels
     activityGroup: 'Activity',
     stepGroup: 'Step',
     storyGroup: 'Story',
@@ -84,7 +81,6 @@ export const usmMessages = defineMessages({
     targetMissing: (group: string, id: string) => `${group} · ${id} (missing)`,
     wholeMap: 'Whole map',
 
-    // --------------------------------------------------------------- board
     unassigned: 'Unassigned',
     emptyTitle: 'No backbone yet',
     emptyBody: 'Add activities and steps, and the story map appears here.',
@@ -105,19 +101,16 @@ export const usmMessages = defineMessages({
 
     storyCount: (count: number) => (count === 1 ? '1 story' : `${count} stories`),
 
-    // ------------------------------------------------------------ page tabs
     pageTabsLabel: 'Page',
     mapTab: 'User Story Mapping',
     tableTab: 'Table',
     milestonesTab: 'Milestones',
     burndownTab: 'Burndown',
 
-    // ------------------------------------------------------ settings sections
     statusesSection: 'Statuses',
     labelsSection: 'Labels',
     membersSection: 'Members',
 
-    // ---------------------------------------------------- milestones tab
     shareOfStories: (percent: number) => `${percent}% of all stories`,
     coverageLabel: 'Backbone coverage',
     coverage: (covered: number, total: number) => `${covered} / ${total} steps`,
@@ -129,7 +122,6 @@ export const usmMessages = defineMessages({
     commentCountAria: (count: number) => (count === 1 ? '1 comment' : `${count} comments`),
     reviewCountAria: (count: number) => (count === 1 ? '1 review comment' : `${count} review comments`),
 
-    // ---------------------------------------------------- statuses (settings)
     statusNameLabel: 'Status name',
     statusToneLabel: 'Color',
     toneName: (tone: StatusTone) =>
@@ -180,14 +172,12 @@ export const usmMessages = defineMessages({
     weightLineValue: (before: string, beforeWeight: string, after: string, afterWeight: string) =>
       `${before} ${beforeWeight}, ${after} ${afterWeight}`,
 
-    // ------------------------------------------------------ labels (settings)
     labelNameLabel: 'Label name',
     noLabelsTitle: 'No labels yet',
     noLabelsBody: 'You can add labels here.',
     newLabelButton: '+ Label',
     deleteLabelAria: 'Delete this label',
 
-    // ------------------------------------------------------- burndown tab
     burndownMilestoneLabel: 'Milestone',
     dueDateLabel: 'Due',
     noDueDate: 'No due date',
@@ -230,25 +220,19 @@ export const usmMessages = defineMessages({
     deleteEstimateAria: 'Delete this estimate',
     noEstimates: 'No estimate scale yet: the burndown counts stories.',
 
-    // ---------------------------------------------------------- move dialog
     moveDialogLabel: 'Step to move to',
     moveDialogSelectLabel: 'Destination',
     moveConfirm: 'Move',
     moveCancel: 'Cancel',
 
-    // ----------------------------------------------------------- story card
     storyStatusLabel: 'Status',
     storyDetailKind: 'Story',
     copyStoryKey: (key: string) => `Copy ${key}`,
     storyKeyCopied: 'Copied',
     storyKeyColumn: 'Key',
-    /** The context menu's own entry on a story card (copies the bare id, e.g. `STORY-6`). */
     copyId: 'Copy ID',
-    /** Copies `STORY-6 Title`, the name people call the story by. */
     copyIdTitle: 'Copy ID + title',
-    /** Copies the story as Markdown: key, title, metadata and description. */
     copyStoryInfo: 'Copy card as Markdown',
-    /** The Markdown copy's own field names: short, so the metadata list stays readable. */
     copyInfoStep: 'Step',
     copyInfoBlocks: 'Blocks',
     copyInfoWaitsOn: 'Waits on',
@@ -285,7 +269,6 @@ export const usmMessages = defineMessages({
     storyCommentsLabel: 'Comments',
     storyStatusAria: (name: string) => `Status: ${name}`,
 
-    // ------------------------------------------------------ members & assignees
     addMember: 'Add member',
     renameMember: 'Rename member',
     changeMemberTone: 'Change member color',
@@ -305,7 +288,6 @@ export const usmMessages = defineMessages({
     assigneeChipTitle: (name: string) => `Assigned to ${name}`,
     noAssigneeFilter: 'Unassigned',
 
-    // ----------------------------------------------------------------- features
     moreTabsLabel: 'More tabs',
     enableFeature: 'Turn on feature',
     disableFeature: 'Turn off feature',
@@ -318,7 +300,6 @@ export const usmMessages = defineMessages({
       })[feature],
     featuresNote: 'Turning a feature off only hides it: what it holds is kept.',
 
-    // -------------------------------------------------------------- commands
     newActivityName: 'New activity',
     newStepName: 'New step',
     newMilestoneName: 'New milestone',
@@ -430,7 +411,6 @@ export const usmMessages = defineMessages({
     milestonesTab: 'マイルストーン',
     burndownTab: 'バーンダウン',
 
-    // ------------------------------------------------------ 設定のセクション
     statusesSection: 'ステータス',
     labelsSection: 'ラベル',
     membersSection: 'メンバー',
@@ -636,11 +616,6 @@ export const usmMessages = defineMessages({
 
 export type UsmMessages = ReturnType<typeof usmMessages>;
 
-/**
- * A date on a chart's time axis, as precise as its ticks: the day for day and
- * week ticks, the month (with the year in January) for month and quarter
- * ticks, the year for year ticks.
- */
 const axisDate = (locale: string, at: number, unit: AxisUnit): string => {
   const date = new Date(at);
   switch (unit) {

@@ -5,7 +5,6 @@ import type { ViewRenderContext } from '../../../core/shell/contracts';
 import type { SlidesMessages } from '../messages';
 import type { SlidesState } from '../model';
 
-/** The deck in reading order: one row per slide, with its note count. */
 export const renderOutline = (context: ViewRenderContext<SlidesState>, m: SlidesMessages): TemplateResult => {
   const { state, navigation } = context;
   const current = navigation['slide'];

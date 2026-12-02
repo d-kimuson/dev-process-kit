@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 
 import { DEFAULT_RUN_EVENT, parseExtendRightClickData } from './model';
 
-/** The documented example, verbatim. */
 const example = (): unknown => ({
   targets: [
     {

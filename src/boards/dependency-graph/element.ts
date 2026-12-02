@@ -42,13 +42,11 @@ const EDGE_KINDS: readonly EdgeKind[] = ['neutral', 'cycle', 'incoming', 'outgoi
 const DEPENDENCY_SPEC: EdgeSpec = { line: 'solid', start: null, end: END_MARKERS.arrow, flow: 'active' };
 
 /**
- * A jump keeps clear of each end glyph's own reach. The router already leaves
- * `ROUTE_CLEARANCE` (24) straight in front of a port, so this is a tighter bound
- * than the route gives and never disturbs a drawn glyph.
+ * A jump keeps clear of each end glyph's reach; the router already leaves
+ * `ROUTE_CLEARANCE` in front of a port, so this never disturbs a drawn glyph.
  */
 const JUMP_CLEARANCE = END_MARKERS.arrow.reach;
 
-/** Module dependencies: pick a module to see what it uses and what uses it. */
 export class DpkBoardDependencyGraph extends BoardCanvasElement<DependencyData> {
   static override styles: CSSResultGroup = [diagramStyles, dependencyStyles];
 
@@ -59,7 +57,7 @@ export class DpkBoardDependencyGraph extends BoardCanvasElement<DependencyData> 
   #outgoing: Reach = EMPTY_REACH;
   #incoming: Reach = EMPTY_REACH;
   #routed: { readonly key: string; readonly placement: LayoutResult } | null = null;
-  /** Jumped paths for the routes they were computed from; a hover or a selection reuses them. */
+  /** Jumped paths keyed by route signature; a hover or a selection reuses them. */
   #paths: { readonly signature: string; readonly byId: ReadonlyMap<string, string> } | null = null;
 
   protected override parseData(input: unknown): DependencyData {
@@ -235,11 +233,9 @@ export class DpkBoardDependencyGraph extends BoardCanvasElement<DependencyData> 
   }
 
   /**
-   * Every dependency's drawn `d` and its arrival frame, its level runs jumping
-   * the lines that cross them. Edges leaving one module share a trunk, so
-   * `bundle: link.from` keeps them from jumping each other. Memoised by route
-   * signature, so a hover or a selection (which only changes classes) reuses its
-   * own paths; mid-drag the lines draw plain, as the ER board's do.
+   * `bundle: link.from` keeps edges that leave one module from jumping each
+   * other. Memoised by route signature, so a hover or a selection, which only
+   * changes classes, reuses its own paths; mid-drag the lines draw plain.
    */
   #drawn(): ReadonlyMap<string, { readonly d: string; readonly end: EdgeEndView | null }> {
     const lines = new Map<string, readonly PathStep[]>();

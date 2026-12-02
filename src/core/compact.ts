@@ -6,23 +6,7 @@ import { isElementAction } from './element-actions';
 import { isAnswerAction } from './grill';
 import { ownAction } from './schema';
 
-/**
- * Interpretive drafts.
- *
- * A draft states what should change, not the history of how the reader got
- * there: adding a note and deleting it again leaves nothing to hand back, and
- * neither does moving a story away and back. After a change, every set of
- * template actions whose removal leaves the page meaning the same is dropped
- * from the draft.
- *
- * Only the final state decides, so a cancellation can never change what the
- * draft asks for. Candidates are the actions around the new one: a contiguous
- * run that ends where it started, and earlier actions on the same entities.
- * Removing a candidate may leave later actions without a target (a rename of a
- * note that is no longer added); those are removed with it, and still only when
- * the page then means the same. Comments, answers and component element
- * actions are never removed, and a stale action is never part of a candidate.
- */
+/** A draft states what should change, not the history: every set of template actions whose removal leaves the page meaning the same is dropped. Only the final state decides, so a cancellation can never change what the draft asks for. */
 export const compactDraft = <S>(
   definition: ViewDefinition<S>,
   derivation: Derivation<S>,
@@ -57,9 +41,8 @@ const cancel = <S>(
   if (trigger === undefined) return null;
   const earlier = actions.slice(0, index);
   const mode = modeOf(definition, trigger);
-  // Sequence actions can round-trip; a removal can also hide edits and undo a
-  // preceding addition. Ordinary patches remain a plain log, even if a later
-  // patch happens to restore the base value.
+  // Sequence actions can round-trip, and a removal can hide edits and undo a preceding addition.
+  // Patches stay a plain log, even if a later patch happens to restore the base value.
   const removal = !definition.hasTarget(current.state, trigger.target) || /^(?:DELETE|REMOVE)_/.test(trigger.type);
   const cancellable = mode === 'sequence' || removal;
   const candidates = [
@@ -82,11 +65,7 @@ const cancel = <S>(
   return null;
 };
 
-/**
- * Runs `actions[start..index]` that end where they started: the state before
- * the run means the same as the state after the trigger. Applied actions
- * reproduce the derived state when replayed on the base in order.
- */
+/** Runs `actions[start..index]` that end where they started. */
 const closedRuns = <S>(
   definition: ViewDefinition<S>,
   base: S,
@@ -104,13 +83,7 @@ const closedRuns = <S>(
   );
 };
 
-/**
- * Earlier actions that name an entity the trigger names, as runs ending at the
- * trigger (all of them, or only those of the same mode, so a move and a move
- * back cancel even with a rename in between), pairs with the trigger, and on
- * their own (an edit the trigger made invisible, such as a rename before a
- * deletion).
- */
+/** Earlier actions naming an entity the trigger names: runs ending at the trigger (all, or only those of the same mode), pairs with it, and on their own. */
 const relatedSets = <S>(
   definition: ViewDefinition<S>,
   earlier: readonly DraftAction[],
@@ -130,11 +103,7 @@ const relatedSets = <S>(
   ];
 };
 
-/**
- * The entity ids an action names: its target (each segment of a path) and the
- * string values of its payload. Over-matching only adds candidates; each one is
- * still checked against the final state.
- */
+/** The entity ids an action names; over-matching only adds candidates, each still checked against the final state. */
 const referencesOf = (action: DraftAction): readonly string[] => {
   const whole = action.target.type === PAGE_TARGET_TYPE || action.target.type === APP_TARGET_TYPE;
   const target = whole ? [] : action.target.id.split('.');
@@ -149,10 +118,7 @@ const modeOf = <S>(definition: ViewDefinition<S>, action: DraftAction) => {
   return ownAction(definition.actions, action.type)?.mode;
 };
 
-/**
- * The draft without `ids`, and without the actions that lose their target once
- * those are gone, or `null` when that changes what the page means.
- */
+/** `null` when dropping those actions would change what the page means. */
 const withoutActions = <S>(
   definition: ViewDefinition<S>,
   current: Derivation<S>,

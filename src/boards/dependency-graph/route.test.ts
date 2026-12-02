@@ -39,7 +39,6 @@ const entersBox = ([a, b]: readonly [LayoutPoint, LayoutPoint], box: PlacedNode)
   Math.max(a.y, b.y) > box.y &&
   Math.min(a.y, b.y) < box.y + box.height;
 
-/** Length two segments run along each other on one line. */
 const sharedRun = (
   [a, b]: readonly [LayoutPoint, LayoutPoint],
   [c, d]: readonly [LayoutPoint, LayoutPoint],

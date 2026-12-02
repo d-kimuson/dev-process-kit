@@ -32,7 +32,6 @@ const cards = (element: DpkAlternatives): HTMLElement[] => [
   ...root(element).querySelectorAll<HTMLElement>('li.option > .dpk-card'),
 ];
 
-/** The component's own sheet: the `cardAtom` and `tokens` it adopts are shared, not its to police. */
 const ownStyles = (): string => alternativesStyles.at(-1)?.cssText ?? '';
 
 afterEach(() => {
@@ -44,7 +43,6 @@ describe('dpk-alternatives', () => {
     const element = await mount();
     expect(cards(element)).toHaveLength(3);
     expect(cards(element).map((card) => card.querySelector('.dpk-card-title')?.textContent)).toEqual(['B', 'C', 'd']);
-    // Every option is the kit's own card, so none of them restyles a card of its own.
     for (const card of cards(element)) expect(card.classList.contains('dpk-card')).toBe(true);
   });
 
@@ -67,7 +65,6 @@ describe('dpk-alternatives', () => {
     const [rejected, adopted, noLabel] = root(element).querySelectorAll<HTMLElement>('li.option');
     expect(rejected?.querySelector('.dpk-card-key')?.textContent).toBe('b');
     expect(adopted?.querySelector('.dpk-card-key')?.textContent).toBe('c');
-    // The third option has no label, so its title is its id and a key would repeat it.
     expect(noLabel?.querySelector('.dpk-card-key')).toBeNull();
     expect(noLabel?.querySelector('.dpk-card-title')?.textContent).toBe('d');
   });
@@ -88,7 +85,6 @@ describe('dpk-alternatives', () => {
     const statuses = [...root(element).querySelectorAll<HTMLElement>('li.option')].map(
       (option) => option.dataset['status'],
     );
-    // Only the adopted option is called out; the rest stay neutral cards.
     expect(statuses.filter((status) => status === 'adopted')).toEqual(['adopted']);
 
     const css = ownStyles();

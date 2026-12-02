@@ -1,13 +1,6 @@
-/**
- * Describes an element inside a container in words a person and a program can
- * both follow: a short CSS selector relative to the container, the element's
- * tag, and the text it shows.
- */
 export type ElementLocation = {
-  /** Shortest `>`-chained selector, from the container, that matches this element only. */
   readonly selector: string;
   readonly tag: string;
-  /** What the element says (its text, label, placeholder or alt), shortened. */
   readonly text?: string;
 };
 
@@ -15,10 +8,6 @@ const INTERACTIVE = 'a, button, input, select, textarea, label, summary, [role="
 const IDENTIFIER = /^-?[A-Za-z_][\w-]*$/;
 const TEXT_LIMIT = 40;
 
-/**
- * What a click on `element` is about: the control it belongs to (a click on the
- * icon inside a button is about the button), else the element itself.
- */
 export const pickableElement = (element: Element, container: Element): Element => {
   const control = element.closest(INTERACTIVE);
   return control !== null && control !== container && container.contains(control) ? control : element;
@@ -66,7 +55,6 @@ const matchesOnly = (container: Element, selector: string, element: Element): bo
   }
 };
 
-/** Locates `element` (a descendant of `container`) by the shortest unique selector chain. */
 export const locateElement = (element: Element, container: Element): ElementLocation => {
   const segments: string[] = [];
   let node: Element | null = element;
@@ -84,7 +72,7 @@ export const locateElement = (element: Element, container: Element): ElementLoca
   };
 };
 
-/** The element a selector from `locateElement` names, or `null` once the markup no longer has it. */
+/** `null` once the markup no longer has the element a `locateElement` selector names. */
 export const findLocated = (container: Element, selector: string): Element | null => {
   if (selector === ':scope') return container;
   try {

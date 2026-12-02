@@ -13,28 +13,17 @@ import { renderNotes, type NotesOptions } from './notes';
 import { renderParkedBodies, renderSlide, renderSlideMove } from './slide';
 
 export type StageOptions = {
-  /** The unsent comment on a slide; each slide keeps its own. */
   readonly draftFor: (slideId: string) => string;
-  /** The notes pane: the unsent text on a slide, and its explicit submit. */
   readonly notes: NotesOptions;
   readonly onStep: (step: SlideStep) => void;
   readonly onPresent: () => void;
   readonly onDraft: (slideId: string, body: string) => void;
   readonly onComment: (slideId: string) => void;
   readonly onDeleteComment: (commentId: string) => void;
-  /** The page's text-submit key, shown beside the comment's submit button. */
   readonly submitKey: string;
 };
 
-/**
- * The slide on screen, the bar that moves through the deck, the notes written
- * for it and the comments on it.
- *
- * The slide body is author markup (`slot="preview"` + `data-preview-id` = the
- * slide id), routed into a slot this element renders. Slot assignment does not
- * cross shadow roots, which is why the stage is a render function of the
- * template element and not a child element of its own.
- */
+/** Slot assignment does not cross shadow roots, so the stage is a render function of the template element. */
 export const renderStage = (
   context: ViewRenderContext<SlidesState>,
   m: SlidesMessages,
@@ -75,11 +64,7 @@ export const renderStage = (
   `;
 };
 
-/**
- * What the reader asks or wants changed is about the slide in front of them, so
- * the form sits right under it and always writes to it. The list above the form
- * has a height of its own and scrolls, so the form stays put as comments pile up.
- */
+/** The form sits under the slide and always writes to it; the list above scrolls so the form stays put. */
 const renderComments = (
   m: SlidesMessages,
   slide: Slide,

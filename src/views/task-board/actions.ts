@@ -5,12 +5,6 @@ import type { ActionInput } from '../../core/types';
 import { defineAction, entityDedupeKey, entityIdSchema, type ActionSpecs, type ViewAction } from '../../core/schema';
 import { TODO_STATUSES, type Answer, type ProposalDecision, type TodoStatus } from './model';
 
-/**
- * What the reader sends back to the agent. A reply and a decision are one
- * action per question / proposed todo (last write wins); the todo list takes
- * the status of a todo a person has, and todos the reader asks the agent to
- * take on. The agent's own statuses and who has which todo stay the agent's.
- */
 export const taskBoardActions = {
   ANSWER_QUESTION: defineAction(
     'ANSWER_QUESTION',
@@ -45,7 +39,6 @@ export const taskBoardActions = {
 
 export type TaskBoardAction = ViewAction<typeof taskBoardActions>;
 
-/** The page-wide target: `page:task-board`. */
 export const TASK_BOARD_PAGE = { type: 'page', id: 'task-board' } as const;
 
 /** Approve the assumption, answer with something else, or `clear` to take the reply back. */

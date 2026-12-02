@@ -7,13 +7,7 @@ export const targetSchema = v.object({
   id: v.pipe(v.string(), v.minLength(1)),
 });
 
-/**
- * Entity ids baked into the base data.
- *
- * `.` is reserved as the path separator in target references
- * (`step:onboarding.account.landing`), so an id may not contain one. Keeping the
- * alphabet tight also keeps refs copy-pasteable into a prompt.
- */
+/** `.` is reserved as the path separator in target references (`step:onboarding.account.landing`), so an id may not contain one. */
 export const entityIdSchema = v.pipe(
   v.string(),
   v.minLength(1),
@@ -27,11 +21,7 @@ export const splitPath = (id: string, depth: number): string[] | null => {
   return parts.length === depth && parts.every((part) => part.length > 0) ? parts : null;
 };
 
-/**
- * The core-owned envelope every draft action shares. A template's action schema
- * validates the same envelope plus its own payload, so this is the schema that
- * turns stored or dispatched data into a typed `DraftAction`.
- */
+/** The core-owned envelope every draft action shares. */
 export const draftActionEnvelopeSchema = v.object({
   id: v.pipe(v.string(), v.minLength(1)),
   type: v.pipe(v.string(), v.minLength(1)),
@@ -41,15 +31,7 @@ export const draftActionEnvelopeSchema = v.object({
   createdAt: v.pipe(v.string(), v.minLength(1)),
 });
 
-/**
- * A declared action: the runtime descriptor plus the phantom types that keep a
- * template's payloads typed.
- *
- * `actionType` and `payloadSchema` are never read at runtime. They exist so that
- * `ViewAction` can derive a discriminated union from a template's action
- * map, which is what makes `apply`'s switch exhaustive and its payload typed.
- */
-/** The action object a spec's schema produces. */
+/** `actionType` and `payloadSchema` are never read at runtime: they exist so `ViewAction` can derive a discriminated union. */
 export type ActionEnvelope<T extends string, PL> = {
   readonly id: string;
   readonly type: T;
@@ -62,26 +44,18 @@ export type ActionEnvelope<T extends string, PL> = {
 export type ActionSpec<T extends string = string, P extends v.GenericSchema = v.GenericSchema> = ActionDescriptor & {
   readonly actionType: T;
   readonly payloadSchema: P;
-  /**
-   * Validates one action against this spec and returns its typed form.
-   *
-   * Declared per spec (where the payload type is concrete) so callers never need
-   * a type assertion to recover the union member after validation.
-   */
+  /** Declared per spec so callers never need a type assertion to recover the union member after validation. */
   readonly parse: (action: DraftAction) => ActionEnvelope<T, v.InferOutput<P>> | null;
 };
 
 export type ActionSpecs = Readonly<Record<string, ActionSpec>>;
 
-/** The action names a template declares. */
 export type ActionName<M extends ActionSpecs> = keyof M & string;
 
-/** The payload type a declared action validates. */
 export type PayloadOfSpec<D> = D extends { readonly payloadSchema: infer P extends v.GenericSchema }
   ? v.InferOutput<P>
   : never;
 
-/** The discriminated union of a template's actions, derived from its action map. */
 export type ViewAction<M extends ActionSpecs> = {
   [K in ActionName<M>]: {
     readonly id: string;
@@ -93,13 +67,6 @@ export type ViewAction<M extends ActionSpecs> = {
   };
 }[ActionName<M>];
 
-/**
- * Declares one action of a template's vocabulary.
- *
- * ```ts
- * SET_STEP_NAME: defineAction('SET_STEP_NAME', 'step', v.object({ name: v.pipe(v.string(), v.minLength(1)) }))
- * ```
- */
 export const defineAction = <T extends string, P extends v.GenericSchema>(
   type: T,
   targetType: string,
@@ -119,8 +86,7 @@ export const defineAction = <T extends string, P extends v.GenericSchema>(
     createdAt: v.pipe(v.string(), v.minLength(1)),
   });
   const parse = (action: DraftAction): ActionEnvelope<T, v.InferOutput<P>> | null => {
-    // The envelope and the payload are validated separately so the result is
-    // built from checked values instead of asserted into shape.
+    // The envelope and the payload are validated separately, so the result is built from checked values.
     const envelope = v.safeParse(draftActionEnvelopeSchema, action);
     if (!envelope.success || envelope.output.type !== type) return null;
     const parsedPayload = v.safeParse(payload, action.payload);
@@ -145,16 +111,7 @@ export const defineAction = <T extends string, P extends v.GenericSchema>(
   };
 };
 
-/**
- * Validates one action against a template's vocabulary and returns it as the
- * matching union member, or `null` when the action is unknown or invalid.
- *
- * Each spec validates and types its own action (see `defineAction`), so the
- * shape is checked before this point. TypeScript cannot correlate the generic
- * lookup `specs[action.type]` with the matching union member, so recovering the
- * union needs one assertion — the only one in the codebase, and it never runs
- * on unvalidated data.
- */
+/** TypeScript cannot correlate `specs[action.type]` with the matching union member, so recovering it needs one assertion, never on unvalidated data. */
 export const parseViewAction = <M extends ActionSpecs>(specs: M, action: DraftAction): ViewAction<M> | null => {
   const spec = ownAction(specs, action.type);
   if (spec === undefined) return null;
@@ -164,10 +121,7 @@ export const parseViewAction = <M extends ActionSpecs>(specs: M, action: DraftAc
   return parsed as ViewAction<M>;
 };
 
-/**
- * Schema-validated payload accessor. The payload type comes from the declared
- * spec, so it can never drift from the schema that validates it.
- */
+/** The payload type comes from the declared spec, so it cannot drift from the schema that validates it. */
 export const payloadFor = <P extends v.GenericSchema>(
   spec: ActionSpec<string, P>,
   action: DraftAction,
@@ -177,13 +131,7 @@ export const payloadFor = <P extends v.GenericSchema>(
   return parsed.output;
 };
 
-/**
- * Own-property lookup for an action vocabulary.
- *
- * `actions['toString']` would otherwise reach `Object.prototype` and hand back a
- * function where a descriptor is expected, so every vocabulary lookup goes
- * through here.
- */
+/** `actions['toString']` would otherwise reach `Object.prototype`, so every vocabulary lookup goes through here. */
 export const ownAction = <T>(vocabulary: Readonly<Record<string, T>>, type: string): T | undefined => {
   return Object.hasOwn(vocabulary, type) ? vocabulary[type] : undefined;
 };

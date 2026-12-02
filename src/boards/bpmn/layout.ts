@@ -10,14 +10,9 @@ import {
 import { externalLabel, flowLabelSize } from './shapes';
 
 /**
- * BPMN's own layout: columns from the shared layered ranks, but rows from the
- * author's lane order, and bands (pools and lanes) built explicitly so they
- * can be drawn and so a lane's contents never leave it.
- *
- * The shared layered layout is used only for each node's rank and order. Its
- * grouping and band packing cannot keep a lane's authored order, so the x/y
- * coordinates, the pool and lane frames and the content margin are computed
- * here. Pure and deterministic: the same data always lays out the same.
+ * Only each node's rank and order come from the shared layered layout: its band
+ * packing cannot keep a lane's authored order, so the coordinates and frames are
+ * computed here. Pure and deterministic.
  */
 
 export type BpmnLaneBand = {
@@ -114,7 +109,6 @@ const laneContents = (
   }));
 };
 
-/** The text a flow label would draw, for the gap a column needs beside it. */
 const labelOf = (flow: BpmnData['edges'][number]): string | null => flow.label ?? flow.condition;
 
 export const bpmnPlacement = (data: BpmnData, options: { readonly layerSpacing?: number } = {}): BpmnLayout => {
@@ -167,7 +161,6 @@ export const bpmnPlacement = (data: BpmnData, options: { readonly layerSpacing?:
   const gapOf = (layer: number): number =>
     options.layerSpacing ?? Math.max(BPMN_MIN_LAYER_GAP, gapAfter.get(layer) ?? 0);
 
-  // Column widths: the widest node or the widest label drawn under it.
   const columnWidth = new Map<number, number>();
   for (const node of data.nodes) {
     const at = placed.get(node.id);

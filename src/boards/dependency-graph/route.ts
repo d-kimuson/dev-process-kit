@@ -1,29 +1,7 @@
 /**
- * Dependency routes: every edge is drawn on one shared grid, one edge at a
- * time, so a line never runs through a module, never shares a lane with a line
- * of another module, and never bends in a jog shorter than the grid's pitch.
- *
- * The shared layered router knows one point per node side and one channel per
- * rank gap, so sibling edges overlapped on one trunk, a cycle's back edge ran
- * under the row and merged into another line, and an edge that skipped a rank
- * crossed whatever stood in between. This router replaces it with a search
- * (A* over grid points, costed by length, bends and crossings) that works from
- * the placed boxes alone — the layout's ranks are never consulted, so a module
- * the reader dragged anywhere is routed by the same rules.
- *
- * What the reader sees:
- * - A module's outgoing edges form one tree: they leave from one port and
- *   branch where they part, so a module that depends on many others reads as
- *   one trunk instead of a fan of look-alike lines. Only edges of the same
- *   source ever share a segment; {@link branchPoint} is where the view puts
- *   the junction dot that tells a branch from a crossing.
- * - Every edge enters its target through a port of its own, with a straight
- *   run in front of it, so each arrowhead stands alone.
- * - An edge leaves the side that faces its target and enters the side that
- *   faces its source. A pair of modules that depend on each other therefore
- *   reads as two parallel lines with opposite arrowheads.
- *
- * Pure and deterministic: no DOM, same placement and edges → same routes.
+ * Routes every edge on one shared grid, from the placed boxes alone: the
+ * layout's ranks are never consulted, so a module the reader dragged anywhere
+ * is routed by the same rules. Pure and deterministic: no DOM.
  */
 
 import type { LayoutPoint, LayoutResult, PlacedNode } from '../../lib/layout/layered';
@@ -39,7 +17,6 @@ const PORT_INSET = 12;
 /** How far beyond the outermost modules an edge may loop. */
 const GRID_MARGIN = 72;
 
-/* Costs, in grid steps. */
 const BEND_COST = 6;
 const CROSSING_COST = 4;
 /** Running right along a module's clearance: a lane one step further out reads calmer. */
@@ -162,9 +139,8 @@ const simplify = (points: readonly LayoutPoint[]): readonly LayoutPoint[] => {
 };
 
 /**
- * Replaces the placement's routes with grid routes and grows the canvas to
- * hold every drawn point. An edge the search cannot place (modules packed
- * without a free lane between them) keeps the placement's own route.
+ * Replaces the placement's routes with grid routes; an edge the search cannot
+ * place keeps the placement's own route.
  */
 export const withDependencyRoutes = (placement: LayoutResult, edges: readonly DependencyRouteEdge[]): LayoutResult => {
   const nodes = placement.nodes;
@@ -424,9 +400,8 @@ export const withDependencyRoutes = (placement: LayoutResult, edges: readonly De
 };
 
 /**
- * Where `route` leaves the lines of `earlier` routes that start at the same
- * port: the point the view marks with a junction dot. `null` when it shares
- * nothing with them.
+ * Where `route` leaves the lines of `earlier` routes from the same port: the
+ * point the view marks with a junction dot. `null` when it shares nothing.
  */
 export const branchPoint = (
   route: readonly LayoutPoint[],

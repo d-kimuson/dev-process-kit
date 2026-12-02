@@ -2,14 +2,12 @@ import { describe, expect, it } from 'vitest';
 
 import { type RouteBox, type RoutePoint, routeAroundObstacles } from './orthogonal-router';
 
-/** Every segment of `points` is axis-aligned (a precondition the router must always satisfy). */
 const isOrthogonal = (points: readonly RoutePoint[]): boolean =>
   points.every((p, i) => {
     const prev = points[i - 1];
     return prev === undefined || prev.x === p.x || prev.y === p.y;
   });
 
-/** Whether a vertical or horizontal segment's open interior passes through a box. */
 const segmentHitsBox = (a: RoutePoint, b: RoutePoint, box: RouteBox): boolean => {
   if (a.x === b.x) {
     const x = a.x;
@@ -23,7 +21,6 @@ const segmentHitsBox = (a: RoutePoint, b: RoutePoint, box: RouteBox): boolean =>
   return y > box.y && y < box.y + box.height && Math.max(box.x, left) < Math.min(box.x + box.width, right);
 };
 
-/** A route hits a box when any of its segments passes through that box's interior. */
 const routeHitsBox = (points: readonly RoutePoint[], box: RouteBox): boolean =>
   points.some((p, i) => {
     const prev = points[i - 1];
@@ -72,8 +69,7 @@ describe('routeAroundObstacles', () => {
   });
 
   it('routes around an obstacle directly below the start, going to a port above it (a 2D, non-forward case)', () => {
-    // The end sits above and to the side of the start, with a box squarely between them —
-    // the case layered.ts's old forward/backward routing had no answer for.
+    // The end sits above and to the side of the start, with a box squarely between them.
     const box = { x: 100, y: 100, width: 200, height: 200 };
     const route = routeAroundObstacles({ x: 150, y: 350 }, { x: 250, y: 50 }, [box], 10);
     expect(isOrthogonal(route)).toBe(true);
@@ -110,11 +106,8 @@ describe('routeAroundObstacles', () => {
   });
 
   it('prefers the L orientation that crosses fewer already-routed segments when both are obstacle-clear', () => {
-    // With nothing to avoid, the vertical-first L wins (the next test pins
-    // this as the baseline): a vertical run at x=0 from y=100 to y=160, then
-    // a horizontal run at y=160. `avoid` crosses exactly that vertical run
-    // (a horizontal segment at y=130 spanning x=-10..10), but not the
-    // horizontal-first L's segments, so the router should switch shapes.
+    // With nothing to avoid, the vertical-first L wins: a vertical run at x=0 from y=100 to y=160, then a horizontal
+    // one at y=160. `avoid` crosses exactly that vertical run, not the horizontal-first L's segments.
     const avoid: readonly [RoutePoint, RoutePoint][] = [
       [
         { x: -10, y: 130 },

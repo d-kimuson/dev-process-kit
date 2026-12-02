@@ -1,10 +1,3 @@
-/**
- * A small syntax highlighter for the code block: the source split into
- * tokens, each with the kind of syntax it is (or none). It is a scanner, not
- * a parser — enough to tell keywords, strings and comments apart when a
- * reviewer reads a snippet, for the languages a design page usually quotes.
- */
-
 export type TokenKind =
   | 'comment'
   | 'string'
@@ -16,16 +9,13 @@ export type TokenKind =
   | 'property'
   | 'punct';
 
-/** A run of the source; the tokens of a source join back into it. */
 export type Token = { readonly kind: TokenKind | null; readonly text: string };
 
 export type Grammar = 'js' | 'html' | 'css' | 'json' | 'sh' | 'quint';
 
 type Rule = {
   readonly kind: TokenKind | null;
-  /** Sticky (`y`), so it matches at the scan position only. */
   readonly pattern: RegExp;
-  /** The mode the scan continues in after this rule matched. */
   readonly next?: string;
 };
 
@@ -255,7 +245,6 @@ const ALIASES: Readonly<Record<string, Grammar>> = {
   qnt: 'quint',
 };
 
-/** The grammar for a `language` attribute value, or `null` when there is none. */
 export const languageOf = (language: string | null): Grammar | null =>
   language === null ? null : (ALIASES[language.trim().toLowerCase()] ?? null);
 
@@ -266,7 +255,6 @@ const push = (tokens: Token[], kind: TokenKind | null, text: string): void => {
   else tokens.push({ kind, text });
 };
 
-/** Splits the source into tokens; a language without a grammar gives one plain token. */
 export const highlight = (source: string, language: string | null): readonly Token[] => {
   const grammar = languageOf(language);
   if (grammar === null) return source === '' ? [] : [{ kind: null, text: source }];

@@ -7,29 +7,17 @@ import type { DiffMessages } from './messages';
 import { elementRefSegments } from '../../core/board-model';
 import { lineIdOf, type DiffData, type DiffLine } from './model';
 
-/**
- * A reader's suggested change to one line, the way GitHub's ```suggestion
- * blocks work: the text that should stand in place of a line of the new
- * file. It is a `SUGGEST_CHANGE` element action in the enclosing view's
- * draft, so it travels with the hand-off and the diff shows it under its line.
- */
 export const SUGGEST_CHANGE = 'SUGGEST_CHANGE';
 
 const suggestionPayload = v.strictObject({ text: v.string() });
 
 export type Suggestion = {
   readonly action: string;
-  /** What should replace the line: any number of lines, none to delete it. */
   readonly text: string;
 };
 
-/** The key of one line within the diff, as `suggestionsByLine` uses it. */
 export const lineKey = (path: string, line: string): string => `${path}\n${line}`;
 
-/**
- * Replays the suggestions over the diff: each lands on its line when that
- * line is still in the diff on the new side, and is stale otherwise. Pure.
- */
 export const replaySuggestions = (
   m: DiffMessages,
   data: DiffData,

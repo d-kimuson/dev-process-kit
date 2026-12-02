@@ -90,7 +90,6 @@ export const stateDiagramStyles = css`
     background: var(--dpk-ink-soft);
   }
 
-  /* Where it ends: the ringed dot. */
   .state-terminal-mark {
     flex: none;
     box-sizing: border-box;
@@ -101,7 +100,6 @@ export const stateDiagramStyles = css`
     background: radial-gradient(circle, var(--dpk-ink-soft) 0 2.5px, transparent 3px);
   }
 
-  /* The slot centres a label on the point the router chose and carries the label's comment icon beside it. */
   .state-label-slot {
     position: absolute;
     transform: translate(-50%, -50%);
@@ -197,7 +195,6 @@ export const stateDiagramStyles = css`
     stroke-width: 2.2px;
   }
 
-  /* The inline arrowhead takes the line's own width; a selected or related line thickens it with the line. */
   .state-edge .d-edge-end {
     stroke-width: 1.3px;
     stroke-linejoin: round;

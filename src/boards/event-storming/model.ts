@@ -19,7 +19,6 @@ export type BoundedContext = {
   readonly id: string;
   readonly name: string;
   readonly description?: string;
-  /** The page's questions (grill) this is about, space-separated refs (`Q1 Q4`): its Q badges. */
   readonly questions?: string;
 };
 

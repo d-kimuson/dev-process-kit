@@ -27,7 +27,6 @@ export type DiagramEdgeView = {
   readonly line: EdgeLine;
   readonly flow: boolean;
   readonly tone: DiagramTone;
-  /** The label chip's box, or null for an edge without a label. */
   readonly chip: Box | null;
 };
 
@@ -43,14 +42,12 @@ export type DiagramView = {
 
 export type DiagramSizes = {
   readonly nodes: ReadonlyMap<string, Size>;
-  /** Measured label chips; an edge without a label has none. */
   readonly chips: ReadonlyMap<string, Size>;
 };
 
 const PADDING = 24;
 const CORNER_RADIUS = 8;
 const FRAME_INSET = 18;
-/** How far a group's title chip rises above the frame's top border. */
 const FRAME_TITLE_RISE = 12;
 const GRID_GAPS = { columnGap: 88, rowGap: 64 };
 const GRID_STUB = 18;
@@ -62,9 +59,7 @@ const JUMP_GAP = 4;
  * band of its own and the figure spreads diagonally.
  */
 const LOOSE_BAND = ' ';
-/** The largest offset `straighten` removes between two nodes an edge joins. */
 const JOG = 28;
-/** The room a straightened node keeps from every other node. */
 const JOG_CLEARANCE = 16;
 
 const MARKERS: Readonly<Record<EdgeMarkerName, EndMarker | null>> = {
@@ -77,7 +72,6 @@ const MARKERS: Readonly<Record<EdgeMarkerName, EndMarker | null>> = {
   slash: END_MARKERS.slash,
 };
 
-/** Shapes whose outline meets its box only at the middle of each side, so every end must arrive there. */
 const MIDPOINT_SHAPES: ReadonlySet<NodeShape> = new Set(['circle', 'diamond', 'pill', 'cylinder']);
 
 const specOf = (edge: DiagramEdge): EdgeSpec => ({
@@ -96,7 +90,6 @@ const FRAME_GAP = 12;
 const overlaps = (a: Box, b: Box, gap: number): boolean =>
   a.x < b.x + b.width + gap && b.x < a.x + a.width + gap && a.y < b.y + b.height + gap && b.y < a.y + a.height + gap;
 
-/** Whether a group frame would touch another frame or cover a node outside its group. */
 const framesClash = (diagram: Diagram, boxes: readonly NodeBox[]): boolean => {
   const frames = framesOf(diagram, new Map(boxes.map((box) => [box.id, box] as const)));
   const groupOf = new Map(diagram.nodes.map((node) => [node.id, node.group]));
@@ -107,11 +100,6 @@ const framesClash = (diagram: Diagram, boxes: readonly NodeBox[]): boolean => {
   );
 };
 
-/**
- * Pulls a node onto the line of its only predecessor when the two centres
- * differ by a little and the move keeps it clear of every other node, so a
- * straight edge does not turn twice for a jog.
- */
 const straighten = (diagram: Diagram, boxes: readonly NodeBox[], down: boolean): readonly NodeBox[] => {
   const placed = new Map(boxes.map((box) => [box.id, box] as const));
   const incoming = new Map<string, number>();
@@ -131,11 +119,6 @@ const straighten = (diagram: Diagram, boxes: readonly NodeBox[], down: boolean):
   return [...placed.values()];
 };
 
-/**
- * Layers along `direction`; only the node boxes are kept, every edge is routed
- * afterwards. Groups are first placed like any other node; only when a frame
- * would then clash does each group get a band of its own.
- */
 const autoBoxes = (diagram: Diagram, sizes: DiagramSizes): readonly NodeBox[] => {
   const down = diagram.direction === 'down';
   const chips = [...sizes.chips.values()];
@@ -197,7 +180,6 @@ const withoutRepeats = (points: readonly LayoutPoint[]): readonly LayoutPoint[] 
     return before === undefined || before.x !== point.x || before.y !== point.y;
   });
 
-/** Grid cells fix every node. */
 const gridBoxes = (diagram: Diagram, sizes: DiagramSizes): readonly NodeBox[] => {
   const positions = gridPositions(
     diagram.nodes.map((node) => ({
@@ -216,7 +198,6 @@ const gridBoxes = (diagram: Diagram, sizes: DiagramSizes): readonly NodeBox[] =>
 
 const facingSide = ({ node, other }: FanSideContext): PortSide => facingPortSide(node, other);
 
-/** Whether the straight line between two nodes' centres crosses any other node. */
 const corridorBlocked = (from: Box, to: Box, placed: readonly NodeBox[]): boolean => {
   const a = { x: from.x + from.width / 2, y: from.y + from.height / 2 };
   const b = { x: to.x + to.width / 2, y: to.y + to.height / 2 };
@@ -231,11 +212,6 @@ const corridorBlocked = (from: Box, to: Box, placed: readonly NodeBox[]): boolea
   });
 };
 
-/**
- * An edge that would cut through another node leaves and enters over the top
- * (or, laid out downwards, on the left), so it arches around the nodes between
- * instead of squeezing into the ports of its neighbours.
- */
 const detourSide =
   (direction: Diagram['direction']) =>
   (context: FanSideContext, placed: readonly NodeBox[]): PortSide => {
@@ -247,11 +223,6 @@ const detourSide =
     return facingPortSide(context.node, context.other);
   };
 
-/**
- * Each edge leaves the side facing its other end, from its own port on that
- * side, and routes around every other node and every line already drawn, so
- * two edges never share a lane.
- */
 const routeEdges = (
   diagram: Diagram,
   placed: readonly NodeBox[],
@@ -309,7 +280,6 @@ const framesOf = (diagram: Diagram, nodes: ReadonlyMap<string, Box>): readonly D
     ];
   });
 
-/** Roughly where a frame's title chip sits, so no edge label lands on it. */
 const titleZone = (frame: DiagramFrameView): Box => {
   const { label } = frame;
   const width = Array.from({ length: label.length }, (_, index) => (label.charCodeAt(index) > 0xff ? 12 : 8)).reduce(
@@ -321,12 +291,6 @@ const titleZone = (frame: DiagramFrameView): Box => {
 
 const shiftBox = <T extends Box>(box: T, dx: number, dy: number): T => ({ ...box, x: box.x + dx, y: box.y + dy });
 
-/**
- * Where everything in the figure goes, given the measured size of every node
- * and label chip: node boxes, group frames, each edge's path data with its end
- * glyphs, and each chip's box. The figure is cropped to its content with an
- * even padding.
- */
 export const presentDiagram = (diagram: Diagram, sizes: DiagramSizes): DiagramView => {
   const placed = diagram.layout === 'grid' ? gridBoxes(diagram, sizes) : autoBoxes(diagram, sizes);
   const nodeBoxes = new Map(placed.map((box) => [box.id, box] as const));

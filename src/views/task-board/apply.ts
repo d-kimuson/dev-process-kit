@@ -13,14 +13,7 @@ import {
   type TaskBoardState,
 } from './model';
 
-/**
- * Pure reducer for one reader action. `null` means "not applicable to this
- * base": a reply to a question that is gone, an approval of an assumption the
- * question no longer has, a decision on a todo that is no longer a proposal, a
- * status for a todo that is no longer a person's, a new todo assigned to a
- * member who left or whose id the agent has since used. The core keeps those as
- * stale instead of dropping them.
- */
+/** `null` means "not applicable to this base": the core keeps those actions as stale rather than dropping them. */
 export const applyTaskBoardAction = (state: TaskBoardState, action: DraftAction): TaskBoardState | null => {
   const typed = parseViewAction(taskBoardActions, action);
   if (typed === null) return null;

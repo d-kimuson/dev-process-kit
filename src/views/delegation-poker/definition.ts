@@ -24,7 +24,6 @@ export const delegationPokerHasTarget = (state: DelegationPokerState, target: Ac
   }
 };
 
-/** The delegation poker template, describing its actions in `locale`. */
 export const delegationPokerDefinitionFor = (locale: Locale): ViewDefinition<DelegationPokerState> => {
   const m = delegationPokerMessages(locale);
   return {

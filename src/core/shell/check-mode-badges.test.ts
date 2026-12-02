@@ -86,8 +86,8 @@ const frames = async (count = 2): Promise<void> => {
 };
 
 /**
- * A host with one mark in a positioned parent: the shape a board node has in
- * its diagram world, where a portal can share its coordinate space.
+ * One mark in a positioned parent, where a portal can share its coordinate
+ * space.
  */
 let active: CheckModeBadgeController | null = null;
 

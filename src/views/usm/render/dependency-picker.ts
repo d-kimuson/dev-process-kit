@@ -8,26 +8,17 @@ import { dependencyChoices, type DependencyChoice, type DependencySide } from '.
 import { statusViews } from '../status-view';
 import { statusIcon, statusToneStyle } from './tone';
 
-/** What the reader typed into one of the story detail's dependency pickers, and which choice is highlighted. */
 export type DependencySearch = {
   readonly side: DependencySide;
   readonly query: string;
   readonly active: number;
 };
 
-/** The search the story detail's pickers share (one list is open at most), and how to change it. */
 export type DependencyPicker = {
   readonly search: DependencySearch | null;
   readonly set: (search: DependencySearch | null) => void;
 };
 
-/**
- * A combobox that adds one side of the story's dependencies: typing narrows
- * the stories it may take (by name, activity or step), the arrow keys move
- * through them and Enter or a click adds one. The list is open while the
- * field has the focus; Escape closes it before the panel takes the key. Nothing
- * shows when no story is left to take.
- */
 export const renderDependencyPicker = (
   m: UsmMessages,
   context: ViewRenderContext<UsmState>,
@@ -119,7 +110,6 @@ export const renderDependencyPicker = (
   </div>`;
 };
 
-/** The key pressed, with Ctrl+N and Ctrl+P read as the arrow keys they stand for in a list of completions. */
 const keyOf = (event: KeyboardEvent): string => {
   if (!event.ctrlKey || event.altKey || event.metaKey || event.shiftKey) return event.key;
   if (event.key === 'n') return 'ArrowDown';

@@ -7,12 +7,8 @@ import { VERSION_PARAM } from './core/version-switch';
 /**
  * dev-process-kit.
  *
- * The `index.js` entry: every template and every component in one file. Pages that use
- * one template should load that template's entry instead (`views/<name>.js`); this
- * one is the union, and the entry the docs and samples pin when they do not care.
- *
- * Public contract: custom elements, attributes, properties, DOM
- * events and slots. Lit is an implementation detail and is never re-exported.
+ * The all-in-one entry. Public contract: custom elements, attributes, properties, DOM events
+ * and slots. Lit is an implementation detail and is never re-exported.
  */
 import { announce } from './lib/announce';
 import { definePageElement } from './page/index';
@@ -132,7 +128,6 @@ export * as slides from './views/slides';
 export * as taskBoard from './views/task-board';
 export * as delegationPoker from './views/delegation-poker';
 
-/** The view elements this entry registers, for `window.devProcessKit`. */
 const VIEWS = ['prototype', 'usm', 'plain', 'slides', 'task-board', 'delegation-poker'] as const;
 
 /** Registers every `dpk-*` custom element. Idempotent. */

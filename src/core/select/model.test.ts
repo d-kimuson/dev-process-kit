@@ -37,7 +37,7 @@ describe('indexOfValue', () => {
 describe('typeAheadMatch', () => {
   it('finds the next option (wrapping) whose label starts with the query, case-insensitively', () => {
     expect(typeAheadMatch(options, 'j', -1)).toBe(1);
-    expect(typeAheadMatch(options, 'J', 1)).toBe(1); // wraps past the end back to itself when it's the only match
+    expect(typeAheadMatch(options, 'J', 1)).toBe(1);
     expect(typeAheadMatch(options, 'f', 0)).toBe(2);
   });
 

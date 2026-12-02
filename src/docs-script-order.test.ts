@@ -4,17 +4,10 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 
 /**
- * `docs/index.md` prescribes the authoring contract: the base data is the first
- * `<script type="application/json">` child of a content element, and the `data-dpk-grill` /
- * `data-dpk-changes` option blocks come after it. An element reads its first JSON child as its
- * base data: the current sources skip the two option blocks, but released bundles up to `0.2.1`
- * (what `lp/kit.js` loads from npm outside `pnpm dev`) read a component's first JSON child as its
- * base data, so an example that writes an option block first teaches an order that breaks a page
- * read by one of those versions (`Invalid key: Expected "states" but received undefined`).
- *
- * This test scans every ```html example under `docs/` (and `README.md`) and fails on an option
- * block that comes before its base data, so the docs cannot regress the way they did when the
- * Questions example put `data-dpk-grill` first.
+ * `docs/index.md` prescribes the order: the base data is the first `<script type="application/json">`
+ * child of a content element, the `data-dpk-grill` / `data-dpk-changes` blocks come after it. Bundles
+ * released up to `0.2.1` read a component's first JSON child as its base data, so a docs example that
+ * puts an option block first teaches an order that breaks pages read by those versions.
  */
 
 /** `docs/tmp` is a gitignored scratch area (articles, their `node_modules`); not shipped docs. */
@@ -34,7 +27,6 @@ const OPTION_ATTRIBUTES = ['data-dpk-grill', 'data-dpk-changes'] as const;
 const isOptionBlock = (script: Element): boolean =>
   OPTION_ATTRIBUTES.some((attribute) => script.hasAttribute(attribute));
 
-/** The JSON scripts that are direct children of `host`, in document order. */
 const jsonChildrenOf = (host: Element): Element[] =>
   [...host.children].filter(
     (child): child is Element => child.localName === 'script' && child.getAttribute('type') === 'application/json',
@@ -43,7 +35,6 @@ const jsonChildrenOf = (host: Element): Element[] =>
 const htmlExamples = (markdown: string): readonly string[] =>
   [...markdown.matchAll(/```html\n([\s\S]*?)\n```/g)].map((match) => match[1] ?? '');
 
-/** One message per HTML example whose option block precedes the base data it belongs with. */
 const orderProblems = (markdown: string): readonly string[] => {
   const problems: string[] = [];
   htmlExamples(markdown).forEach((html, index) => {

@@ -10,7 +10,6 @@ import { BoardChromeBase } from './element';
 
 type Note = { readonly name: string; readonly label: string; readonly badge?: string; readonly hidden?: boolean };
 
-/** A board that adds one panel section per note, each drawing the board's current `body`. */
 class SectionBoard extends BoardChromeBase<unknown> {
   notes: readonly Note[] = [];
   body = 'first';
@@ -83,7 +82,6 @@ const settle = async (element: DpkViewPlain): Promise<void> => {
   }
 };
 
-/** Puts the notes on the board and lets it draw, as a change of the board's state does. */
 const setNotes = async (element: DpkViewPlain, id: string, notes: readonly Note[]): Promise<void> => {
   board(element, id).notes = notes;
   board(element, id).requestUpdate();

@@ -1,7 +1,3 @@
-/**
- * Drives a diagram's side panel detail from the diagram's tests: a stand-in
- * for the panel's owner, and the detail drawn the way the panel draws it.
- */
 import { render } from 'lit';
 
 import { PANEL_HOST, type DetailReport, type PanelDetail, type PanelHost } from '../../core/panel/host';
@@ -9,7 +5,6 @@ import { DpkInternalBaseDetailFields } from './detail-fields';
 
 export type PanelReport = { readonly detail: PanelDetail | null; readonly report: DetailReport };
 
-/** Connects the board inside a stand-in owner and returns what the board reports to it, as it reports it. */
 export const connectInPanelOwner = (board: HTMLElement): PanelReport[] => {
   const reports: PanelReport[] = [];
   const host: PanelHost = {
@@ -34,7 +29,6 @@ export const connectInPanelOwner = (board: HTMLElement): PanelReport[] => {
 
 type Board = HTMLElement & { readonly updateComplete: Promise<boolean> };
 
-/** Connects a board of `type`, built from `data` and set to `lang`, inside a stand-in owner, once it has drawn. */
 export const mountInPanelOwner = async <T extends Board>(
   tag: string,
   type: abstract new () => T,
@@ -50,7 +44,6 @@ export const mountInPanelOwner = async <T extends Board>(
   return { board, reports };
 };
 
-/** Clicks what `selector` finds in the board, the way a pointer does. */
 export const clickIn = async (board: Board, selector: string): Promise<void> => {
   const target = board.shadowRoot?.querySelector(selector);
   if (target === null || target === undefined) throw new Error(`nothing at ${selector}`);
@@ -58,7 +51,6 @@ export const clickIn = async (board: Board, selector: string): Promise<void> => 
   await board.updateComplete;
 };
 
-/** The detail of the last selection the board reported, leaving out the refreshes after each render. */
 export const selectedDetail = (reports: readonly PanelReport[]): PanelDetail | null => {
   const report = reports.filter((candidate) => candidate.report !== 'refresh').at(-1);
   if (report === undefined) throw new Error('no selection reported');
@@ -72,7 +64,6 @@ export type ShownDetail = {
   readonly rows: readonly (readonly [string, string])[];
 };
 
-/** Draws the detail as the panel does: the heading's kind and title, then the body's name and rows. */
 export const shownDetail = async (detail: PanelDetail | null): Promise<ShownDetail> => {
   if (detail === null) throw new Error('no detail');
   const root = document.createElement('div');

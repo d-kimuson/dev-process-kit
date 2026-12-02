@@ -29,13 +29,11 @@ export const cardPaletteStyle = (kind: MappingCardKind): string => {
 export type MappingCardProps = {
   readonly kind: MappingCardKind;
   readonly card: { readonly id: string; readonly name: string; readonly description?: string };
-  /** Hand-placed tilt, in degrees. */
   readonly tilt: number;
   readonly mode: MappingCardMode;
   readonly focused: boolean;
   readonly dragging: boolean;
   readonly m: ExampleMappingMessages;
-  /** This card's `commentRef`: what the right-click menu's "Review comment" item and the comment popover anchor to. */
   readonly dpkTarget: string;
   /** Space-separated grill question ids this card answers, already normalized by `grillMark`. */
   readonly grillQuestions?: string;
@@ -56,17 +54,9 @@ const openMenuFromKeyboard = (event: KeyboardEvent): void => {
 };
 
 /**
- * One story, rule, example or question, drawn as a sticky note whose name is
- * edited where it sits.
- *
  * The board positions and tilts the card; it only paints itself and reports
  * `MappingCardIntent`s through `onIntent`. Which card is being edited is the
- * host's decision (`ExampleMappingUiMode`, driving `mode`): the card renders
- * the mode it is given and never dispatches actions itself, and the host is
- * the one that calls a freshly added card's `<dpk-inline-edit>` into editing
- * (there is no other way into `mode: 'editing'` — see `ui-mode.ts`). Comment
- * and delete live in the right-click menu, which resolves this card via its
- * `dpkTarget` marker; Shift+F10 / the ContextMenu key opens the same menu.
+ * host's decision, and a card never dispatches actions itself.
  */
 export const renderMappingCard = (props: MappingCardProps): TemplateResult => {
   const { kind, card, tilt, mode, focused, dragging, m, dpkTarget, grillQuestions, onIntent, onDragStart, onDragEnd } =

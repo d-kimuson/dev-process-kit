@@ -5,41 +5,25 @@ import type { DraftAction } from '../../core/types';
 
 import { elementRefSegments } from '../../core/board-model';
 
-/**
- * One timed moment of a scene: a caption, a recording, or only a mark that CSS and scripts can follow. Its
- * length comes from `duration`, else its audio, else the time it takes to read its text; a cue with none of
- * them is a mark of no length: it places a time for CSS and scripts and never becomes the current cue.
- */
 export type VideoCue = {
-  /** Names the cue for CSS (`--dpk-cue-<id>`, `cue="<id>"`); the cue's index in its scene otherwise. */
   readonly id?: string;
-  /** The caption shown while the cue plays. */
   readonly text?: string;
-  /** Whose voice the caption is (like WebVTT's `<v>`): shown before it unless the caption has a tone. */
   readonly voice?: string;
-  /** The caption's color preset; wins over its voice's. */
   readonly tone?: CaptionTone;
-  /** A recording, relative to the page. Its length sets the cue's length. */
   readonly audio?: string;
-  /** Seconds; wins over the audio's own length. */
   readonly duration?: number;
-  /** Seconds after the scene starts. Without it the cue follows the one before, with the pacing between. */
   readonly at?: number;
 };
 
-/** The color presets of a caption: a fill with an outline that keeps it readable on any picture. */
 export const CAPTION_TONES = ['white', 'yellow', 'green', 'pink', 'blue', 'orange'] as const;
 export type CaptionTone = (typeof CAPTION_TONES)[number];
 
-/** How the captions of one voice look. */
 export type VideoVoice = {
   readonly tone?: CaptionTone;
 };
 
-/** A reviewer's note kept with the video: written in the player, carried into the JSON by the agent. */
 export type VideoNote = {
   readonly id: string;
-  /** Seconds after the scene starts; without it the note is on the whole scene. */
   readonly at?: number;
   readonly body: string;
 };
@@ -49,33 +33,23 @@ export type VideoScene = {
   readonly title: string;
   readonly cues: readonly VideoCue[];
   readonly notes: readonly VideoNote[];
-  /** Seconds. A scene without cues needs one; with cues it is the scene's shortest length. */
   readonly duration?: number;
 };
 
 export type VideoTrack = {
   readonly audio: string;
   readonly volume: number;
-  /** The volume while a cue with audio plays. */
   readonly duck?: number;
   readonly loop: boolean;
-  /** The scene the track starts with (the first by default). */
   readonly from?: string;
-  /** The last scene the track plays through (the last by default). */
   readonly to?: string;
-  /** Seconds after the start of `from`. */
   readonly offset: number;
-  /** Seconds the track fades in over at its start and out over at its end. */
   readonly fade: number;
 };
 
-/** Seconds of silence around the cues that have no `at`. */
 export type VideoPacing = {
-  /** Before the first cue of a scene. */
   readonly lead: number;
-  /** Between two cues. */
   readonly gap: number;
-  /** After the last cue of a scene. */
   readonly tail: number;
 };
 
@@ -83,16 +57,12 @@ export type VideoData = {
   readonly scenes: readonly VideoScene[];
   readonly tracks: readonly VideoTrack[];
   readonly pacing: VideoPacing;
-  /** By the `voice` of the cues. */
   readonly voices: Readonly<Record<string, VideoVoice>>;
-  /** Seconds one scene's picture crossfades into the next one's; 0 cuts. */
   readonly fade: number;
 };
 
 export type TimedCue = VideoCue & {
-  /** `id`, or the cue's index in its scene. */
   readonly key: string;
-  /** `tone`, else the tone of its voice. */
   readonly captionTone: CaptionTone | null;
   readonly start: number;
   readonly end: number;
@@ -109,7 +79,6 @@ export type TimedScene = {
 export type TimedTrack = VideoTrack & {
   readonly start: number;
   readonly end: number;
-  /** The audio's own length; `null` until it is known. */
   readonly length: number | null;
 };
 
@@ -225,7 +194,6 @@ export const parseVideoData = (input: unknown): VideoData => {
   return data;
 };
 
-/** Every audio file the video plays, each once. */
 export const audioSources = (data: VideoData): readonly string[] => [
   ...new Set([
     ...data.scenes.flatMap((scene) => scene.cues.flatMap((cue) => (cue.audio === undefined ? [] : [cue.audio]))),
@@ -238,11 +206,6 @@ const cueLength = (cue: VideoCue, lengthOf: (src: string) => number | null): num
   (cue.audio === undefined ? null : lengthOf(cue.audio)) ??
   (cue.text === undefined ? 0 : Math.max(SHORTEST_CAPTION, [...graphemes.segment(cue.text)].length * READING_PACE));
 
-/**
- * Places every scene, cue and track on one clock. A cue lasts as long as its audio (`lengthOf`), so the video
- * follows the recording whenever it is regenerated. A cue with `at` sits where it says; the others follow the
- * cue before them, and the pacing adds the silence around them.
- */
 export const layoutTimeline = (data: VideoData, lengthOf: (src: string) => number | null): Timeline => {
   const { lead, gap, tail } = data.pacing;
   let clock = 0;
@@ -278,14 +241,12 @@ export const layoutTimeline = (data: VideoData, lengthOf: (src: string) => numbe
   return { duration, scenes, tracks };
 };
 
-/** The scene playing at `time`: the last one that has started. */
 export const sceneIndexAt = (timeline: Timeline, time: number): number => {
   let index = 0;
   for (const [at, scene] of timeline.scenes.entries()) if (time >= scene.start) index = at;
   return index;
 };
 
-/** The latest-starting cue of the current scene that plays at `time`; `linger` keeps it a little after its end. */
 export const cueAt = (timeline: Timeline, time: number, linger = 0): TimedCue | null => {
   const cues = timeline.scenes[sceneIndexAt(timeline, time)]?.cues ?? [];
   let found: TimedCue | null = null;
@@ -294,16 +255,11 @@ export const cueAt = (timeline: Timeline, time: number, linger = 0): TimedCue | 
   return found;
 };
 
-/** Whether a recording plays at `time`, which is when the ducking tracks go down. */
 export const voicedAt = (timeline: Timeline, time: number): boolean =>
   timeline.scenes.some((scene) =>
     scene.cues.some((cue) => cue.audio !== undefined && time >= cue.start && time < cue.end),
   );
 
-/**
- * Where a clip's audio should be at `time`: seconds into the file, or `null` while it is silent.
- * A looping clip wraps around its own length.
- */
 export const clipTimeAt = (
   clip: { readonly start: number; readonly end: number; readonly loop?: boolean; readonly length: number | null },
   time: number,
@@ -314,7 +270,6 @@ export const clipTimeAt = (
   return local;
 };
 
-/** How loud a clip with a `fade` is at `time`, from 0 to 1. */
 export const fadeAt = (
   clip: { readonly start: number; readonly end: number; readonly fade?: number },
   time: number,
@@ -324,7 +279,6 @@ export const fadeAt = (
   return Math.min(1, Math.max(0, Math.min(time - clip.start, clip.end - time) / fade));
 };
 
-/** `m:ss`, or `h:mm:ss` from an hour on. */
 export const formatTime = (time: number): string => {
   const whole = Math.max(0, Math.floor(time));
   const hours = Math.floor(whole / 3600);
@@ -338,10 +292,6 @@ const ref = (segments: readonly string[]): string =>
 
 export const sceneTarget = (id: string, scene: string): string => ref([id, 'scene', scene]);
 
-/**
- * A moment of the video: its scene and whole milliseconds into it. Naming the scene keeps the comment on
- * its picture when a recording before it changes length.
- */
 export const momentTarget = (id: string, timeline: Timeline, time: number): string => {
   const scene = timeline.scenes[sceneIndexAt(timeline, time)];
   if (scene === undefined) return ref([id, 'at', '0']);
@@ -350,10 +300,6 @@ export const momentTarget = (id: string, timeline: Timeline, time: number): stri
 
 export type Moment = { readonly scene: TimedScene; readonly time: number };
 
-/**
- * The scene and the time a target of this video names: a moment, or with `scenes` also a whole scene (its
- * start). `null` for any other target or an unknown scene.
- */
 export const momentOf = (
   id: string,
   timeline: Timeline,
@@ -381,11 +327,6 @@ export type NoteTitles = {
   readonly noteTitle: (scene: string) => string;
 };
 
-/**
- * Replays the reviewer's `ADD_NOTE` actions over the authored scenes: each adds a note to the scene its target
- * names (`element:<id>/scene/<scene>`). A note whose id the scenes already hold was carried into the JSON, or
- * is a second one with that id; either way it is not added again.
- */
 export const replayNotes = (
   m: NoteTitles,
   data: VideoData,

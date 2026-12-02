@@ -1,8 +1,6 @@
 /**
- * Check Mode's own state and its storage: entirely local to this reader, kept
- * exactly like the change notices' seen record (`./change-notice-controller.ts`)
- * — never part of a template's state, so it is never in the draft handed back
- * to the agent.
+ * Check Mode's state stays out of the template's state, so it never reaches the
+ * draft handed back to the agent.
  */
 import type { ReactiveController, ReactiveControllerHost } from 'lit';
 
@@ -23,7 +21,7 @@ import {
 export type CheckModeOptions = {
   readonly persist: () => boolean;
   readonly storageKey: () => string;
-  /** The page's change log, so a checked target can be told apart from one changed since. `null` without one. */
+  /** `null` when the page has no change log. */
   readonly log: () => ChangeLog | null;
 };
 
@@ -50,16 +48,13 @@ export class CheckModeController implements ReactiveController {
     return this.#state.enabled;
   }
 
-  /** The raw state, for `check-mode-badges.ts`'s `collectCheckBindings` to read. */
   get state(): CheckState {
     return this.#state;
   }
 
   /**
-   * Turning Check Mode on takes effect at once. Turning it off resets every
-   * mark (`withEnabled`), so the caller confirms with the reader first (the
-   * shell gates this behind `ConfirmDialogController`) and only calls this
-   * once that is agreed.
+   * Turning Check Mode off resets every mark, so the caller confirms with the
+   * reader first and only calls this once that is agreed.
    */
   setEnabled(enabled: boolean): void {
     if (enabled === this.#state.enabled) return;
@@ -72,7 +67,6 @@ export class CheckModeController implements ReactiveController {
     return statusOf(this.#state, ref, this.#options.log());
   }
 
-  /** Applies one click on `ref`'s badge: see `withToggled` for what each status becomes. */
   toggle(ref: string): void {
     const status = this.statusOf(ref);
     this.#state = withToggled(this.#state, ref, status, currentRevisionOf(this.#options.log()));

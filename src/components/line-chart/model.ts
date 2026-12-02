@@ -1,11 +1,3 @@
-/**
- * Pure model of `<dpk-line-chart>`: strict data parsing and the geometry of the
- * SVG it renders. No DOM, no Lit — `element.ts` only draws what this returns.
- *
- * `series` are the lines; `guides` are the auxiliary lines (an ideal, a
- * baseline); `marks` are the moments ruled down through the plot. One x domain
- * is shared by all of them, in the order the data writes it.
- */
 import * as v from 'valibot';
 
 import { entityIdSchema } from '../../core/schema';
@@ -230,7 +222,6 @@ const yTicksOf = (min: number, max: number, yAt: (value: number) => number): Lin
   for (let value = first; value <= max + step / 1000; value += step) {
     ticks.push({ y: yAt(value), label: formatValue(value) });
   }
-  // Always name the bottom of the plot, even when the steps do not land there.
   const baseline = yAt(min);
   if (!ticks.some((tick) => Math.abs(tick.y - baseline) < 0.01)) {
     ticks.push({ y: baseline, label: formatValue(min) });

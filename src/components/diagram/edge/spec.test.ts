@@ -21,8 +21,6 @@ describe('edgeReach', () => {
   });
 
   it('is the glyph footprint, not the trimmed run, so an arrow reserves its whole head', () => {
-    // The arrow's trim is 1 but its reach is 10: a router that only reserved
-    // `trim` would let a bend sit under the head.
     const spec = { line: 'solid', start: END_MARKERS.arrow, end: null, flow: 'none' } as const;
     expect(END_MARKERS.arrow.trim).toBe(1);
     expect(edgeReach(spec)).toBe(END_MARKERS.arrow.reach);
@@ -43,16 +41,12 @@ describe('edgeSteps', () => {
   it('leaves the run under an end marker straight, then trims it by the marker trim', () => {
     const spec = { line: 'solid', start: END_MARKERS.arrow, end: END_MARKERS.arrow, flow: 'none' } as const;
     const steps = edgeSteps(route, spec, { radius: 10 });
-    // The arrow's trim is 1: the line is shortened by 1 at each end, while its
-    // whole reach (10) stays straight before the corner may round.
     const d = stepsData(steps);
     expect(d.startsWith('M1 0')).toBe(true);
     expect(d.endsWith('199 100')).toBe(true);
   });
 
   it('keeps the whole glyph reach straight before a corner, not just the trimmed run', () => {
-    // A corner 9px in from the arrow tip sits inside the head's reach (10) but
-    // past its trim (1): it must stay square, or the head would ride a bend.
     const steps = edgeSteps(
       [
         { x: 0, y: 0 },
@@ -62,7 +56,6 @@ describe('edgeSteps', () => {
       { line: 'solid', start: END_MARKERS.arrow, end: null, flow: 'none' },
       { radius: 10 },
     );
-    // The corner is kept square: a straight `L9 0` then the vertical run, no `Q`.
     expect(stepsData(steps)).toBe('M1 0 L9 0 L9 100');
   });
 
@@ -81,7 +74,6 @@ describe('edgeSteps', () => {
 
   it('squares a corner that would bend inside the glyph\u2019s run', () => {
     const spec = { line: 'solid', start: END_MARKERS.circle, end: null, flow: 'none' } as const;
-    // A corner `circle.reach` from the start cannot be rounded: the glyph needs it straight.
     const steps = edgeSteps(
       [
         { x: 0, y: 0 },

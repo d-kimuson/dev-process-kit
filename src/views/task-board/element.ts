@@ -31,18 +31,11 @@ import { renderTabPanel, renderTabs, tabAfterKey, type BoardTab } from './render
 import { renderTasks } from './render/tasks';
 import { taskBoardStyles } from './styles';
 
-/** How long a copy button shows its check mark. */
 const COPIED_MS = 1500;
 
 /**
- * `<dpk-view-task-board>` — where a body of work shared with a person stands.
- *
- * The main area is one tab at a time: the design docs (each with the todos it
- * groups, and the author's diagrams under them), what the agent asks, and the
- * work itself as a board of todos by status. The left rail is what the agent
- * has produced — the outputs to open or copy — and stays in view: on the left
- * it is out of the way of the review, which floats over the page's right-hand
- * edge. Every reply, decision and edit is a draft action the review hands back.
+ * `<dpk-view-task-board>` — the left rail holds the outputs the agent produced: out of the way of
+ * the review, which floats over the page's right-hand edge.
  */
 export class DpkViewTaskBoard extends ViewElement<TaskBoardState> {
   static override styles = [ViewElement.styles, atomStyles, taskBoardStyles];
@@ -57,12 +50,9 @@ export class DpkViewTaskBoard extends ViewElement<TaskBoardState> {
   declare private todoFilter: TodoFilter;
   declare private selectedDesign: string | null;
 
-  /** The answer box to focus once "answer differently" is picked. */
   #focusAnswer: string | null = null;
-  /** The output whose copy button shows the check mark. */
   #copied: string | null = null;
   #copiedTimer: ReturnType<typeof setTimeout> | undefined;
-  /** The todo a card is being dragged by, if any; dropping it sets its status. */
   #draggingTodo: string | null = null;
   /** One status select per todo, since each card needs its own stable open/active state. */
   readonly #statusSelects = new SelectControllerRegistry(this);
@@ -211,7 +201,6 @@ export class DpkViewTaskBoard extends ViewElement<TaskBoardState> {
     };
   }
 
-  /** A dropped card takes the status of the column it landed in: the same change its select makes. */
   #dropTodo(status: TodoStatus): void {
     const id = this.#draggingTodo;
     this.#draggingTodo = null;
@@ -227,7 +216,6 @@ export class DpkViewTaskBoard extends ViewElement<TaskBoardState> {
     this.dispatch(answerQuestion(questionId, answer));
   }
 
-  /** An empty answer opens the box; it counts as a reply once it says something. */
   #answerOther(questionId: string): void {
     const outcome = this.dispatch(answerQuestion(questionId, { kind: 'answer', text: '' }));
     if (outcome.ok) this.#focusAnswer = questionId;

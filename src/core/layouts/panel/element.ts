@@ -1,25 +1,15 @@
 /**
- * `<dpk-internal-layout-panel>`: the frame that sets a panel's owner's main
- * column beside its side panel. Internal: the owner (`<dpk-page>`, a
- * standalone view or board) draws it around its body and hands it its
- * `PanelOwner`; everything the panel shows comes from there.
+ * The main column is the default slot; the owner (`<dpk-page>`, a standalone
+ * view or board) hands the panel its `PanelOwner` and everything it shows. At
+ * 760px and below the panel is a sheet from the bottom, half the height or all
+ * of it. Escape restores a maximized panel or shrinks a full sheet before
+ * closing.
  *
- * - The default slot is the main column. On a wide screen the panel stands to
- *   its right and the column narrows; the reader drags the panel's edge
- *   between `PANEL_WIDTH.min` and `.max`. Maximized, the panel covers the column.
- * - At 760px and below the panel is a sheet from the bottom: half the
- *   height, which leaves the column usable, or all of it.
- * - The `sections` slot takes the author's `<dpk-panel-section>` elements,
- *   forwarded by the owner; the owner marks the one that shows.
- * - Escape inside the panel closes it, unless an input or a popup inside used
- *   that Escape itself (an IME's conversion, a list of candidates closing):
- *   it first restores a maximized panel or shrinks a full sheet.
- * - `--dpk-panel-width` sets the width before the reader changes it.
- * - The main column carries what the open panel takes of the screen, for
- *   what floats over the column (the selection bar) to keep clear of it:
- *   `--dpk-panel-inset-right` beside it, `--dpk-panel-inset-bottom` under a
- *   half sheet, and `--dpk-panel-cover-visibility: hidden` while the panel
- *   covers the column.
+ * `--dpk-panel-width` sets the width before the reader changes it. The main
+ * column carries what the open panel takes, for what floats over the column to
+ * keep clear of it: `--dpk-panel-inset-right` beside it,
+ * `--dpk-panel-inset-bottom` under a half sheet, and
+ * `--dpk-panel-cover-visibility: hidden` while the panel covers the column.
  */
 import { css, html, LitElement, nothing, type CSSResultGroup, type PropertyValues, type TemplateResult } from 'lit';
 import { keyed } from 'lit/directives/keyed.js';
@@ -33,8 +23,8 @@ import { NarrowScreenController } from '../sidebar/narrow-screen-controller';
 import { SidebarResizeController } from '../sidebar/resize-controller';
 
 /**
- * Whether the event happened inside a side panel: a board that holds the
- * Escape for its own selection leaves this one to the panel.
+ * A board that holds the Escape for its own selection leaves this one to the
+ * panel.
  */
 export const inSidePanel = (event: Event): boolean =>
   event.composedPath().some((node) => node instanceof Element && node.hasAttribute(SIDE_PANEL_ATTRIBUTE));
@@ -336,7 +326,6 @@ const panelStyles = css`
     display: none;
   }
 
-  /* A phone-width screen: a sheet from the bottom, half the height or all of it. */
   :host([data-narrow]) .panel {
     position: absolute;
     right: 0;
@@ -468,7 +457,7 @@ export class DpkInternalLayoutPanel extends LitElement {
     this.#unsubscribe = this.owner?.subscribe(() => this.requestUpdate()) ?? null;
   }
 
-  /** `--dpk-panel-width` when the page sets one, read once. */
+  /** The page's `--dpk-panel-width`, read once. */
   #readDefaultWidth(): number {
     if (this.#defaultWidth !== null) return this.#defaultWidth;
     const authored = this.isConnected
@@ -691,7 +680,6 @@ export class DpkInternalLayoutPanel extends LitElement {
     this.requestUpdate();
   }
 
-  /** Escape steps a maximized panel or a full sheet back, then leaves the detail for its section or closes the panel. */
   readonly #onKey = (event: KeyboardEvent): void => {
     const owner = this.owner;
     if (event.key !== 'Escape' || event.isComposing || event.defaultPrevented || owner?.isOpen !== true) return;

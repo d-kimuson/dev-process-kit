@@ -53,7 +53,6 @@ export const panelStyles = [
         inset 0 1px 2px var(--dpk-shade-1);
     }
 
-    /* Wraps on a narrow rail rather than pushing the add button out of it. */
     .composer .row {
       display: flex;
       flex-wrap: wrap;
@@ -189,13 +188,9 @@ export const panelStyles = [
         box-shadow var(--dpk-dur) var(--dpk-ease),
         border-color var(--dpk-dur) var(--dpk-ease),
         transform var(--dpk-dur) var(--dpk-ease);
-      /* A comment slides out of the rail's own edge, as if it were just
-         written there, and settles before the one after it does. */
       animation: dpk-slide-in var(--dpk-dur) var(--dpk-ease-out) backwards;
     }
 
-    /* Comments arrive in reading order: the first six are staggered, and the
-       rest land with the sixth rather than waiting in a long queue. */
     .item:nth-child(2) {
       animation-delay: var(--dpk-stagger);
     }
@@ -296,7 +291,6 @@ export const panelStyles = [
       margin-left: auto;
     }
 
-    /* Edit and delete sit together at the end of the row. */
     .item-head .item-edit + .dpk-icon-btn {
       margin-left: -4px;
     }
@@ -342,7 +336,6 @@ export const panelStyles = [
       display: grid;
       gap: 8px;
       margin-top: 2px;
-      /* The box that opens on a comment arrives from just under it. */
       animation: dpk-rise-in var(--dpk-dur-fast) var(--dpk-ease-out);
     }
 
@@ -444,11 +437,6 @@ export const panelStyles = [
       margin-left: auto;
     }
 
-    /*
-     * The one line a send or a copy leaves behind. It is the rail's own toast:
-     * it pops in where the footer's line of text sits, so the outcome reads as
-     * a thing that just happened rather than as another label.
-     */
     .flash {
       font-family: var(--dpk-mono);
       font-size: 10px;

@@ -6,13 +6,6 @@ import type { TableMessages } from './messages';
 
 import { elementRefSegments } from '../../core/board-model';
 
-/**
- * Domain model of a generic table of records: typed columns, authored once,
- * and rows a reviewer can sort, group and filter without touching the data,
- * plus add, edit, delete and reorder through element actions (`reduceTableActions`)
- * the same way `dpk-board-kanban` records moves and new cards.
- */
-
 export const TABLE_TONES = ['gray', 'blue', 'green', 'amber', 'violet', 'red'] as const;
 export type TableTone = (typeof TABLE_TONES)[number];
 
@@ -38,7 +31,6 @@ export type TableCellValue =
 export type TableRow = {
   readonly id: string;
   readonly cells: Readonly<Record<string, TableCellValue>>;
-  /** Question references for the page's questions (see `docs/index.md`, Questions (grill)). */
   readonly questions?: string;
 };
 
@@ -49,8 +41,6 @@ export type TableData = {
 
 export const emptyTableData = (): TableData => ({ columns: [], rows: [] });
 
-/* -------------------------------------------------------------------- parse */
-
 const columnSchema = v.strictObject({
   id: v.pipe(v.string(), v.minLength(1)),
   label: v.pipe(v.string(), v.minLength(1)),
@@ -60,7 +50,6 @@ const columnSchema = v.strictObject({
 
 const statusValueSchema = v.strictObject({ label: v.string(), tone: v.picklist(TABLE_TONES) });
 
-/** Loosely-shaped raw cell: which shape is actually allowed depends on the column's type. */
 const rawCellSchema = v.union([v.string(), v.number(), v.null(), v.array(v.string()), statusValueSchema]);
 
 const rowSchema = v.strictObject({
@@ -74,7 +63,6 @@ const tableSchema = v.strictObject({
   rows: v.optional(v.array(rowSchema), []),
 });
 
-/** A cell's raw JSON shape, before it is checked against its column's declared type. */
 type RawCell = string | number | readonly string[] | TableStatusValue | null;
 
 const parseCell = (column: TableColumn, raw: RawCell | undefined): TableCellValue => {
@@ -126,8 +114,6 @@ export const parseTableData = (input: unknown): TableData => {
   return { columns, rows };
 };
 
-/* --------------------------------------------------------------- view state */
-
 export type SortDirection = 'asc' | 'desc';
 
 export type TableViewState = {
@@ -165,7 +151,6 @@ export const matchesFilter = (row: TableRow, filter: string): boolean => {
 
 export type TableGroup = { readonly key: string; readonly label: string; readonly rows: readonly TableRow[] };
 
-/** Applies filter, sort and grouping to the authored rows, in that order. Pure. */
 export const visibleGroups = (data: TableData, view: TableViewState): readonly TableGroup[] => {
   const filtered = data.rows.filter((row) => matchesFilter(row, view.filter));
   const sort = view.sort;
@@ -195,14 +180,11 @@ export const visibleGroups = (data: TableData, view: TableViewState): readonly T
   return order.map((key) => ({ key, label: key === '\u0000empty' ? '' : key, rows: byKey.get(key) ?? [] }));
 };
 
-/* ---------------------------------------------------------- element actions */
-
 export const ADD_ROW = 'ADD_ROW';
 export const SET_CELL = 'SET_CELL';
 export const DELETE_ROW = 'DELETE_ROW';
 export const REORDER_ROW = 'REORDER_ROW';
 
-/** `<table-id>/table/rows` — the row collection as a whole, the target `ADD_ROW` appends to. */
 export const tableRowsTarget = (tableId: string): string => `element:${encodeURIComponent(tableId)}/table/rows`;
 
 export const rowTarget = (tableId: string, rowId: string): string =>
@@ -229,11 +211,6 @@ const setCellPayloadSchema = v.object({ column: v.pipe(v.string(), v.minLength(1
 
 const reorderPayloadSchema = v.object({ before: v.union([v.string(), v.null()]) });
 
-/**
- * Replays `ADD_ROW` / `SET_CELL` / `DELETE_ROW` / `REORDER_ROW` element actions
- * over the authored table, in order. Each action is reported on: applied, or
- * why it is stale. Pure.
- */
 export const reduceTableActions = (
   m: TableMessages,
   data: TableData,

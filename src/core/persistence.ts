@@ -22,18 +22,13 @@ export type StorageLike = {
   removeItem(key: string): void;
 };
 
-/**
- * What a stored draft looks like. LocalStorage is external input: it is parsed
- * and validated, never trusted, so a hand-edited or stale record cannot reach
- * the pipeline.
- */
+/** LocalStorage is external input: parsed and validated, never trusted. */
 const draftRecordSchema = v.object({
   v: v.literal(1),
   template: v.pipe(v.string(), v.minLength(1)),
   actions: v.array(v.unknown()),
 });
 
-/** Persist drafts across reload / browser reopen. */
 export class WebStorageDraftStorage implements DraftStorage {
   constructor(private readonly storage: StorageLike) {}
 
@@ -48,8 +43,7 @@ export class WebStorageDraftStorage implements DraftStorage {
         return action.success ? [action.output] : [];
       });
     } catch {
-      // Corrupt JSON, a blocked store, or a security error: no draft is better
-      // than a broken page.
+      // Corrupt JSON, a blocked store, or a security error: no draft is better than a broken page.
       return [];
     }
   }
@@ -72,7 +66,6 @@ export class WebStorageDraftStorage implements DraftStorage {
   }
 }
 
-/** Used by tests, SSR and `storage="off"` elements. */
 export class MemoryDraftStorage implements DraftStorage {
   private readonly store = new Map<string, string>();
 

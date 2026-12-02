@@ -54,16 +54,9 @@ export type DraftControllerOptions<S> = {
   readonly initialActions?: readonly DraftAction[];
   /** The questions the page asks; none until `setGrill`. */
   readonly grill?: GrillLayer;
-  /**
-   * Shares the draft through a host (`dpk-sync-request`) instead of storage:
-   * the host's order is the draft, the reader's own changes ride on top.
-   */
+  /** Shares the draft through a host (`dpk-sync-request`): the host's order is the draft, the reader's own changes ride on top. */
   readonly sync?: SyncHost;
-  /**
-   * Whether the page has read everything a target can live in (its base, its
-   * questions, its pages). Only then does a missing target mean the target is
-   * gone, and the draft drops what points at it. Omitted, nothing is dropped.
-   */
+  /** Only then does a missing target mean the target is gone, and the draft drops what points at it; omitted, nothing is dropped. */
   readonly settled?: () => boolean;
 };
 
@@ -78,7 +71,6 @@ export type ControllerListener = () => void;
 
 const batchInputSchema = array(unknown());
 
-/** Owns validation, canonical actions, derivation and a single persistence/notification boundary. */
 export class DraftController<S> {
   #template: ViewDefinition<S>;
   #definition: ViewDefinition<S>;
@@ -98,7 +90,6 @@ export class DraftController<S> {
   /** While shared, the steps `undo` took back, for `redo` to add again; never stored. */
   #sharedRedo: readonly (readonly DraftAction[])[] = [];
   readonly #settled: () => boolean;
-  /** What the change log says the author handled; see `setAddressed`. */
   #addressed: AddressedSet = EMPTY_ADDRESSED;
 
   constructor(options: DraftControllerOptions<S>) {
@@ -135,11 +126,7 @@ export class DraftController<S> {
     return this.#definition;
   }
 
-  /**
-   * What the page's components registered: comment targets and the results
-   * of their element actions. Refreshes applicability without creating actions
-   * or writing to storage.
-   */
+  /** Refreshes applicability without creating actions or writing to storage. */
   setComponentSnapshot(input: unknown): void {
     const snapshot = parse(componentSnapshotSchema, input);
     if (isEqual(snapshot, this.#snapshot)) return;
@@ -149,18 +136,12 @@ export class DraftController<S> {
     for (const listener of this.#listeners) listener();
   }
 
-  /**
-   * What this root's components registered. A page reads its content's snapshot
-   * to derive with the same element action results the content itself replays.
-   */
+  /** A page derives with the same element action results the content itself replays. */
   get componentSnapshot(): ComponentSnapshot {
     return this.#snapshot;
   }
 
-  /**
-   * Replaces the template with the same one in another language. The draft,
-   * the base and storage stay as they are; only the text derived from them changes.
-   */
+  /** The draft, the base and storage stay as they are; only the text derived from them changes. */
   setTemplate(definition: ViewDefinition<S>): void {
     this.#template = definition;
     this.#rewrap();
@@ -168,10 +149,7 @@ export class DraftController<S> {
     for (const listener of this.#listeners) listener();
   }
 
-  /**
-   * The questions the page asks, read apart from the base data. Answers to
-   * questions that are gone stay in the draft as stale, like any action.
-   */
+  /** Answers to questions that are gone stay in the draft as stale, like any action. */
   setGrill(layer: GrillLayer): void {
     this.#grill = layer;
     this.#rewrap();
@@ -179,12 +157,7 @@ export class DraftController<S> {
     for (const listener of this.#listeners) listener();
   }
 
-  /**
-   * The draft actions the change log says the author handled. They leave the
-   * draft: shared, every reader's page takes them back from the host (the
-   * host ignores a removal it already took), so the log is the one place
-   * that says so, and an action arriving later is dropped the same way.
-   */
+  /** They leave the draft; shared, every reader's page takes them back from the host, so the log is the one place that says so. */
   setAddressed(set: AddressedSet): void {
     if (set === this.#addressed) return;
     this.#addressed = set;
@@ -231,13 +204,11 @@ export class DraftController<S> {
   get prunedCount(): number {
     return this.#prunedCount;
   }
-  /** Whether there is a draft entry `undo()` would remove. */
   get canUndo(): boolean {
     const sync = this.#sync;
     if (sync !== null) return this.#actions.some((action) => sync.isOwn(action.id));
     return canUndo(this.#actions);
   }
-  /** Whether there is a removed entry `redo()` would replay. */
   get canRedo(): boolean {
     if (this.#sync !== null) return this.#sharedRedo.length > 0;
     return canRedo(this.#undoRedo);
@@ -248,7 +219,6 @@ export class DraftController<S> {
     return this.#sync?.state ?? null;
   }
 
-  /** Whether the review counts the draft's changes: always, unless its host counts none. */
   get countsChanges(): boolean {
     return this.#sync?.host.countsChanges ?? true;
   }
@@ -258,7 +228,6 @@ export class DraftController<S> {
     return this.#sync?.authorOf(id);
   }
 
-  /** Whether the reader may take the action back as their own; every action of an unshared draft is. */
   isOwnAction(id: string): boolean {
     return this.#sync?.isOwn(id) ?? this.#actions.some((action) => action.id === id);
   }
@@ -315,8 +284,7 @@ export class DraftController<S> {
           : this.definition.apply(state, action);
       if (next === null) return this.#reject([{ path: 'target', message: 'batch action is not applicable' }]);
       actions = append(actions, action, descriptor);
-      // Per-target dedupe can replace a patch with a different payload. Validate
-      // following inputs against the draft we will actually commit, not `next`.
+      // Per-target dedupe can replace a patch: validate against the draft we will actually commit.
       const derivation = this.#derive(actions);
       state = derivation.state;
       answers = derivation.answers;
@@ -350,11 +318,7 @@ export class DraftController<S> {
     return { ok: false, issues };
   }
 
-  /**
-   * Rewrites a comment the reader already posted. Only the body changes: the
-   * comment keeps its id, target, time and place in the draft, so nothing else
-   * in the draft is revisited.
-   */
+  /** Only the body changes: the comment keeps its id, target, time and place in the draft, so nothing else is revisited. */
   editComment(id: string, body: string): DispatchOutcome {
     const existing = this.#actions.find((action) => action.id === id);
     if (existing?.type !== COMMENT_ACTION)
@@ -391,10 +355,7 @@ export class DraftController<S> {
     this.prepareClear()();
   }
 
-  /**
-   * Clears what the reader sees now, when the returned function is called.
-   * Shared, what others add in between stays: ask the reader in between.
-   */
+  /** Shared, what others add in between stays: ask the reader in between. */
   prepareClear(): () => void {
     const sync = this.#sync;
     if (sync === null) {
@@ -419,10 +380,7 @@ export class DraftController<S> {
     this.#commit(this.#actions);
   }
 
-  /**
-   * Removes the draft's last entry (comments included) and re-derives. `false`
-   * when the draft is empty. Shared, the entry is the reader's own last one.
-   */
+  /** `false` when the draft is empty; shared, the entry is the reader's own last one. */
   undo(): boolean {
     const sync = this.#sync;
     if (sync !== null) {
@@ -484,10 +442,7 @@ export class DraftController<S> {
     };
   }
 
-  /**
-   * `preserveRedo` keeps the redo stack `undo`/`redo` just adjusted; any
-   * other commit clears it. `reach` is what a shared draft may take back.
-   */
+  /** `preserveRedo` keeps the redo stack undo/redo just adjusted; any other commit clears it. */
   #commit(
     actions: DraftAction[],
     options?: { readonly preserveRedo?: boolean; readonly dispatched?: readonly string[]; readonly reach?: Reach },
@@ -506,14 +461,7 @@ export class DraftController<S> {
     for (const listener of this.#listeners) listener();
   }
 
-  /**
-   * Shared, the draft is the host's: the change goes out as ops and the draft
-   * is what the reader sees afterwards. Nothing is compacted — another
-   * reader's action is not this reader's to fold — and what the change makes
-   * obsolete is kept from the host only when it is the reader's own and unsent.
-   * Obsolete is judged on what the reader will see: an action `reach` cannot
-   * take back stays, and a change of it back to the base is not a no-op.
-   */
+  /** Shared, the draft is the host's: nothing is compacted, since another reader's action is not this reader's to fold. */
   #commitShared(
     sync: SyncChannel,
     actions: readonly DraftAction[],
@@ -536,11 +484,7 @@ export class DraftController<S> {
     this.#refresh();
   }
 
-  /**
-   * The host's word: the draft is what the reader sees now. An unsent own
-   * action the update left without a target (another reader deleted it) is
-   * dropped quietly; a comment stays, as it does in an unshared draft.
-   */
+  /** An unsent own action the update left without a target is dropped quietly; a comment stays, as in an unshared draft. */
   #onShared(change: ChannelChange): void {
     const sync = this.#sync;
     if (sync === null) return;
@@ -578,7 +522,6 @@ export class DraftController<S> {
     return true;
   }
 
-  /** Re-derives from what a shared draft shows and tells the subscribers. */
   #refresh(): void {
     if (this.#sync !== null) this.#actions = this.#sync.actions;
     this.#rewrap();
@@ -588,8 +531,7 @@ export class DraftController<S> {
 
   /** `dispatched` narrows the cancellation search to what just changed; omitted, the whole draft is revisited. */
   #normalize(dispatched?: readonly string[]): boolean {
-    // Before compaction: an addition and its deletion cancel only once the
-    // comment left on the deleted entity no longer holds them in the draft.
+    // Before compaction: an addition and its deletion cancel only once the comment on the deleted entity no longer holds them.
     const addressed = this.#pruneAddressed();
     const missing = this.#pruneMissing() || addressed;
     const pruned = this.#prune() || missing;
@@ -603,7 +545,6 @@ export class DraftController<S> {
     return true;
   }
 
-  /** Drops patches the base (or an earlier action) already satisfies. */
   #prune(): boolean {
     if (this.#derivation.obsolete.length === 0) return false;
     this.#prunedCount += this.#derivation.obsolete.length;
@@ -623,11 +564,7 @@ export class DraftController<S> {
     return true;
   }
 
-  /**
-   * Drops actions whose target is gone once the page has settled. A component
-   * may register its targets after the draft starts (or only while shown), so
-   * its element actions and the comments on its targets are never judged here.
-   */
+  /** A component may register its targets after the draft starts, so its element actions and the comments on them are never judged here. */
   #pruneMissing(): boolean {
     if (!this.#settled()) return false;
     const missing = new Set(

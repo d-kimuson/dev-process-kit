@@ -1,6 +1,5 @@
 import { css } from 'lit';
 
-/** The figure's own surface: the scaled canvas, group frames and the lines drawn under the nodes. */
 export const diagramStyles = css`
   :host {
     display: block;

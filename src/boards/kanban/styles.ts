@@ -1,11 +1,5 @@
 import { css } from 'lit';
 
-/**
- * Kanban styling. Columns are fixed-width lanes read left to right in normal
- * document flow; a board wider than the panel scrolls horizontally on its
- * own (the panel's own body never scrolls sideways), and cards wrap within a
- * column rather than panning anywhere.
- */
 export const kanbanStyles = css`
   .kanban-board {
     flex: 1 1 auto;
@@ -89,7 +83,6 @@ export const kanbanStyles = css`
     white-space: nowrap;
   }
 
-  /* An authored color marks the heading, not the cards: the status reads at a glance. */
   .kanban-column[data-color='gray'] {
     --kanban-tone: var(--dpk-ink-soft);
   }
@@ -134,7 +127,6 @@ export const kanbanStyles = css`
     box-shadow: var(--dpk-bevel), var(--dpk-shadow-xs);
   }
 
-  /* Over its WIP limit: the column asks for attention, not the cards. */
   .kanban-column.is-over {
     border-color: color-mix(in srgb, var(--dpk-accent) 55%, transparent);
   }
@@ -169,14 +161,12 @@ export const kanbanStyles = css`
     position: relative;
   }
 
-  /* The card is the kit's card (the card atom); the board adds the room for the comment trigger and the grab. */
   .kanban-card {
     --dpk-card-gap: 6px;
     padding-right: 34px;
     cursor: grab;
   }
 
-  /* Changed on this page by a draft action: not authored yet. */
   .kanban-card.is-added {
     border-style: dashed;
     border-color: var(--dpk-green);
@@ -188,7 +178,6 @@ export const kanbanStyles = css`
     background: linear-gradient(var(--dpk-blue-soft), var(--dpk-blue-soft)), var(--dpk-paper-raised);
   }
 
-  /* The key rides in the card's head: keep it clear of the comment trigger that takes the top right. */
   .kanban-card .dpk-card-key {
     margin-right: 4px;
   }
@@ -223,7 +212,6 @@ export const kanbanStyles = css`
     line-height: 1.4;
   }
 
-  /* Takes no room of its own, so the cards do not jump while dragging. */
   .kanban-drop-marker {
     height: 3px;
     margin: -5.5px 0;
@@ -275,7 +263,6 @@ export const kanbanStyles = css`
     font-size: 12.5px;
   }
 
-  /* In normal document flow (not over a canvas): a plain, non-floating notice. */
   .kanban-empty {
     margin: 0;
     padding: 16px 20px;

@@ -1,9 +1,3 @@
-/**
- * Queries that cross open shadow roots, for finding an element a component
- * rendered somewhere below a host without knowing how it is nested.
- */
-
-/** Every element matching `selector` in `root` and in each open shadow root below it, in tree order. */
 export const queryAllDeep = (root: ParentNode, selector: string): Element[] => {
   const found: Element[] = [];
   const visit = (scope: ParentNode): void => {
@@ -18,7 +12,6 @@ export const queryAllDeep = (root: ParentNode, selector: string): Element[] => {
   return found;
 };
 
-/** `element`'s ancestors through shadow hosts, nearest first, stopping before `stop`. */
 export const composedAncestors = (element: Element, stop: Element): Element[] => {
   const ancestors: Element[] = [];
   let node: Node | null = element;

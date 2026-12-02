@@ -1,7 +1,6 @@
 /**
- * A `clip-path` for `box` with `holes` cut out of it, so the pointer passes
- * through the holes to what lies beneath. Every rect is in viewport
- * coordinates; a hole is trimmed to the box, and one outside it is dropped.
+ * A `clip-path` for `box` with `holes` cut out of it, so the pointer passes through the holes to what
+ * lies beneath. Every rect is in viewport coordinates.
  */
 export const clipOutRects = (box: DOMRectReadOnly, holes: readonly DOMRectReadOnly[]): string => {
   const cuts = holes.flatMap((hole) => {

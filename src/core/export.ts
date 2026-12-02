@@ -26,26 +26,19 @@ const actionBlock = (action: DraftAction): string => {
   );
 };
 
-/**
- * The hand-off document an agent reads after a review round. Comments and
- * structural changes share one channel on purpose, so they are
- * presented as one ordered change request.
- */
+/** The hand-off document an agent reads after a review round: comments and structural changes as one ordered change request. */
 export const buildAgentBrief = <S>(
   snapshot: ViewSnapshot<S>,
   definition: ViewDefinition<S>,
   frameworkVersion: string,
-  /** What the page's change log already names as handled. */
   addressed: AddressedSet = EMPTY_ADDRESSED,
 ): string => {
   const { actions, state } = snapshot;
-  // Stale actions stay in the reader's draft (interpretive drafts) but no longer
-  // fit the base, so they are reported apart instead of as pending work.
+  // Stale actions stay in the reader's draft but no longer fit the base, so they are reported apart.
   const staleIds = new Set(snapshot.stale.map((entry) => entry.action.id));
   const pending = actions.filter((action) => !staleIds.has(action.id));
   const comments = pending.filter((action) => action.type === COMMENT_ACTION);
   const changes = pending.filter((action) => action.type !== COMMENT_ACTION && !isAnswerAction(action));
-  // One line per answered question, in the order the page asks them.
   const answered = snapshot.grill.questions.filter((question) => isAnswered(question, snapshot.answers[question.id]));
   const lines: string[] = [];
 

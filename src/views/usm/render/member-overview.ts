@@ -13,12 +13,6 @@ import { initialOf } from './avatar';
 import { renderRowTools, renderShare, renderTonePicker } from './status-overview';
 import { statusToneStyle } from './tone';
 
-/**
- * The members, in the settings: the people stories may be assigned to,
- * in order, each with their color and how many stories they are assigned.
- * Names, colors and order are edited here; who a story is assigned to is set
- * in its panel.
- */
 export const renderMemberOverview = (
   m: UsmMessages,
   context: ViewRenderContext<UsmState>,

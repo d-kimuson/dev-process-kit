@@ -23,7 +23,6 @@ type Clip = {
   readonly fade: number;
 };
 
-/** How far the audio is from where it should be; a looping clip measures around the loop. */
 const drift = (clip: Clip, actual: number, expected: number): number => {
   const gap = Math.abs(actual - expected);
   return clip.loop && clip.length !== null ? Math.min(gap, clip.length - gap) : gap;
@@ -43,18 +42,10 @@ const lengthOf = (audio: HTMLAudioElement): Promise<number | null> =>
     if (audio.readyState >= HAVE_METADATA) done();
   });
 
-/**
- * Plays every recorded cue and track of a video against one clock that it does not own. Each clip is an `<audio>` of
- * its own, started, stopped and moved by `sync()`: a clip is moved only when it drifts past `DRIFT`, so the
- * sound stays smooth without frame-exact timing, and a track with a `duck` volume eases down while a recorded cue
- * plays. Files load only their metadata until the video first plays.
- */
 export class VideoMixer {
   readonly #audios = new Map<string, HTMLAudioElement>();
   #clips: readonly Clip[] = [];
-  /** How far each ducking clip has eased down, from 0 (its volume) to 1 (its duck volume). */
   readonly #ducked = new Map<Clip, number>();
-  /** When each clip last started or moved; its drift is not corrected for `SETTLE` after. */
   readonly #moved = new Map<Clip, number>();
   #lastSync = 0;
   #timeline: Timeline | null = null;
@@ -63,7 +54,6 @@ export class VideoMixer {
 
   #buffering = false;
 
-  /** Loads each file's metadata and resolves with its length (`null` for a file that failed to load). */
   async measure(sources: readonly string[], resolveUrl: (src: string) => string): Promise<Map<string, number | null>> {
     this.#release();
     const lengths = await Promise.all(
@@ -78,7 +68,6 @@ export class VideoMixer {
     return new Map(lengths);
   }
 
-  /** Builds one clip per cue with audio and per track; a file used twice gets a second `<audio>`. */
   load(timeline: Timeline): void {
     this.stop();
     this.#timeline = timeline;
@@ -136,7 +125,6 @@ export class VideoMixer {
     this.#muted = muted;
   }
 
-  /** Puts every clip where the clock says. `jump` moves them at once, after a seek or a start. */
   sync(time: number, playing: boolean, jump: boolean): void {
     const timeline = this.#timeline;
     if (timeline === null) return;
@@ -170,7 +158,6 @@ export class VideoMixer {
     }
   }
 
-  /** A clip that is loading, seeking or just started reports a time behind the sound; it is not moved then. */
   #settled(clip: Clip, now: number): boolean {
     const { audio } = clip;
     return (
@@ -182,7 +169,6 @@ export class VideoMixer {
     for (const { audio } of this.#clips) audio.pause();
   }
 
-  /** Lets go of the files of the data before, so a replaced video does not keep downloading them. */
   #release(): void {
     this.stop();
     for (const audio of new Set([...this.#audios.values(), ...this.#clips.map((clip) => clip.audio)])) {

@@ -29,7 +29,6 @@ describe('openContextMenuFromKeyboard', () => {
     document.body.replaceChildren();
   });
 
-  /** Presses a key on the field inside a fresh card, which opens its menu from the keyboard. */
   const press = (card: string, init: KeyboardEventInit): { key: KeyboardEvent; menus: number } => {
     const root = field(card);
     const name = root.firstElementChild;

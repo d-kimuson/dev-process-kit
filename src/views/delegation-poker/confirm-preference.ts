@@ -1,14 +1,10 @@
 import { defaultJsonStore, memoryJsonStore, type JsonStore } from '../../lib/dom/json-store';
 
-/**
- * One key for every page of the origin: skipping the strict-mode warning is
- * the reader's taste, not a property of one board.
- */
+/** One key for every page of the origin: the opt-out is the reader's taste, not one board's. */
 const STORAGE_KEY = 'dev-process-kit:delegation-poker:skip-strict-confirm';
 
 const parseSkip = (input: unknown): true | null => (input === true ? true : null);
 
-/** Whether the reader asked not to be warned before a final card again. */
 export type SkipConfirmPreference = {
   read(): boolean;
   /** Remembers the opt-out; `false` when it could only be kept for this page load. */

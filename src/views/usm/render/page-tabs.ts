@@ -9,19 +9,11 @@ import { lucide } from '../../../core/icons';
 import { usmTabsOf, type UsmTab } from '../board-tabs';
 import { renderViewTabs } from './board';
 
-/**
- * The head that stays at the top while the content scrolls: the board bar
- * and, under it, the map's toolbar when the map shows one.
- */
 export const renderBoardHead = (bar: TemplateResult, toolbar: TemplateResult | typeof nothing): TemplateResult =>
   html`<div class="board-head" data-testid="usm-board-head">${bar}${toolbar}</div>`;
 
 const iconMore = lucide(Ellipsis);
 
-/**
- * The page tabs that do not fit on the bar's line (measured by the host) and
- * the menu that lists them behind the more button.
- */
 export type TabsMenu = {
   readonly folded: ReadonlySet<string>;
   /** The least width the tabs' row needs: the current tab and the more button. */
@@ -31,14 +23,6 @@ export type TabsMenu = {
   readonly close: () => void;
 };
 
-/**
- * The bar above the content: the page tabs (the map, its milestones and its
- * burndown), on the map the grouping toggle that only makes sense there. The
- * optional features are switched on from the settings, and what the map is
- * made of (its statuses, labels and members) is defined there too. The tabs
- * keep to one line: the ones that do not fit fold behind a more button, all but
- * the current one.
- */
 export const renderBoardBar = (
   m: UsmMessages,
   context: ViewRenderContext<UsmState>,
@@ -153,7 +137,6 @@ const renderPageTab = (
   >`;
 };
 
-/** The more menu's popover: as wide as a tab's name and count, as tall as its entries. */
 export const TABS_MENU_ITEM_HEIGHT = 36;
 export const TABS_MENU_PADDING = 12;
 export const TABS_MENU_WIDTH = 220;

@@ -11,11 +11,6 @@ import { pathData } from './view';
 
 const m = diagramMessages('en');
 
-/**
- * Minimal diagram used to exercise the shared foundation: three tagged nodes and
- * one edge, each marked with its own `commentRef` so the right-click "Review
- * comment" item can find it.
- */
 type TinyNode = DiagramNodeInput & { readonly label: string };
 type TinyEdge = DiagramEdgeInput & { readonly label: string };
 type TinyData = { readonly nodes: readonly TinyNode[]; readonly edges: readonly TinyEdge[] };
@@ -57,7 +52,6 @@ class TinyDiagram extends BoardCanvasElement<TinyData> {
     return html`<div class="diagram-legend">Legend</div>`;
   }
 
-  /** Probe for the padding rule a canvas board lays its content out with. */
   paddingFor(full: number): number {
     return this.figurePadding(full);
   }
@@ -129,7 +123,6 @@ const settle = async (element: BoardCanvasElement<TinyData>): Promise<void> => {
   }
 };
 
-/** The public elements the shell is made of, and the controls inside their shadow roots. */
 const shellOf = (element: BoardCanvasElement<TinyData>) => {
   const panel = element.renderRoot.querySelector<HTMLElement>('dpk-dialog-panel');
   const filter = element.renderRoot.querySelector<HTMLElement>('dpk-tag-filter');
@@ -143,11 +136,6 @@ const shellOf = (element: BoardCanvasElement<TinyData>) => {
   };
 };
 
-/**
- * Runs the right-click menu's "Review comment" item for `ref`, the same way
- * `collectContextMenuGroups` + a click would: resolve the target, ask the
- * element for its groups, run the matching entry.
- */
 const reviewComment = (element: BoardCanvasElement<TinyData>, ref: string): void => {
   const request: ContextMenuRequest = { clientX: 0, clientY: 0, target: parseTargetRef(ref) };
   const groups = element.getContextMenuItems(request) ?? [];
@@ -322,14 +310,12 @@ describe('BoardCanvasElement', () => {
     const element = await mount('tiny-diagram', tinyData);
     element.id = 'tiny';
     await settle(element);
-    // A ref this diagram does not name has no anchor: nothing opens.
     element.openComment('element:tiny/node/ghost');
     await settle(element);
     expect(element.renderRoot.querySelector('.comment-pop')).toBeNull();
 
     element.openComment('element:tiny/node/a');
     await settle(element);
-    // The same composer the context menu opens: the target's label, and the caret in the field.
     expect(element.renderRoot.querySelector('.comment-target')?.textContent).toBe('a');
     const area = element.renderRoot.querySelector('textarea');
     if (!area) throw new Error('missing composer');
@@ -423,7 +409,6 @@ describe('BoardCanvasElement', () => {
     document.addEventListener('dpk-canvas-change', (event) => outer.push(event));
     shellOf(element).panel?.shadowRoot?.querySelector<HTMLButtonElement>(`[aria-label="${m.zoomIn}"]`)?.click();
     expect(views.at(-1)).toMatchObject({ scale: 1.1 });
-    // The canvas's own event stays inside the diagram: its contract is dpk-diagram-view.
     expect(outer).toHaveLength(0);
   });
 
@@ -445,7 +430,6 @@ describe('BoardCanvasElement', () => {
     shell.maximize()?.click();
     await settle(element);
     const canvas = shell.canvas();
-    // Escape first clears the selection, and restores only when nothing is selected.
     element.select({ kind: 'node', id: 'a' });
     await settle(element);
     canvas?.dispatchEvent(
@@ -467,7 +451,6 @@ describe('BoardCanvasElement', () => {
     expect(shell.maximize()).not.toBeNull();
     expect(shell.panel?.hasAttribute('resizable')).toBe(true);
 
-    // A page's content is a full-page board: the enclosing `<dpk-page>` decides it.
     const page = document.createElement('dpk-page');
     page.setAttribute('name', 'scope');
     document.body.append(page);
@@ -487,7 +470,6 @@ describe('BoardCanvasElement', () => {
     await settle(element);
     expect(radius()).toBe('14px');
 
-    // A page's content fills the viewport, so its frame is the screen's edge.
     element.setAttribute('data-dpk-page-content', '');
     await settle(element);
     expect(radius()).toBe('0px');
@@ -530,7 +512,6 @@ describe('BoardCanvasElement', () => {
       shell
         .canvas()
         ?.dispatchEvent(new WheelEvent('wheel', { deltaY: 40, cancelable: true, bubbles: true, composed: true }));
-    // The tiny diagram fits vertically, so a wheel normally scrolls the page.
     expect(wheel()).toBe(true);
     shell.maximize()?.click();
     await settle(element);
@@ -615,7 +596,6 @@ describe('BoardCanvasElement', () => {
           .flatMap((group) => group.entries)
           .find((entry) => entry.id === 'reset-positions');
 
-      // Nothing has moved: no dead (disabled) action in the menu.
       expect(resetEntry()).toBeUndefined();
 
       pointer(node, 'pointerdown', 10, 10);
@@ -643,7 +623,6 @@ describe('BoardCanvasElement', () => {
       await element.updateComplete;
       expect(node.style.left).toBe(before);
 
-      // A freshly mounted instance of the same diagram id must not re-apply a stale override.
       const reloaded = await mount('tiny-diagram', tinyData);
       const reloadedNode = reloaded.renderRoot.querySelector<HTMLElement>('[data-node="a"]');
       expect(reloadedNode?.style.left).toBe(before);

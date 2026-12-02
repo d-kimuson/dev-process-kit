@@ -46,7 +46,6 @@ describe('releaseSelectionBar', () => {
     const second = claimOf(hideSecond);
     claimSelectionBar(first);
     claimSelectionBar(second);
-    // `first` was already superseded (and hidden); releasing it late must not clear `second`.
     releaseSelectionBar(first);
     claimSelectionBar(claimOf(vi.fn()));
     expect(hideSecond).toHaveBeenCalledOnce();

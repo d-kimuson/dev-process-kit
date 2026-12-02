@@ -1,12 +1,6 @@
 import { css } from 'lit';
 
-/**
- * Chrome of `<dpk-view-delegation-poker>`: the delegation board alone.
- *
- * A level carries one hue from blue (1, the delegator decides) to green (7,
- * fully delegated), set by `data-level` as `--lv`; the column heads, the cells
- * and the chips on them all read it.
- */
+/** A level runs blue (1) to green (7) as `--lv` on `[data-level]`; heads, cells and chips all read it. */
 export const delegationPokerStyles = css`
   [data-level='1'] {
     --lv: var(--dpk-blue);
@@ -30,8 +24,6 @@ export const delegationPokerStyles = css`
     --lv: var(--dpk-green);
   }
 
-  /* ---------------------------------------------------------- summary */
-
   .summary {
     display: flex;
     flex-wrap: wrap;
@@ -41,8 +33,7 @@ export const delegationPokerStyles = css`
     color: var(--dpk-ink-soft);
   }
 
-  /* A chip stays one line: a party name too long for the header ellipsizes,
-     its title has it whole. */
+  /* One line: a long party name ellipsizes and its title carries it whole. */
   .summary-chip {
     max-width: 100%;
     overflow: hidden;
@@ -55,8 +46,6 @@ export const delegationPokerStyles = css`
     box-shadow: var(--dpk-bevel), var(--dpk-shadow-xs);
     font-variant-numeric: tabular-nums;
   }
-
-  /* ----------------------------------------------------------- status */
 
   .status {
     display: inline-block;
@@ -107,8 +96,6 @@ export const delegationPokerStyles = css`
     border-color: color-mix(in srgb, var(--dpk-amber) 45%, var(--dpk-rule));
     color: var(--dpk-amber);
   }
-
-  /* ----------------------------------------------------------- confirm */
 
   .confirm-backdrop {
     position: fixed;
@@ -167,8 +154,6 @@ export const delegationPokerStyles = css`
     }
   }
 
-  /* ------------------------------------------------------------- board */
-
   .board-panel {
     display: grid;
     gap: 12px;
@@ -200,7 +185,6 @@ export const delegationPokerStyles = css`
     box-shadow: var(--dpk-shadow-sm);
   }
 
-  /* The level heads stay in sight while the decisions scroll under them. */
   .board-head-scroll {
     position: sticky;
     top: 0;
@@ -249,7 +233,6 @@ export const delegationPokerStyles = css`
     font-weight: 600;
   }
 
-  /* Decision area: its name, description, where it stands and its tools. */
   .cell-name {
     display: grid;
     align-content: center;
@@ -300,7 +283,6 @@ export const delegationPokerStyles = css`
     color: var(--dpk-ink-faint);
   }
 
-  /* Level columns. */
   .cell {
     display: grid;
     border-left: 1px solid var(--dpk-rule);
@@ -338,7 +320,6 @@ export const delegationPokerStyles = css`
     box-shadow: inset 0 0 0 2px var(--lv);
   }
 
-  /* The whole cell is the button that plays the reader's card at its level. */
   .cell-play {
     display: flex;
     flex-wrap: wrap;
@@ -359,7 +340,7 @@ export const delegationPokerStyles = css`
     background: color-mix(in srgb, var(--lv) 14%, transparent);
   }
 
-  /* strict mode: the reader's card is final, so the row no longer takes clicks. */
+  /* strict mode: the row takes no more clicks once the card is final. */
   .cell-play[aria-disabled='true'] {
     cursor: default;
   }
@@ -385,7 +366,6 @@ export const delegationPokerStyles = css`
     text-overflow: ellipsis;
   }
 
-  /* A chip with a reason: hover it to read why. */
   .chip[data-reason] {
     text-decoration: underline dotted color-mix(in srgb, var(--dpk-ink-faint) 70%, transparent);
     text-underline-offset: 2px;
@@ -399,7 +379,6 @@ export const delegationPokerStyles = css`
     font-weight: 600;
   }
 
-  /* The settled level. */
   .cell-agree {
     display: grid;
     align-content: center;
@@ -437,8 +416,6 @@ export const delegationPokerStyles = css`
     outline: none;
     box-shadow: var(--dpk-focus);
   }
-
-  /* ------------------------------------------------------------- empty */
 
   .empty {
     display: grid;

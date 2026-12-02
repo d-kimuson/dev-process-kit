@@ -7,13 +7,6 @@ import type { Slide, SlidesState } from '../model';
 import { iconChevronLeft, iconChevronRight, iconMaximize } from '../../../core/icons';
 import { targetRef } from '../../../core/target';
 
-/**
- * The pieces the stage and the presentation surface share. Both render the same
- * 16:9 slide — the only difference is how much of the screen it is given — so a
- * deck looks the same whether it is reviewed or presented.
- */
-
-/** The slide itself: what is projected, and nothing else. */
 export const renderSlide = (slide: Slide, index: number): TemplateResult => html`
   <article
     class="slide"
@@ -38,11 +31,7 @@ export const renderSlide = (slide: Slide, index: number): TemplateResult => html
   </article>
 `;
 
-/**
- * Every slide body except the one on screen still needs a slot in this shadow
- * root; otherwise it would fall back to the generic `slot="preview"` bucket and
- * show up as an orphan.
- */
+/** Other slides' bodies still need a slot here, or they fall back to the generic `preview` bucket as orphans. */
 export const renderParkedBodies = (state: SlidesState, currentId: string): TemplateResult | typeof nothing => {
   const parked = state.slides.filter((slide) => slide.id !== currentId);
   if (parked.length === 0) return nothing;
@@ -63,10 +52,6 @@ export type SlideMoveOptions = {
   readonly prefix: string;
 };
 
-/**
- * Previous / next and where the deck is. Shared, so the buttons of the stage and
- * of the presentation surface never disagree about the ends of the deck.
- */
 export const renderSlideMove = (m: SlidesMessages, options: SlideMoveOptions): TemplateResult => {
   const { position, onStep, prefix } = options;
   return html`<div class="${prefix}-move">
@@ -96,12 +81,7 @@ export const renderSlideMove = (m: SlidesMessages, options: SlideMoveOptions): T
   </div>`;
 };
 
-/**
- * The browser's own full screen, offered from inside presentation mode where the
- * document allows it. `requestFullscreen` is missing in some frames (a sandboxed
- * one, for instance), so the button only exists where it works; presentation
- * itself never needs it.
- */
+/** `requestFullscreen` is missing in some frames (a sandboxed one, say), so the button exists only where it works. */
 export const renderFullscreenButton = (
   m: SlidesMessages,
   canFullscreen: boolean,

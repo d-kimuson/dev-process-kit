@@ -44,52 +44,28 @@ import { renderEsBoard } from './render/board';
 import { eventStormingStyles } from './styles';
 import { ES_IDLE, reduceNoteIntent, type EsGesture, type EsNaming, type EsUiMode, type Point } from './ui-mode';
 
-/** What the chrome's own comment trigger (and `hasSelection`) addresses: one sticky note. */
 export type EsSelectionRef = { readonly kind: 'note'; readonly id: string };
 
 const CONTEXT_POP_SIZE = { width: 260, height: 150 };
 const APPEND_MENU_SIZE = { width: 236, height: 210 };
-/** Slack around the wall that the reader may still pan into. */
 const VIEW_BUFFER = 64;
 
-/** Note types the connect port offers as the next step of a slice. */
 const APPEND_TYPES: readonly NoteType[] = ['event', 'command', 'aggregate', 'actor', 'policy', 'readmodel', 'external'];
 
-/** Width the wall assumes before the first measurement (and under jsdom). */
 const FALLBACK_WIDTH = 1200;
-/** Pointer travel below this is a click, not a drag. */
 const DRAG_THRESHOLD = 5;
 /** How far outside a slice frame the hover affordances (port, chips) live. */
 const HOVER_PAD = { x: 20, top: 46, bottom: 40 };
-/** Narrowest useful band: one single-note slice plus its padding. */
 const SLICE_MIN_ROW = 132 * 2;
-/** The page-wide target id the board's own "whole board" actions and comment anchor share. */
 const BOARD_ANCHOR = 'event-storming';
 
-/**
- * `<dpk-board-event-storming>` — the big picture wall (ADR 20261023_diagram-as-board).
- *
- * The element is the seam between the pure parts: it owns the ephemeral UI
- * state (mode, viewport, pointer gesture, hover, selection), measures its own
- * size to decide where the slice timeline wraps and its hotspot pins to stack
- * them, and turns intents into element actions. Placement lives in `layout.ts`,
- * gesture math in `interactions.ts`, rendering in `render/board.ts` (pin
- * stacking in `render/pin-stack.ts`), the sticky note in `components/note-card.ts`.
- * Comments open the chrome's own contextual composer over a note: from the
- * card's hover comment button, or from the right-click menu.
- */
 export class DpkBoardEventStorming extends BoardChromeBase<EventStormingState, EsSelectionRef> {
   protected override boardAddable(): boolean {
     return true;
   }
   static override styles: CSSResultGroup = [chromeStyles, eventStormingStyles];
 
-  // Ephemeral UI state (mode, viewport, gesture, selection) is plain fields, not
-  // Lit reactive properties: `BoardChromeBase.properties` is an unannotated
-  // object literal, so TypeScript's static-side inheritance check requires any
-  // subclass override to be structurally identical to it, not just a superset.
-  // The rest of this file calls `requestUpdate()` after mutating these (see
-  // `whiteboard`'s `#mode` for the same pattern).
+  // Plain fields, not Lit reactive properties: a subclass override of `properties` must be structurally identical to the base's literal.
   private mode: EsUiMode = ES_IDLE;
   private boardWidth = FALLBACK_WIDTH;
   private viewport: Viewport = { panX: 24, panY: 16, zoom: 1 };
@@ -102,7 +78,6 @@ export class DpkBoardEventStorming extends BoardChromeBase<EventStormingState, E
   #resize: ResizeObserver | undefined;
   readonly #popovers = new PopoverController(this);
   readonly #pinHeights = new PinHeightsController(this);
-  /** The one-shot "assign to an existing context" command select in the selection bar. */
 
   protected override parseData(input: unknown): EventStormingState {
     return parseEventStormingBase(input);
@@ -145,7 +120,6 @@ export class DpkBoardEventStorming extends BoardChromeBase<EventStormingState, E
     return true;
   }
 
-  /** A note's detail goes to the side panel; the slice and link selections stay in the selection bar. */
   protected override panelDetail(selection: EsSelectionRef): PanelDetail | null {
     const state = this.items();
     const note = findNote(state, selection.id);
@@ -171,7 +145,6 @@ export class DpkBoardEventStorming extends BoardChromeBase<EventStormingState, E
     };
   }
 
-  /** A note edit from the panel; `false` when no template recorded it. */
   #edit(input: ActionInput): boolean {
     const accepted = this.#dispatch(input);
     this.requestUpdate();
@@ -308,8 +281,6 @@ export class DpkBoardEventStorming extends BoardChromeBase<EventStormingState, E
     `;
   }
 
-  /* -------------------------------------------------------------- pointers */
-
   #viewportEl(): HTMLElement | null {
     return this.renderRoot.querySelector<HTMLElement>('.board-viewport');
   }
@@ -321,7 +292,6 @@ export class DpkBoardEventStorming extends BoardChromeBase<EventStormingState, E
       : { x: event.clientX - rect.left, y: event.clientY - rect.top };
   }
 
-  /** Slice frame rects in viewport-local pixels, optionally padded for hover. */
   #sliceRects(pad?: { x: number; top: number; bottom: number }): IdRect[] {
     const viewport = this.#viewportEl();
     if (viewport === null) return [];
@@ -485,13 +455,11 @@ export class DpkBoardEventStorming extends BoardChromeBase<EventStormingState, E
     this.#setViewport(fitViewport(content, { width: rect.width, height: rect.height }, 48));
   }
 
-  /** The wall's own box: the content the pan limits are measured against. */
   #contentSize(): Size | undefined {
     const wall = this.renderRoot.querySelector<HTMLElement>('.wall');
     return wall === null ? undefined : { width: wall.offsetWidth, height: wall.offsetHeight };
   }
 
-  /** Applies a viewport change, keeping the wall (plus a buffer) on screen. */
   #setViewport(next: Viewport): void {
     const rect = this.#viewportEl()?.getBoundingClientRect();
     const content = this.#contentSize();
@@ -505,9 +473,6 @@ export class DpkBoardEventStorming extends BoardChromeBase<EventStormingState, E
     this.requestUpdate();
   }
 
-  /* --------------------------------------------------------------- intents */
-
-  /** A note asked for something: apply the side effect, then the mode transition. */
   #onNoteIntent(noteId: string, intent: NoteCardIntent): void {
     // The card's own comment button is chrome, not board state: it opens the
     // composer over this note and leaves the mode and the selection alone —
@@ -535,8 +500,6 @@ export class DpkBoardEventStorming extends BoardChromeBase<EventStormingState, E
     this.requestUpdate();
   }
 
-  /* ------------------------------------------------------- slice mutations */
-
   #sliceById(sliceId: string): EsSlice | undefined {
     return buildSlices(this.items()).find((slice) => slice.id === sliceId);
   }
@@ -545,7 +508,6 @@ export class DpkBoardEventStorming extends BoardChromeBase<EventStormingState, E
     return slice === undefined ? [] : [...slice.notes, ...slice.pins.map((pin) => pin.note)].map((note) => note.id);
   }
 
-  /** A port drag landed on another slice: link source voice → target head. */
   #connectSlices(fromSliceId: string, toSliceId: string): void {
     if (fromSliceId === toSliceId) return;
     const state = this.items();
@@ -573,7 +535,6 @@ export class DpkBoardEventStorming extends BoardChromeBase<EventStormingState, E
     ]);
   }
 
-  /** Client coordinates of a slice's connect port, where the append menu opens. */
   #portPoint(sliceId: string): Point | undefined {
     const viewport = this.#viewportEl();
     const rect = this.#sliceRects().find((entry) => entry.id === sliceId)?.rect;
@@ -582,7 +543,6 @@ export class DpkBoardEventStorming extends BoardChromeBase<EventStormingState, E
     return { x: origin.left + rect.left + rect.width, y: origin.top + rect.top + rect.height / 2 };
   }
 
-  /** A port was clicked: ask which note continues the slice before adding one. */
   #openAppendMenu(sliceId: string): void {
     const point = this.#portPoint(sliceId);
     if (point === undefined) return;
@@ -590,7 +550,6 @@ export class DpkBoardEventStorming extends BoardChromeBase<EventStormingState, E
     this.requestUpdate();
   }
 
-  /** The picked type was chosen: create that note and chain it onto the slice. */
   #appendNote(sliceId: string, type: NoteType): void {
     const state = this.items();
     const slice = this.#sliceById(sliceId);
@@ -616,7 +575,6 @@ export class DpkBoardEventStorming extends BoardChromeBase<EventStormingState, E
     this.requestUpdate();
   }
 
-  /** A note's hotspot tool: pin a fresh hotspot onto that very note. */
   #createHotspot(noteId: string): void {
     const state = this.items();
     const id = createNoteId('new-hotspot', allNoteIds(state));
@@ -631,7 +589,6 @@ export class DpkBoardEventStorming extends BoardChromeBase<EventStormingState, E
     this.requestUpdate();
   }
 
-  /** A chip on a hovered slice was clicked: add the note into that slice. */
   #attachNote(sliceId: string, type: NoteType): void {
     const slice = this.#sliceById(sliceId);
     const anchor = slice === undefined ? undefined : attachAnchor(slice, type);
@@ -650,7 +607,6 @@ export class DpkBoardEventStorming extends BoardChromeBase<EventStormingState, E
     this.requestUpdate();
   }
 
-  /** A slice was dropped beside another: move every member, chained in order. */
   #moveSlice(movingSliceId: string, targetSliceId: string, side: 'before' | 'after'): void {
     const state = this.items();
     const steps = sliceMovePlan(
@@ -662,9 +618,6 @@ export class DpkBoardEventStorming extends BoardChromeBase<EventStormingState, E
     this.#dispatchAll(steps.map((step) => eventStormingAction.moveElement(step.id, step.after)));
   }
 
-  /* ------------------------------------------------------------ selection */
-
-  /** A link stroke was clicked; shift/⌘/ctrl extends the selection. */
   #selectLink(linkId: string, additive: boolean): void {
     if (this.mode.kind === 'editing') this.mode = ES_IDLE;
     this.selectedSliceIds = [];
@@ -677,7 +630,6 @@ export class DpkBoardEventStorming extends BoardChromeBase<EventStormingState, E
     this.#viewportEl()?.focus();
   }
 
-  /** Delete key or the selection bar's button: links first, then slices. */
   #deleteSelection(): void {
     const state = this.items();
     if (this.selectedLinkIds.length > 0) {
@@ -695,7 +647,6 @@ export class DpkBoardEventStorming extends BoardChromeBase<EventStormingState, E
     this.requestUpdate();
   }
 
-  /** The board's own keys: clear the selection, or delete what is selected. */
   #onKeyDown(event: KeyboardEvent): void {
     if (event.target !== event.currentTarget) return;
     if (event.key === 'Escape') {
@@ -717,8 +668,6 @@ export class DpkBoardEventStorming extends BoardChromeBase<EventStormingState, E
     this.#dispatch(eventStormingAction.deleteElement(focused));
     this.select(null);
   }
-
-  /* ------------------------------------------------------ bounded contexts */
 
   #assignSelection(contextId: string | null): void {
     const state = this.items();
@@ -798,8 +747,6 @@ export class DpkBoardEventStorming extends BoardChromeBase<EventStormingState, E
     </div>`;
   }
 
-  /* --------------------------------------------------------------- pickers */
-
   #renderAppendMenu(sliceId: string): TemplateResult {
     const m = eventStormingMessages(this.locale);
     const slice = this.#sliceById(sliceId);
@@ -835,7 +782,6 @@ export class DpkBoardEventStorming extends BoardChromeBase<EventStormingState, E
     </div>`;
   }
 
-  /** The empty state's only affordance: the first domain event of the wall. */
   #addFirstEvent(): void {
     const state = this.items();
     const id = createNoteId('new-event', allNoteIds(state));
@@ -853,15 +799,12 @@ export class DpkBoardEventStorming extends BoardChromeBase<EventStormingState, E
     this.requestUpdate();
   }
 
-  /* ------------------------------------------------------------ mutations */
-
   #dispatch(input: ActionInput): boolean {
     const { target, payload } = input;
     if (typeof target === 'string') return false;
     return this.dispatchElementAction(input.type, [target.type, target.id], isActionPayload(payload) ? payload : {});
   }
 
-  /** Dispatches every input in order; `true` only when every one was accepted. */
   #dispatchAll(inputs: readonly ActionInput[]): boolean {
     let ok = true;
     for (const input of inputs) if (!this.#dispatch(input)) ok = false;
@@ -869,11 +812,8 @@ export class DpkBoardEventStorming extends BoardChromeBase<EventStormingState, E
   }
 }
 
-/** A fresh id for a note, not already in `taken`. */
 const createNoteId = (prefix: string, taken: readonly string[]): string => freshId(prefix, taken);
-/** A fresh id for a link, not already in `taken`. */
 const createLinkId = (prefix: string, taken: readonly string[]): string => freshId(prefix, taken);
-/** A fresh id for a bounded context, not already in `taken`. */
 const createContextId = (prefix: string, taken: readonly string[]): string => freshId(prefix, taken);
 
 const freshId = (prefix: string, taken: readonly string[]): string => {

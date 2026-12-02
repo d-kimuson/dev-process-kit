@@ -6,10 +6,6 @@ import { tallyOf } from './burndown';
 import { allUsmIds, defaultLabelTone, defaultStatusTone, type UsmState } from './model';
 import { nextStoryNumber } from './story-key';
 
-/**
- * The "add" affordances of the board as pure functions of the render context.
- * They need no element state, so the board template calls them directly.
- */
 export const addActivity = (m: UsmMessages, context: ViewRenderContext<UsmState>): void => {
   const id = createEntityId('new-activity', allUsmIds(context.state));
   const outcome = context.dispatch({
@@ -85,7 +81,6 @@ export const addLabel = (m: UsmMessages, context: ViewRenderContext<UsmState>): 
   });
 };
 
-/** A new member at the end, in the next color of the cycle. */
 export const addMember = (m: UsmMessages, context: ViewRenderContext<UsmState>): void => {
   const id = createEntityId('new-member', allUsmIds(context.state));
   context.dispatch({
@@ -95,7 +90,6 @@ export const addMember = (m: UsmMessages, context: ViewRenderContext<UsmState>):
   });
 };
 
-/** A new size on the estimate scale, one point above the largest so far. */
 export const addEstimate = (m: UsmMessages, context: ViewRenderContext<UsmState>): void => {
   const id = createEntityId('new-estimate', allUsmIds(context.state));
   const points = Math.max(0, ...context.state.estimates.map((estimate) => estimate.points)) + 1;
@@ -106,7 +100,6 @@ export const addEstimate = (m: UsmMessages, context: ViewRenderContext<UsmState>
   });
 };
 
-/** Keeps the map's totals as they stand now, for the burndown to draw from. */
 export const recordSnapshot = (context: ViewRenderContext<UsmState>, now: Date): void => {
   const id = createEntityId(`snapshot-${now.toISOString().slice(0, 10)}`, allUsmIds(context.state));
   context.dispatch({

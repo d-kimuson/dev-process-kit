@@ -24,14 +24,13 @@ import {
   type ColumnIcon,
 } from './view';
 
-/** What the side panel shows for the ER board's selection. */
 export type ErDetailView =
   | {
       readonly kind: 'table';
       readonly table: ErTableDiff;
-      /** Whether a change can be recorded (the board has an id). */
+      /** A change needs the board to have an id. */
       readonly recordable: boolean;
-      /** The control to focus once drawn: the one whose column form was just closed. */
+      /** Focus once drawn: the control whose column form was just closed. */
       readonly returnTo: string | null;
     }
   | {
@@ -39,7 +38,7 @@ export type ErDetailView =
       readonly table: ErTableDiff;
       readonly editor: ColumnEditor;
       readonly types: readonly string[];
-      /** How many relations a delete takes with it; `null` when the column cannot be deleted. */
+      /** How many relations a delete takes with it; `null` when it cannot be deleted. */
       readonly deleteRelations: number | null;
     }
   | {
@@ -49,7 +48,6 @@ export type ErDetailView =
       readonly cardinality: CardinalityEditor | null;
     };
 
-/** What one input of the column form changes. */
 export type ColumnPatch = {
   readonly name?: string;
   readonly type?: string;
@@ -57,7 +55,6 @@ export type ColumnPatch = {
   readonly description?: string;
 };
 
-/** What the detail asks of its board, which owns the draft and the column form's input. */
 export type ErDetailActions = {
   openColumn(editor: ColumnEditor): void;
   /** Merged into the open form's input. */
@@ -78,7 +75,7 @@ const ICONS: Record<ColumnIcon, () => TemplateResult> = {
   nullable: iconDiamond,
 };
 
-/** The control in a table's detail that opens a column form: `add`, or the column's id. */
+/** `add`, or the column's id. */
 export const columnControl = (editor: ColumnEditor): string => (editor.kind === 'add' ? 'add' : editor.field);
 
 export const blankColumn = (table: string): ColumnEditor => ({
@@ -323,9 +320,7 @@ const detailStyles = css`
 `;
 
 /**
- * The ER board's selection in the side panel: a table with its columns, a
- * column's form (new or existing), or a relation with its cardinality. The
- * board holds the form's input, so what is half typed survives a selection
+ * The board holds the form's input, so what is half typed survives a selection
  * that moves away and back; the type list is this element's own.
  */
 export class DpkInternalErDiagramDetail extends LitElement {
@@ -341,7 +336,7 @@ export class DpkInternalErDiagramDetail extends LitElement {
   declare view: ErDetailView | null;
   declare messages: ErDiagramMessages | null;
   declare actions: ErDetailActions | null;
-  /** The type input's list: null while closed; else where the arrow keys moved the highlight ({@link typeMenu}). */
+  /** `null` while closed; else where the arrow keys moved the highlight ({@link typeMenu}). */
   declare typeList: { readonly moved: number | null } | null;
 
   readonly #cardinalitySelect = new SelectController(this);
@@ -578,13 +573,6 @@ export class DpkInternalErDiagramDetail extends LitElement {
     </div>`;
   }
 
-  /**
-   * The type input as a combobox: a click, typing or an arrow key opens its
-   * list of the schema's types, narrowed as it is typed, with what was typed
-   * offered as a new type. Enter or a click takes one; Enter on the type
-   * already in the input confirms the form instead. Escape closes the list
-   * before the form.
-   */
   #renderTypeField(view: Extract<ErDetailView, { kind: 'column' }>, m: ErDiagramMessages): TemplateResult {
     const { editor } = view;
     const list = this.typeList;
@@ -667,7 +655,6 @@ export class DpkInternalErDiagramDetail extends LitElement {
         return;
       case 'Enter': {
         const option = menu?.options[menu.active];
-        // The type already in the input: Enter goes on to confirm the form.
         if (option === undefined || option.type === editor.type.trim()) {
           this.typeList = null;
           return;
@@ -703,7 +690,6 @@ export class DpkInternalErDiagramDetail extends LitElement {
     if (event.key !== 'Enter' || !(event.target instanceof HTMLInputElement) || event.target.type === 'checkbox')
       return;
     event.preventDefault();
-    // Enter on a new column's name moves on to its type until one is typed.
     if (editor.kind === 'add' && event.target.dataset['input'] === 'add-name' && editor.type.trim() === '') {
       this.renderRoot.querySelector<HTMLInputElement>('[data-input="add-type"]')?.focus();
       return;

@@ -47,7 +47,6 @@ const raw = {
   ],
 };
 
-/** The map with `Done` counted as done: `Shipped` comes after it. */
 const base = parseUsmBase({ ...raw, doneStatusId: 'done' });
 
 const act = (type: string, target: { type: string; id: string }, payload: unknown): DraftAction => {
@@ -125,7 +124,6 @@ describe('usm done status: what it decides', () => {
     };
     expect(shown({})).toEqual(['u1', 'u2']);
     expect(shown({ done: 'show' })).toEqual(['u1', 'u2', 'u3', 'u4']);
-    // a status that is done cannot be chosen while they are out
     expect([...mapFilterOf(base, { status: 'demo,shipped' }).status]).toEqual(['demo']);
   });
 

@@ -6,15 +6,12 @@ import { DpkInlineEdit, defineInlineEdit } from './index';
 defineInlineEdit();
 afterEach(() => document.body.replaceChildren());
 
-/** The one box a reader sees, at rest or while editing. */
 const field = (editor: DpkInlineEdit): HTMLTextAreaElement | null =>
   editor.shadowRoot?.querySelector<HTMLTextAreaElement>('.box > .field') ?? null;
 
-/** The invisible twin that sizes the box from real text layout. */
 const mirror = (editor: DpkInlineEdit): HTMLElement | null =>
   editor.shadowRoot?.querySelector<HTMLElement>('.box > .mirror') ?? null;
 
-/** The editor's own rules, parsed by the same CSS parser the browser uses. */
 const styleRules = (): CSSStyleRule[] => {
   const cssText = (DpkInlineEdit.styles as unknown as { cssText: string }[]).map((style) => style.cssText).join('\n');
   const sheet = new CSSStyleSheet();
@@ -22,7 +19,6 @@ const styleRules = (): CSSStyleRule[] => {
   return Array.from(sheet.cssRules).filter((rule): rule is CSSStyleRule => 'selectorText' in rule);
 };
 
-/** Every `white-space` a selector is given, in rule order. */
 const whiteSpaceOn = (selector: string): string[] =>
   styleRules()
     .filter((rule) =>
@@ -309,7 +305,6 @@ describe('inline editing', () => {
   });
 
   describe('while editing, the caret stays where the browser put it', () => {
-    /** An open multiline editor holding `value`, as a description field is. */
     const openEditor = async (value: string): Promise<{ editor: DpkInlineEdit; input: HTMLTextAreaElement }> => {
       const editor = new DpkInlineEdit();
       editor.multiline = true;
@@ -324,7 +319,6 @@ describe('inline editing', () => {
       return { editor, input };
     };
 
-    /** What the browser itself does for one edit: change the text, place the caret, fire `input`. */
     const edit = async (
       editor: DpkInlineEdit,
       input: HTMLTextAreaElement,
@@ -338,7 +332,7 @@ describe('inline editing', () => {
 
     it('keeps the caret after text typed at the start of a line (Ctrl+A, then a key)', async () => {
       const { editor, input } = await openEditor('first\nsecond');
-      input.setSelectionRange(6, 6); // Ctrl+A on macOS: start of the second line.
+      input.setSelectionRange(6, 6);
       await edit(editor, input, { value: 'first\nxsecond', caret: 7, init: { inputType: 'insertText', data: 'x' } });
       expect([input.selectionStart, input.selectionEnd]).toEqual([7, 7]);
       expect(input.value).toBe('first\nxsecond');
@@ -366,10 +360,8 @@ describe('inline editing', () => {
         init: { inputType: 'insertFromComposition', data: 'ああ' },
       });
       expect([input.selectionStart, input.selectionEnd]).toEqual([8, 8]);
-      // Backspace removes the character before the caret: the second あ.
       await edit(editor, input, { value: 'first\nあsecond', caret: 7, init: { inputType: 'deleteContentBackward' } });
       expect([input.selectionStart, input.selectionEnd]).toEqual([7, 7]);
-      // Delete removes the character after it: the s of "second".
       await edit(editor, input, { value: 'first\nあecond', caret: 7, init: { inputType: 'deleteContentForward' } });
       expect([input.selectionStart, input.selectionEnd]).toEqual([7, 7]);
       expect(input.value).toBe('first\nあecond');
@@ -482,8 +474,6 @@ describe('inline editing', () => {
       const style = rule as CSSStyleRule;
       return style.selectorText?.includes(':has(.field:not([readonly]))') && style.style.maxHeight === 'none';
     });
-    // The clamp (rest) and its lift (editing) are plain CSS, exercised for real
-    // in browser QA — jsdom does not evaluate :has() or compute max-height here.
     expect(clampRule).toBe(true);
     expect(liftRule).toBe(true);
   });

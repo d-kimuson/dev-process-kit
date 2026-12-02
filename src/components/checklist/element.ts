@@ -19,13 +19,6 @@ import {
   type ChecklistItem,
 } from './model';
 
-/**
- * `<dpk-checklist>` — items the reviewer ticks off.
- *
- * Each item is a comment target, and each tick is a `SET_CHECKED` element
- * action recorded by the hosting template: the agent learns which items the
- * reviewer confirmed (or un-confirmed) through the hand-off.
- */
 export class DpkChecklist extends LitElement {
   static override styles: CSSResultGroup = [
     tokens,
@@ -245,7 +238,6 @@ export class DpkChecklist extends LitElement {
   #data: ChecklistData = emptyChecklistData();
   #elementActions: readonly DraftAction[] = [];
   #results: readonly ElementActionResult[] = [];
-  /** The item whose last tick no template recorded. */
   #unrecorded: string | null = null;
 
   constructor() {
@@ -385,7 +377,6 @@ export class DpkChecklist extends LitElement {
       cancelable: true,
     });
     this.dispatchEvent(event);
-    // An accepted action comes back through `elementActions`; otherwise keep the reader's tick visible.
     this.#unrecorded = event.defaultPrevented ? null : item.id;
     this.requestUpdate();
   }

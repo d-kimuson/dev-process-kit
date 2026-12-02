@@ -14,26 +14,15 @@ export const NO_VALUE = '~none';
 /** The navigation that brings the finished stories onto the map (`#done=show`); they are left out without it. */
 export const SHOW_FINISHED = { key: 'done', value: 'show' } as const;
 
-/**
- * The choices on per filter (an empty set means that filter is off), and the
- * statuses whose stories are left out: the done one and those past it, the
- * finished stories, until the reader shows them. A map with fewer than two
- * statuses leaves nothing out.
- */
 export type MapFilter = { readonly [key in MapFilterKey]: ReadonlySet<string> } & {
   readonly hiddenStatusIds: ReadonlySet<string>;
 };
 
-/** The statuses the map leaves out: the finished ones, unless the reader shows them or the map has a single status. */
 export const hiddenStatusesOf = (state: UsmState, nav: Navigation): ReadonlySet<string> => {
   if (nav[SHOW_FINISHED.key] === SHOW_FINISHED.value || state.statuses.length < 2) return new Set();
   return new Set(state.statuses.filter((status) => isFinishedStatus(state, status.id)).map((status) => status.id));
 };
 
-/**
- * What a filter offers, in map order: the statuses, or the labels / estimates
- * / members and then "none". A feature that is off offers nothing.
- */
 export const filterOptionIds = (state: UsmState, key: MapFilterKey): readonly string[] => {
   switch (key) {
     case 'status':
@@ -51,7 +40,6 @@ export const filterOptionIds = (state: UsmState, key: MapFilterKey): readonly st
   }
 };
 
-/** The filters the navigation names; ids the map does not offer are dropped. */
 export const mapFilterOf = (state: UsmState, nav: Navigation): MapFilter => {
   const hiddenStatusIds = hiddenStatusesOf(state, nav);
   const read = (key: MapFilterKey): ReadonlySet<string> => {
@@ -69,7 +57,6 @@ export const mapFilterOf = (state: UsmState, nav: Navigation): MapFilter => {
   };
 };
 
-/** One filter as navigation: in map order, `null` when it is off. */
 export const mapFilterParam = (state: UsmState, key: MapFilterKey, selected: ReadonlySet<string>): string | null => {
   const ids = filterOptionIds(state, key).filter((id) => selected.has(id));
   return ids.length === 0 ? null : ids.join(',');
@@ -84,7 +71,6 @@ export const toggleFilterValue = (selected: ReadonlySet<string>, id: string): Re
 
 export const isFiltered = (filter: MapFilter): boolean => MAP_FILTER_KEYS.some((key) => filter[key].size > 0);
 
-/** A story shows when it does not stand in a status left out and matches one choice of every filter that is on. */
 export const passesMapFilter = (filter: MapFilter, story: UserStory): boolean => {
   const labelIds = story.labelIds ?? [];
   return (

@@ -13,7 +13,6 @@ export type ComposerIntent =
   | { readonly kind: 'choose'; readonly value: string }
   | { readonly kind: 'dismiss' };
 
-/** Shared light-weight view: deliberately stays inside the card's shadow root. */
 export const renderComposer = (
   m: ComposerMessages,
   vm: ComposerViewModel,
@@ -74,7 +73,6 @@ export const renderComposer = (
   </div>`;
 };
 
-/** Native radios, so the arrow keys move between the kinds; drawn as a segmented control. */
 const renderChoice = (choice: ComposerChoice, send: (intent: ComposerIntent) => void): TemplateResult => {
   const hint = choice.options.find((option) => option.value === choice.value)?.hint;
   return html`<fieldset class="comment-kinds">
@@ -96,10 +94,6 @@ const renderChoice = (choice: ComposerChoice, send: (intent: ComposerIntent) => 
     ${hint === undefined ? nothing : html`<p class="comment-kind-hint">${hint}</p>`}`;
 };
 
-/**
- * A composer that stays in its surface (a side panel, a chat column): the kind of comment above, one growing text box
- * with the send button beside it. The page's text-submit key sends; any other Enter starts a new line.
- */
 export const renderInlineComposer = (
   m: ComposerMessages,
   vm: ComposerViewModel,

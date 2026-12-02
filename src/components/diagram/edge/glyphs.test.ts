@@ -3,7 +3,6 @@ import { describe, expect, it } from 'vitest';
 import { endFrame } from '../../../lib/layout/path-steps';
 import { END_MARKERS, markerZone, type EndMarker } from './glyphs';
 
-/** A horizontal frame pointing right, the tip at the origin. */
 const right = endFrame(
   [
     { x: 0, y: 0 },
@@ -11,7 +10,6 @@ const right = endFrame(
   ],
   'start',
 );
-/** A vertical frame running downward. */
 const down = endFrame(
   [
     { x: 0, y: 0 },
@@ -40,7 +38,6 @@ describe('END_MARKERS', () => {
     const polygon = glyph as Extract<typeof glyph, { kind: 'polygon' }>;
     expect(polygon.paint).toBe('line');
     expect(polygon.points[0]).toEqual({ x: 0, y: 0 });
-    // The two base points sit at the arrow's reach, across from the tip.
     expect(polygon.points.slice(1).every((point) => point.x === END_MARKERS.arrow.reach)).toBe(true);
   });
 

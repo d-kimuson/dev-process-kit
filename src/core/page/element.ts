@@ -1,18 +1,12 @@
 /**
- * `<dpk-page>`: one switchable subject of an app.
+ * A thin host for exactly one view or board: `definition`, `api` and
+ * `controller` are the content's, proxied, and `PAGE_HOST` delegates to the
+ * app; the content keeps rendering its own regions.
  *
- * A page is a thin host for exactly one view (`dpk-view-*`) or board
- * (`dpk-board-*`). It owns the page's name and label, and it is the board
- * contract the app sees: `definition`, `api` and `controller` are the
- * content's, proxied, and `PAGE_HOST` delegates to the app. The content
- * keeps rendering its own regions; it finds the page through `pageNameOf`
- * and `pageHostOf` and hands its draft, navigation and review to it.
- *
- * A page with no content, or with more than one, is an authoring mistake; so
- * is a content tag no loaded entry defines. Each is answered (the page's
- * `ready` resolves and the page says what is wrong where its content would
- * be) rather than waited on: the app starts for the pages that can render,
- * and a definition that still arrives later moves the page to `ready`.
+ * A page with no content, with more than one, or whose content tag no loaded
+ * entry defines is answered rather than waited on: `ready` resolves and the page
+ * says what is wrong where its content would be, and a definition that still
+ * arrives later moves the page to `ready`.
  */
 import { css, html, LitElement, nothing, type CSSResultGroup, type TemplateResult } from 'lit';
 
@@ -30,42 +24,34 @@ import { PanelOwner } from '../panel/owner';
 import { SUPPLEMENT_SLOT, supplementsOf, supplementStyles } from '../shell/supplements';
 import { appHostOf, PAGE_HOST, type PageHost } from './host';
 
-/** The content element a page holds: a view or a board. */
 export type PageContentElement = HTMLElement & {
   readonly definition: AnyDefinition;
   readonly liveDefinition?: AnyDefinition;
   readonly api: ViewApi<unknown>;
   readonly controller: { replaceActions(actions: readonly unknown[]): void };
-  /** Resolves once the content has read its own base and owns its controller, before the page hands it its draft. */
+  /** Resolves before the page hands the content its draft. */
   readonly started?: Promise<void>;
-  /** What the content's components registered, for the page's own derivation. */
   readonly componentSnapshot?: ComponentSnapshot | null;
-  /** Resolves once the content is upgraded and has read its own base. */
   readonly ready?: Promise<void>;
-  /** A board's own reset/fit; a view has no such viewport. */
   readonly resetView?: () => void;
-  /** Present once Lit upgrades the content; an unupgraded element has nothing to render again. */
+  /** Absent until Lit upgrades the content. */
   requestUpdate?(): void;
 };
 
 /**
- * What a page found where its content belongs. `empty` and `unavailable` are
- * answers too: the app starts from them (with what it can render) and the page
- * reports the problem where its content would have been.
+ * `empty` and `unavailable` are answers too: the app starts with what it can
+ * render, and the page reports the problem where its content would have been.
  */
 export type PageContentState =
   | { readonly status: 'ready' }
   | { readonly status: 'empty' }
   | { readonly status: 'unavailable'; readonly tag: string };
 
-/** Fired on the page whenever its content state settles, or changes after settling. */
 export const PAGE_STATE_EVENT = 'dpk-page-state';
 
 /**
- * How long a page waits for its content's definition before it answers. An
- * entry may register it after the document has loaded (an entry imported by
- * another script), so the wait does not end at `load`; it is only a bound for
- * a tag nothing will define (or a resource that never loads).
+ * An entry may register its tag after the document has loaded, so the wait does
+ * not end at `load`; this is only a bound for a tag nothing will define.
  */
 const CONTENT_DEFINITION_GRACE_MS = 1_000;
 
@@ -78,7 +64,6 @@ export const isPageContentState = (value: unknown): value is PageContentState =>
   return value.status === 'unavailable' && 'tag' in value && typeof value.tag === 'string';
 };
 
-/** What a page answers before its content upgrades; never a page that is actually in use. */
 const EMPTY_DEFINITION: ViewDefinition<Record<string, never>> = {
   kind: 'view',
   name: 'page',
@@ -115,7 +100,6 @@ const pageStyles = css`
     min-height: 0;
   }
 
-  /* The author's panel sections show only while the panel is on them. */
   ::slotted([slot='panel']:not([data-dpk-panel-active])) {
     display: none !important;
   }
@@ -154,17 +138,13 @@ export class PageElement extends LitElement {
   declare name: string | null;
   declare label: string | null;
   /**
-   * `panel="open"` opens the side panel on a first visit, `panel="none"`
-   * offers none; absent (`auto`), it opens when the reader opens it or an
-   * element. The reader's own open or close wins on later visits.
+   * `open` opens the side panel on a first visit, `none` offers none; absent
+   * (`auto`), it opens when the reader opens it or an element. The reader's own
+   * open or close wins on later visits.
    */
   declare panel: string | null;
 
   readonly #locale = new LocaleController(this);
-  /**
-   * The page's side panel: its `slot="panel"` sections, its content's
-   * supplements (see `#adoptSupplements`), and the detail its content hands it.
-   */
   readonly #panel = new PanelOwner(this, {
     persistKey: () => {
       const app = this.closest('dpk-app');
@@ -183,7 +163,7 @@ export class PageElement extends LitElement {
       ),
   });
   #content: PageContentElement | null = null;
-  /** Whether `#content` has been read, so an empty page (`null`) is not re-inspected as unchanged. */
+  /** An empty page (`null`) is not re-inspected as unchanged. */
   #contentKnown = false;
   #contentState: PageContentState | null = null;
   #ready: Promise<void>;
@@ -201,20 +181,17 @@ export class PageElement extends LitElement {
   }
 
   /**
-   * Resolves once the page knows what its content is: ready, empty, or a tag
-   * nothing defines. Never waits for a definition that may not come, so the
-   * app cannot be held up by one page's authoring mistake.
+   * Never waits for a definition that may not come, so the app cannot be held up
+   * by one page's authoring mistake.
    */
   get ready(): Promise<void> {
     return this.#ready;
   }
 
-  /** What the page found; `null` until its content has been inspected. */
   get contentState(): PageContentState | null {
     return this.#contentState;
   }
 
-  /** The view or board this page holds, once it is there. */
   get content(): PageContentElement | null {
     return this.#content;
   }
@@ -237,32 +214,26 @@ export class PageElement extends LitElement {
     return this.#content.controller;
   }
 
-  /** What the content's components registered; the app derives with the same element action results. */
   get componentSnapshot(): ComponentSnapshot | null {
     return this.#content?.componentSnapshot ?? null;
   }
 
-  /** Resolves once the app has handed this page's content its part of the draft and its navigation. */
   get delivered(): Promise<void> {
     return this.#deliveredPromise;
   }
 
-  /** The app calls this once it has handed the content its state; idempotent. */
   deliver(): void {
     this.#resolveDelivered?.();
   }
 
-  /** The app's host: the page and its content reach the app through this. */
   get [PAGE_HOST](): PageHost | null {
     return appHostOf(this);
   }
 
-  /** The content's boards reach the page's panel through this (see `panelHostOf`). */
   get [PANEL_HOST](): PanelHost {
     return this.#panel;
   }
 
-  /** Whether the side panel is open. Setting it opens or closes it, as the reader would. */
   get panelOpen(): boolean {
     return this.#panel.isOpen;
   }
@@ -271,12 +242,10 @@ export class PageElement extends LitElement {
     this.#panel.setOpen(open);
   }
 
-  /** The name of the section the panel shows (`detail` for the selected element's detail). */
   get panelSection(): string {
     return this.#panel.section;
   }
 
-  /** Opens the side panel, on `section` when given. */
   openPanel(section?: string): void {
     this.#panel.open(section);
   }
@@ -297,7 +266,6 @@ export class PageElement extends LitElement {
     this.#supplementObserver?.disconnect();
   }
 
-  /** Asks the content to render again; the app calls this instead of `requestUpdate`. */
   refreshContent(): void {
     this.#content?.requestUpdate?.();
   }
@@ -310,7 +278,6 @@ export class PageElement extends LitElement {
     </dpk-internal-layout-panel>`;
   }
 
-  /** What the page says where its content would be, when it has none to show. */
   #renderContentState(): TemplateResult | typeof nothing {
     const state = this.#contentState;
     const messages = coreMessages(this.#locale.locale);
@@ -331,7 +298,6 @@ export class PageElement extends LitElement {
 
   #supplementObserver: MutationObserver | null = null;
 
-  /** Takes the content's supplements now and whenever the author adds one to it. */
   #watchSupplements(content: Element | null): void {
     this.#supplementObserver?.disconnect();
     if (content === null) return;
@@ -343,9 +309,8 @@ export class PageElement extends LitElement {
   }
 
   /**
-   * The page owns the panel, and a panel shows only its owner's children: the
-   * content's supplements move up to sit right after the content, in the
-   * order written, keeping their slot.
+   * A panel shows only its owner's children, so the content's supplements move up
+   * to sit right after the content, in the order written, keeping their slot.
    */
   #adoptSupplements(content: Element): void {
     let anchor: Element = content;
@@ -369,8 +334,8 @@ export class PageElement extends LitElement {
       this.#settle({ status: 'empty' });
       return;
     }
-    // A board that is a page's whole subject fills the page's box; it does not
-    // carry the marker itself (a view sets its own).
+    // A board that is a page's whole subject fills the page's box; a view sets
+    // that marker itself.
     if (content.localName.startsWith('dpk-board-')) content.setAttribute('data-dpk-page-content', '');
     if (contents.length > 1) {
       console.warn(
@@ -378,8 +343,8 @@ export class PageElement extends LitElement {
       );
     }
     void this.#inspect(content).then((state) => this.#applyContentState(content, state));
-    // A definition may still arrive after the page answered `unavailable`
-    // (an entry the URL asks for loads later, say); the page recovers on its own.
+    // A definition may still arrive after the page answered `unavailable` (an
+    // entry the URL asks for loads later); the page recovers on its own.
     void customElements.whenDefined(content.localName).then(() => {
       if (this.#content !== content || this.#contentState?.status !== 'unavailable') return;
       void this.#inspect(content).then((state) => this.#applyContentState(content, state));
@@ -393,7 +358,7 @@ export class PageElement extends LitElement {
     this.#settle(state);
     if (state.status !== 'ready') return;
     this.requestUpdate();
-    // A page-content board opens fitted, the way entering fullscreen re-fits it.
+    // A page-content board opens fitted, as entering fullscreen re-fits it.
     if (content.localName.startsWith('dpk-board-')) requestAnimationFrame(() => content.resetView?.());
   }
 
@@ -403,27 +368,22 @@ export class PageElement extends LitElement {
       console.error(`[dev-process-kit] <dpk-page name="${this.name}"> holds <${tag}>, which no loaded entry defines`);
       return { status: 'unavailable', tag };
     }
-    // A page waits for the content's base, not for its `api.ready`: a page's
-    // content resolves that only after this page has handed it its draft.
-    // A board has no `started` of its own; its api is ready as soon as it is defined.
+    // Not `api.ready`: a page's content resolves that only after this page has
+    // handed it its draft. A board has no `started`; its api is ready as soon as
+    // it is defined.
     const ready = content.started ?? content.ready ?? content.api?.ready;
     if (ready !== undefined) await ready;
     return { status: 'ready' };
   }
 
   /**
-   * Whether the content's tag is defined, waiting for the entry that registers
-   * it, whatever the order of the page and the entry and whether the entry loads
-   * with the document or is imported after it. The wait is bounded by a grace
-   * period: answering at `load` would flash the notice for an entry still being
-   * imported. A definition that still arrives later is caught by
-   * `customElements.whenDefined` in `#findContent`.
+   * Waiting is bounded by a grace period: answering at `load` would flash the
+   * notice for an entry still being imported.
    */
   async #defined(tag: string): Promise<boolean> {
     if (customElements.get(tag) !== undefined) return true;
     return new Promise<boolean>((resolve) => {
       const timeout = setTimeout(() => resolve(customElements.get(tag) !== undefined), CONTENT_DEFINITION_GRACE_MS);
-      // A definition that arrives before the bound answers at once.
       void customElements.whenDefined(tag).then(() => {
         clearTimeout(timeout);
         resolve(true);

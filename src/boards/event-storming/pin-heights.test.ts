@@ -5,7 +5,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { PinHeightsController } from './pin-heights';
 
-/** A ResizeObserver the test drives by hand: jsdom has none. */
 class FakeResizeObserver {
   static last: FakeResizeObserver | undefined;
   readonly observed = new Set<Element>();

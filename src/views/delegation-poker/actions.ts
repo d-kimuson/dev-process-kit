@@ -5,14 +5,11 @@ import type { ActionInput } from '../../core/types';
 import { defineAction, entityDedupeKey, entityIdSchema, type ActionSpecs, type ViewAction } from '../../core/schema';
 import { delegationLevelSchema, type DelegationLevel } from './model';
 
-/** The page-wide target new decision areas are added to. */
 export const DELEGATION_POKER_PAGE = 'delegation-poker';
 
-// Domain vocabulary for Delegation Poker. No generic SET_FIELD.
 export const delegationPokerActions = {
-  /** The reader's card for one decision area; a later card replaces it. */
+  /** A later card replaces the earlier one. */
   PLAY_CARD: defineAction('PLAY_CARD', 'decision', v.strictObject({ level: delegationLevelSchema })),
-  /** The level the players settled on: one cell of the delegation board. */
   AGREE_LEVEL: defineAction('AGREE_LEVEL', 'decision', v.object({ level: delegationLevelSchema })),
   ADD_DECISION: defineAction(
     'ADD_DECISION',
@@ -32,7 +29,6 @@ export const delegationPokerActions = {
   DELETE_DECISION: defineAction('DELETE_DECISION', 'decision', v.object({})),
 } satisfies ActionSpecs;
 
-/** The discriminated union of this template's actions. */
 export type DelegationPokerAction = ViewAction<typeof delegationPokerActions>;
 
 export const delegationPokerAction = {

@@ -7,25 +7,6 @@ import { observeJsonChild } from '../../lib/dom/base-data';
 import { selectMessages } from './messages';
 import { parseSelectData, type SelectOption } from './model';
 
-/**
- * `<dpk-select>` — a labelled trigger button that opens a listbox popover: a
- * non-native replacement for `<select>` with the same single-pick shape.
- *
- * Give the options as a JSON child, `{ "options": [...], "value": "..." }`;
- * each option is `{ value, label }`. Picking one fires `dpk-select-change`
- * (bubbles, composed) with `{ value }`, and `value` reflects it back as a
- * property. Without a visible `label`, set `aria-label` on the element itself
- * for its accessible name.
- *
- * Form-associated: it submits `name`/`value` like a native `<select>` and
- * takes part in `required` validation, reset and bfcache/autofill restore.
- * `attachInternals()` is unavailable in some test DOMs, so every use of it is
- * feature-detected rather than assumed (see the architecture guideline on
- * browser capability assumptions); a real browser is where this is verified.
- *
- * A plain input control: it has no element actions and nothing here is
- * recorded into a template's draft.
- */
 export class DpkSelect extends LitElement {
   static formAssociated = true;
 
@@ -74,7 +55,6 @@ export class DpkSelect extends LitElement {
   declare name: string | null;
   declare required: boolean;
   declare disabled: boolean;
-  /** Stretches the trigger to the host's own width, like a block-level native `<select>`. */
   declare block: boolean;
 
   readonly #i18n = new LocaleController(this);
@@ -84,10 +64,8 @@ export class DpkSelect extends LitElement {
 
   #stopJsonChild: (() => void) | null = null;
   #jsonOptions: readonly SelectOption[] = [];
-  /** Set through the reactive `.options` property; wins over the JSON child when not `null`. */
   #hostOptions: readonly SelectOption[] | null = null;
   #value = '';
-  /** What `formResetCallback` restores: the value the JSON child first named, before any pick. */
   #defaultValue = '';
   #error: string | null = null;
 
@@ -104,7 +82,7 @@ export class DpkSelect extends LitElement {
   override connectedCallback(): void {
     super.connectedCallback();
     this.#stopJsonChild = observeJsonChild(this, parseSelectData, (result) => {
-      if (this.#hostOptions !== null) return; // a reactive `.options` property wins over the JSON child.
+      if (this.#hostOptions !== null) return;
       if (result.ok) {
         this.#jsonOptions = result.value.options;
         this.#error = null;
@@ -143,7 +121,6 @@ export class DpkSelect extends LitElement {
     this.requestUpdate();
   }
 
-  /** The current options: the JSON child, unless the reactive `.options` property is set. */
   get options(): readonly SelectOption[] {
     return this.#hostOptions ?? this.#jsonOptions;
   }
@@ -161,19 +138,16 @@ export class DpkSelect extends LitElement {
     this.requestUpdate();
   }
 
-  /** The owning form, through `ElementInternals`; `null` outside one or where unsupported. */
   get form(): HTMLFormElement | null {
     return this.#internals?.form ?? null;
   }
 
-  /** Resets to the value the JSON child named initially, as a native `<select>` would to its authored selection. */
   formResetCallback(): void {
     this.#value = this.#defaultValue;
     this.#syncFormValue();
     this.requestUpdate();
   }
 
-  /** Bfcache/autofill restore: the browser hands back exactly what `setFormValue` last gave it. */
   formStateRestoreCallback(state: string | File | FormData | null, _mode: 'restore' | 'autocomplete'): void {
     if (typeof state !== 'string') return;
     this.#value = state;

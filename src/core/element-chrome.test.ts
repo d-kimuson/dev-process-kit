@@ -43,7 +43,6 @@ const grip = (element: DpkViewPlain): HTMLButtonElement => {
   return button;
 };
 
-/** The menu's own buttons, in the order a reader meets them. */
 const itemNames = (element: DpkViewPlain): (string | null)[] =>
   [...(menu(element)?.querySelectorAll('button') ?? [])].map((button) => button.getAttribute('aria-label'));
 
@@ -57,7 +56,6 @@ const pointer = (target: HTMLElement, type: string, clientX: number, clientY: nu
   );
 };
 
-/** What the reader's dock is stored as, under the content's own key. */
 const storedDock = (name: string): unknown => {
   const raw = localStorage.getItem(`dev-process-kit:menu:${name}`);
   return raw === null ? null : JSON.parse(raw);
@@ -78,12 +76,9 @@ describe('the page chrome', () => {
     await settle(element);
     expect(root(element).querySelector('.dpk-rail')).toBeNull();
 
-    // The header is the screen's one row: the brand, the title, the reader's own
-    // controls and the settings gear, and the template's header content beside them.
     const row = header(element);
     expect(row?.tagName).toBe('HEADER');
     expect(root(element).querySelectorAll('.dpk-header')).toHaveLength(1);
-    // It takes its height from the screen, out of the main column the content scrolls in.
     expect(row?.closest('.dpk-main')).toBeNull();
     expect(row?.querySelector('.dpk-brand')).not.toBeNull();
     expect(row?.querySelector('.dpk-title h1')?.textContent).toBe('Cancel orders');
@@ -92,25 +87,18 @@ describe('the page chrome', () => {
     expect(row?.querySelector('.dpk-header-tools .dpk-lang-select')).not.toBeNull();
     expect(row?.querySelector('.dpk-header-tools .dpk-theme-toggle')).not.toBeNull();
     expect(row?.querySelector('.dpk-header .dpk-settings-trigger')).not.toBeNull();
-    // The floating menu's place ends the row, after the settings gear; jsdom lays it
-    // out nowhere, so the menu it would hold is at its fallback edge, and the place
-    // is the button that brings it back.
+    // jsdom lays it out nowhere, so the menu it would hold is at its fallback edge, and the place is the button that brings it back.
     const slot = row?.querySelector<HTMLButtonElement>('.dpk-settings-trigger + .dpk-menu-slot');
     expect(row?.lastElementChild).toBe(slot);
     expect(slot?.tagName).toBe('BUTTON');
     expect(slot?.getAttribute('aria-label')).toBe(messages.menuReturn);
     expect(slot?.getAttribute('data-drop')).toBe('none');
-    // The review's toggles end the menu, so the review opens right under them.
     expect(menu(element)?.lastElementChild?.classList.contains('dpk-review-toggles')).toBe(true);
-    // A page with nothing to switch has no switcher; the app adds one.
     expect(row?.querySelector('.dpk-page-switcher-trigger')).toBeNull();
-    // A view that owns the screen draws no second bar for its own controls.
     expect(root(element).querySelector('.dpk-board-bar')).toBeNull();
 
-    // The row publishes its height, which is what keeps a maximized panel clear of it.
     expect(element.style.getPropertyValue('--dpk-header-height')).toBe('0px');
 
-    // The menu carries the page's own controls, and a grip that names itself.
     expect(menu(element)?.getAttribute('aria-label')).toBe(messages.menu);
     expect(grip(element).getAttribute('aria-label')).toBe(messages.menuMove);
     expect(grip(element).getAttribute('data-tooltip')).toBe(messages.menuMove);
@@ -130,15 +118,10 @@ describe('the page chrome', () => {
     root(element).querySelector<HTMLButtonElement>('.dpk-settings-trigger')?.click();
     await settle(element);
     const settings = await shownSettingsOf(element);
-    // The header's controls are repeated in the appearance section, so a page
-    // whose content has no switches of its own still shows something real.
     expect(settings.querySelectorAll('.dpk-lang-select')).toHaveLength(1);
-    // Language, theme, and the key that saves a multi-line text field.
     expect(settings.querySelectorAll('.dpk-settings-row')).toHaveLength(3);
     expect(settings.querySelector('.dpk-settings-segment')?.getAttribute('role')).toBe('radiogroup');
-    // One section: no nav to switch between sections.
     expect(settings.querySelector('.nav')).toBeNull();
-    // The page runs the version its URL was opened with: no row offers another.
     expect(settings.querySelector('.dpk-version')).toBeNull();
   });
 
@@ -215,8 +198,7 @@ describe('the page chrome', () => {
     });
   });
 
-  // jsdom lays nothing out, so the menu is never measurable here: it is still
-  // drawn at its dock, by insets, instead of hidden waiting for a measurement.
+  // jsdom lays nothing out, so the menu is never measurable here: it is drawn at its dock, by insets.
   it('is drawn at its dock before it has been measured, never hidden for a size', async () => {
     const element = mount();
     await settle(element);
@@ -224,14 +206,12 @@ describe('the page chrome', () => {
 
     press(grip(element), 'ArrowDown');
     await settle(element);
-    // Along the bottom edge the box is placed from the far side, which needs no size either.
     expect(menu(element)?.getAttribute('style')).toBe('bottom: 12px; left: 12px');
   });
 
   it('lies along the edge it is docked to, never on a direction of its own', async () => {
     const element = mount();
     await settle(element);
-    // It opens at the top of the right edge: one column.
     expect(menu(element)?.getAttribute('data-edge')).toBe('right');
     expect(menu(element)?.getAttribute('data-orientation')).toBe('vertical');
 
@@ -240,7 +220,6 @@ describe('the page chrome', () => {
     expect(menu(element)?.getAttribute('data-edge')).toBe('bottom');
     expect(menu(element)?.getAttribute('data-orientation')).toBe('horizontal');
 
-    // A key the grip does not use leaves the dock where it is, for the page to handle.
     press(grip(element), 'PageDown');
     await settle(element);
     expect(menu(element)?.getAttribute('data-edge')).toBe('bottom');
@@ -270,8 +249,7 @@ describe('the page chrome', () => {
     await settle(element);
     root(element).querySelector<HTMLButtonElement>('.dpk-header .dpk-menu-slot')?.click();
     await settle(element);
-    // jsdom has no header row to draw it in, so it is still drawn at its fallback
-    // edge; the reader's choice is the header, kept for a screen that has the room.
+    // jsdom has no header row to draw it in, so it is drawn at its fallback edge; the reader's choice is the header.
     expect(storedDock('plain')).toEqual({ kind: 'header' });
   });
 
@@ -290,7 +268,6 @@ describe('the page chrome', () => {
     const gripButton = grip(element);
     // jsdom does not implement pointer capture; the drag itself is what is under test.
     gripButton.setPointerCapture = () => {};
-    // Down and to the left: the menu follows the pointer and lands on the bottom edge.
     pointer(gripButton, 'pointerdown', 900, 100);
     pointer(gripButton, 'pointermove', 300, 650);
     pointer(gripButton, 'pointerup', 300, 650);

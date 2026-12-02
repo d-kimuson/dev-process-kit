@@ -31,7 +31,6 @@ const ops = (cursor: string, ...list: IncomingOp[]): IncomingUpdate => ({ kind: 
 const appended = (id: string, author = them): IncomingOp => ({ kind: 'append', entry: entry(id, author) });
 const ids = (log: SyncLog) => visibleActions(log).map((item) => item.id);
 
-/** Lays steps one after another, keeping the outbox the host would hold. */
 const own = (log: SyncLog, id: string): { log: SyncLog; outbox: LocalOp[] } => {
   const step = appendOwn(log, action(id));
   return { log: step.log, outbox: [...step.push] };
@@ -46,8 +45,6 @@ describe('sync log', () => {
   });
 
   it('keeps an own action whose push was answered after a retry', () => {
-    // Quint (naivePush): the first answer was lost, the retry was a no-op on
-    // the host, and an answer of "what this push changed" was empty.
     const start = receive(openLog(me, []), snapshot('0'), []);
     const { log } = own(start, 'mine');
     const answered = receive(log, ops('0', appended('mine', me)), []);
@@ -56,8 +53,6 @@ describe('sync log', () => {
   });
 
   it('settles an acknowledged append even when another reader already cleared it', () => {
-    // Quint (settleByReflection): waiting for the append to show up in the
-    // log left it pending, and visible, for ever.
     const start = receive(openLog(me, []), snapshot('0'), []);
     const { log } = own(start, 'mine');
     const cleared = receive(log, snapshot('2'), []);
@@ -83,9 +78,6 @@ describe('sync log', () => {
   });
 
   it('drops everything received before a clear at a cursor it never received', () => {
-    // Quint (clearAsOps): a reader that skipped the clearer's cursor kept what
-    // the clear deleted. The host answers such a range with a snapshot; this
-    // is the fallback for one that does not.
     let log = receive(openLog(me, []), snapshot('1', entry('a')), []);
     log = receive(log, ops('5', { kind: 'clear', upTo: '4' }, appended('d')), []);
 
@@ -119,12 +111,9 @@ describe('sync log', () => {
   });
 
   it('clears what it saw and its own actions, and leaves what others added since', () => {
-    // Quint (clearKeepsOwn): the clear did not cover own unsent appends,
-    // ordered after its cursor, so they survived.
     let log = receive(openLog(me, []), snapshot('1', entry('a'), entry('b', me)), []);
     log = appendOwn(log, action('mine')).log;
     const mark = clearMark(log);
-    // Someone adds while the warning is open.
     log = receive(log, ops('2', appended('late')), [{ kind: 'append', action: action('mine') }]);
     const step = clearAll(log, mark);
 

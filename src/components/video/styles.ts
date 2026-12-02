@@ -1,10 +1,5 @@
 import { css } from 'lit';
 
-/**
- * The player is dark and sits over the picture: the progress bar and the buttons fade in at the bottom of the
- * stage, the subtitle rises above them while they show. The side panel is paper, like the rest of the kit, and
- * as tall as the player; on a narrow container it moves below it.
- */
 export const videoStyles = css`
   :host {
     --dpk-video-aspect: 16 / 9;
@@ -51,8 +46,6 @@ export const videoStyles = css`
     background: #000;
   }
 
-  /* ------------------------------------------------------------ player */
-
   .player {
     position: relative;
     overflow: hidden;
@@ -70,7 +63,6 @@ export const videoStyles = css`
     cursor: none;
   }
 
-  /* The open panel takes its width from the player, not its height: the picture shrinks between black bars. */
   :host([panel-open]) .player,
   .frame[data-fullscreen] .player {
     display: grid;
@@ -215,8 +207,6 @@ export const videoStyles = css`
     font-family: var(--dpk-mono);
     font-size: var(--dpk-text-xs);
   }
-
-  /* ------------------------------------------------------------ chrome */
 
   .chrome {
     position: absolute;
@@ -458,8 +448,6 @@ export const videoStyles = css`
   .spacer {
     flex: 1;
   }
-
-  /* ------------------------------------------------------------- panel */
 
   .panel {
     position: relative;

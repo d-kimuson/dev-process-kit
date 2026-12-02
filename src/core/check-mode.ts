@@ -1,18 +1,3 @@
-/**
- * Check Mode: a reader-only tally of which targets (a template's cards, an ER
- * table, ...) have been looked over. Entirely local to the reader — nothing
- * here is an action, so none of it is ever written into the draft or handed
- * back to the agent. Pure state and transitions; the shell
- * (`shell/check-mode-badges.ts`) collects which elements are checkable from
- * the existing `data-dpk-target` marker, renders the per-element badges, and
- * owns storage (`shell/check-mode-controller.ts`), exactly as the change
- * notices' own seen record does.
- *
- * A checked target goes stale, not simply "still checked", once the change
- * log (`./changes`) records an entry about it in a later version than the one
- * the reader checked it at — reusing the same `target: "type:id"` references
- * the change log already carries, rather than a second notion of "changed".
- */
 import * as v from 'valibot';
 
 import { revisionsOf, type ChangeLog } from './changes';
@@ -41,25 +26,13 @@ export const parseCheckState = (input: unknown): CheckState | null => {
   return result.success ? result.output : null;
 };
 
-/**
- * Turning Check Mode on or off. Turning it off also clears every mark: the
- * reader confirms this first (a confirm dialog, owned by the shell), so by
- * the time this runs, resetting is already the agreed outcome.
- */
+/** Turning Check Mode off also clears every mark; the shell makes the reader confirm that first. */
 export const withEnabled = (state: CheckState, enabled: boolean): CheckState =>
   enabled ? { ...state, enabled: true } : { ...EMPTY_CHECK_STATE, enabled: false };
 
-/** The log's own current version, or `null` when the page carries no change log. */
 export const currentRevisionOf = (log: ChangeLog | null): string | null => (log === null ? null : log.latest.revision);
 
-/**
- * Unmarked, checked, or checked-but-changed-since: a target goes stale when
- * the change log records an entry whose `target` is this ref in a revision
- * after the one the reader checked it at. A ref the log can no longer place
- * (an old revision that has since dropped out of history) is treated as
- * stale if the target appears anywhere in the kept log, since there is no
- * way left to tell whether the reader already saw that change.
- */
+/** A target goes stale when the log records an entry whose `target` is this ref in a later revision; an unplaceable ref is stale when the target appears anywhere in the kept log. */
 export const statusOf = (state: CheckState, ref: string, log: ChangeLog | null): CheckStatus => {
   const record = state.checked[ref];
   if (!record) return 'unchecked';
@@ -71,20 +44,10 @@ export const statusOf = (state: CheckState, ref: string, log: ChangeLog | null):
   return changed ? 'stale' : 'checked';
 };
 
-/**
- * Whether turning Check Mode off would discard any mark. The shell uses this
- * to decide whether exiting needs the reader's confirmation at all: with
- * nothing checked, `withEnabled(state, false)` is a no-op on the reader's
- * behalf, so there is nothing to confirm.
- */
+/** Whether turning Check Mode off would discard a mark. */
 export const hasCheckedTargets = (state: CheckState): boolean => Object.keys(state.checked).length > 0;
 
-/**
- * Applies one click on a ref's badge, given its status just before the
- * click: unchecked or stale both become checked at the page's current
- * revision (stale is an outdated "checked", so one click re-affirms it);
- * checked is removed.
- */
+/** One click on a ref's badge: unchecked and stale both become checked at the current revision, checked is removed. */
 export const withToggled = (
   state: CheckState,
   ref: string,

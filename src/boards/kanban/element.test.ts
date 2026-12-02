@@ -62,7 +62,6 @@ const mount = async (lang?: string): Promise<DpkBoardKanban> => {
   return element;
 };
 
-/** Stand-in for the page: accept each action, then hand the recorded draft back. */
 const acceptActions = (element: DpkBoardKanban): void => {
   element.addEventListener('dpk-element-action', (event) => {
     if (!(event instanceof CustomEvent)) return;
@@ -88,7 +87,6 @@ const reviewComment = (element: DpkBoardKanban, ref: string): void => {
   if (entry?.kind === 'item') entry.run();
 };
 
-/** Every entry the right-click menu would offer on `ref`, in order. */
 const menuEntries = (element: DpkBoardKanban, ref: string): readonly ContextMenuEntry[] => {
   const request: ContextMenuRequest = { clientX: 0, clientY: 0, target: parseTargetRef(ref) };
   return (element.getContextMenuItems(request) ?? []).flatMap((group) => [...group.entries]);
@@ -129,7 +127,6 @@ const card = (element: DpkBoardKanban, id: string): HTMLElement => {
 
 type PanelReport = { readonly detail: PanelDetail | null; readonly report: DetailReport };
 
-/** Stand-in for the side panel's owner: records what the board hands it. */
 const withPanel = async (
   element: DpkBoardKanban,
 ): Promise<{ readonly reports: PanelReport[]; readonly providers: Set<Element>; detail(): PanelDetail | null }> => {
@@ -167,7 +164,6 @@ const detailElement = (root: ShadowRoot): DpkInternalKanbanCardDetail => {
   return host;
 };
 
-/** Draws the detail the way the panel does, and returns its shadow root. */
 const renderDetail = async (detail: PanelDetail | null): Promise<ShadowRoot> => {
   if (detail === null) throw new Error('no detail');
   if (!detailRoot.isConnected) document.body.append(detailRoot);
@@ -243,7 +239,6 @@ describe('<dpk-board-kanban>', () => {
     };
     commit(view.querySelector('.kanban-detail-title dpk-inline-edit'), '注文 API v2');
     commit(view.querySelector('.kanban-detail-field dpk-inline-edit'), ' kimura ');
-    // The description is multiline and comes after the assignee.
     commit([...view.querySelectorAll('.kanban-detail-field dpk-inline-edit')].at(-1), '新しい説明');
     await settle(element);
     expect(element.elementActions.map((action) => action.type)).toEqual([
@@ -251,7 +246,6 @@ describe('<dpk-board-kanban>', () => {
       'SET_CARD_ASSIGNEE',
       'SET_CARD_DESCRIPTION',
     ]);
-    // The board hands the panel the edited card on its next render.
     expect(panel.reports.at(-1)?.report).toBe('refresh');
     const refreshed = await renderDetail(panel.detail());
     expect(
@@ -410,7 +404,6 @@ describe('<dpk-board-kanban>', () => {
         tone: 'move',
       },
     ]);
-    // Dropping a card where it already is records nothing.
     drag(card(element, 'api'), 'dragstart');
     drag(cardList(element, 'todo'), 'drop', 100);
     await settle(element);
@@ -488,9 +481,7 @@ describe('<dpk-board-kanban>', () => {
     const element = await mount();
     const keyOf = (id: string) => card(element, id).querySelector('.dpk-card-key')?.textContent;
     expect([keyOf('login'), keyOf('api'), keyOf('stock')]).toEqual(['TASK-1', 'TASK-2', 'TASK-3']);
-    // The key sits in the card's head, beside the title.
     expect(card(element, 'api').querySelector('.dpk-card-head .dpk-card-title')?.textContent).toBe('注文 API');
-    // A card added on the page continues the numbering.
     acceptActions(element);
     await typeCard(element, 'done', '監査ログ');
     expect(card(element, element.selection?.id ?? '').querySelector('.dpk-card-key')?.textContent).toBe('TASK-4');
@@ -512,7 +503,6 @@ describe('<dpk-board-kanban>', () => {
     const element = await mount();
     expect(menuEntries(element, 'element:board/column/todo').map((entry) => entry.id)).toEqual(['review-comment']);
     expect(menuEntries(element, 'element:board/card/nope').map((entry) => entry.id)).toEqual([]);
-    // A nested board's card of the same id is not this board's.
     expect(menuEntries(element, 'element:other/card/api').map((entry) => entry.id)).toEqual([]);
     expect(element.getContextMenuItems({ clientX: 0, clientY: 0, target: null })).toBeNull();
   });

@@ -1,15 +1,10 @@
 import type { DropPlace } from './dom/drag';
 
 /**
- * The `after` anchor (`null` = first) of dropping `draggedId` on `hoveredId`,
- * where `ids` is the destination's order as it is now.
- *
- * Within its own list the dragged item takes the hovered item's slot — after
- * it when moving down, before it when moving up — whichever half is hovered.
- * Splitting at the midpoint there would make the near half of a neighbour a
- * no-op, so a drop on the upper half of the next row would not swap.
- * An item coming from another list goes above or below the hovered one by the
- * midpoint (`place`), and empty space appends.
+ * The `after` anchor (`null` = first) of dropping `draggedId` on `hoveredId`, where `ids` is
+ * the destination's order as it is now. Within its own list the dragged item takes the hovered
+ * item's slot whichever half is hovered: splitting at the midpoint there would make the near
+ * half of a neighbour a no-op.
  */
 export const reorderAnchor = (
   ids: readonly string[],

@@ -17,7 +17,6 @@ import {
 
 const QUOTE_LENGTH = 40;
 
-/** One line of an item's text, short enough for a label. */
 export const excerpt = (m: WhiteboardMessages, text: string): string => {
   const line = text.replace(/\s+/g, ' ').trim();
   if (line === '') return m.empty;

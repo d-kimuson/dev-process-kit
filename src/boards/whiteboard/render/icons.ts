@@ -7,7 +7,6 @@ import type { WbConnectorRoute } from '../model';
 
 import { lucide } from '../../../core/icons';
 
-/** The board's own toolbar icons. Decorative: the button carries the accessible name. */
 const ARRANGE = {
   front: lucide(BringToFront),
   forward: lucide(ArrowUp),
@@ -34,8 +33,6 @@ export const iconArrange = (direction: ArrangeDirection): TemplateResult => ARRA
 
 export const iconRoute = (route: WbConnectorRoute): TemplateResult => ROUTE[route]();
 
-/** Stacked sheets: the stacking order menu. */
 export const iconLayers = lucide(Layers);
 
-/** Four corners: fit the board to the window. */
 export const iconFit = lucide(Scan);

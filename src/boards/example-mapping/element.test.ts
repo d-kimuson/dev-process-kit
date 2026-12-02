@@ -56,7 +56,6 @@ describe('example-mapping base data', () => {
     expect(() => parseExampleMappingBase({ ...base, rules: [{ id: 'r9', storyId: 'nope', name: 'X' }] })).toThrow();
     expect(() => parseExampleMappingBase({ ...base, examples: [{ id: 'e9', ruleId: 'nope', name: 'X' }] })).toThrow();
     expect(() => parseExampleMappingBase({ ...base, questions: [{ id: 'q9', ruleId: 'nope', name: 'X' }] })).toThrow();
-    // Questions belong to a rule: there is no story-wide question any more.
     expect(() => parseExampleMappingBase({ ...base, questions: [{ id: 'q9', storyId: 's1', name: 'X' }] })).toThrow();
   });
 
@@ -141,7 +140,6 @@ describe('example-mapping actions', () => {
     expect(
       applyExampleMappingAction(state(), action('ADD_QUESTION', { type: 'rule', id: 'gone' }, { id: 'q9', name: 'X' })),
     ).toBeNull();
-    // Ids stay unique across collections.
     expect(
       applyExampleMappingAction(state(), action('ADD_QUESTION', { type: 'rule', id: 'r2' }, { id: 'e1', name: 'X' })),
     ).toBeNull();
@@ -162,7 +160,6 @@ describe('example-mapping actions', () => {
       action('DELETE_EXAMPLE', { type: 'example', id: 'e1' }, {}),
     );
     expect(deletedExample?.examples.map((example) => example.id)).toEqual(['e2']);
-    // Questions ask about the rule, not about one example of it.
     expect(deletedExample?.questions.map((question) => question.id)).toEqual(['q1', 'q2', 'q3']);
   });
 
@@ -237,7 +234,6 @@ describe('example-mapping actions', () => {
     });
     expect(presentStorySummary(m, parsed, 's2').readiness).toBe('empty');
     const answered = { ...parsed, questions: [] };
-    // r2 has no example yet: the story is not understood.
     expect(presentStorySummary(m, answered, 's1').readiness).toBe('thin');
     expect(
       presentStorySummary(
@@ -258,11 +254,8 @@ describe('<dpk-board-example-mapping>', () => {
     for (let index = 0; index < 3; index++) await element.updateComplete;
   };
 
-  // `DragController` (src/lib/dom/drag.ts) defers the actual `dragging` state
-  // transition to a real `setTimeout(0)` (so the browser's own drag-ghost
-  // snapshot is not baked with a faded source). A chain of `updateComplete`
-  // awaits only drains microtasks, so a genuine macrotask tick is needed here
-  // to let that timer fire before the next synthetic drag event is dispatched.
+  // `DragController` defers the `dragging` state to a real `setTimeout(0)`, which a
+  // chain of `updateComplete` awaits does not reach: the timer needs a macrotask tick.
   const flushMacrotask = async (): Promise<void> => {
     await new Promise<void>((resolve) => setTimeout(resolve, 0));
   };
@@ -278,7 +271,6 @@ describe('<dpk-board-example-mapping>', () => {
     return element;
   };
 
-  /** Stand-in for the hosting page: accept each action, then hand the recorded draft back. */
   const acceptActions = (element: DpkBoardExampleMapping): void => {
     element.addEventListener('dpk-element-action', (event) => {
       if (!(event instanceof CustomEvent)) return;
@@ -318,15 +310,12 @@ describe('<dpk-board-example-mapping>', () => {
     const element = await mount();
     const root = element.renderRoot;
     expect(root.querySelector('[data-testid="example-mapping-board"]')).not.toBeNull();
-    // One card per entity: 2 stories + 2 rules + 2 examples + 3 questions.
     expect(root.querySelectorAll('.em-card')).toHaveLength(9);
     expect(root.querySelectorAll('[data-testid="rules-s1"] .rule-col')).toHaveLength(2);
     expect(area(element, 'examples-r1')).toEqual(['e1', 'e2']);
     expect(area(element, 'questions-r1')).toEqual(['q1', 'q2']);
     expect(area(element, 'questions-r2')).toEqual(['q3']);
-    // No story-wide question lane.
     expect(root.querySelector('[data-testid="questions-s1"]')).toBeNull();
-    // The colors explain themselves; no legend row sits above the table.
     expect(root.querySelector('.legend')).toBeNull();
   });
 
@@ -371,7 +360,6 @@ describe('<dpk-board-example-mapping>', () => {
     ]);
   });
 
-  /** Every entry the right-click menu would offer on `ref`, in order. */
   const menuEntries = (element: DpkBoardExampleMapping, ref: string): readonly ContextMenuEntry[] => {
     const request: ContextMenuRequest = { clientX: 0, clientY: 0, target: parseTargetRef(ref) };
     return (element.getContextMenuItems(request) ?? []).flatMap((group) => [...group.entries]);
@@ -404,7 +392,6 @@ describe('<dpk-board-example-mapping>', () => {
     const entries = menuEntries(element, 'element:board/rule/r1');
     expect(entries.map((entry) => entry.id)).toEqual(['review-comment', 'delete']);
     expect(entries.find((entry) => entry.id === 'delete')).toMatchObject({ danger: true });
-    // Something that is not one of this board's cards gets no delete.
     expect(menuEntries(element, 'element:board/rule/nope').map((entry) => entry.id)).toEqual([]);
     expect(menuEntries(element, 'element:other/rule/r1').map((entry) => entry.id)).toEqual([]);
   });
@@ -440,7 +427,6 @@ describe('<dpk-board-example-mapping>', () => {
     await settle(element);
     expect(element.renderRoot.querySelector('.comment-pop')).not.toBeNull();
     expect(element.renderRoot.querySelector('.comment-target')?.textContent).toBe('在庫があれば受ける');
-    // Asking for a comment is chrome: the card is neither selected nor put into editing.
     expect(element.selection).toBeNull();
     expect(card(element, 'r1').getAttribute('data-mode')).toBe('view');
   });
@@ -459,7 +445,6 @@ describe('<dpk-board-example-mapping>', () => {
     if (id === undefined) throw new Error('no selection after adding a story');
     expect(element.selection).toEqual({ kind: 'story', id });
     expect(card(element, id).getAttribute('data-mode')).toBe('editing');
-    // The new card's name editor took the caret imperatively (ADR 20261023_diagram-as-board).
     const editor = card(element, id).querySelector('dpk-inline-edit');
     expect(editor?.shadowRoot?.querySelector('.field')).not.toBeNull();
   });

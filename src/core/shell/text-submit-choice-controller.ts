@@ -1,14 +1,10 @@
-/**
- * The effects behind the settings' "save text with" choice: the
- * reader's persisted pick, applied to the whole page (`../text-submit-controller.ts`).
- */
 import type { ReactiveController, ReactiveControllerHost } from 'lit';
 
 import { defaultJsonStore, memoryJsonStore, type JsonStore } from '../../lib/dom/json-store';
 import { DEFAULT_TEXT_SUBMIT_KEY, parseTextSubmitKey, type TextSubmitKey } from '../text-submit';
 import { setPageTextSubmitKey } from '../text-submit-controller';
 
-/** One key for every page of the origin, like the color scheme: the pick is the reader's habit, not the page's. */
+/** One key for every page of the origin: the pick is the reader's habit, not the page's. */
 const STORAGE_KEY = 'dev-process-kit:text-submit-key';
 
 export class TextSubmitChoiceController implements ReactiveController {
@@ -17,11 +13,6 @@ export class TextSubmitChoiceController implements ReactiveController {
   readonly #active: () => boolean;
   #store: JsonStore<TextSubmitKey> | null = null;
 
-  /**
-   * `persist` is read on first connect, like the color scheme's. `active` is
-   * `false` for a board: the page that owns it reads and writes the choice, so
-   * the board never touches the shared storage key.
-   */
   constructor(host: ReactiveControllerHost, persist: () => boolean, active: () => boolean) {
     this.#host = host;
     this.#persist = persist;

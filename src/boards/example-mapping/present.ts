@@ -238,11 +238,6 @@ export const exampleMappingTargetLabel = (
   }
 };
 
-/**
- * Where a story stands in the conversation, read the way Example Mapping reads
- * the table: open questions block it, too many rules mean it should be split,
- * a rule without an example is not understood yet.
- */
 export type StoryReadiness = 'empty' | 'open-questions' | 'too-big' | 'thin' | 'ready';
 
 export type StorySummary = {

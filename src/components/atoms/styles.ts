@@ -7,36 +7,14 @@ import { controlAtom } from './controls';
 import { mockAtom } from './mock';
 
 /**
- * The CSS atoms: styling-only building blocks for author content, applied by
- * class (`dpk-*`) and varied by data attributes (`data-tone`, `data-variant`,
- * `data-size`). They have no behavior and no review meaning, so they are not
- * custom elements: plain HTML stays the authoring surface.
- *
- * Everything is wrapped in `:where()` so a page's own CSS always wins without a
- * specificity fight.
- *
- * Motion: author content is the document, not a shadow root, so the atoms
- * declare the motion keyframes themselves (`motion`, shared with the
- * components) and each entrance is opt-in per atom. Because a document-level
- * `*` reset would override the page's own CSS, every atom animation is
- * declared inside `@media (prefers-reduced-motion: no-preference)` instead:
- * with motion turned down, nothing in this sheet animates at all.
+ * `:where()` everywhere so page CSS wins, and motion only inside
+ * `prefers-reduced-motion: no-preference` (a document-level `*` reset would override the page).
  */
 export const atomStyles = css`
-  /* ------------------------------------------------------------ theme scope */
-
   ${themeScope}
-
-  /* ------------------------------------------------------------ motion */
 
   ${motion}
 
-  /*
-   * A group that should arrive in sequence rather than all at once: put
-   * 'data-dpk-stagger' on the container (a .dpk-stack, a .dpk-grid, a list) and
-   * its children rise in one after another, --dpk-stagger apart. Opt-in, so no
-   * ordinary list animates; the seventh child onwards arrives with the sixth.
-   */
   @media (prefers-reduced-motion: no-preference) {
     :where([data-dpk-stagger]) > :where(*) {
       animation: dpk-rise-in var(--dpk-dur) var(--dpk-ease-out) backwards;
@@ -62,8 +40,6 @@ export const atomStyles = css`
       animation-delay: calc(var(--dpk-stagger) * 5);
     }
   }
-
-  /* ------------------------------------------------------------ layout */
 
   :where(.dpk-stack) {
     display: flex;
@@ -129,7 +105,6 @@ export const atomStyles = css`
     align-items: center;
     gap: var(--dpk-gap, 4px);
     opacity: 0;
-    /* Revealed by its host: fades up a hair, so the row does not just blink. */
     transform: translateY(2px);
     pointer-events: none;
     transition:
@@ -205,13 +180,6 @@ export const atomStyles = css`
       var(--dpk-shadow-xs);
   }
 
-  /*
-   * A tree: rows nested one step per level, with a guide line down each level
-   * and a caret on the rows that open. A branch is a details element whose
-   * summary is the row (or a row carrying aria-expanded); a leaf is a
-   * plain row, indented to the label column so the levels still read as one
-   * list. aria-current="page" marks the row the reader is on.
-   */
   :where(.dpk-tree) {
     display: grid;
     gap: 2px;
@@ -265,7 +233,6 @@ export const atomStyles = css`
     box-shadow: var(--dpk-focus);
   }
 
-  /* The caret, turned the way a disclosure's is: closed points along the row, open points down it. */
   :where(summary.dpk-tree-row, .dpk-tree-row[aria-expanded]) {
     list-style: none;
   }
@@ -292,7 +259,6 @@ export const atomStyles = css`
     transform: rotate(45deg);
   }
 
-  /* A leaf keeps the column of the labels above it, with no caret to take. */
   :where(.dpk-tree-row[data-leaf]) {
     padding-left: 22px;
     cursor: default;
@@ -339,11 +305,6 @@ export const atomStyles = css`
     padding: 5px 8px;
   }
 
-  /*
-   * An overview row: the same row carrying what a list of the page's own
-   * things needs — a tone swatch or a status icon in the first column, a name
-   * that is edited in place, and the row's tools at the end.
-   */
   :where(.dpk-list-row-name) {
     min-width: 0;
     overflow: hidden;
@@ -354,13 +315,11 @@ export const atomStyles = css`
     white-space: nowrap;
   }
 
-  /* The editor pads its text by 4px; pull it back so the name sits on the row's own line. */
   :where(.dpk-list-row-name) > :where(dpk-inline-edit) {
     display: block;
     margin: 0 -4px;
   }
 
-  /* A label's color: a small rounded swatch in --tone. */
   :where(.dpk-list-row-swatch) {
     flex: none;
     width: 12px;
@@ -369,7 +328,6 @@ export const atomStyles = css`
     background: var(--tone, var(--dpk-ink-faint));
   }
 
-  /* A status's icon, where a label shows its swatch. */
   :where(.dpk-list-row-icon) {
     flex: none;
     width: 16px;
@@ -383,7 +341,6 @@ export const atomStyles = css`
     height: 100%;
   }
 
-  /* What the row is worth: a share, a count, a note. */
   :where(.dpk-list-row-meta) {
     min-width: 0;
     color: var(--dpk-ink-faint);
@@ -392,7 +349,6 @@ export const atomStyles = css`
     font-variant-numeric: tabular-nums;
   }
 
-  /* The row's own tools, gathered in its last column. */
   :where(.dpk-list-row-tools) {
     display: inline-flex;
     align-items: center;
@@ -488,8 +444,6 @@ export const atomStyles = css`
     border-top: 1px solid var(--dpk-rule);
   }
 
-  /* ------------------------------------------------------------ prose */
-
   :where(.dpk-prose) {
     max-width: var(--dpk-measure, 860px);
     color: var(--dpk-ink-soft);
@@ -564,12 +518,6 @@ export const atomStyles = css`
     background: var(--dpk-paper-sunken);
   }
 
-  /*
-   * A code block is revealed rather than simply present: the frame fades up as
-   * its already-highlighted lines land, at the slow step so a long block reads
-   * as one panel instead of a flicker. 'dpk-code' (its own element) gets the
-   * same entrance from the outside, since its frame is in its shadow root.
-   */
   @media (prefers-reduced-motion: no-preference) {
     :where(.dpk-prose) :where(pre),
     :where(dpk-code, dpk-code-group) {
@@ -589,8 +537,6 @@ export const atomStyles = css`
   :where(.dpk-muted) {
     color: var(--dpk-ink-faint);
   }
-
-  /* ------------------------------------------------------------ button */
 
   :where(.dpk-btn) {
     display: inline-flex;
@@ -685,13 +631,6 @@ export const atomStyles = css`
    */
   ${iconButtonCss((selector) => `:where(${selector})`)}
 
-  /*
-   * The comment trigger: a quiet pill that opens a review comment on the thing
-   * it sits beside (a commentable region's corner, a board's chrome). It stays
-   * out of the way at rest, warms to the accent on hover and while its popover
-   * is open, and with data-reveal it only appears once its .dpk-hover-host is
-   * hovered or focused (always, on a touch screen).
-   */
   :where(.dpk-comment-btn) {
     display: inline-flex;
     align-items: center;
@@ -733,7 +672,6 @@ export const atomStyles = css`
     height: 14px;
   }
 
-  /* Revealed by its host rather than standing at rest: the row or card it belongs to turns it up. */
   :where(.dpk-comment-btn[data-reveal]) {
     opacity: 0;
     pointer-events: none;
@@ -758,11 +696,6 @@ export const atomStyles = css`
     }
   }
 
-  /*
-   * The copy button: compact, and it says what happened. data-state='copied'
-   * (or data-copied='true') turns it green, a failure red; data-variant
-   * 'outline' gives it a border where it stands on its own instead of in a row.
-   */
   :where(.dpk-copy-btn) {
     display: inline-flex;
     align-items: center;
@@ -833,8 +766,6 @@ export const atomStyles = css`
     width: 13px;
     height: 13px;
   }
-
-  /* ------------------------------------------------------------ badge / chip / kbd */
 
   :where(.dpk-badge) {
     --tone: var(--dpk-ink-soft);
@@ -916,11 +847,6 @@ export const atomStyles = css`
     text-transform: uppercase;
   }
 
-  /*
-   * A link chip: the service's mark and the short label, for a story's
-   * references and anything else that points outward. The mark is a 12px SVG
-   * slot in currentColor; the label truncates rather than widening its line.
-   */
   :where(.dpk-link-chip) {
     display: inline-flex;
     align-items: center;
@@ -980,25 +906,15 @@ export const atomStyles = css`
     text-align: center;
   }
 
-  /* ------------------------------------------------------------ motion on state */
-
-  /*
-   * A figure that appears beside a thing — a status, a badge, a chip, a count —
-   * grows into its place over the fast step. It is the same pop the kit's own
-   * count badge uses (src/core/theme), at the size of a chip: enough to say
-   * "this is new" without the row moving.
-   */
   @media (prefers-reduced-motion: no-preference) {
     :where(.dpk-status, .dpk-badge, .dpk-chip, .dpk-link-chip, .dpk-kbd) {
       animation: dpk-scale-in var(--dpk-dur-fast) var(--dpk-ease-out);
     }
 
-    /* A press: the surface gives a hair, and the shadow with it. */
     :where(.dpk-btn, .dpk-copy-btn, .dpk-comment-btn, .dpk-add, .dpk-filter, .dpk-segmented > *):active {
       transform: scale(var(--dpk-press));
     }
 
-    /* A menu is lifted into place from the control that opened it. */
     :where(.dpk-menu[popover]:popover-open) {
       animation: dpk-scale-in var(--dpk-dur-fast) var(--dpk-ease-out);
     }
@@ -1009,8 +925,6 @@ export const atomStyles = css`
   }
 
   ${controlAtom}
-
-  /* ------------------------------------------------------------ field */
 
   :where(.dpk-field) {
     display: grid;
@@ -1036,8 +950,6 @@ export const atomStyles = css`
   :where(.dpk-field[data-invalid]) > :where(.dpk-field-hint) {
     color: var(--dpk-danger);
   }
-
-  /* ------------------------------------------------------------ surfaces */
 
   ${cardAtom}
 
@@ -1089,8 +1001,6 @@ export const atomStyles = css`
     margin: 0;
   }
 
-  /* A callout arrives as a block of its own — and its mark lands a step later,
-     like a stamp on the block it belongs to. */
   @media (prefers-reduced-motion: no-preference) {
     :where(.dpk-callout) {
       animation: dpk-rise-in var(--dpk-dur-slow) var(--dpk-ease-out) backwards;
@@ -1136,13 +1046,6 @@ export const atomStyles = css`
     opacity: 0.7;
   }
 
-  /*
-   * A menu: the shell's settings menu and the context menu turned into an atom
-   * for author content. One raised panel on the lg radius with the kit's own
-   * bevel and shadow, 6px of padding and a 2px gap between its rows; a row is
-   * a button, a link or an option that is on. It opens as a popover (the
-   * browser places it) or sits inline as a plain panel.
-   */
   :where(.dpk-menu) {
     box-sizing: border-box;
     display: grid;
@@ -1202,7 +1105,6 @@ export const atomStyles = css`
       color var(--dpk-dur-fast) var(--dpk-ease);
   }
 
-  /* The row a pointer or a keyboard arrow is on, and the one the menu opened from. */
   :where(.dpk-menu-item):hover,
   :where(.dpk-menu-item[data-active]) {
     background: var(--dpk-paper-sunken);
@@ -1224,7 +1126,6 @@ export const atomStyles = css`
     font-weight: 650;
   }
 
-  /* A destructive row carries the danger tone's own ink and hover tint. */
   :where(.dpk-menu-item[data-tone='danger']) {
     color: var(--dpk-danger);
   }
@@ -1256,7 +1157,6 @@ export const atomStyles = css`
     border-top: 1px solid var(--dpk-rule);
   }
 
-  /* What the row is bound to on the keyboard, kept out of its label's way. */
   :where(.dpk-menu-shortcut) {
     margin-inline-start: auto;
     padding-inline-start: 16px;
@@ -1267,7 +1167,6 @@ export const atomStyles = css`
     white-space: nowrap;
   }
 
-  /* The check column: a box that fills with the accent while its row is on. */
   :where(.dpk-menu-check) {
     flex: none;
     display: inline-grid;
@@ -1293,7 +1192,6 @@ export const atomStyles = css`
     color: var(--dpk-accent-ink);
   }
 
-  /* A row of two lines: what it does, and what that means. */
   :where(.dpk-menu-text) {
     display: grid;
     gap: 2px;
@@ -1318,8 +1216,6 @@ export const atomStyles = css`
     white-space: normal;
   }
 
-  /* ------------------------------------------------------------ table */
-
   :where(table.dpk-table) {
     width: 100%;
     border-collapse: separate;
@@ -1337,8 +1233,6 @@ export const atomStyles = css`
     border-bottom: 1px solid var(--dpk-rule);
     text-align: left;
     vertical-align: top;
-    /* A row's highlight follows the pointer across it instead of jumping cell
-       to cell; a background fade costs no layout. */
     transition: background var(--dpk-dur-fast) var(--dpk-ease);
   }
 
@@ -1371,8 +1265,6 @@ export const atomStyles = css`
     max-width: 100%;
     overflow-x: auto;
   }
-
-  /* ------------------------------------------------------------ data display */
 
   :where(dl.dpk-dl) {
     display: grid;
@@ -1483,13 +1375,6 @@ export const atomStyles = css`
     line-height: 24px;
   }
 
-  /*
-   * A timeline: a vertical rail with a node per entry, the date beside it in
-   * the when column and the entry itself in the body. The rail runs through
-   * each entry's own padding, so the nodes read as one line; data-variant
-   * 'add' ends it in a dashed stub, and a data-tone colors a node through
-   * --tone.
-   */
   :where(ol.dpk-timeline) {
     --dpk-timeline-when: 96px;
     --dpk-timeline-node: 26px;
@@ -1547,7 +1432,6 @@ export const atomStyles = css`
     background: var(--dpk-rule-strong);
   }
 
-  /* The first node starts the rail, the last one ends it. */
   :where(.dpk-timeline-entry:first-child) > :where(.dpk-timeline-rail)::before {
     top: calc(var(--dpk-timeline-node) / 2);
   }
@@ -1577,7 +1461,6 @@ export const atomStyles = css`
     font-size: var(--dpk-text-xs);
     font-weight: 650;
     font-variant-numeric: tabular-nums;
-    /* A ring of page color cuts the rail around the node. */
     box-shadow:
       0 0 0 4px var(--dpk-timeline-ring, var(--dpk-paper)),
       var(--dpk-bevel),
@@ -1591,7 +1474,6 @@ export const atomStyles = css`
     box-shadow: 0 0 0 4px var(--dpk-timeline-ring, var(--dpk-paper));
   }
 
-  /* The add node draws its own plus, so an empty node is enough. */
   :where(.dpk-timeline-entry[data-variant='add']) > :where(.dpk-timeline-node)::before,
   :where(.dpk-timeline-entry[data-variant='add']) > :where(.dpk-timeline-node)::after {
     content: '';
@@ -1616,12 +1498,6 @@ export const atomStyles = css`
     justify-items: start;
   }
 
-  /*
-   * A milestone: the same timeline, one slice of the work per entry — a title,
-   * what it is for, and the facts that measure it. data-at marks the entry the
-   * page stands on, whose node takes the accent; data-empty leaves a date or a
-   * text the timeline has none for faint rather than blank.
-   */
   :where(.dpk-timeline-entry[data-at]) > :where(.dpk-timeline-node) {
     border-color: color-mix(in srgb, var(--dpk-blue) 55%, transparent);
     background: var(--dpk-blue-soft);
@@ -1652,7 +1528,6 @@ export const atomStyles = css`
     font-weight: 500;
   }
 
-  /* What the slice is worth: label over value, as many facts as fit on the line. */
   :where(dl.dpk-timeline-facts) {
     display: flex;
     flex-wrap: wrap;
@@ -1688,7 +1563,6 @@ export const atomStyles = css`
     font-variant-numeric: tabular-nums;
   }
 
-  /* Narrow: the date moves above the name and the rail takes the left column. */
   @media (max-width: 640px) {
     :where(ol.dpk-timeline) {
       --dpk-timeline-node: 24px;
@@ -1756,12 +1630,6 @@ export const atomStyles = css`
     transition: width var(--dpk-dur-slow) var(--dpk-ease);
   }
 
-  /*
-   * The fill grows in from its start edge the first time the bar is drawn, and
-   * a bar with no value yet ('data-loading') says so with the one continuous
-   * animation in the kit: a shimmer sweeping across the fill. Both are
-   * transform/opacity only — a progress bar never nudges its own row.
-   */
   @media (prefers-reduced-motion: no-preference) {
     :where(.dpk-meter)::before {
       animation: dpk-grow-in var(--dpk-dur-slow) var(--dpk-ease-out);
@@ -1781,12 +1649,6 @@ export const atomStyles = css`
     }
   }
 
-  /*
-   * A status mark: a 16px slot for a status's own SVG (data-size 'sm' or 'lg'
-   * resizes it), and with data-progress a ring around it, swept from the tone
-   * to --dpk-progress (0-100) and masked to a hairline, so one small mark says
-   * both which status a thing is in and how far through it is.
-   */
   :where(.dpk-status-mark) {
     display: inline-grid;
     flex: none;
@@ -1812,7 +1674,6 @@ export const atomStyles = css`
     height: 22px;
   }
 
-  /* The ring sits outside the slot, so it never squeezes the mark it measures. */
   :where(.dpk-status-mark[data-progress]) {
     position: relative;
   }
@@ -1830,11 +1691,6 @@ export const atomStyles = css`
     -webkit-mask: radial-gradient(closest-side, transparent calc(100% - 2.5px), #000 calc(100% - 2.5px));
   }
 
-  /*
-   * A segmented status bar: the statuses a thing has passed through, one 6px
-   * bar of them. Each segment grows by --dpk-value, an empty one stays faint,
-   * and data-size 'lg' thickens the whole bar where it is the point of a view.
-   */
   :where(.dpk-status-segments) {
     display: flex;
     gap: 2px;
@@ -1865,12 +1721,6 @@ export const atomStyles = css`
     }
   }
 
-  /*
-   * The weight bar: how a whole is shared out between named parts, as one bar
-   * of them with a scale under it. CSS only and no dragging: a part grows by
-   * --dpk-value, and a scale's ticks stand at --dpk-at, a percentage of the
-   * track's own width.
-   */
   :where(.dpk-weight-bar) {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
@@ -1920,7 +1770,6 @@ export const atomStyles = css`
     font-variant-numeric: tabular-nums;
   }
 
-  /* What the bar is out of: the whole at its end, outside the track. */
   :where(.dpk-weight-end) {
     grid-area: 1 / 2;
     align-self: center;
@@ -1942,7 +1791,6 @@ export const atomStyles = css`
     font-size: var(--dpk-text-2xs);
   }
 
-  /* A tick with its value under it, standing where --dpk-at puts it. */
   :where(.dpk-weight-tick) {
     position: absolute;
     top: 0;
@@ -1971,8 +1819,6 @@ export const atomStyles = css`
   ${chartAtom}
 
   ${mockAtom}
-
-  /* ------------------------------------------------------------ disclosure */
 
   :where(details.dpk-disclosure) {
     border: 1px solid var(--dpk-rule-strong);

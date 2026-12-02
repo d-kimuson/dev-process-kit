@@ -12,21 +12,17 @@ import { parseTaskBoardBase } from './views/task-board/model';
 import { parseUsmBase } from './views/usm/model';
 
 /**
- * A reader's first draft of a page is usually the Base data example copied straight out of
- * `docs/views/<name>.md`. If that example cannot parse, every page built from it opens
- * to the error banner. `vite.config.ts` already asserts `package.json`'s `exports` matches its
- * `ENTRIES`, so the public view entries there are the single source of truth for which
- * `docs/views/<name>.md` pages exist — this list is not hand-maintained a second time here.
+ * A reader's first draft of a page is usually the Base data example copied out of `docs/views/<name>.md`;
+ * an example that cannot parse opens every page built from it to the error banner. `VIEW_NAMES` comes
+ * from `package.json`'s `exports`, so the list is not hand-maintained a second time here.
  */
 const VIEW_NAMES = Object.keys(pkg.exports)
   .filter((key) => key.startsWith('./views/'))
   .map((key) => key.replace('./views/', ''));
 
 /**
- * Each template's own `parse<Name>Base` (from `src/views/<name>/model.ts`) is the strict
- * validator the custom element itself runs against the base data `<script>` child — the same
- * function wired into that view's `ViewDefinition.parseBase`. The mapping is hand-written
- * because every view names its parser differently; `VIEW_NAMES` is what must not drift.
+ * Each template's own strict base parser, the same function wired into its `ViewDefinition.parseBase`.
+ * The mapping is hand-written because every view names its parser differently.
  */
 const parseBaseFor: Record<string, (input: unknown) => unknown> = {
   prototype: parsePrototypeBase,
@@ -40,9 +36,8 @@ const parseBaseFor: Record<string, (input: unknown) => unknown> = {
 const doc = (name: string): string => readFileSync(resolve('docs/views', `${name}.md`), 'utf8');
 
 /**
- * The first ```json fenced block directly under the `## Base data` heading: the example of the
- * template's whole base data (no envelope — see that heading's own text). A page with no such
- * block is not silently skipped; the test below fails and says so.
+ * The first ```json fenced block directly under the `## Base data` heading. A page with no such block
+ * fails the test instead of being skipped silently.
  */
 const baseDataExample = (markdown: string): string | undefined => {
   const afterHeading = markdown.split(/^## Base data$/m)[1];
@@ -65,8 +60,8 @@ describe('docs/views/*.md "## Base data" examples parse', () => {
 });
 
 /**
- * The skill sends an agent to `docs/index.md` to pick a view, so its "## Choose a view" table is
- * the only list of what each view is for. A view missing from it is one an agent never picks.
+ * The skill sends an agent to `docs/index.md` to pick a view, so its "## Choose a view" table is the
+ * only list of what each view is for.
  */
 describe('docs/index.md "## Choose a view" lists every view', () => {
   const section = readFileSync(resolve('docs/index.md'), 'utf8')

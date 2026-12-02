@@ -6,14 +6,6 @@ import type { ChecklistMessages } from './messages';
 
 import { elementRefSegments } from '../../core/board-model';
 
-/**
- * Domain model of a checklist: items in reading order, each checked or not.
- *
- * Reviewers tick items from the page: each tick is a `SET_CHECKED` element
- * action replayed over the authored list (`reduceChecklistActions`), so the
- * agent receives "this item was checked / unchecked" in the hand-off.
- */
-
 export const SET_CHECKED = 'SET_CHECKED';
 
 const itemSchema = v.strictObject({
@@ -32,7 +24,6 @@ export type ChecklistItem = {
   readonly label: string;
   readonly checked: boolean;
   readonly note: string | null;
-  /** The reviewer changed this item from what the agent authored. */
   readonly changed: boolean;
 };
 
@@ -60,7 +51,6 @@ export const parseChecklistData = (input: unknown): ChecklistData => {
 
 const checkedPayload = v.object({ checked: v.boolean() });
 
-/** Replays `SET_CHECKED` actions in order over the authored list. Pure. */
 export const reduceChecklistActions = (
   m: ChecklistMessages,
   data: ChecklistData,

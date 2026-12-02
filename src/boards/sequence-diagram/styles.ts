@@ -125,7 +125,7 @@ export const sequenceStyles = css`
   }
 
   .sequence-message-row {
-    /* The shared edge paint colours the inline head from this one property; the message path sets it below. */
+    /* The shared edge paint colours the inline head from this one property. */
     --d-edge-line: var(--dpk-ink-faint);
   }
 
@@ -136,7 +136,6 @@ export const sequenceStyles = css`
     stroke-linejoin: round;
   }
 
-  /* The response keeps its dashed stroke (out of scope for the edge migration). */
   .sequence-message.is-response {
     stroke-dasharray: 5 4;
   }
@@ -236,7 +235,6 @@ export const sequenceStyles = css`
     color: var(--dpk-ink-faint);
   }
 
-  /* A branch or fold label is bounded by its frame (an inline max-width) and elides past it. */
   :is(.sequence-branch, .sequence-fold) {
     white-space: nowrap;
     overflow: hidden;

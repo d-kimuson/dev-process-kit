@@ -25,12 +25,6 @@ const iconWarning = lucide(TriangleAlert);
 const COMBINED_SIZE: ChartSize = { width: 720, height: 240, inset: { top: 16, right: 20, bottom: 26, left: 40 } };
 const STATUS_SIZE: ChartSize = { width: 340, height: 150, inset: { top: 12, right: 14, bottom: 24, left: 32 } };
 
-/**
- * The burndown tab: how the work left is measured and what that measure
- * takes, then for one milestone the work left over time — in total, then
- * once per status — drawn from the snapshots and the map as it stands now.
- * The snapshots themselves are kept here too.
- */
 export const renderBurndown = (
   m: UsmMessages,
   context: ViewRenderContext<UsmState>,
@@ -112,7 +106,6 @@ const renderMilestoneControls = (
     </label>`;
 };
 
-/** The measures to pick from, one of them picked; picking another is a change to the map. */
 const renderMeasures = (
   m: UsmMessages,
   context: ViewRenderContext<UsmState>,
@@ -140,13 +133,6 @@ const renderMeasures = (
   </span>
 </span>`;
 
-/**
- * What the measure takes, folded away under a line that sums it up: the
- * estimate scale for points, and the status weights besides once those
- * points are weighted. It opens when a measure that takes settings is
- * picked, and stays as the reader leaves it while the measure moves between
- * those. Measuring by stories takes none, so it is not shown.
- */
 const renderMeasureSettings = (
   m: UsmMessages,
   context: ViewRenderContext<UsmState>,
@@ -269,7 +255,6 @@ const renderChart = (spec: ChartSpec): TemplateResult =>
     .label=${spec.title}
   ></dpk-internal-usm-burndown-chart>`;
 
-/** The snapshots, newest first; each can be dropped again. */
 const renderSnapshots = (m: UsmMessages, context: ViewRenderContext<UsmState>): TemplateResult => {
   const snapshots = [...context.state.snapshots].reverse();
   return html`<section class="bd-panel">
@@ -305,7 +290,6 @@ const renderSnapshots = (m: UsmMessages, context: ViewRenderContext<UsmState>): 
   </section>`;
 };
 
-/** The estimate scale: each size's name and points, in order. */
 const renderEstimates = (m: UsmMessages, context: ViewRenderContext<UsmState>): TemplateResult => {
   const { estimates } = context.state;
   return html`<section class="bd-panel" data-testid="usm-estimates">
@@ -372,11 +356,6 @@ const renderEstimateRow = (
   </li>`;
 };
 
-/**
- * A bar of how a story's work is shared out between the statuses before the
- * done one. While fewer than two of them share it there is no line to move,
- * so a note on what it takes shows instead.
- */
 const renderWeights = (m: UsmMessages, context: ViewRenderContext<UsmState>): TemplateResult => {
   const { state } = context;
   const statuses = statusesToDone(state);
@@ -436,7 +415,6 @@ export const burndownStyles = css`
     font-family: var(--dpk-mono);
     font-variant-numeric: tabular-nums;
   }
-  /* One row at any width: on a narrow screen each option wraps its own name instead of the row wrapping. */
   .bd-measures {
     display: inline-flex;
     max-width: 100%;
@@ -528,7 +506,6 @@ export const burndownStyles = css`
     font-size: 11.5px;
     font-variant-numeric: tabular-nums;
   }
-  /* Side by side while both fit; the scale alone takes the row. */
   .bd-settings-body {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(max(300px, calc((100% - 12px) / 2)), 1fr));

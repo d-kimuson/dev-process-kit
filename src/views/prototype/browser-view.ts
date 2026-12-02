@@ -23,16 +23,6 @@ import {
 } from './present';
 import { VIEW_KEY } from './view-mode';
 
-/**
- * What the app view's browser shows, read from the template state and the
- * browser simulation (see `browser-sim.ts`): the tabs, the address and the
- * user the window belongs to.
- */
-
-/**
- * The web page a navigation shows in the app view, or `null` for a screen the
- * browser does not show (a mail, a phone app) and for the scenario view.
- */
 export const prototypeBrowserPage = (state: PrototypeState, nav: Navigation): BrowserPage | null => {
   const resolved = resolvePrototypeNavigation(state, nav);
   const located = locatePrototype(state, resolved);
@@ -47,15 +37,10 @@ const locatePage = (state: PrototypeState, page: BrowserPage) => {
   return located?.kind === 'screen' ? located : undefined;
 };
 
-/**
- * The page an address typed into the address bar leads to: the first web
- * preview at that address. A path alone stays on the site on screen.
- */
 export const prototypePageAt = (
   state: PrototypeState,
   input: string,
   current: string,
-  /** The addresses the mocks show through `data-url`, by preview id. */
   previewUrls: ReadonlyMap<string, string> = new Map(),
 ): BrowserPage | null => {
   const target = parseAddress(input, current);
@@ -73,7 +58,6 @@ export const prototypePageAt = (
 
 export type { BrowserTabView } from '../../components/browser/chrome';
 
-/** The window's profile is the actor of the app on screen; absent when no level names one. */
 export type BrowserView = Chrome.BrowserView<BrowserPage>;
 
 const entryTitle = (state: PrototypeState, entry: BrowserEntry | undefined, m: PrototypeMessages): string => {
@@ -95,7 +79,6 @@ const entryUrl = (
   return preview === undefined ? '' : prototypePreviewUrl(state, preview, previewUrls.get(preview.id));
 };
 
-/** The page the window last showed: in the active tab first, then in any other. */
 const lastPage = (sim: BrowserSim): BrowserPage | undefined => {
   const tab = activeTab(sim);
   for (let index = tab.index; index >= 0; index -= 1) {
@@ -109,7 +92,6 @@ const lastPage = (sim: BrowserSim): BrowserPage | undefined => {
   return undefined;
 };
 
-/** The user the app is for: the window is theirs. */
 const actorOf = (state: PrototypeState, page: BrowserPage | undefined): string | undefined => {
   return page === undefined ? undefined : locatePage(state, page)?.app.actor;
 };
@@ -118,9 +100,7 @@ export const presentBrowser = (
   state: PrototypeState,
   sim: BrowserSim,
   m: PrototypeMessages,
-  /** The page the window belongs to when no tab shows one any more. */
   fallback: BrowserPage | null = null,
-  /** The addresses the mocks show through `data-url`, by preview id. */
   previewUrls: ReadonlyMap<string, string> = new Map(),
 ): BrowserView => {
   const tab = activeTab(sim);
@@ -141,17 +121,14 @@ export const presentBrowser = (
   };
 };
 
-/** The page the new tab page offers for the window's last page, to start from. */
 export const prototypeBrowserHome = (sim: BrowserSim): BrowserPage | null => lastPage(sim) ?? null;
 
 export type NewTabShortcut = {
   readonly title: string;
-  /** The address without its scheme, as a browser's shortcut tile shows it. */
   readonly url: string;
   readonly page: BrowserPage;
 };
 
-/** The web pages of the app the reader is in, as the shortcuts of the new tab page. */
 export const prototypeNewTabShortcuts = (
   state: PrototypeState,
   page: BrowserPage | null,

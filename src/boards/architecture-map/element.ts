@@ -28,19 +28,18 @@ import { architectureStyles } from './styles';
 const MAP_PADDING = 72;
 
 /**
- * A jump keeps clear of each end glyph's own reach. A link keeps a straight run
- * in front of its arrowhead anyway (`archLinkSteps` keeps 11px), so this never
- * disturbs a drawn glyph.
+ * A jump keeps clear of each end glyph's reach. A link keeps a straight run in
+ * front of its arrowhead anyway, so this never disturbs a drawn glyph.
  */
 const JUMP_CLEARANCE = END_MARKERS.arrow.reach;
 
-/** Length of an arrowhead along its link: the last run stays straight under it. */
+/** Length of an arrowhead along its link. */
 const ARROW_LENGTH = 11;
 
 /**
- * A link's polyline as drawing steps: every bend rounded, and the run into the
- * arrowhead kept straight for the head's whole length. A corner takes at most
- * half of the shorter run beside it, so the lane-sized runs always fit.
+ * Every bend rounded, and the run into the arrowhead kept straight for the
+ * head's whole length. A corner takes at most half of the shorter run beside
+ * it, so the lane-sized runs always fit.
  */
 export const archLinkSteps = (points: readonly LayoutPoint[]): readonly PathStep[] => {
   const radius = LANE / 2;
@@ -72,7 +71,7 @@ export const archLinkSteps = (points: readonly LayoutPoint[]): readonly PathStep
   return steps;
 };
 
-/** The tile's text for a service with neither artwork nor a symbol: initials, or one glyph of a CJK name. */
+/** The tile's text for a service with neither artwork nor a symbol. */
 const monogram = (name: string): string => {
   const words = name
     .trim()
@@ -88,12 +87,11 @@ const monogram = (name: string): string => {
   return `${first}${/^[A-Za-z0-9]$/u.test(second) ? second : ''}`.toUpperCase();
 };
 
-/** System map: services grouped into boundaries, with the links between them. */
 export class DpkBoardArchitectureMap extends BoardCanvasElement<ArchitectureData> {
   static override styles: CSSResultGroup = [diagramStyles, architectureStyles];
 
   #showBoundaries = true;
-  /** Jumped paths for the routes they were computed from; a hover or a selection reuses them. */
+  /** Jumped paths keyed by route signature; a hover or a selection reuses them. */
   #paths: { readonly signature: string; readonly byId: ReadonlyMap<string, string> } | null = null;
 
   protected override parseData(input: unknown): ArchitectureData {
@@ -128,11 +126,8 @@ export class DpkBoardArchitectureMap extends BoardCanvasElement<ArchitectureData
   }
 
   /**
-   * Links are routed by the map's own router: facing sides, one port per link,
-   * and around the cards in between (see `./route.ts`). Running it from
-   * `routePlacement` means a card the reader dragged gets the same route as the
-   * computed layout — dropping a card between two linked cards must never put
-   * the link through it.
+   * Routed from `routePlacement`, so a card the reader dragged gets the same
+   * route as the computed layout (see `./route.ts`).
    */
   protected override routePlacement(placement: LayoutResult, visible: ArchitectureData): LayoutResult {
     const positions = new Map(placement.nodes.map((node) => [node.id, node] as const));
@@ -166,7 +161,6 @@ export class DpkBoardArchitectureMap extends BoardCanvasElement<ArchitectureData
     return withFacingRoutes(placement, visible.edges, { frames, ...(labels.size === 0 ? {} : { rate }) });
   }
 
-  /** The placed cards, for the label placement's collision check. */
   #cardBoxes(): readonly RouteRect[] {
     return this.visible.nodes.flatMap((node) => {
       const placed = this.placedNode(node.id);
@@ -253,10 +247,9 @@ export class DpkBoardArchitectureMap extends BoardCanvasElement<ArchitectureData
   }
 
   /**
-   * Every link's drawn `d` and its arrival frame, its level runs jumping the
-   * links that cross them. No link shares a trunk with another here, so the
-   * jump pass needs no bundle. Memoised by route signature, so a hover or a
-   * selection reuses its own paths; mid-drag the lines draw plain.
+   * The jump pass needs no bundle: no link shares a trunk with another here.
+   * Memoised by route signature, so a hover or a selection reuses its own
+   * paths; mid-drag the lines draw plain.
    */
   #drawn(): ReadonlyMap<string, { readonly d: string; readonly end: EdgeEndView | null }> {
     const lines = new Map<string, readonly PathStep[]>();

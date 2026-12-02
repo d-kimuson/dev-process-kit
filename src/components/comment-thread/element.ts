@@ -125,22 +125,6 @@ const threadStyles = css`
   }
 `;
 
-/**
- * `<dpk-comment-thread>` — a thread of comments kept on one card, part of the
- * host template's own domain data (like a description or a label), not a
- * review comment for the agent.
- *
- * With `inline`, it renders the list and the add field directly, for a
- * surface that is already open (a panel, a drawer). Without it, a badge shows
- * the count and opens the thread in a popover anchored to itself — the usual
- * way to put a persisted comment thread on a card.
- *
- * It owns no storage: the host template passes `comments` and listens for
- * `dpk-thread-comment-add` / `dpk-thread-comment-delete`, each cancelable —
- * the template calls `preventDefault()` once it has applied the change to its
- * own data, the same protocol as `dpk-comment-submit` and `dpk-element-action`.
- * Rejected, the add field keeps the reader's text and shows an error.
- */
 export class DpkCommentThread extends LitElement {
   static override styles: CSSResultGroup = [tokens, controls, popoverSurface, threadStyles];
 
@@ -153,11 +137,8 @@ export class DpkCommentThread extends LitElement {
   };
 
   declare comments: readonly CommentThreadItem[];
-  /** What the thread is about (a story's name, a task's title); used in the trigger's and popover's labels. */
   declare label: string | null;
-  /** Renders the list and the add field directly, without a trigger or a popover. */
   declare inline: boolean;
-  /** Forwarded to the add field as `data-dpk-text-key`, so unsent text survives a reload. */
   declare draftKey: string | null;
   declare private open: boolean;
 
@@ -176,8 +157,6 @@ export class DpkCommentThread extends LitElement {
   }
 
   protected override willUpdate(changed: Map<PropertyKey, unknown>): void {
-    // A reused instance shown for a different card (its `comments` identity
-    // changed from outside) drops an error left over from the previous card.
     if (changed.has('comments')) this.#error = false;
   }
 

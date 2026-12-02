@@ -1,8 +1,3 @@
-/**
- * Pure geometry for the board's pointer interactions: pan/zoom arithmetic,
- * hit-testing against measured slice rects, and the MOVE_ELEMENT batch that
- * reorders a whole slice. The element wires these to pointer events.
- */
 import { clamp } from 'es-toolkit/math';
 import { isEqual } from 'es-toolkit/predicate';
 
@@ -19,24 +14,18 @@ export const panBy = (viewport: Viewport, dx: number, dy: number): Viewport => {
   return { ...viewport, panX: viewport.panX + dx, panY: viewport.panY + dy };
 };
 
-/** How far to move a span so it sits inside `size` with `margin` to spare; its start wins when it cannot fit. */
 const shiftIntoView = (start: number, length: number, size: number, margin: number): number => {
   if (start >= margin && start + length <= size - margin) return 0;
   if (start < margin || length > size - 2 * margin) return margin - start;
   return size - margin - (start + length);
 };
 
-/**
- * Pans just far enough to bring `box` (in viewport-local pixels) into view
- * with `margin` around it; the same viewport when it is already in view.
- */
 export const revealViewport = (viewport: Viewport, box: Rect, view: Size, margin: number): Viewport => {
   const dx = shiftIntoView(box.left, box.width, view.width, margin);
   const dy = shiftIntoView(box.top, box.height, view.height, margin);
   return dx === 0 && dy === 0 ? viewport : panBy(viewport, dx, dy);
 };
 
-/** Zooms by `factor` while the world point under the cursor stays put. */
 export const zoomAt = (viewport: Viewport, cursorX: number, cursorY: number, factor: number): Viewport => {
   const zoom = clamp(viewport.zoom * factor, ZOOM_MIN, ZOOM_MAX);
   const worldX = (cursorX - viewport.panX) / viewport.zoom;
@@ -49,7 +38,6 @@ export type Size = {
   readonly height: number;
 };
 
-/** Centers the content in the view, shrinking (never enlarging) it to fit. */
 export const fitViewport = (content: Size, view: Size, padding: number): Viewport => {
   const availableW = Math.max(1, view.width - padding * 2);
   const availableH = Math.max(1, view.height - padding * 2);
@@ -65,9 +53,8 @@ export const fitViewport = (content: Size, view: Size, padding: number): Viewpor
 };
 
 /**
- * Keeps the wall on screen: the content box grown by `buffer` may not be panned
- * out of the view, and content smaller than the view is centered on that axis.
- * The diagram viewport constrains its pan the same way.
+ * The content box grown by `buffer` may not be panned out of the view, and
+ * content smaller than the view is centered on that axis.
  */
 export const constrainViewport = (viewport: Viewport, content: Size, view: Size, buffer: number): Viewport => {
   const axis = (offset: number, start: number, size: number, viewportSize: number): number => {
@@ -81,8 +68,6 @@ export const constrainViewport = (viewport: Viewport, content: Size, view: Size,
     panY: axis(viewport.panY, -buffer, content.height + buffer * 2, view.height),
   };
 };
-
-/* ------------------------------------------------------------- hit testing */
 
 export type Rect = {
   readonly left: number;
@@ -100,7 +85,6 @@ const contains = (rect: Rect, x: number, y: number): boolean => {
   return x >= rect.left && x <= rect.left + rect.width && y >= rect.top && y <= rect.top + rect.height;
 };
 
-/** The id whose rect contains the point; later entries paint on top and win. */
 export const hitRect = (rects: readonly IdRect[], x: number, y: number): string | undefined => {
   for (let i = rects.length - 1; i >= 0; i -= 1) {
     const entry = rects[i];
@@ -109,12 +93,10 @@ export const hitRect = (rects: readonly IdRect[], x: number, y: number): string 
   return undefined;
 };
 
-/** Which side of a hovered slice a drop lands on: left half before, right after. */
 export const dropSide = (rect: Rect, x: number): 'before' | 'after' => {
   return x < rect.left + rect.width / 2 ? 'before' : 'after';
 };
 
-/** Ids whose rects intersect the selection rectangle, in paint order. */
 export const rectsInBand = (rects: readonly IdRect[], band: Rect): readonly string[] => {
   return rects
     .filter(
@@ -126,8 +108,6 @@ export const rectsInBand = (rects: readonly IdRect[], band: Rect): readonly stri
     )
     .map(({ id }) => id);
 };
-
-/* -------------------------------------------------------------- slice move */
 
 export type MoveStep = {
   readonly id: string;
@@ -162,10 +142,6 @@ export const sliceMovePlan = (
   return steps;
 };
 
-/**
- * `sliceMovePlan` minus the plans that are already satisfied: a connect gesture
- * must not record draft actions that change nothing.
- */
 export const sliceMoveSteps = (
   order: readonly string[],
   movingIds: readonly string[],

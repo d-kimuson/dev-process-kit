@@ -8,17 +8,6 @@ const PANEL_SELECTOR = ':scope > [data-name]';
 
 let instances = 0;
 
-/**
- * `<dpk-tabs>` — one panel at a time, picked from a tab list.
- *
- * Each direct child with a `data-name` is a panel, and its name is its tab, in
- * the order written. `selected` names the panel to start on (the first by
- * default); the reader's pick is view state and is not recorded anywhere.
- *
- * Panels are assigned to the slot by hand, so the author's markup is never
- * rewritten: a hidden panel keeps its comment targets, and a panel marked with
- * `data-dpk-item` stays reviewable inside `dpk-commentable`.
- */
 export class DpkTabs extends LitElement {
   static override shadowRootOptions: ShadowRootInit = { ...LitElement.shadowRootOptions, slotAssignment: 'manual' };
 
@@ -71,8 +60,6 @@ export class DpkTabs extends LitElement {
           width var(--dpk-dur) var(--dpk-ease);
       }
 
-      /* Before the first measurement there is nothing to slide, and nothing to
-         slide it from: the indicator is hidden until the tablist says where. */
       [role='tablist']:not([data-ready]) .indicator {
         opacity: 0;
         transition: none;
@@ -109,11 +96,6 @@ export class DpkTabs extends LitElement {
         box-shadow: var(--dpk-focus);
       }
 
-      /*
-       * The panel the reader just picked fades in under the strip. A slotted
-       * panel that is not the current one is not rendered at all, so its
-       * animation starts again when it is assigned back to the slot.
-       */
       ::slotted([data-name]) {
         animation: dpk-fade-in var(--dpk-dur) var(--dpk-ease) backwards;
       }
@@ -128,7 +110,6 @@ export class DpkTabs extends LitElement {
   readonly #observer = new MutationObserver(() => {
     this.requestUpdate();
   });
-  /** Re-places the indicator when the strip's own width (or a font) changes. */
   readonly #resize = typeof ResizeObserver === 'function' ? new ResizeObserver(() => this.#syncIndicator()) : null;
 
   constructor() {

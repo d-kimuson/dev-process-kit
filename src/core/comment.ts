@@ -4,10 +4,6 @@ import type { ActionDescriptor } from './types';
 
 import { COMMENT_ACTION } from './action';
 
-/**
- * Free comments are draft actions like any other: same envelope,
- * same pipeline, same CommentPanel. Only `payload.body` is core-owned.
- */
 export const commentActionSchema = v.object({
   id: v.pipe(v.string(), v.minLength(1)),
   type: v.literal(COMMENT_ACTION),

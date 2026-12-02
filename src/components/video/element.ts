@@ -60,7 +60,6 @@ type PanelTab = 'chapters' | 'comments';
 
 type CommentKind = 'comment' | 'note';
 
-/** A review comment or a note, placed at its time in the video. */
 type MomentEntry = {
   readonly id: string;
   readonly kind: CommentKind;
@@ -100,7 +99,6 @@ const isNativeControl = (event: Event): boolean => {
   return origin instanceof HTMLInputElement || origin instanceof HTMLButtonElement;
 };
 
-/** The open shadow trees under `root`, nested ones included. A component of the kit in them is made inert. */
 const shadowTrees = (root: Element): ShadowRoot[] => {
   const found: ShadowRoot[] = [];
   const visit = (element: Element): void => {
@@ -123,7 +121,6 @@ const shadowTrees = (root: Element): ShadowRoot[] => {
 class AnimationClock {
   readonly #known = new WeakMap<Element, Set<Animation>>();
 
-  /** `deep` also reaches into the shadow trees under `root` (a component's own animations), and makes each component inert. */
   drive(root: Element, ms: number, deep: boolean): void {
     const known = this.#known.get(root) ?? new Set<Animation>();
     this.#known.set(root, known);
@@ -142,23 +139,6 @@ class AnimationClock {
   }
 }
 
-/**
- * `<dpk-video>` — a video made of the page's own HTML, CSS and scripts, played against one clock.
- *
- * The JSON child lists the scenes, the cues in each (a caption, a recording, or only a mark in time) and the
- * background tracks. Each direct child with `data-scene` is one scene's picture: it crossfades with its scene, and
- * its CSS keyframe animations follow the clock, so they play, pause and seek with the video. Each cue's start is a
- * custom property on its scene's picture (`--dpk-cue-<id or index>`) for delays that follow the cues. Every other
- * child stays on screen the whole time, its keyframe animations on the clock of the whole video. Each child fills
- * the stage.
- *
- * The host reflects what plays (`playing`, `scene`, `cue`, `voice`) for CSS, and `dpk-video-timeupdate` tells a
- * script (a canvas, a 3D scene) each frame. `var(--dpk-video-safe-bottom)` is the height the controls cover at the
- * bottom of the stage while they show (`controls-visible`).
- *
- * With an `id`, each scene and each moment of the video is a comment target of the enclosing view; the side panel
- * writes a review comment at the current time and lists the comments in time order.
- */
 export class DpkVideo extends LitElement {
   static override styles: CSSResultGroup = [
     tokens,
@@ -189,11 +169,8 @@ export class DpkVideo extends LitElement {
     _unrecorded: { state: true },
   };
 
-  /** The title, read by assistive technology and used to group the comment targets. */
   declare heading: string | null;
-  /** Whether the side panel is open; reflected. */
   declare panelOpen: boolean;
-  /** The stage width, in px, that `--dpk-video-scale` is 1 at. */
   declare designWidth: number;
   declare private _time: number;
   declare private _captions: boolean;
@@ -216,7 +193,6 @@ export class DpkVideo extends LitElement {
   });
   readonly #mixer = new VideoMixer();
   readonly #clock = new AnimationClock();
-  /** Watches the children and their `data-scene`; the JSON's own text is watched by `#sourceObserver`. */
   readonly #childObserver = new MutationObserver(() => {
     void this.#read();
   });
@@ -227,7 +203,6 @@ export class DpkVideo extends LitElement {
     void this.#read();
   });
   #sourceElement: Element | null = null;
-  /** The data as the JSON child writes it; `#data` adds the notes of `elementActions`. */
   #authored: VideoData = emptyVideoData();
   #data: VideoData = emptyVideoData();
   #actions: readonly DraftAction[] = [];
@@ -238,10 +213,8 @@ export class DpkVideo extends LitElement {
   #idleTimer = 0;
   #loading = 0;
   #comments: readonly DraftAction[] = [];
-  /** Moments a comment was just submitted on, kept as targets until the view hands the comment back. */
   #submitted: ReadonlySet<string> = new Set();
   #targetSignature = '';
-  /** The comment targets or the results may have changed since they were last announced. */
   #targetsDirty = true;
   #scrubbing = false;
   #stageWidth = 0;
@@ -310,9 +283,6 @@ export class DpkVideo extends LitElement {
     if (changed.has('designWidth')) this.#scale();
   }
 
-  // ------------------------------------------------------------------- public
-
-  /** Why the data could not be read, or `null`. */
   get dataError(): string | null {
     return this._dataError;
   }
@@ -379,7 +349,6 @@ export class DpkVideo extends LitElement {
     this.#paint();
   }
 
-  /** Every scene and every commented moment, for the enclosing view's review rail. */
   get commentTargets(): readonly CommentTargetOption[] {
     const timeline = this._timeline;
     if (!this.id || timeline === null) return [];
@@ -395,7 +364,6 @@ export class DpkVideo extends LitElement {
     ];
   }
 
-  /** The review comments on this video, assigned by the enclosing view; listed in the side panel. */
   get elementComments(): readonly DraftAction[] {
     return this.#comments;
   }
@@ -408,7 +376,6 @@ export class DpkVideo extends LitElement {
     this.requestUpdate();
   }
 
-  /** The reviewer's notes added in this draft (`ADD_NOTE`), assigned by the enclosing view. */
   get elementActions(): readonly DraftAction[] {
     return this.#actions;
   }
@@ -418,12 +385,9 @@ export class DpkVideo extends LitElement {
     this.#replay();
   }
 
-  /** How each of `elementActions` applied. */
   get elementActionResults(): readonly ElementActionResult[] {
     return this.#results;
   }
-
-  // ---------------------------------------------------------------- internals
 
   get #m(): VideoMessages {
     return videoMessages(this.#i18n.locale);
@@ -499,13 +463,11 @@ export class DpkVideo extends LitElement {
     this.#decorate();
   }
 
-  /** `--dpk-video-scale`: how much a picture drawn for `designWidth` grows or shrinks to fit the stage. */
   #scale(): void {
     if (this.#stageWidth === 0 || !(this.designWidth > 0)) return;
     this.style.setProperty('--dpk-video-scale', (this.#stageWidth / this.designWidth).toFixed(4));
   }
 
-  /** Gives each scene's picture its cue starts and length; a picture of no scene is an error in the page. */
   #decorate(): void {
     const timeline = this._timeline;
     if (timeline === null) return;
@@ -524,7 +486,6 @@ export class DpkVideo extends LitElement {
     }
   }
 
-  /** Draws the light DOM for the current time: scene opacity, keyframe animations and the host's state. */
   #paint(): void {
     const timeline = this._timeline;
     if (timeline === null) return;
@@ -631,7 +592,6 @@ export class DpkVideo extends LitElement {
     if (this._playing) this.#mixer.sync(this._time, true, false);
   }
 
-  /** Shows the controls, and hides them again after a while if the video keeps playing. */
   #wake = (): void => {
     this._idle = false;
     clearTimeout(this.#idleTimer);
@@ -691,8 +651,6 @@ export class DpkVideo extends LitElement {
   #onBarPointerUp = (): void => {
     this.#scrubbing = false;
   };
-
-  // ------------------------------------------------------------------- render
 
   override render(): TemplateResult {
     const m = this.#m;

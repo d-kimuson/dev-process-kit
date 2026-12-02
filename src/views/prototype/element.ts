@@ -85,11 +85,9 @@ import { reduceUiComment, UI_COMMENT_OFF, type UiCommentIntent, type UiCommentMo
 import { prototypeViewOf } from './view-mode';
 
 const COMPOSER_SIZE = { width: 300, height: 300 };
-/** How long a reload of the app view's browser takes, so the reader sees it happen. */
 const RELOAD_MS = 360;
 const ACTIONS_MENU_SIZE = { width: 280, height: 360 };
 const NOTES_SIZE = { width: 300, height: 320 };
-/** The element a note is on, named the way the reader picked it. */
 const noteTarget = (badge: UiNoteBadge, note: UiNote): UiTarget => ({
   previewId: badge.previewId,
   selector: note.selector,
@@ -97,13 +95,10 @@ const noteTarget = (badge: UiNoteBadge, note: UiNote): UiTarget => ({
   ...(note.url === undefined ? {} : { url: note.url }),
 });
 
-/** The open composer: the notes list is a `.comment-pop` too. */
 const COMPOSER = '.comment-pop:not(.ui-notes-pop)';
-/** The right-click group that starts commenting on an element of the stage, and its one item. */
 const UI_COMMENT_MENU_GROUP = 'prototype-ui-comment';
 const UI_COMMENT_MENU_ITEM = 'comment-ui-element';
 const DOCUMENT_STYLES_ID = 'dpk-view-prototype-document-styles';
-/** A preview that is an iframe, or one inside a preview's markup. */
 const PREVIEW_FRAMES = ':scope > iframe[data-preview-id], :scope > [data-preview-id] iframe';
 
 /** The page of the frame `element` is in, as a `ui` target names it; `undefined` outside a frame. */
@@ -114,7 +109,6 @@ const framePage = (element: Element): string | undefined => {
 /** The room a demo leaves around a device, on each side (the stage's `.is-demo` styles match it). */
 const DEMO_DEVICE_MARGIN = 24;
 
-/** The document half of the template's styles, added once per document. */
 const installDocumentStyles = (): void => {
   if (document.getElementById(DOCUMENT_STYLES_ID) !== null) return;
   const style = Object.assign(document.createElement('style'), {
@@ -124,7 +118,6 @@ const installDocumentStyles = (): void => {
   document.head.append(style);
 };
 
-/** Whether `element` can still scroll by the wheel's delta. */
 const scrollsBy = (element: Element, dx: number, dy: number): boolean => {
   const doc = element.ownerDocument;
   const style = (doc.defaultView ?? window).getComputedStyle(element);
@@ -139,11 +132,6 @@ const scrollsBy = (element: Element, dx: number, dy: number): boolean => {
   return (canX && roomX) || (canY && roomY);
 };
 
-/**
- * The parent in the flat tree: a slotted element sits in its slot, a shadow
- * root's child under its host, and the root of a preview iframe's page in the
- * frame.
- */
 const flatParent = (element: Element): Element | null => {
   if (element.assignedSlot !== null) return element.assignedSlot;
   if (element.parentElement !== null) return element.parentElement;
@@ -154,10 +142,7 @@ const flatParent = (element: Element): Element | null => {
 };
 
 /**
- * Whether `origin` sits below `host` in the flat tree. `host.contains(origin)`
- * stops at a shadow boundary, so the walk goes up through the slot a slotted
- * element was placed in and through `getRootNode().host` instead: a right-click
- * on a mock inside a shadow root still reaches the element that renders it.
+ * `host.contains(origin)` stops at a shadow boundary, so the walk goes up through the slot and `getRootNode().host` instead.
  */
 const sitsBelow = (origin: Element, host: Element): boolean => {
   let node: Element | null = origin;
@@ -168,27 +153,6 @@ const sitsBelow = (origin: Element, host: Element): boolean => {
   return false;
 };
 
-/**
- * `<dpk-view-prototype>`.
- *
- * Navigation is a pair of selects (Activity, UserStory) plus the step list of the
- * selected story. A step may declare several previews; they are shown as tabs so
- * one experience state is visible at a time (mobile / desktop / native), or side
- * by side when the user sees them together.
- *
- * Preview markup stays in the light DOM (`slot="preview"` + `data-preview-id`)
- * and is routed into the frame slot of the matching preview metadata. Frames
- * must be rendered by this element (not by a nested custom element) because slot
- * assignment does not cross shadow roots — which is why the stage is a render
- * function, not a child element.
- *
- * Everything the template shows is a function of the template state and the
- * navigation hash, except the reader's "comment on UI" mode: an ephemeral
- * picking state (see `ui-mode.ts`) whose comments enter the draft like any
- * other. Whether the stage is maximized (it fills the tab, like a diagram's
- * maximize) or runs a demo is ephemeral view state of this element too, and so
- * is the app view's browser: its tabs and their history (see `browser-sim.ts`).
- */
 export class DpkViewPrototype extends ViewElement<PrototypeState> {
   static override styles = [
     ViewElement.styles,
@@ -203,9 +167,7 @@ export class DpkViewPrototype extends ViewElement<PrototypeState> {
 
   #uiComment: UiCommentMode = UI_COMMENT_OFF;
   #composerOpen = false;
-  /** The element the open composer comments on, in the author's markup. */
   #anchor: Element | null = null;
-  /** Ids of the previews on screen at the last render. */
   #shownIds: readonly string[] = [];
   readonly #popovers = new PopoverController(this);
   readonly #navSelects: NavSelects = {
@@ -215,25 +177,15 @@ export class DpkViewPrototype extends ViewElement<PrototypeState> {
   };
   readonly #deviceSelect = new SelectController(this);
   #linksChecked = false;
-  /** Set while the stage fills the tab (in the top layer where the browser has one). */
   #lift: StageLift | null = null;
-  /** The app view's browser, from the first web page the app view showed. */
   #browser: BrowserSim | null = null;
-  /** Whether the browser was on stage at the last render, so its links open tabs. */
   #browserShown = false;
-  /** Whether a phone browser shows its tab overview. */
   #tabSwitcher = false;
-  /** Set when the keyboard picked a tab: the focus moves to it once it is drawn. */
   #focusTab = false;
-  /** A reload under way: the page it reloads, and the moment it is done. */
   #pendingReload: { readonly page: string; readonly timer: ReturnType<typeof setTimeout> } | null = null;
-  /** The stage element shown in the top layer, so it is shown there once. */
   #liftedStage: Element | null = null;
-  /** The app view's device for each class, as the reader picked it. */
   #devices: DeviceChoice = {};
-  /** How much smaller the device on stage is drawn, so it fits the stage. */
   #deviceZoom = 1;
-  /** Measures the stage again when its width changes (the window, the sidebar). */
   readonly #canvasSize =
     typeof ResizeObserver === 'undefined'
       ? null
@@ -242,35 +194,21 @@ export class DpkViewPrototype extends ViewElement<PrototypeState> {
           this.#placeUiLayer();
         });
   #observedCanvas: Element | null = null;
-  /**
-   * The screens on stage when the menu of their actions was opened (ids,
-   * joined), or null when it is closed: the menu stays open only while they do.
-   */
   #actionsOpenOn: string | null = null;
-  /** The menu shown in the top layer, so it is anchored once per opening. */
   #actionsMenu: HTMLElement | null = null;
-  /** Set when the menu closed from the keyboard or by running an action: the focus goes back to its button. */
   #refocusActions = false;
-  /** The badge whose notes are open (`uiNoteBadgeKey`), or null. */
   #notesOn: string | null = null;
-  /** The notes list shown in the top layer, so it is anchored once per opening. */
   #notesPop: HTMLElement | null = null;
-  /** Set when the notes list closed from the keyboard: the focus goes back to its badge. */
   #refocusNotes: string | null = null;
-  /** The note being rewritten in the open list. */
   #noteEdit: UiNoteEdit | null = null;
-  /** Where the focus goes once the list is drawn again: into a note's editor, or back to its edit button. */
   #focusNote: { readonly noteId: string; readonly part: 'editor' | 'edit' } | null = null;
-  /** The mock changes its own markup as the reader clicks through it: the badges follow their elements. */
   readonly #mockChanges =
     typeof MutationObserver === 'undefined'
       ? null
       : new MutationObserver(() => {
-          // A preview iframe may have just been added.
           this.#frames.sync(this.querySelectorAll(PREVIEW_FRAMES));
           this.#schedulePlacement();
         });
-  /** A mock moves inside its screen: `data-url` on its preview element changes the address bar. */
   readonly #urlChanges =
     typeof MutationObserver === 'undefined'
       ? null
@@ -278,14 +216,12 @@ export class DpkViewPrototype extends ViewElement<PrototypeState> {
           if (records.some((record) => record.attributeName === 'data-url')) this.requestUpdate();
         });
   #placementFrame: number | null = null;
-  /** What happens in the page of a preview iframe, told to this element. */
   readonly #frames = new FrameBridge({
     changed: () => this.#schedulePlacement(),
     click: (event) => this.#onFrameClick(event),
     keydown: (event) => this.#onKeydown(event),
     loaded: (frame, doc) => this.#checkFrameLinks(frame, doc),
   });
-  /** The pages of preview iframes whose links were checked, by address: each is reported once. */
   readonly #framePagesChecked = new Set<string>();
 
   constructor() {
@@ -297,7 +233,6 @@ export class DpkViewPrototype extends ViewElement<PrototypeState> {
       ownsEscape: () => true,
       dismiss: () => this.#closeActions(true),
     });
-    // So does the list of an element's notes.
     new DismissController(this, {
       open: () => this.#notesOn !== null,
       closesOn: (path) =>
@@ -350,7 +285,6 @@ export class DpkViewPrototype extends ViewElement<PrototypeState> {
     const m = prototypeMessages(this.locale);
     const located = locatePrototype(context.state, context.navigation);
     const app = prototypeViewOf(context.navigation) === 'app';
-    // Maximize belongs to the scenario view and the demo to the app view.
     if (this.#lift !== null && (this.#lift.mode === 'demo') !== app) this.#dropLift();
     const browser = app ? this.#browserFrame(context, m) : null;
     this.#browserShown = browser !== null;
@@ -404,7 +338,6 @@ export class DpkViewPrototype extends ViewElement<PrototypeState> {
     this.#observeCanvas();
     this.#fitDevice();
     const mode = this.#uiComment;
-    // The step changed under an open composer: its element is no longer on screen.
     if (mode.kind === 'composing' && !this.#shownIds.includes(mode.target.previewId)) {
       this.#send({ kind: 'dismiss' });
       return;
@@ -430,8 +363,6 @@ export class DpkViewPrototype extends ViewElement<PrototypeState> {
     this.#popovers.open(surface, anchor, COMPOSER_SIZE, { placement: 'right-start' });
     if (opened) surface.querySelector('textarea')?.focus({ preventScroll: true });
   }
-
-  // ------------------------------------------------------------ screen actions
 
   #actionsView(context: ViewRenderContext<PrototypeState>): ActionsMenuView {
     const groups = prototypeScreenActions(context.state, this.#shownIds);
@@ -462,7 +393,6 @@ export class DpkViewPrototype extends ViewElement<PrototypeState> {
     return node.classList.contains('actions-menu') || node.getAttribute('data-role') === 'actions';
   }
 
-  /** Anchors a newly drawn menu under its button and puts the focus on its first item. */
   #syncActionsMenu(): void {
     const menu = this.renderRoot.querySelector<HTMLElement>('.actions-menu');
     const trigger = this.renderRoot.querySelector<HTMLElement>('[data-role="actions"]');
@@ -478,11 +408,6 @@ export class DpkViewPrototype extends ViewElement<PrototypeState> {
     menu.querySelector<HTMLElement>('[role="menuitem"]')?.focus({ preventScroll: true });
   }
 
-  /**
-   * Plays an action of a screen on its renditions on screen: fills the fields,
-   * clicks what it names, and tells the mock with a `dpk-action` event. A
-   * selector that finds nothing in any of them is reported to the author.
-   */
   #runAction(screenId: string, actionId: string): void {
     this.#closeActions(true);
     const group = prototypeScreenActions(this.derivation.state, this.#shownIds).find(
@@ -515,18 +440,8 @@ export class DpkViewPrototype extends ViewElement<PrototypeState> {
     );
   }
 
-  // ------------------------------------------------------------ comment on UI
-
-  /**
-   * A right-click on the stage offers to comment on the element under the
-   * pointer — the other way into the same mode as the toolbar's toggle. The
-   * item does not pick the element: it turns the mode on, and the reader's next
-   * click picks the element (`picking`), so a right-click can start commenting
-   * on a mock that does something on click anyway.
-   */
   getContextMenuItems(request: ContextMenuRequest): readonly ContextMenuGroup[] | null {
     const origin = request.origin ?? null;
-    // Nothing is on stage to comment on (a step away from the product, an unknown screen).
     if (!(origin instanceof Element) || this.#shownIds.length === 0) return null;
     if (!this.#onStage(origin)) return null;
     return [
@@ -538,7 +453,6 @@ export class DpkViewPrototype extends ViewElement<PrototypeState> {
             id: UI_COMMENT_MENU_ITEM,
             label: prototypeMessages(this.locale).commentOnElement,
             run: () => {
-              // Already picking (or writing a comment): the item leaves the mode as it is.
               if (this.#uiComment.kind === 'off') this.#send({ kind: 'toggle' });
             },
           },
@@ -547,12 +461,6 @@ export class DpkViewPrototype extends ViewElement<PrototypeState> {
     ];
   }
 
-  /**
-   * Whether the right-click landed on the stage: its own chrome (the tabs, the
-   * canvas, a frame's placeholder) or the markup of a preview on screen. The
-   * sidebar is in this element too, and commenting there is not about an
-   * element of the mock.
-   */
   #onStage(origin: Element): boolean {
     const stage = this.renderRoot.querySelector('.stage');
     if (stage !== null && sitsBelow(origin, stage)) return true;
@@ -565,7 +473,6 @@ export class DpkViewPrototype extends ViewElement<PrototypeState> {
     const target = mode.kind === 'composing' ? mode.target : undefined;
     const preview = target ? findPreview(context.state, target.previewId)?.preview : undefined;
     const ref = target ? uiTargetId(target) : undefined;
-    // Writing a note, the reader sees the notes the element keeps; writing feedback, the feedback on it so far.
     const notes =
       mode.kind === 'composing' && mode.as === 'note'
         ? (preview?.notes ?? []).filter((note) => note.selector === target?.selector).map((note) => note.body)
@@ -588,7 +495,6 @@ export class DpkViewPrototype extends ViewElement<PrototypeState> {
     if (next === this.#uiComment) return;
     this.#uiComment = next;
     if (next.kind !== 'composing') this.#anchor = null;
-    // Commenting on the UI lays the catcher sheet over the badges: their list closes.
     if (next.kind !== 'off') this.#notesOn = null;
     this.requestUpdate();
   }
@@ -615,8 +521,6 @@ export class DpkViewPrototype extends ViewElement<PrototypeState> {
     if (outcome.ok) this.#send({ kind: 'submitted' });
   }
 
-  // ------------------------------------------------------------ notes on the UI
-
   /** The scenario view shows the notes; the app view is the product alone, without them. */
   #uiNotesView(context: ViewRenderContext<PrototypeState>, app: boolean): UiNotesView {
     const badges = app ? [] : prototypeUiNoteBadges(context.state, this.#shownIds);
@@ -624,10 +528,8 @@ export class DpkViewPrototype extends ViewElement<PrototypeState> {
       this.#uiComment.kind === 'off' && this.#notesOn !== null
         ? (badges.find((badge) => uiNoteBadgeKey(badge) === this.#notesOn) ?? null)
         : null;
-    // Its element left the stage, or its last note was deleted.
     if (open === null) this.#notesOn = null;
     const editing = this.#noteEdit;
-    // The list closed, or the note being rewritten is gone.
     if (editing !== null && !open?.notes.some((note) => note.id === editing.noteId)) this.#noteEdit = null;
     return {
       badges,
@@ -683,7 +585,6 @@ export class DpkViewPrototype extends ViewElement<PrototypeState> {
     this.requestUpdate();
   }
 
-  /** Anchors a newly drawn list next to its badge and puts the focus in it. */
   #syncNotesPop(): void {
     const surface = this.renderRoot.querySelector<HTMLElement>('.ui-notes-pop');
     if (surface === null) {
@@ -715,12 +616,6 @@ export class DpkViewPrototype extends ViewElement<PrototypeState> {
     );
   }
 
-  /**
-   * The author's preview element under the pointer, and the element it is
-   * about. Over the canvas the pointer is on the catcher sheet, so what lies
-   * beneath it is hit tested; what the mock shows above the page (its own
-   * popover) receives the event itself.
-   */
   #pickFrom(event: MouseEvent): { readonly element: Element; readonly target: UiTarget } | null {
     const path = event.composedPath();
     const origin = path[0];
@@ -740,10 +635,6 @@ export class DpkViewPrototype extends ViewElement<PrototypeState> {
     return hit === null ? null : this.#picked(hit.element, hit.wrapper);
   }
 
-  /**
-   * The topmost element of a preview at a point of the viewport, down in the
-   * page of a same-origin iframe when the point is over one.
-   */
   #hitAt(x: number, y: number): { readonly element: Element; readonly wrapper: Element } | null {
     if (typeof document.elementsFromPoint !== 'function') return null;
     const wrappers = this.#previewWrappers();
@@ -772,7 +663,6 @@ export class DpkViewPrototype extends ViewElement<PrototypeState> {
     };
   }
 
-  /** The preview wrappers on screen. */
   #previewWrappers(): readonly Element[] {
     return Array.from(this.children).filter((child) => {
       const id = child.getAttribute('data-preview-id');
@@ -802,9 +692,7 @@ export class DpkViewPrototype extends ViewElement<PrototypeState> {
   };
 
   /**
-   * The catcher sheet lies over the mock, so a wheel over it would scroll the
-   * canvas only: it is handed to the scrolling area of the mock (a long list,
-   * a row of panes) under the pointer, as if the sheet were not there.
+   * A wheel over the sheet would scroll the canvas only, so it is handed to the scrolling area of the mock under the pointer.
    */
   #onCanvasWheel = (event: WheelEvent): void => {
     const origin = event.composedPath()[0];
@@ -840,10 +728,6 @@ export class DpkViewPrototype extends ViewElement<PrototypeState> {
     });
   }
 
-  /**
-   * Badges sit on the top-left corner of their element, pins on the top-right
-   * one; a mark whose element is gone stays hidden.
-   */
   #placeUiLayer(): void {
     const canvas = this.renderRoot.querySelector<HTMLElement>('.canvas');
     if (canvas) this.#placeMarks(canvas, '.ui-note-badge', 'left');
@@ -866,9 +750,7 @@ export class DpkViewPrototype extends ViewElement<PrototypeState> {
   }
 
   /**
-   * The element being commented on. A page that draws its markup again (a
-   * frame's app re-rendering) leaves the one picked out of the document: its
-   * successor is found again by the target, on the same page of the frame.
+   * A page that draws its markup again leaves the picked element out of the document, so its successor is found again by the target.
    */
   #pickedElement(): Element | null {
     const mode = this.#uiComment;
@@ -916,7 +798,6 @@ export class DpkViewPrototype extends ViewElement<PrototypeState> {
     box.style.height = `${rect.height}px`;
   }
 
-  /** Where the canvas's content box starts, in viewport coordinates, scroll included. */
   #canvasOrigin(canvas: HTMLElement): { readonly left: number; readonly top: number } {
     const rect = canvas.getBoundingClientRect();
     return {
@@ -924,8 +805,6 @@ export class DpkViewPrototype extends ViewElement<PrototypeState> {
       top: rect.top + canvas.clientTop - canvas.scrollTop,
     };
   }
-
-  // ------------------------------------------------------------------ devices
 
   #observeCanvas(): void {
     const canvas = this.renderRoot.querySelector('.canvas');
@@ -935,10 +814,6 @@ export class DpkViewPrototype extends ViewElement<PrototypeState> {
     if (canvas !== null) this.#canvasSize.observe(canvas);
   }
 
-  /**
-   * Draws the device on stage smaller when it is wider than the stage, like a
-   * browser's device mode; a demo fits it to the height of the tab as well.
-   */
   #fitDevice(): void {
     const frame = this.renderRoot.querySelector<HTMLElement>('.frame[data-window="device"]');
     const canvas = frame?.closest('.canvas');
@@ -951,7 +826,6 @@ export class DpkViewPrototype extends ViewElement<PrototypeState> {
     const canvasStyle = getComputedStyle(canvas);
     const width = canvas.clientWidth - parseFloat(canvasStyle.paddingLeft) - parseFloat(canvasStyle.paddingRight);
     const demo = this.#lift?.mode === 'demo';
-    // A demo has no padding of its own: the device keeps a margin from the edges of the tab.
     const margin = demo ? DEMO_DEVICE_MARGIN * 2 : 0;
     const zoom = deviceZoom(size, {
       width: width - margin,
@@ -961,8 +835,6 @@ export class DpkViewPrototype extends ViewElement<PrototypeState> {
     this.#deviceZoom = zoom;
     this.requestUpdate();
   }
-
-  // ------------------------------------------------------------ modal dialogs
 
   /** A mock's modal dialog opens inside its frame; see `lib/dom/contained-dialog.ts`. */
   #containDialogs(): void {
@@ -974,7 +846,6 @@ export class DpkViewPrototype extends ViewElement<PrototypeState> {
     }
   }
 
-  /** A dialog the mock made modal some other way (one it created after the last render). */
   #onToggle = (event: Event): void => {
     const dialog = event.target;
     if (!(dialog instanceof HTMLDialogElement) || !dialog.open) return;
@@ -989,10 +860,7 @@ export class DpkViewPrototype extends ViewElement<PrototypeState> {
   }
 
   /**
-   * The addresses the mocks show, by preview id: a preview element's `data-url`
-   * overrides what the base data says, so a mock that moves within its own
-   * screen (a query, a tab) can update the address bar without touching the
-   * draft. Empty or missing falls back to the preview's authored `url`.
+   * A preview element's `data-url` overrides the base data, so a mock that moves within its own screen updates the address bar without touching the draft.
    */
   #previewUrls(): ReadonlyMap<string, string> {
     const urls = new Map<string, string>();
@@ -1005,8 +873,7 @@ export class DpkViewPrototype extends ViewElement<PrototypeState> {
   }
 
   /**
-   * A prototype is clicked through: a link that leads nowhere reads as a dead
-   * end to the reader. Reported once, on the console, for the author.
+   * A link that leads nowhere reads as a dead end, so it is reported once on the console for the author.
    */
   #checkLinks(): void {
     if (this.#linksChecked || this.renderRoot.querySelector('.stage') === null) return;
@@ -1031,9 +898,7 @@ export class DpkViewPrototype extends ViewElement<PrototypeState> {
   }
 
   /**
-   * The page of a preview iframe, checked as it loads. Only its
-   * `data-dpk-navigate` links are the prototype's: the rest is the page's own
-   * routing.
+   * Only a `data-dpk-navigate` link is the prototype's; the rest is the page's own routing.
    */
   #checkFrameLinks(frame: HTMLIFrameElement, doc: Document): void {
     const where = frameAddress(doc.documentElement, document) ?? doc.URL;
@@ -1065,8 +930,6 @@ export class DpkViewPrototype extends ViewElement<PrototypeState> {
     );
   }
 
-  // ------------------------------------------------------------ maximize, demo
-
   #setLift(mode: StageLift['mode'] | null): void {
     if (mode === (this.#lift?.mode ?? null)) return;
     const stage = this.renderRoot.querySelector<HTMLElement>('.stage');
@@ -1093,9 +956,7 @@ export class DpkViewPrototype extends ViewElement<PrototypeState> {
   }
 
   /**
-   * Lifts the stage into the top layer, so no ancestor's overflow, transform
-   * or stacking context can clip it. Without the Popover API the fixed
-   * positioning of `.is-maximized` / `.is-demo` alone covers the tab.
+   * No ancestor's overflow, transform or stacking context can clip it there; without the Popover API the fixed positioning of `.is-maximized` / `.is-demo` alone covers the tab.
    */
   #syncLift(): void {
     const stage = this.renderRoot.querySelector<HTMLElement>('.stage');
@@ -1104,9 +965,7 @@ export class DpkViewPrototype extends ViewElement<PrototypeState> {
     this.#liftedStage = stage;
     try {
       stage.showPopover();
-    } catch {
-      /* not in a document yet */
-    }
+    } catch {}
   }
 
   /** Nothing of the page shows behind the lifted stage, so only the canvas scrolls. */
@@ -1115,13 +974,6 @@ export class DpkViewPrototype extends ViewElement<PrototypeState> {
     if (canvas === null || !event.composedPath().includes(canvas)) event.preventDefault();
   };
 
-  // ------------------------------------------------------------ app view browser
-
-  /**
-   * The browser around the app view's web page. Every page the hash shows is
-   * observed into the history of the active tab; a screen outside the browser
-   * (a mail, a phone app) is shown in its own frame and leaves it alone.
-   */
   #browserFrame(
     context: ViewRenderContext<PrototypeState>,
     m: ReturnType<typeof prototypeMessages>,
@@ -1136,10 +988,8 @@ export class DpkViewPrototype extends ViewElement<PrototypeState> {
     const sim = this.#browser;
     if (sim === null) return null;
     const entry = activeEntry(sim);
-    // On the new tab page the hash still names the page it covers.
     const covering = entry?.kind !== 'page' && sim.seen !== null;
     if (page === null && !covering) return null;
-    // With no page left in any tab, the page the hash names still tells whose window it is.
     const home = prototypeBrowserHome(sim) ?? page;
     return {
       view: presentBrowser(context.state, sim, m, home, this.#previewUrls()),
@@ -1155,7 +1005,6 @@ export class DpkViewPrototype extends ViewElement<PrototypeState> {
     if (next === this.#browser) return;
     this.#browser = next;
     const entry = activeEntry(next);
-    // The hash follows the page the tab now shows; anything else is drawn by the browser itself.
     if (entry?.kind === 'page') this.#goTo(entry.page);
     this.requestUpdate();
   }
@@ -1183,7 +1032,6 @@ export class DpkViewPrototype extends ViewElement<PrototypeState> {
         this.requestUpdate();
         return;
       case 'activate':
-        // Picking a tab on the overview goes back to the page.
         this.#tabSwitcher = false;
         this.#focusTab = command.focus === true;
         this.#sendBrowser({ kind: 'activate', id: command.id });
@@ -1217,16 +1065,13 @@ export class DpkViewPrototype extends ViewElement<PrototypeState> {
   }
 
   /**
-   * Reloads the page on screen: a moment of loading, then its forms start
-   * over, its dialogs close, it scrolls back to the top, and the mock hears a
-   * `dpk-reload` event to reset whatever else it keeps.
+   * Its forms start over, its dialogs close, it scrolls back to the top, and the mock hears a `dpk-reload` event to reset whatever else it keeps.
    */
   #reload(): void {
     if (this.#pendingReload !== null) return;
     const timer = setTimeout(() => {
       this.#pendingReload = null;
       for (const wrapper of this.#previewWrappers()) {
-        // A preview iframe reloads the page it shows, as the browser would.
         const page = frameDocument(wrapper);
         if (page !== null) {
           page.location.reload();
@@ -1251,9 +1096,7 @@ export class DpkViewPrototype extends ViewElement<PrototypeState> {
   }
 
   /**
-   * A link of the mock that opens a new tab: `target="_blank"`, a Ctrl / Cmd
-   * click or a middle click (a background tab). Any other click is the shell's
-   * to navigate in place.
+   * `target="_blank"`, a Ctrl / Cmd click or a middle click open a new tab; any other click is the shell's to navigate in place.
    */
   #onLinkClick = (event: MouseEvent): void => {
     if (!this.#browserShown || this.#uiComment.kind !== 'off' || this.#browser === null) return;
@@ -1268,12 +1111,7 @@ export class DpkViewPrototype extends ViewElement<PrototypeState> {
   };
 
   /**
-   * A `data-dpk-navigate` link in the page of a preview iframe moves the
-   * prototype, as it does in a preview's own markup: the page's own links and
-   * `href="#…"` stay its own routing. It is heard after the page's own
-   * handlers, which run first as they do for a preview's own markup.
-   * Commenting on the UI, the catcher sheet covers the frame, so no click of
-   * the reader reaches it.
+   * Only a `data-dpk-navigate` link moves the prototype, and it is heard after the page's own handlers; commenting on the UI the catcher sheet covers the frame.
    */
   #onFrameClick(event: MouseEvent): void {
     if (this.#uiComment.kind !== 'off') return;
@@ -1298,8 +1136,7 @@ export class DpkViewPrototype extends ViewElement<PrototypeState> {
   }
 
   /**
-   * The link of a preview the event went through, and where it leads. In the
-   * page of a preview iframe, only a `data-dpk-navigate` link is the prototype's.
+   * In the page of a preview iframe, only a `data-dpk-navigate` link is the prototype's.
    */
   #mockLink(
     event: Event,

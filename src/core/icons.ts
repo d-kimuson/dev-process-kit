@@ -63,11 +63,7 @@ const markup = (node: IconNode): string =>
     )
     .join('');
 
-/**
- * Turns a [Lucide](https://lucide.dev) icon into an inline SVG: it inherits `currentColor`, scales
- * with the control (the stylesheet sets its size) and stays crisp. Every icon is decorative — the
- * button carries the accessible name.
- */
+/** An inline SVG that inherits `currentColor` and scales with the control; every icon is decorative — the button carries the accessible name. */
 export const lucide = (node: IconNode): (() => TemplateResult) => {
   const children = markup(node);
   return () =>
@@ -133,13 +129,7 @@ export const iconFullscreen = lucide(Maximize);
 export const iconFullscreenExit = lucide(Minimize);
 export const iconPanelRight = lucide(PanelRight);
 
-/**
- * The dev-process-kit mark: one flat path traced from the approved brand artwork
- * (`assets/logo/mark-transparent-light.png`, identical pixels to the dark variant —
- * the mark does not change between schemes). Traced with potrace from a downscaled,
- * thresholded silhouette so the path stays a few hundred bytes; `assets/logo/` keeps
- * the source PNGs for anyone who needs to redo the trace.
- */
+/** The dev-process-kit mark, one flat path; `assets/logo/` keeps the source PNGs to redo the trace. */
 export const brandMark = (): TemplateResult => html`<svg viewBox="0 0 190 125" aria-hidden="true" focusable="false">
   <path
     fill="#7463fa"

@@ -97,10 +97,8 @@ describe('change notices', () => {
     expect(
       cards.map((card) => card.querySelector('.dpk-change-title')?.textContent?.replace(/\s+/g, ' ').trim()),
     ).toEqual([`${m.changesNew} Background rewritten`, `${m.changesNew} Wording fixes`]);
-    // The change with nowhere to go is read on its card; the other waits for its "Show".
     expect(badge(element)).toBe('1');
     expect(toasts(element)).toEqual([]);
-    // Elsewhere closes it; the bell still lists every change, and the one not shown is still new.
     document.body.dispatchEvent(new Event('pointerdown', { bubbles: true, composed: true }));
     await settle(element);
     expect(root(element).querySelector('.dpk-changes')).toBeNull();
@@ -153,7 +151,6 @@ describe('change notices', () => {
   it('announces only what a version added, though the author keeps every version in the log', async () => {
     const first = { revision: 'r1', changes: [{ id: 'draft', title: 'First draft' }] };
     const appended = (...more: object[]) => ({ revisions: [first, changeLog('r2'), ...more] });
-    // A first visit is told only this version's changes, not the whole history.
     const element = mount(appended());
     await settle(element);
     expect(badge(element)).toBe('2');
@@ -167,12 +164,10 @@ describe('change notices', () => {
     click(readAll);
     await settle(element);
     expect(badge(element)).toBeUndefined();
-    // The button stays where the reader's focus is, with nothing left to do.
     expect(root(element).querySelector('.dpk-changes .dpk-changes-read-all')).toBe(readAll);
     expect(readAll?.getAttribute('aria-disabled')).toBe('true');
     expect(root(element).querySelectorAll('.dpk-change[data-fresh]')).toHaveLength(0);
 
-    // The next version announces its own changes, not r1's and r2's again.
     const next = mount(appended({ revision: 'r3', changes: [{ id: 'goal', title: 'Goal added' }] }));
     await settle(next);
     expect(badge(next)).toBe('1');
@@ -190,7 +185,6 @@ describe('change notices', () => {
     const next = mount({ revisions: [first, { revision: 'r2', changes: [{ id: 'goal', title: 'Goal added' }] }] });
     await settle(next);
     expect(badge(next)).toBe('2');
-    // Only the new version toasts; the older change waits behind the bell.
     expect(toasts(next)).toEqual(['Goal added']);
   });
 
@@ -260,7 +254,6 @@ describe('change notices', () => {
     if (!(target instanceof HTMLElement)) throw new Error('no target');
     target.animate = animate;
     vi.spyOn(target, 'getClientRects').mockReturnValue([new DOMRect(0, 0, 10, 10)] as unknown as DOMRectList);
-    // A change about nothing in particular has nowhere to go.
     expect(root(element).querySelector('.dpk-toast[data-key="wording"] .dpk-notice-show')).toBeNull();
     click(root(element).querySelector('.dpk-toast[data-key="background"] .dpk-notice-show'));
     await vi.waitFor(() => expect(animate).toHaveBeenCalledTimes(1));

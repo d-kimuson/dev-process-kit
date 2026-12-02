@@ -27,7 +27,6 @@ describe('event-storming viewport', () => {
     const vp = { panX: 100, panY: 50, zoom: 1 };
     const next = zoomAt(vp, 300, 250, 2);
     expect(next.zoom).toBe(2);
-    // world point under (300, 250) was (200, 200); it must still map there.
     expect(next.panX + 200 * next.zoom).toBe(300);
     expect(next.panY + 200 * next.zoom).toBe(250);
   });

@@ -27,33 +27,10 @@ const PAGE_SELECTOR = ':scope > [data-url]';
 /** How long a reload takes, so the reader sees it happen. */
 const RELOAD_MS = 360;
 
-/** Where a relative address goes when no page is on screen. */
 const FALLBACK_ORIGIN = 'https://page.example.com/';
 
 type BrowserViewport = 'desktop' | 'mobile';
 
-/**
- * `<dpk-browser>` — a browser to click through a web mock in: tabs,
- * back / forward / reload, an address bar, a new tab page, and on
- * `viewport="mobile"` a phone browser with its controls under the page.
- *
- * - Each direct child with a `data-url` is a page at that address; its
- *   `data-title` (or first heading) is the tab's title. The first page opens,
- *   or the one `url` names.
- * - A link of a page to another page's address goes there; `target="_blank"`,
- *   a Ctrl / Cmd click or a middle click opens it in a tab. An address no page
- *   has shows the browser's own "can't be reached" page.
- * - `profile` names whose window it is (a guest by default).
- * - Reload resets the page's forms, closes its dialogs, scrolls it to the top
- *   and fires `dpk-reload` on it, for the mock to reset whatever else it keeps.
- *
- * Events: `dpk-browser-navigate` with `{ url }` whenever the page on screen
- * changes (`url` is empty on the new tab page).
- *
- * The tabs and their history are reader state: they are never recorded in the
- * draft. Pages are assigned to the slot by hand, so the author's markup is
- * never rewritten and a hidden page keeps its comment targets.
- */
 export class DpkBrowser extends LitElement {
   static override shadowRootOptions: ShadowRootInit = { ...LitElement.shadowRootOptions, slotAssignment: 'manual' };
 
@@ -84,7 +61,6 @@ export class DpkBrowser extends LitElement {
         overflow: hidden;
       }
 
-      /* The page is the product's own light surface, and scrolls under the chrome. */
       .browser-page {
         position: relative;
         display: flex;
@@ -109,7 +85,6 @@ export class DpkBrowser extends LitElement {
     profile: { type: String },
   };
 
-  /** The page to open on; setting it later visits that address in the active tab. */
   declare url: string | null;
   declare viewport: BrowserViewport;
   declare profile: string | null;
@@ -172,13 +147,11 @@ export class DpkBrowser extends LitElement {
     });
   }
 
-  /** The address the page on screen is at, for relative links and typed paths. */
   get #current(): string {
     const entry = this.#sim === null ? undefined : activeEntry(this.#sim);
     return entry?.kind === 'page' ? entry.page.url : (this.#pages[0]?.url ?? FALLBACK_ORIGIN);
   }
 
-  /** The element of the page on screen, if it has one. */
   #shownPage(entry: BrowserEntry<BrowserAddress> | undefined): HTMLElement | undefined {
     if (entry?.kind !== 'page') return undefined;
     const page = pageAt(this.#pages, entry.page.url, entry.page.url);
@@ -272,7 +245,6 @@ export class DpkBrowser extends LitElement {
         this.requestUpdate();
         return;
       case 'activate':
-        // Picking a tab on the overview goes back to the page.
         this.#switcher = false;
         this.#focusTab = command.focus === true;
         this.#send({ kind: 'activate', id: command.id });
@@ -289,7 +261,6 @@ export class DpkBrowser extends LitElement {
     }
   }
 
-  /** Goes to an address: the page there, or the unreachable page; `tab` opens it in a new tab. */
   #openAddress(input: string, tab: false | { readonly background: boolean }): void {
     const current = this.#current;
     const page = pageAt(this.#pages, input, current);
@@ -302,11 +273,6 @@ export class DpkBrowser extends LitElement {
     else this.#send({ kind: 'unreachable', url: entry.url });
   }
 
-  /**
-   * Reloads the page on screen: a moment of loading, then its forms start
-   * over, its dialogs close, it scrolls back to the top, and it hears a
-   * `dpk-reload` event to reset whatever else it keeps.
-   */
   #reload(): void {
     if (this.#loading !== null || this.#sim === null) return;
     const page = this.#shownPage(activeEntry(this.#sim));
@@ -330,11 +296,6 @@ export class DpkBrowser extends LitElement {
     this.#loading = null;
   }
 
-  /**
-   * A link of a page: to another address it goes there in the browser, in a
-   * new tab for `target="_blank"`, a Ctrl / Cmd click or a middle click (a
-   * background tab). A link within the page (`#…`) is the page's own.
-   */
   #onLinkClick = (event: MouseEvent): void => {
     if (event.defaultPrevented || this.#sim === null) return;
     if (event.type === 'auxclick' && event.button !== 1) return;

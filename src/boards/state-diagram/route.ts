@@ -1,22 +1,7 @@
 /**
  * The state machine's own edge router. It works from the placed boxes alone —
  * never from the layout's ranks — so an authored placement, an automatic one
- * and one the reader dragged apart are all drawn by the same rules:
- *
- * 1. **Sides** (`chooseSides`). Each transition is searched once on an
- *    orthogonal grid from every side of its source to every side of its
- *    target; the cheapest path (length, bends, crossings, how crowded a side
- *    already is) decides which two sides it joins.
- * 2. **Ports** (`assignPorts`). Every transition gets its own point on its
- *    side. Transitions between two states that face each other share one
- *    coordinate on both ends, so they stay straight parallel lines; the bent
- *    ones are ordered by where they turn, so siblings never cross on their
- *    way out. A self transition takes two neighbouring points on a free side.
- * 3. **Routes** (`search`). With the ports fixed, each transition is searched
- *    again. States are solid, a lane another transition already took costs
- *    more than a detour, and a jog too short to read is not allowed.
- * 4. **Labels** (`placeLabels`). Each label takes the spot along its own route
- *    that covers no state, no other label, no arrowhead and no other line.
+ * and one the reader dragged apart are all drawn by the same rules.
  *
  * Pure: placed boxes and the transition list in, routes and label points out —
  * so the element and a test can score exactly what is drawn.
@@ -125,14 +110,11 @@ const segmentsOf = (edge: string, points: readonly LayoutPoint[]): Segment[] => 
   return out;
 };
 
-/** Whether the segment runs through the box grown by `margin`. */
 const segmentHitsBox = (a: LayoutPoint, b: LayoutPoint, box: Box, margin: number): boolean =>
   Math.max(a.x, b.x) > box.x - margin &&
   Math.min(a.x, b.x) < box.x + box.width + margin &&
   Math.max(a.y, b.y) > box.y - margin &&
   Math.min(a.y, b.y) < box.y + box.height + margin;
-
-/* ---------------------------------------------------------------------- grid */
 
 type Line = { readonly at: number; readonly priority: number; readonly weight: number };
 
@@ -148,7 +130,6 @@ type Grid = {
   readonly vBlocked: Uint8Array;
 };
 
-/** Lanes one axis offers: beside every state, and down the middle of every gap between states. */
 const laneLines = (intervals: readonly (readonly [number, number])[]): Line[] => {
   const lines: Line[] = [];
   for (const [start, end] of intervals) {
@@ -214,8 +195,6 @@ const buildGrid = (boxes: readonly Box[], extraX: readonly Line[], extraY: reado
   }
   return { xs: x.at, ys: y.at, xWeight: x.weight, yWeight: y.weight, hBlocked, vBlocked };
 };
-
-/* -------------------------------------------------------------------- search */
 
 type Terminal = {
   readonly point: LayoutPoint;
@@ -403,8 +382,6 @@ const search = (
   return { points, start: origin[found.state]!, goal: found.goal, cost: found.cost };
 };
 
-/* --------------------------------------------------------------------- sides */
-
 type Link = StateRouteEdge & { readonly a: Box; readonly b: Box };
 
 type SideChoice = {
@@ -517,8 +494,6 @@ const chooseSides = (links: readonly Link[], boxes: readonly Box[], loads: Loads
   return chosen;
 };
 
-/* --------------------------------------------------------------------- ports */
-
 type SideItem = {
   readonly key: string;
   readonly edge: string;
@@ -558,7 +533,6 @@ const compareItems = (p: SideItem, q: SideItem, middle: number): number => {
   return (p.anchor ?? middle) - (q.anchor ?? middle) || byId(p.key, q.key);
 };
 
-/** Spreads one side's sorted items along `[lo, hi]`, keeping every anchored item on its anchor. */
 const placeSide = (items: readonly SideItem[], lo: number, hi: number): Map<string, number> => {
   const placed = new Map<string, number>();
   const spansOf = (list: readonly SideItem[]): number => list.reduce((sum, item) => sum + item.span, 0);
@@ -632,7 +606,6 @@ const facesAcross = (a: Box, side: Side, b: Box): boolean => {
   return b.y + b.height <= a.y;
 };
 
-/** Each transition between two facing states gets one coordinate both ends agree on. */
 const straightAnchors = (
   links: readonly Link[],
   sides: ReadonlyMap<string, SideChoice>,
@@ -674,7 +647,6 @@ const straightAnchors = (
 
 const LOOP_SIDE_ORDER: readonly Side[] = ['top', 'bottom', 'right', 'left'];
 
-/** A self transition takes the freest side that has room outside it for the loop and its label. */
 const loopSide = (box: Box, id: string, boxes: readonly Box[], loads: Loads): Side => {
   const room = LOOP_REACH + LABEL_HEIGHT + LABEL_OFFSET + CLEAR;
   let best: Side = 'top';
@@ -778,8 +750,6 @@ const assignPorts = (
   return { points, loopSides, straight: new Set(anchors.keys()) };
 };
 
-/* -------------------------------------------------------------------- labels */
-
 const charWidth = (char: string): number => {
   const code = char.codePointAt(0) ?? 0;
   if (code >= 0x2e80) return LABEL_FONT;
@@ -798,18 +768,12 @@ export const stateLabelSize = (title: string): { readonly width: number; readonl
 
 const LABEL_RATIOS = [0.5, 0.4, 0.6, 0.3, 0.7, 0.2, 0.8, 0.1, 0.9, 0, 1] as const;
 
-/** The box each transition's arrowhead occupies, kept clear of so a label never covers it. */
 const arrowZonesOf = (routes: ReadonlyMap<string, readonly LayoutPoint[]>): LabelBox[] =>
   [...routes.values()].flatMap((points) => {
     if (points.length < 2) return [];
     return [markerZone(END_MARKERS.arrow, endFrame(points, 'end'))];
   });
 
-/**
- * Where each transition's label goes, through the shared placer: on the
- * transition's own line where it fits, else beside it, avoiding the states,
- * the other labels and the arrowheads.
- */
 const placeLabels = (
   edges: readonly StateRouteEdge[],
   routes: ReadonlyMap<string, readonly LayoutPoint[]>,
@@ -836,11 +800,8 @@ const placeLabels = (
   return new Map([...placed].map(([id, placement]) => [id, placement.center] as const));
 };
 
-/* ---------------------------------------------------------------------- main */
-
 const LABELS = new WeakMap<LayoutResult, ReadonlyMap<string, LayoutPoint>>();
 
-/** Where the router put a transition's label on `layout`: the centre of the chip. */
 export const stateLabelPoint = (layout: LayoutResult | null, id: string): LayoutPoint | null =>
   (layout === null ? undefined : LABELS.get(layout)?.get(id)) ?? null;
 
@@ -860,7 +821,6 @@ type Pending = {
   readonly goal: LayoutPoint;
 };
 
-/** Replaces `placement.routes` with this board's own, and records where each label goes. */
 export const withStateRoutes = (placement: LayoutResult, edges: readonly StateRouteEdge[]): LayoutResult => {
   const nodes = new Map<string, PlacedNode>(placement.nodes.map((node) => [node.id, node]));
   const boxes: readonly Box[] = placement.nodes;
@@ -935,7 +895,7 @@ export const withStateRoutes = (placement: LayoutResult, edges: readonly StateRo
     routes.set(link.id, points);
     avoid.push(...segmentsOf(link.id, points));
   }
-  // The first pass routes each transition blind to the ones after it; a second one lets it step around them.
+  // The first pass routes each transition blind to the ones after it; the second one lets it step around them.
   for (const { link, choice, from, to, start, goal } of pending) {
     const found = search(
       grid,

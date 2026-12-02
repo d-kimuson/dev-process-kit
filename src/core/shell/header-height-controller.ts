@@ -1,19 +1,9 @@
 import type { ReactiveController, ReactiveControllerHost } from 'lit';
 
 /**
- * Publishes the shell header's real rendered height as `--dpk-header-height`
- * on the host element.
- *
- * A maximized `dpk-dialog-panel` is lifted into the top layer and would
- * otherwise cover the header (and its undo/redo/history/theme actions) along
- * with the rest of the viewport. The var inherits through the flattened tree
- * — across slot assignment and shadow boundaries alike — into any panel
- * nested inside this host's light DOM, so the panel can stay clear of the
- * header without knowing anything about it.
- *
- * Kept live with a `ResizeObserver`, since the header's height can change
- * from a width-driven wrap (e.g. at narrow viewports) with no other reason
- * for the host to re-render.
+ * A maximized `dpk-dialog-panel` is lifted into the top layer and would cover
+ * the header, so the panel clears it through this inherited var instead of
+ * knowing anything about the header.
  */
 export class HeaderHeightController implements ReactiveController {
   readonly #host: ReactiveControllerHost & HTMLElement;
@@ -31,7 +21,7 @@ export class HeaderHeightController implements ReactiveController {
     this.#observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(() => this.#sync());
   }
 
-  /** Re-checked after every render: the header element a board renders for may come and go. */
+  /** Re-checked after every render: the template replaces its header element between renders. */
   hostUpdated(): void {
     const header = this.#header();
     if (header === this.#observed) {

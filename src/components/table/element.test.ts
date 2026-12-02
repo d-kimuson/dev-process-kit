@@ -56,7 +56,6 @@ const mount = async (lang?: string): Promise<DpkTable> => {
   return element;
 };
 
-/** Stand-in for the page: accept each action, then hand the recorded draft back. */
 const acceptActions = (element: DpkTable): void => {
   element.addEventListener('dpk-element-action', (event) => {
     if (!(event instanceof CustomEvent)) return;
@@ -233,7 +232,6 @@ describe('<dpk-table>', () => {
   it('edits a text cell on double-click, through the hosting template', async () => {
     const element = await mount();
     acceptActions(element);
-    // the row's first <td> is the drag handle (reorderable by default); find the name cell by its text.
     const cell = [...row(element, 's2').querySelectorAll('td')].find((td) => td.textContent?.includes('Checkout'));
     cell?.dispatchEvent(new MouseEvent('dblclick', { bubbles: true }));
     await settle(element);

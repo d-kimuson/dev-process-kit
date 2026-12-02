@@ -20,8 +20,6 @@ import {
 import { serveDraftSync } from './serve';
 import { MemoryStorageLike } from './testing';
 
-// ------------------------------------------------------------------- the fake
-
 type Body = Record<string, unknown>;
 type Rejection = { readonly code: string; readonly message: string };
 type Waiter = { readonly next: (snapshot: ArtifactDbSnapshot) => void };
@@ -29,15 +27,9 @@ type Waiter = { readonly next: (snapshot: ArtifactDbSnapshot) => void };
 const PATH_SEGMENT = /^[A-Za-z0-9_\-.:@+~]+$/;
 const MAX_DOCUMENT_BYTES = 256 * 1024;
 
-/**
- * The `db` subset this transport uses, in memory: documents, last-writer-wins
- * writes, snapshots that follow them, and short leases that renew for the same
- * holder and expire on their own. It refuses the paths and documents the store
- * refuses, and can be told to be busy, to refuse a write, or to lose an answer.
- */
+/** The `db` subset this transport uses, in memory: last-writer-wins writes, snapshots following them, and short leases. It can be told to be busy, to refuse a write, or to lose an answer. */
 class FakeArtifactDb implements ArtifactDb {
   readonly docs = new Map<string, Body>();
-  /** Every path a ref was made for, in order. */
   readonly paths: string[] = [];
   /** An `acquire` on this path reports busy this many more times. */
   readonly busy = new Map<string, number>();
@@ -97,7 +89,6 @@ class FakeArtifactDb implements ArtifactDb {
     };
   }
 
-  /** The collections the transport addressed, in order. */
   collections(): string[] {
     return [...new Set(this.paths.map((path) => path.slice(0, path.lastIndexOf('/'))))];
   }
@@ -138,8 +129,6 @@ class FakeArtifactDb implements ArtifactDb {
   }
 }
 
-// ------------------------------------------------------------------- helpers
-
 const action = (id: string, size = 0): DraftAction => ({
   id,
   type: 'ADD_TODO',
@@ -157,7 +146,6 @@ const waitUntil = async (predicate: () => boolean, label: string): Promise<void>
   }
 };
 
-/** Lets a turn's worth of queued work run. */
 const settle = async (): Promise<void> => {
   for (let turn = 0; turn < 6; turn += 1) await new Promise((resolve) => setTimeout(resolve, 3));
 };
@@ -177,7 +165,6 @@ const openListener = (transport: ReturnType<typeof artifactDb>, cursor?: string)
   return { updates, errors, stop, actions, cursor: () => updates.at(-1)?.cursor };
 };
 
-/** A reader as `serveDraftSync` would serve one, over this transport. */
 const openReader = (db: FakeArtifactDb, selfId: string, options: { resolveNames?: ArtifactDbNameResolver } = {}) => {
   const target = new EventTarget();
   serveDraftSync({
@@ -219,8 +206,6 @@ const openReader = (db: FakeArtifactDb, selfId: string, options: { resolveNames?
   const cursor = () => updates.at(-1)?.cursor;
   return { session, updates, statuses, seen, ids, cursor };
 };
-
-// --------------------------------------------------------------------- tests
 
 describe('artifactDb', () => {
   it('says the review counts none of the draft changes', () => {
@@ -267,7 +252,6 @@ describe('artifactDb', () => {
     alice.session.push([{ kind: 'remove', id: 'b1' }]);
     await waitUntil(() => !bob.ids().includes('b1'), 'the remove reaches bob');
 
-    // Alice clears what she saw; Bob appends while she decides.
     const atClear = alice.cursor();
     alice.session.push([{ kind: 'clear', upTo: atClear ?? '0' }]);
     bob.session.push([append('c1')]);

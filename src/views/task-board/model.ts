@@ -3,19 +3,8 @@ import * as v from 'valibot';
 import { grillMarkEntry, questionRefsSchema } from '../../core/grill';
 import { entityIdSchema } from '../../core/schema';
 
-/**
- * Meaning model of the task board: where a body of work shared by an agent and
- * a person stands.
- *
- * The agent writes the base data — the design docs, the todos each doc groups
- * (with the ones it proposes on its own), what it has produced and what it
- * needs to ask. A design doc is the unit of intent and a todo is one step
- * under it, so one doc can carry many todos. The reader's side is draft
- * actions: replies to questions, decisions on proposals, and changes to the
- * todo list. Replies and decisions therefore never live in the base JSON.
- */
+/** Replies and decisions are the reader's draft actions, never base data. */
 
-/** Where the task as a whole stands, from the agent's point of view. */
 export const TASK_STATUSES = ['working', 'waiting', 'blocked', 'done'] as const;
 export type TaskStatus = (typeof TASK_STATUSES)[number];
 
@@ -44,11 +33,9 @@ export type Todo = {
   /** The design doc this todo belongs to, or `null` when it stands on its own. */
   readonly design: string | null;
   /**
-   * The agent proposes it on its own: not asked for, but it thinks it should be
-   * done. It stays a proposal until the reader accepts it.
+   * The agent proposes it on its own; the reader accepts or declines it.
    */
   readonly proposed: boolean;
-  /** Why the agent thinks it should be done. */
   readonly reason: string | null;
   /** Added by the reader in this draft, not by the agent. */
   readonly added: boolean;
@@ -65,21 +52,13 @@ export type Output = {
   /** A short tag such as `PR` or `Doc`. */
   readonly kind: string | null;
   readonly description: string | null;
-  /** The page's questions (grill) this is about, space-separated refs (`Q1 Q4`): its Q badges. */
   readonly questions?: string;
 };
 
-/**
- * A design doc: the intent behind a group of todos and the place to explain
- * what prose does badly. It is written in Markdown and can be as long as the
- * subject needs; todos point at it with their `design` id.
- */
 export type DesignDoc = {
   readonly id: string;
   readonly title: string;
-  /** The doc itself, in Markdown. */
   readonly body: string | null;
-  /** The page's questions (grill) this is about, space-separated refs (`Q1 Q4`): its Q badges. */
   readonly questions?: string;
 };
 
@@ -90,24 +69,20 @@ export type Question = {
   readonly title: string;
   readonly description: string | null;
   /**
-   * The agent cannot go on until the reader decides. A question that does not
-   * block is asked with an assumption the agent works on in the meantime.
+   * The agent cannot go on until the reader decides; otherwise it works on the assumption meanwhile.
    */
   readonly blocking: boolean;
   /**
-   * What the agent assumes until it hears otherwise (for a blocking question,
-   * what it recommends). Required unless the question blocks.
+   * What the agent assumes until it hears otherwise (for a blocking question, what it recommends).
    */
   readonly assumption: string | null;
 };
 
-/** The reader either approves the assumption or answers with what they expect instead. */
 export type Answer = { readonly kind: 'approve' } | { readonly kind: 'answer'; readonly text: string };
 
 export type TaskBoardState = {
   readonly title: string;
   readonly status: TaskStatus | null;
-  /** The design docs, in the agent's order. Todos point at them by id. */
   readonly designs: readonly DesignDoc[];
   readonly members: readonly Member[];
   readonly todos: readonly Todo[];
@@ -280,8 +255,6 @@ export const emptyTaskBoardBase = (): TaskBoardState => ({
   decisions: {},
 });
 
-/* ---------------------------------------------------------------- lookups */
-
 export const findMember = (state: TaskBoardState, id: string | null): Member | undefined =>
   id === null ? undefined : state.members.find((member) => member.id === id);
 
@@ -291,35 +264,25 @@ export const findTodo = (state: TaskBoardState, id: string): Todo | undefined =>
 export const findDesign = (state: TaskBoardState, id: string): DesignDoc | undefined =>
   state.designs.find((design) => design.id === id);
 
-/** The todos a design doc groups, in the agent's order. */
 export const todosOfDesign = (state: TaskBoardState, designId: string): readonly Todo[] =>
   state.todos.filter((todo) => todo.design === designId);
 
 export const findQuestion = (state: TaskBoardState, id: string): Question | undefined =>
   state.questions.find((question) => question.id === id);
 
-/**
- * The reader has replied: approved the assumption, or written what they expect
- * instead. A blank answer is still being written.
- */
+/** A blank answer is still being written, so it does not count. */
 export const isAnswered = (state: TaskBoardState, question: Question): boolean => {
   const answer = state.answers[question.id];
   if (answer === undefined) return false;
   return answer.kind === 'approve' || answer.text.trim() !== '';
 };
 
-/** Part of the plan: the agent's own todo, or a proposal the reader accepted. */
 export const isPlanned = (state: TaskBoardState, todo: Todo): boolean =>
   !todo.proposed || state.decisions[todo.id] === 'accept';
 
-/**
- * A planned todo a person has: the only kind whose status the reader sets. The
- * agent reports its own progress by rewriting the board.
- */
+/** The only todos whose status the reader sets: planned ones a person has. */
 export const isHumanTodo = (state: TaskBoardState, todo: Todo): boolean =>
   isPlanned(state, todo) && findMember(state, todo.assignee)?.kind === 'human';
-
-/* ------------------------------------------------------------ transitions */
 
 const withEntry = <T>(record: Readonly<Record<string, T>>, key: string, value: T | null): Record<string, T> => {
   const next = { ...record };

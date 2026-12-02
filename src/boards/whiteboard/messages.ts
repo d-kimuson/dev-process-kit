@@ -15,7 +15,6 @@ const KIND_LABEL_JA: Record<WbItemKind, string> = {
   frame: 'フレーム',
 };
 
-/** The noun an English sentence uses for a kind ("Moved the text box"). */
 const KIND_NOUN_EN: Record<WbItemKind, string> = {
   sticky: 'sticky note',
   text: 'text box',
@@ -60,7 +59,6 @@ const FONT_SIZE_LABEL_JA: Record<WbFontSize, string> = {
 const ROUTE_LABEL_EN: Record<WbConnectorRoute, string> = { straight: 'Straight', elbow: 'Elbow', curve: 'Curved' };
 const ROUTE_LABEL_JA: Record<WbConnectorRoute, string> = { straight: '直線', elbow: 'カギ線', curve: '曲線' };
 
-/** What a size button shows; its accessible name is the full label. */
 const FONT_SIZE_SHORT: Record<WbFontSize, string> = { small: 'S', medium: 'M', large: 'L', xlarge: 'XL' };
 
 export const whiteboardMessages = defineMessages({
@@ -76,7 +74,6 @@ export const whiteboardMessages = defineMessages({
     board: 'Board',
     wholeBoard: 'Whole board',
 
-    // ---------------------------------------------------------- canvas
     canvasLabel: 'Whiteboard canvas',
     emptyHint: 'Double-click anywhere to add a sticky note, or pick something from the toolbar.',
     toolsLabel: 'Add to the board',
@@ -88,7 +85,6 @@ export const whiteboardMessages = defineMessages({
     newFrameTitle: 'New frame',
     textPlaceholder: 'Type something',
 
-    // ------------------------------------------------- selection toolbar
     selectionLabel: 'Selected item',
     selectionCount: (count: number) => `${count} items selected`,
     editText: 'Edit text',
@@ -108,13 +104,11 @@ export const whiteboardMessages = defineMessages({
     connectHandle: 'Drag to connect',
     commentCount: (count: number) => `${count} comment${count === 1 ? '' : 's'}`,
 
-    // ------------------------------------------------------------ zoom
     zoomIn: 'Zoom in',
     zoomOut: 'Zoom out',
     zoomFit: 'Fit the board',
     zoomReset: 'Reset to 100%',
 
-    // --------------------------------------------------- action titles
     addedTitle: (kind: WbItemKind) => `Added a ${KIND_NOUN_EN[kind]}`,
     textEditedTitle: (kind: WbItemKind) =>
       kind === 'frame' ? 'Renamed the frame' : `Edited the ${KIND_NOUN_EN[kind]}`,
@@ -129,7 +123,6 @@ export const whiteboardMessages = defineMessages({
     reroutedTitle: 'Changed the connector line',
     disconnectedTitle: 'Removed the connector',
 
-    // ------------------------------------------------- action summaries
     arrowTo: (after: string) => `→ “${after}”`,
     arrowFrom: (before: string, after: string) => `“${before}” → “${after}”`,
     plain: (from: string, to: string) => `${from} → ${to}`,

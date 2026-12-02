@@ -3,21 +3,9 @@ import { LitElement, css, html, type CSSResultGroup, type TemplateResult } from 
 import { tokens } from '../../theme';
 
 /**
- * `<dpk-internal-layout-app>` — the screen as a header bar, a body and a footer bar.
- *
- * Internal to the shell (see `../index.ts`).
- *
- * - The `header` and `footer` slots are the bars; the default slot is the
- *   body between them, which gets the remaining height (a
- *   `<dpk-internal-layout-sidebar>`, typically).
- * - The `overlay` slot holds what floats over the whole screen (fixed
- *   toolbars, popovers, toasts) without taking a row.
- * - It is as tall as the element's container allows, or, when the container
- *   gives it no height, the viewport (less the safe-area insets). The bars
- *   stay in place and the body scrolls inside, never the page.
- *
- * Parts: `header`, `body`, `footer`. Custom property: `--dpk-app-height`
- * (default: the viewport).
+ * The body takes the remaining height and scrolls inside, never the page. The
+ * `overlay` slot holds what floats over the whole screen without taking a row.
+ * Custom property: `--dpk-app-height` (default: the viewport).
  */
 export class DpkInternalLayoutApp extends LitElement {
   static override styles: CSSResultGroup = [
@@ -32,10 +20,9 @@ export class DpkInternalLayoutApp extends LitElement {
         min-height: 100%;
         max-height: 100%;
         /*
-         * The fallback when the page gives the element no height: the viewport,
-         * less the safe-area insets a Claude Artifact pads its root by. Without
-         * it the layout grows with its content and the bars scroll away. A
-         * container with a height still wins: the min/max-height above pin it.
+         * The fallback when the page gives the element no height; without it the
+         * layout grows with its content and the bars scroll away. A container with
+         * a height still wins: the min/max-height above pin it.
          */
         height: var(--dpk-app-height, calc(100dvh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)));
         color: var(--dpk-ink);

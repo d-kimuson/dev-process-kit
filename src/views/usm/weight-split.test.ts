@@ -23,7 +23,6 @@ describe('usm weight split', () => {
     expect(weightDividersOf(statusesOf([2, 1, 1]))).toEqual([5, 7.5]);
     expect(weightDividersOf(statusesOf([0, 0]))).toEqual([5]);
     expect(weightDividersOf(statusesOf([undefined, undefined]))).toEqual([5]);
-    // one status holds all of the work, and the last holds none: nothing to split
     expect(weightDividersOf(statusesOf([5]))).toEqual([]);
     expect(weightDividersOf(statusesOf([]))).toEqual([]);
   });
@@ -46,7 +45,6 @@ describe('usm weight split', () => {
       { statusId: 'w0', weight: 3 },
       { statusId: 'w1', weight: 6 },
     ]);
-    // a ratio is rewritten as parts of 10, and the lines left between parts snap to the nearest
     expect(weightChangesOf(statusesOf([1, 1, 1]), [4, 6.666666666666667])).toEqual([
       { statusId: 'w0', weight: 4 },
       { statusId: 'w1', weight: 3 },

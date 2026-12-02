@@ -62,9 +62,7 @@ describe('the devices of the app view', () => {
   it('draws a device smaller only when it does not fit, in whole percents', () => {
     expect(deviceZoom({ width: 393, height: 852 }, { width: 1000 })).toBe(1);
     expect(deviceZoom({ width: 2560, height: 1440 }, { width: 1050 })).toBe(0.41);
-    // A demo fits the height of the tab as well.
     expect(deviceZoom({ width: 393, height: 852 }, { width: 1400, height: 700 })).toBe(0.82);
-    // Nothing measured yet (no layout): drawn at its size.
     expect(deviceZoom({ width: 393, height: 852 }, { width: Number.NaN })).toBe(1);
   });
 });

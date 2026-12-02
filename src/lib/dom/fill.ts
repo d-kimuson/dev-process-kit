@@ -1,4 +1,3 @@
-/** What a field is set to: the text typed into it (or the option picked), or whether a box is checked. */
 export type FieldValue = string | boolean;
 
 const matches = (root: ParentNode, selector: string): readonly Element[] => {
@@ -46,13 +45,6 @@ const fillOne = (element: Element, value: FieldValue): boolean => {
   return false;
 };
 
-/**
- * Fills `root`'s fields as a user would: each selector's matches get the
- * value (a field's text, the option of a select, the radio of that value, a
- * checkbox's state, or the text of any other element) and hear `input` and
- * `change`, so the page reacts as to typing. Returns the selectors that
- * matched nothing.
- */
 export const fillFields = (root: ParentNode, fill: Readonly<Record<string, FieldValue>>): readonly string[] => {
   const missed: string[] = [];
   for (const [selector, value] of Object.entries(fill)) {

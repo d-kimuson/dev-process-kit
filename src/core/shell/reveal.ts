@@ -1,13 +1,9 @@
-/**
- * Finds the element a change is about and draws the reader's eye to it: the
- * scrollers around it bring it into view and it glows for a few seconds.
- */
 import { composedAncestors, queryAllDeep } from '../../lib/dom/deep';
 import { revealInlineWithin, revealWithin } from '../../lib/dom/scroll';
 
 /**
- * Marks the element that stands for a `type:id` target, wherever a template or
- * the author rendered it. Space-separated when it shows several targets.
+ * Marks the element that stands for a `type:id` target. Space-separated when it
+ * shows several targets.
  */
 export const TARGET_ATTRIBUTE = 'data-dpk-target';
 
@@ -18,11 +14,6 @@ const REVEAL_MARGIN = 48;
 
 const isShown = (element: Element): boolean => element.getClientRects().length > 0;
 
-/**
- * The element marked as `ref` below `host`, across shadow roots. A marked
- * element wins over a `data-dpk-comment` button for the same target, and a
- * shown one over a hidden one.
- */
 export const findTarget = (host: Element, ref: string): Element | null => {
   // Compared as tokens rather than with `~=` in a selector: no escaping of the ref to get right.
   const marked = queryAllDeep(host, `[${TARGET_ATTRIBUTE}]`).filter((element) =>
@@ -43,8 +34,8 @@ const scrolls = (element: Element, axis: 'x' | 'y'): boolean => {
 };
 
 /**
- * Scrolls each scroller between `host` and `element`, innermost first. Not
- * `scrollIntoView`: that also scrolls a page that embeds this one in an iframe.
+ * Not `scrollIntoView`: that also scrolls a page that embeds this one in an
+ * iframe.
  */
 export const revealTarget = (host: Element, element: Element): void => {
   for (const ancestor of composedAncestors(element, host)) {
@@ -57,7 +48,6 @@ const RING = 'color-mix(in srgb, var(--dpk-accent) 45%, transparent)';
 const ON = { outline: '2px solid var(--dpk-accent)', outlineOffset: '3px' };
 const OFF = { outline: '2px solid transparent', outlineOffset: '3px' };
 
-/** A ring around the box that pulses twice, then fades. */
 const boxGlow = (still: boolean): Keyframe[] =>
   still
     ? [{ ...ON }, { ...ON, offset: 0.85 }, { ...OFF }]
@@ -87,8 +77,8 @@ const svgGlow = (still: boolean): Keyframe[] =>
       ];
 
 /**
- * A few seconds of glow. An animation rather than a class, so it reaches into
- * any shadow root without a stylesheet there, and leaves nothing behind.
+ * An animation rather than a class, so it reaches into any shadow root without
+ * a stylesheet there, and leaves nothing behind.
  */
 export const highlightTarget = (element: Element): void => {
   if (typeof element.animate !== 'function') return;

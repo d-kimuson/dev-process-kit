@@ -13,15 +13,6 @@ import { itemKey, itemLabel, itemTargetValue, parseItemRef, uniqueItems, type Co
 const ITEM_SELECTOR = '[data-dpk-item]';
 const HEADING_SELECTOR = 'h1, h2, h3, h4, h5, h6, summary, caption, legend';
 
-/**
- * `<dpk-commentable>` — wraps author markup to make its marked parts
- * ("data-dpk-item" elements) comment targets, without owning their layout:
- * the markup stays the author's, this element only slots it.
- *
- * Right-click a marked element and choose "Review comment", the same
- * tooltip-like composer every diagram and `dpk-formal-spec` opens — one
- * shared mechanism instead of a bar-style trigger button of its own.
- */
 export class DpkCommentable extends LitElement {
   static override styles: CSSResultGroup = [
     tokens,
@@ -93,10 +84,6 @@ export class DpkCommentable extends LitElement {
     this.#commentPopover.sync(this.renderRoot.querySelector<HTMLElement>('.comment-pop'));
   }
 
-  /**
-   * The right-click menu's "Review comment" item: offered whenever the
-   * resolved target matches one of this element's own `commentTargets`.
-   */
   getContextMenuItems(request: ContextMenuRequest): readonly ContextMenuGroup[] | null {
     const group = reviewCommentMenuGroup(
       request.target,
@@ -107,14 +94,12 @@ export class DpkCommentable extends LitElement {
     return group === null ? null : [group];
   }
 
-  /** Marked elements are the author's own light DOM, so the anchor is looked up there, not in the shadow root. */
   #openCommentPopover(ref: string, label: string): void {
     const anchor = this.querySelector<Element>(`[data-dpk-target="${CSS.escape(ref)}"]`);
     if (anchor === null) return;
     this.#commentPopover.open(ref, anchor, label);
   }
 
-  /** There is no board here: an enclosing template saves the comment, cancelling the event once it has. */
   #submitComment(target: string, body: string): boolean {
     return !this.dispatchEvent(
       new CustomEvent('dpk-comment-submit', {
@@ -158,7 +143,6 @@ export class DpkCommentable extends LitElement {
     this.#syncTargets();
   }
 
-  /** Marks each item's own element with the attribute the context menu and the popover anchor lookup use. */
   #applyTargetAttributes(): void {
     const next = new Set(this.#items.map((item) => item.element));
     for (const element of this.#markedElements) if (!next.has(element)) element.removeAttribute('data-dpk-target');

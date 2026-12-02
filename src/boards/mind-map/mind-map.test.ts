@@ -77,13 +77,10 @@ describe('mind map data', () => {
       left: { x: 0, y: (payment?.height ?? 0) / 2 },
       right: { x: payment?.width, y: (payment?.height ?? 0) / 2 },
     });
-    // payment is a right-branch topic: the edge from its parent leaves the
-    // parent's right port and arrives on payment's left port.
     expect(parsed.edges.find((edge) => edge.id === 'payment')).toMatchObject({
       fromPort: 'right',
       toPort: 'left',
     });
-    // mail is a left-branch topic: the opposite pair.
     expect(parsed.edges.find((edge) => edge.id === 'mail')).toMatchObject({
       fromPort: 'left',
       toPort: 'right',
@@ -96,9 +93,7 @@ describe('mind map data', () => {
         .nodes.filter((node) => node.depth === 1)
         .map((node) => [node.id, node.side]),
     );
-    // mail is authored left (1 leaf); payment (3 leaves) goes right; stock and ui fill the lighter side.
     expect(sides).toEqual({ payment: 'right', stock: 'left', ui: 'left', mail: 'left' });
-    // Descendants inherit the side of their main topic.
     expect(data().nodes.find((node) => node.id === 'reserve')?.side).toBe('left');
   });
 
@@ -262,10 +257,7 @@ describe('mind map layout', () => {
   });
 
   it('keeps every branch anchored on its own side after a drag re-routes the map generically', () => {
-    // A drag anywhere on the map replaces `layoutMindMap`'s own routing with
-    // the shared `applyPositionOverrides` (see `BoardCanvasElement#applyPositions`),
-    // which knows nothing about a mind map's left/right fan and falls back to
-    // plain node ports — this is what regressed without them (#127).
+    // A drag reroutes through the shared `applyPositionOverrides`, which knows nothing about the left/right fan.
     const visible = visibleMindMap(data(), null, new Set());
     const overrides = new Map([['refund', { x: 999, y: 999 }]]);
     const rerouted = applyPositionOverrides(layout, overrides, visible.nodes, visible.edges);
@@ -347,7 +339,6 @@ describe('<dpk-board-mind-map>', () => {
     expect(cls('retry')).toContain('is-related');
     expect(cls('checkout')).toContain('is-related');
     expect(cls('stock')).toContain('is-dimmed');
-    // The map itself is the detail: no panel opens under the canvas.
     expect(element.renderRoot.querySelector('.diagram-details')).toBeNull();
   });
 
@@ -383,7 +374,6 @@ describe('<dpk-board-mind-map>', () => {
 
   it('records a new subtopic through the hosting template and selects it', async () => {
     const element = await mount();
-    // Stand-in for the page: accept, then hand the recorded action back.
     element.addEventListener('dpk-element-action', (event) => {
       if (!(event instanceof CustomEvent)) return;
       event.preventDefault();

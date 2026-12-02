@@ -31,8 +31,6 @@ import {
   type TodoStatus,
 } from './model';
 
-/* ----------------------------------------------------------------- labels */
-
 export const taskStatusLabel = (m: TaskBoardMessages, status: TaskStatus): string => {
   switch (status) {
     case 'working':
@@ -64,8 +62,6 @@ export const memberKindLabel = (m: TaskBoardMessages, kind: MemberKind): string 
 
 const assigneeName = (m: TaskBoardMessages, state: TaskBoardState, assignee: string | null): string =>
   assignee === null ? m.unassigned : (findMember(state, assignee)?.name ?? assignee);
-
-/* ------------------------------------------------------------ review rail */
 
 export const taskBoardTitle = (state: TaskBoardState): string =>
   state.title === '' ? 'Task Context Board' : state.title;
@@ -199,12 +195,9 @@ export const taskBoardCommentTargets = (
 /** The board is one page: nothing to resolve. */
 export const resolveTaskBoardNavigation = (_state: TaskBoardState, navigation: Navigation): Navigation => navigation;
 
-/* ------------------------------------------------------------- view data */
-
 /** How many notes are attached to a target, e.g. `todo:write-tests`. */
 export type CommentCount = (target: string) => number;
 
-/** What the reader has done with a question so far. */
 export type QuestionReply = 'none' | 'approve' | 'answer';
 
 export type QuestionViewModel = {
@@ -216,9 +209,7 @@ export type QuestionViewModel = {
   /** Without one (a blocking question only) there is nothing to approve: the reader answers. */
   readonly assumption: string | null;
   readonly reply: QuestionReply;
-  /** Approved, or answered with more than blanks. */
   readonly resolved: boolean;
-  /** The answer being written. */
   readonly draft: string;
   readonly comments: number;
 };
@@ -230,7 +221,6 @@ export type QuestionsViewModel = {
   readonly provisional: readonly QuestionViewModel[];
   readonly resolved: number;
   readonly total: number;
-  /** Not replied to yet. */
   readonly open: number;
   /** Blockers not replied to yet: while any is left, the agent is stuck. */
   readonly blockingOpen: number;
@@ -278,7 +268,6 @@ export type TodoViewModel = {
   readonly title: string;
   readonly note: string | null;
   readonly reason: string | null;
-  /** The design doc it belongs to, when the agent linked one. */
   readonly design: { readonly id: string; readonly title: string } | null;
   readonly status: TodoStatus;
   readonly statusLabel: string;
@@ -289,14 +278,12 @@ export type TodoViewModel = {
   readonly editable: boolean;
   readonly proposal: ProposalState;
   readonly added: boolean;
-  /** The reader changed its status in this draft. */
   readonly changed: boolean;
   readonly comments: number;
   /** `data-grill-questions` for it, when it names any of the page's questions. */
   readonly questions?: string;
 };
 
-/** The whole board, or only the todos people have. */
 export type TodoFilter = 'all' | 'human';
 
 export type TodoProgress = {
@@ -305,15 +292,12 @@ export type TodoProgress = {
   readonly label: string;
 };
 
-/** A column's tone, the same one its status pill uses: grey to do, blue moving, red stuck, green done. */
 export type TaskLaneTone = 'gray' | 'blue' | 'red' | 'green';
 
-/** One column of the Tasks board: a status and the todos that stand in it. */
 export type TaskLaneViewModel = {
   readonly status: TodoStatus;
   readonly label: string;
   readonly tone: TaskLaneTone;
-  /** The todos in it, in the agent's order. */
   readonly cards: readonly TodoViewModel[];
 };
 
@@ -339,7 +323,6 @@ const LANE_TONES: Readonly<Record<TodoStatus, TaskLaneTone>> = {
   done: 'green',
 };
 
-/** A card on the design doc: one todo of its group and where it stands. */
 export type DesignTaskViewModel = {
   readonly id: string;
   readonly title: string;
@@ -352,36 +335,25 @@ export type DesignTaskViewModel = {
 export type DesignViewModel = {
   readonly id: string;
   readonly title: string;
-  /** The doc itself, as Markdown. */
   readonly body: string | null;
-  /** The todos this doc groups, in the agent's order. */
   readonly tasks: readonly DesignTaskViewModel[];
   readonly comments: number;
-  /** `data-grill-questions` for it, when it names any of the page's questions. */
   readonly questions?: string;
 };
 
-/** The design docs as their own tab: one doc, many tasks. */
 export type DesignListItemViewModel = {
   readonly id: string;
   readonly title: string;
-  /** How many todos the doc groups. */
   readonly taskCount: number;
 };
 
 export type DesignsViewModel = {
-  /** The left-hand index, in the agent's order. */
   readonly items: readonly DesignListItemViewModel[];
   /** The doc whose body is open, or `null` when the board has no doc. */
   readonly selected: DesignViewModel | null;
 };
 
-/**
- * The design docs as their own tab: the list of titles on the left, the open
- * doc on the right. `selectedId` is the reader's view state; when it names no
- * doc (the first render, or a doc the agent has since removed), the first doc
- * opens instead.
- */
+/** The selected doc is view state; a doc the agent has since removed falls back to the first. */
 export const presentDesigns = (
   m: TaskBoardMessages,
   state: TaskBoardState,
@@ -449,12 +421,6 @@ const presentTodo = (
   };
 };
 
-/**
- * The todo list as a board: one column per status, read left to right, each
- * todo a card in the column it stands in. A proposal is a card in the column
- * its status puts it in, marked "?" until the reader accepts or declines it;
- * an accepted one is a regular todo from then on.
- */
 export const presentTasks = (
   m: TaskBoardMessages,
   state: TaskBoardState,
@@ -492,13 +458,9 @@ export const presentTasks = (
   };
 };
 
-/** A URL opens in a new tab; anything else is a path the reader copies. */
 export type OutputLocation = { readonly kind: 'url'; readonly host: string } | { readonly kind: 'path' };
 
-/**
- * A URL has a scheme followed by `//` (`https://`, `file://`). A drive letter
- * (`C:\work`) or a relative path does not, so it stays a path.
- */
+/** Only a scheme followed by `//` is a URL; a drive letter (`C:\work`) stays a path. */
 export const outputLocation = (href: string): OutputLocation => {
   if (!/^[a-z][a-z\d+.-]*:\/\//i.test(href)) return { kind: 'path' };
   try {
@@ -510,7 +472,6 @@ export const outputLocation = (href: string): OutputLocation => {
 
 export type OutputViewModel = {
   readonly id: string;
-  /** The label, or the href itself when there is none. */
   readonly title: string;
   /** A label was given, so the href is shown on its own line too. */
   readonly labelled: boolean;
@@ -518,7 +479,6 @@ export type OutputViewModel = {
   readonly kind: string | null;
   readonly description: string | null;
   readonly place: OutputLocation;
-  /** `data-grill-questions` for it, when it names any of the page's questions. */
   readonly questions?: string;
 };
 

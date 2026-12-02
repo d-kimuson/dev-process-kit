@@ -1,8 +1,3 @@
-/**
- * The effects behind a template's color scheme: the reader's persisted toggle,
- * and the environment it follows otherwise. The decision itself is the pure
- * `resolveColorScheme` / `toggledPreference`.
- */
 import type { ReactiveController, ReactiveControllerHost } from 'lit';
 
 import { defaultJsonStore, memoryJsonStore, type JsonStore } from '../../lib/dom/json-store';
@@ -75,7 +70,6 @@ export class ColorSchemeController implements ReactiveController {
     this.#apply(toggledPreference(this.#sources(authored)));
   }
 
-  /** The reader's outright pick (the settings' two options), persisted like the toggle. */
   pick(authored: ColorScheme | null, scheme: ColorScheme): void {
     this.#apply(pickedPreference(this.#sources(authored), scheme));
   }

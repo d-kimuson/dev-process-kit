@@ -49,15 +49,8 @@ import { renderUiNoteBadges, renderUiNotesPop, type UiNotesView } from './ui-not
 
 export { VIEWPORT_MIN_HEIGHT, VIEWPORT_WIDTH } from './frame-size';
 
-/**
- * How the stage is lifted over the page into the top layer: maximized (the
- * scenario's stage across the tab) or a demo (the app view's browser alone,
- * edge to edge). `height` is what the stage took in the page: a placeholder
- * keeps it, so the page behind neither reflows nor scrolls.
- */
 export type StageLift = { readonly mode: 'maximized' | 'demo'; readonly height: number };
 
-/** The app view's devices: the reader's pick for each class, and how much smaller the one on stage is drawn. */
 export type StageDevices = {
   readonly choice: DeviceChoice;
   readonly zoom: number;
@@ -65,43 +58,27 @@ export type StageDevices = {
 };
 
 export type StageOptions = {
-  /** Whether the light DOM holds markup for the preview (else a placeholder is shown). */
   readonly hasPreviewContent: (previewId: string) => boolean;
-  /** The address a preview's mock shows through `data-url`, by preview id. */
   readonly previewUrls: ReadonlyMap<string, string>;
-  /** Set while the stage fills the tab. */
   readonly lift: StageLift | null;
-  /** Maximizes the stage, or restores it when it already fills the tab (the scenario view). */
   readonly onToggleMaximize: () => void;
-  /** Starts the demo, or ends it (the app view). */
   readonly onToggleDemo: () => void;
-  /** A wheel over the lifted stage, which must not scroll the hidden page. */
   readonly onLiftedWheel: (event: WheelEvent) => void;
-  /** The browser the app view runs its web page in; `null` for any other frame. */
   readonly browser: Omit<BrowserFrame, 'preview' | 'hasContent' | 'viewport' | 'window' | 'demo'> | null;
-  /** Set in the app view, where a screen runs in a window of a fixed size; `null` in the scenario view. */
   readonly devices: StageDevices | null;
-  /** The device picker's own select state. */
   readonly deviceSelect: SelectController;
-  /** Commenting on the UI: the mode, the pins and the composer. */
   readonly uiComment: UiCommentView;
-  /** The notes kept on the elements on screen, as badges. */
   readonly uiNotes: UiNotesView;
-  /** What the reader can make the screens on stage do, and their menu. */
   readonly actions: ActionsMenuView;
-  /** Pointer events on the canvas, read by the element while the reader comments on the UI. */
   readonly canvasEvents: {
     readonly click: (event: MouseEvent) => void;
     readonly pointermove: (event: PointerEvent) => void;
     readonly pointerleave: () => void;
-    /** A wheel over the sheet that takes the pointer while the reader comments on the UI. */
     readonly wheel: (event: WheelEvent) => void;
-    /** A row of panes scrolled sideways: what is drawn over it follows. */
     readonly scroll: () => void;
   };
 };
 
-/** The panes of what is on stage, a screen's renditions as tabs, and the parked slots. */
 export const renderStage = (
   context: ViewRenderContext<PrototypeState>,
   m: PrototypeMessages,
@@ -284,7 +261,6 @@ const DEVICE_ICONS = {
   desktop: lucide(Monitor),
 } as const satisfies Record<DeviceClass, () => TemplateResult>;
 
-/** Who uses the page and its title, above the frame like the top of a real screen spec. */
 const renderPageHead = (m: PrototypeMessages, heading: PageHeading): TemplateResult => {
   return html`<div class="page-head">
     ${
@@ -298,7 +274,6 @@ const renderPageHead = (m: PrototypeMessages, heading: PageHeading): TemplateRes
   </div>`;
 };
 
-/** The scene around the previews, read just before looking at them. */
 const renderSituation = (m: PrototypeMessages, situation: string): TemplateResult => {
   return html`<aside class="situation">
     <span class="situation-label">${m.situation}</span>
@@ -306,7 +281,6 @@ const renderSituation = (m: PrototypeMessages, situation: string): TemplateResul
   </aside>`;
 };
 
-/** The renditions of one screen pane; switching one keeps what the other panes show. */
 const renderPreviewTabs = (
   context: ViewRenderContext<PrototypeState>,
   frames: StageFrames,
@@ -327,10 +301,6 @@ const renderPreviewTabs = (
   </div>`;
 };
 
-/**
- * Above a pane side by side: which screen of the product it is, with its
- * renditions to switch between, or the label of a material at hand.
- */
 const renderPaneHead = (
   context: ViewRenderContext<PrototypeState>,
   frames: StageFrames,
@@ -347,10 +317,6 @@ const renderPaneHead = (
   </div>`;
 };
 
-/**
- * The device the app view runs the screen on, among the common ones of its
- * class, and how much smaller it is drawn when it is wider than the stage.
- */
 const renderDevicePicker = (
   m: PrototypeMessages,
   device: DevicePreset,
@@ -374,14 +340,12 @@ const renderDevicePicker = (
   </span>`;
 };
 
-/** The app view's demo: the browser alone across the tab, as if the reader were using the app. */
 const renderDemoToggle = (m: PrototypeMessages, onToggle: () => void): TemplateResult => {
   return html`<button class="dpk-btn stage-demo" type="button" title=${m.demoHint} @click=${onToggle}>
     ${iconPlay()} ${m.demo}
   </button>`;
 };
 
-/** One button both maximizes the stage within the tab and restores it, like a diagram's. */
 const renderMaximizeToggle = (m: PrototypeMessages, maximized: boolean, onToggle: () => void): TemplateResult => {
   return html`<button
     class="dpk-btn stage-maximize"
@@ -399,12 +363,7 @@ export const renderFrame = (
   m: PrototypeMessages,
   preview: PrototypePreview,
   hasContent: boolean,
-  /**
-   * The address the mock's `data-url` shows, by preview id: a mock that moves
-   * within its own screen (a query, a tab) sets it on its preview's element.
-   */
   previewUrls: ReadonlyMap<string, string>,
-  /** The app view's window; `null` in the scenario view, where the frame is as tall as its content. */
   frameWindow: FrameWindow | null = null,
 ): TemplateResult => {
   return html`
@@ -443,7 +402,6 @@ export const renderFrame = (
   `;
 };
 
-/** A received message: subject, the sender's avatar and the envelope rows, above the body. */
 const renderMailHeader = (header: MailHeader): TemplateResult => {
   return html`<header class="dpk-received-mail">
     ${header.subject === undefined ? nothing : html`<h3 class="dpk-received-mail-subject">${header.subject}</h3>`}
@@ -466,13 +424,10 @@ const renderMailHeader = (header: MailHeader): TemplateResult => {
   </header>`;
 };
 
-/** The phone's status bar: the time; the atom draws the camera and the signal. */
 const renderStatusBar = (): TemplateResult => html`<div class="dpk-status-bar"><span>9:41</span></div>`;
 
 /**
- * Every declared preview except the one on screen needs a slot somewhere in
- * this shadow root, otherwise its light DOM element would fall back to the
- * generic `slot="preview"` bucket and show up as an orphan.
+ * Every declared preview except the one on screen needs a slot here, else its light DOM element falls into the generic `slot="preview"` bucket and shows as an orphan.
  */
 export const renderParkedPreviews = (state: PrototypeState, shownIds: readonly string[]): TemplateResult => {
   const declared = [

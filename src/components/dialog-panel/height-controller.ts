@@ -1,8 +1,3 @@
-/**
- * The effects behind the panel's resize grip: the pointer drag and the keys.
- * The heights themselves come from the pure `draggedPanelHeight` /
- * `keyedPanelHeight`. The height is view state: it lasts for the page load.
- */
 import type { ReactiveController, ReactiveControllerHost } from 'lit';
 
 import { draggedPanelHeight, keyedPanelHeight } from './model';
@@ -24,9 +19,7 @@ export type PanelGripHandlers = {
 
 export class PanelHeightController implements ReactiveController {
   readonly #host: ReactiveControllerHost;
-  /** The panel's current rendered height, for a drag or a key to start from. */
   readonly #measure: () => number;
-  /** The reader's height, or `null` while the panel's own sizing applies. */
   #height: number | null = null;
   #drag: DragState = IDLE;
 

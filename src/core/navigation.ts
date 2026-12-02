@@ -24,11 +24,7 @@ export const formatHash = (navigation: Navigation): string => {
   return serialized.length === 0 ? '' : `#${serialized}`;
 };
 
-/**
- * Applies a patch. With a `hierarchy` (outermost key first), naming a level
- * also drops the deeper levels the patch leaves out: a step that belonged to
- * the previous story must not pull the reader back there.
- */
+/** With a `hierarchy` (outermost key first), naming a level also drops the deeper levels the patch leaves out: a step of the previous story must not pull the reader back there. */
 export const patchNavigation = (
   navigation: Navigation,
   patch: NavigationPatch,

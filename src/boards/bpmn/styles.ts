@@ -24,8 +24,6 @@ export const bpmnStyles = css`
     --bpmn-hue-4: var(--dpk-accent);
   }
 
-  /* ---- pools and lanes (drawn behind the graph) ---- */
-
   .bpmn-frames {
     position: absolute;
     inset: 0;
@@ -105,7 +103,6 @@ export const bpmnStyles = css`
     letter-spacing: 0.14em;
   }
 
-  /* A pool without lanes is a single row: its name reads across, on a header chip at its start. */
   .bpmn-pool.is-black-box .bpmn-pool-head {
     width: auto;
     min-width: 36px;
@@ -133,8 +130,6 @@ export const bpmnStyles = css`
     background: color-mix(in srgb, var(--bpmn-hue) 20%, var(--dpk-paper-raised));
   }
 
-  /* ---- nodes ---- */
-
   .bpmn-node {
     position: absolute;
     display: grid;
@@ -153,7 +148,6 @@ export const bpmnStyles = css`
     overflow: visible;
   }
 
-  /* Each node paints from one tone: its outline, its marks and a tint of its fill. */
   .bpmn-shape {
     --bpmn-tone: var(--bpmn-line);
     --bpmn-fill: 8%;
@@ -240,7 +234,6 @@ export const bpmnStyles = css`
     stroke: none;
   }
 
-  /* A task type icon sits on a chip in the type's own colour. */
   .task-icon {
     --bpmn-tone: var(--dpk-ink-soft);
   }
@@ -362,8 +355,6 @@ export const bpmnStyles = css`
     outline: none;
   }
 
-  /* ---- flows ---- */
-
   .bpmn-flow {
     --d-edge-line: var(--bpmn-line);
     --d-edge-paper: var(--dpk-paper-raised);
@@ -381,9 +372,6 @@ export const bpmnStyles = css`
     --d-edge-line: var(--dpk-green);
   }
 
-  /* A selected flow takes the accent in one place: the line must read the
-     same variable as its head, or the base selected rule leaves them two
-     colours. It comes after the kind colours so a selected message wins too. */
   .bpmn-flow.is-selected {
     --d-edge-line: var(--dpk-blue);
   }

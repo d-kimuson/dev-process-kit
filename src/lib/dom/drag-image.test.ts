@@ -62,7 +62,6 @@ describe('setCompositeDragImage', () => {
     expect(copies[1]?.querySelector('p')).not.toBeNull();
     expect(copies[1]?.getAttribute('style')).toContain('top: 40px');
 
-    // the picture is gone once the browser took it
     vi.runAllTimers();
     expect(image.isConnected).toBe(false);
   });

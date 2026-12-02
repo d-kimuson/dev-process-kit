@@ -1,11 +1,3 @@
-/**
- * `<dpk-code-group>` — several code variants under one frame, with tabs.
- *
- * The data is one object (`data` property) or a `script[type="application/json"]`
- * child: `label` names the block, and `variants` are the tabs (`label`,
- * `language`, `code`). One copy button copies the active variant. The frame and
- * token colors are the same styles `dpk-code` uses.
- */
 import {
   LitElement,
   css,
@@ -136,8 +128,6 @@ export class DpkCodeGroup extends LitElement {
         this.requestUpdate();
       }
     });
-    // A parser-created element connects before its children exist; the observer catches a
-    // later insert, and this catches the children the parser adds right after connecting.
     queueMicrotask(() => {
       if (this.#group !== null || this.#error !== null) return;
       const result = readJsonChild(this, parseCodeGroupData);

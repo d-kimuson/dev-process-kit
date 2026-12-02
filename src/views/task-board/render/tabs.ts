@@ -2,21 +2,15 @@ import { html, nothing, type TemplateResult } from 'lit';
 
 import type { TaskBoardMessages } from '../messages';
 
-/**
- * The main area's sections, one at a time: the design docs, what the agent
- * asks, and the work itself as a board.
- */
 export const BOARD_TABS = ['designs', 'questions', 'tasks'] as const;
 export type BoardTab = (typeof BOARD_TABS)[number];
 
 export type TabCounts = {
-  /** Questions not replied to yet. */
   readonly questions: number;
   /** A blocker is still open: the agent is stuck until the reader answers. */
   readonly alert: boolean;
 };
 
-/** Where an arrow, Home or End key moves the selection; `null` for any other key. */
 export const tabAfterKey = (current: BoardTab, key: string): BoardTab | null => {
   const index = BOARD_TABS.indexOf(current);
   const last = BOARD_TABS.length - 1;

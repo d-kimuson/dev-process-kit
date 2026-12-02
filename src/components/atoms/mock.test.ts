@@ -5,13 +5,6 @@ import { afterEach, describe, expect, it } from 'vitest';
 
 import { ensurePaperFont, mockAtom } from './mock';
 
-/**
- * `mockAtom` is pure CSS (no presentation-derivation logic of its own), so the
- * only thing worth guarding at this layer is that each class a mock is built
- * from is still declared in the stylesheet — a cheap trip wire against a typo
- * or an accidental deletion while editing the sheet. Real rendering is
- * verified in the browser via the sample catalog (see `lp/index.html`).
- */
 describe('mockAtom', () => {
   const css = mockAtom.cssText;
 
@@ -39,12 +32,10 @@ describe('mockAtom', () => {
 
   it('declares the terminal atom, sharing the browser bar chrome, and its color roles', () => {
     expect(css).toContain('.dpk-terminal');
-    // The title bar (and its traffic lights) is shared with .dpk-browser-frame-bar.
     expect(css).toContain('.dpk-browser-frame-bar, .dpk-terminal-bar');
     expect(css).toContain('.dpk-terminal-title');
     expect(css).toContain('.dpk-terminal-body');
     expect(css).toContain('.dpk-terminal-prompt');
-    // The "$" is drawn by CSS, so authors write "user@host" and never the "$" itself.
     expect(css).toMatch(/\.dpk-terminal-prompt\)::after\s*{\s*content: ' \$';/);
     expect(css).toContain('.dpk-terminal-command');
     expect(css).toContain('.dpk-terminal-output');
@@ -57,17 +48,10 @@ describe('mockAtom', () => {
     expect(css).toContain(".dpk-paper[data-lines='ruled']");
     expect(css).toContain('.dpk-paper-signoff');
     expect(css).toContain("font-family: 'Klee One', 'Caveat'");
-    // The CSS text itself never requests the font: it only reads the font-family.
-    // ensurePaperFont() (tested below) is what asks the document for it.
     expect(css).not.toMatch(/@import|fonts\.googleapis|fonts\.gstatic/);
   });
 });
 
-/**
- * `ensurePaperFont` is a document-level side effect (not CSS), so it is
- * guarded separately from the stylesheet trip wires above: it must ask for
- * the webfont only when `.dpk-paper` is actually on the page, and only once.
- */
 describe('ensurePaperFont', () => {
   afterEach(() => {
     document.head.innerHTML = '';
