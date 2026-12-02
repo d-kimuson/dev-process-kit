@@ -4,6 +4,7 @@ import { safeParse } from 'valibot';
 import type { HandoffOutcome } from './claude-handoff';
 import type { DraftController } from './controller';
 import type { Locale } from './i18n';
+import type { PageRoot } from './page-root';
 import type {
   BoundSettingsSection,
   SettingsSection,
@@ -351,8 +352,10 @@ export abstract class ViewElement<S, Surface = ViewRenderContext<S>> extends Lit
     area: () => this.#menuArea(),
     persistKey: () => (this.storage === 'off' || this.storage === 'memory' ? null : this.#persistedName),
   });
-  constructor() {
+  /** `root` is given by a root that holds pages; a view has none. */
+  constructor(root: (() => PageRoot<S>) | null = null) {
     super();
+    this.#rootOf = root;
     this.logOpen = false;
     // A hover card the CSS draws for a button beside the window's edge is
     // measured here and nudged back inside: the stylesheet decides where it
@@ -383,7 +386,7 @@ export abstract class ViewElement<S, Surface = ViewRenderContext<S>> extends Lit
               this.notesOpen && this.#review?.host.section === 'questions'
                 ? openQuestionOf(this.#grill, this.#grillOpen)
                 : null,
-              (mark, token) => this.grillRefsOf(mark, token),
+              (mark, token) => this.#root?.grillRefsOf(mark, token) ?? [token],
             ),
       open: (questionId) => this.#openQuestion(questionId),
       labelOf: (binding) => coreMessages(this.locale).grillOpen(`${binding.ref} · ${binding.title}`),
@@ -429,12 +432,17 @@ export abstract class ViewElement<S, Surface = ViewRenderContext<S>> extends Lit
   #textSubmit = new TextSubmitKeyController(this);
   #definition: { readonly locale: Locale; readonly value: ViewDefinition<S> } | undefined;
 
+  readonly #rootOf: (() => PageRoot<S>) | null;
   readonly #draftHost = new DraftHostController<S>(this, {
     hosted: () => this.#boardId !== null,
     storageKey: () => this.storageKey ?? null,
     storage: () => this.storage,
     facade: () => this.#facadeSource(),
   });
+
+  get #root(): PageRoot<S> | null {
+    return this.#rootOf?.() ?? null;
+  }
 
   get #controller(): DraftController<S> | null {
     return this.#draftHost.draft;
@@ -447,10 +455,10 @@ export abstract class ViewElement<S, Surface = ViewRenderContext<S>> extends Lit
   readonly #baseData = new BaseDataController<S>({
     host: this,
     name: () => `<${this.tagName.toLowerCase()}>`,
-    script: () => this.scriptOf(BASE_SELECTOR),
+    script: () => this.#scriptOf(BASE_SELECTOR),
     parse: (input) => this.definition.parseBase(input),
     empty: () => this.definition.emptyBase(),
-    optional: () => this.baseOptional(),
+    optional: () => this.#root?.baseOptional ?? inDraftPage(this),
     onChange: (read) => this.#onBaseRead(read),
   });
   #unsubscribe: (() => void) | undefined;
@@ -474,10 +482,10 @@ export abstract class ViewElement<S, Surface = ViewRenderContext<S>> extends Lit
   /** A standalone view's side panel: its author's `slot="panel"` sections and what its boards hand it; a page's content has none. */
   readonly #panel = new PanelOwner(this, {
     persistKey: () => this.persistKey,
-    mode: () => (this.ownsPanel ? parsePanelMode(this.panel) : 'none'),
+    mode: () => (this.#ownsPanel ? parsePanelMode(this.panel) : 'none'),
     locale: () => this.locale,
     sections: () =>
-      this.ownsPanel
+      this.#ownsPanel
         ? Array.from(this.children).filter(
             (child) =>
               (hasRole(child, 'panel-section') && child.getAttribute('slot') === 'panel') ||
@@ -516,14 +524,14 @@ export abstract class ViewElement<S, Surface = ViewRenderContext<S>> extends Lit
     return this.#controller?.definition ?? this.definition;
   }
 
-  /** A standalone view owns a side panel; a page's content leaves it to its page, and the app to its pages. */
-  protected get ownsPanel(): boolean {
-    return this.#boardId === null;
+  /** A standalone view owns a side panel; a page's content leaves it to its page, and a page root to its pages. */
+  get #ownsPanel(): boolean {
+    return this.#root === null ? this.#boardId === null : this.#root.ownsPanel;
   }
 
   /** The boards inside reach the panel through this. */
   get [PANEL_HOST](): PanelHost | null {
-    return this.ownsPanel ? this.#panel : null;
+    return this.#ownsPanel ? this.#panel : null;
   }
 
   /** Whether the side panel is open. Setting it opens or closes it, as the reader would. */
@@ -575,7 +583,7 @@ export abstract class ViewElement<S, Surface = ViewRenderContext<S>> extends Lit
 
   #syncPanelDetail(): void {
     const host =
-      this.providesPanelDetail && this.#controller ? (this.ownsPanel ? this.#panel : panelHostOf(this)) : null;
+      this.providesPanelDetail && this.#controller ? (this.#ownsPanel ? this.#panel : panelHostOf(this)) : null;
     if (host !== this.#detailHost) {
       this.#withdrawDetail?.();
       this.#detailHost = host;
@@ -595,9 +603,10 @@ export abstract class ViewElement<S, Surface = ViewRenderContext<S>> extends Lit
     host.showDetail(this, detail, open ? 'open' : this.panelDetailIntent);
   }
 
-  /** The panel the chrome's review and section launchers use: its own, or (for the app) the page shown's. */
-  protected settingsPanelHost(): PanelHost | null {
-    return this.ownsPanel ? this.#panel : null;
+  /** The panel the chrome's review and section launchers use: its own, or the one its page root names. */
+  #settingsPanelHost(): PanelHost | null {
+    if (this.#root !== null) return this.#root.settingsPanelHost();
+    return this.#ownsPanel ? this.#panel : null;
   }
 
   /** Whether the settings dialog is open. */
@@ -628,7 +637,7 @@ export abstract class ViewElement<S, Surface = ViewRenderContext<S>> extends Lit
 
   /** Hands the panel this element's review (the chrome's owner only), and redraws it while it shows. */
   #syncReview(): void {
-    const host = this.#boardId === null && this.#controller ? this.settingsPanelHost() : null;
+    const host = this.#boardId === null && this.#controller ? this.#settingsPanelHost() : null;
     const current = this.#review;
     if (current?.host !== host) {
       current?.withdraw();
@@ -690,7 +699,7 @@ export abstract class ViewElement<S, Surface = ViewRenderContext<S>> extends Lit
   }
 
   #renderPanelFrame(body: TemplateResult): TemplateResult {
-    if (!this.ownsPanel) return body;
+    if (!this.#ownsPanel) return body;
     return html`<dpk-internal-layout-panel class="dpk-panel-frame" .owner=${this.#panel}>
       ${body}
       <slot name="panel" slot="sections"></slot>
@@ -768,7 +777,7 @@ export abstract class ViewElement<S, Surface = ViewRenderContext<S>> extends Lit
       queueMicrotask(() => this.#start(attempt + 1));
       return;
     }
-    const pending = this.pendingStart();
+    const pending = this.#root?.pendingStart() ?? null;
     if (pending !== null) {
       void pending.then(() => this.#start(attempt));
       return;
@@ -1092,8 +1101,9 @@ export abstract class ViewElement<S, Surface = ViewRenderContext<S>> extends Lit
     return [];
   }
 
-  /** `null` when the template has no switches; a host that shows another element's settings overrides it. */
-  protected settingsSwitches(context: ViewRenderContext<S>): SettingsSwitches | null {
+  /** `null` when the template has no switches; a page root names those of the page it shows. */
+  #settingsSwitches(context: ViewRenderContext<S>): SettingsSwitches | null {
+    if (this.#root !== null) return this.#root.settingsSwitches(context);
     const settings = this.definition.settings?.(context.state);
     if (settings === undefined || settings.items.length === 0) return null;
     return { settings, flip: (input) => void this.dispatch(input) };
@@ -1191,7 +1201,7 @@ export abstract class ViewElement<S, Surface = ViewRenderContext<S>> extends Lit
    * the floating menu.
    */
   #renderTitleBar(context: ViewRenderContext<S>, regions: ShellRegions): TemplateResult {
-    const title = this.renderTitle(context);
+    const title = this.#renderTitle(context);
     const slotted = this.querySelector(':scope > [slot="header"]') !== null;
     const header = regions.header !== undefined && regions.header !== nothing;
     return html`<div class="dpk-title-bar" data-dpk-pick="content" ?hidden=${title === nothing && !header && !slotted}>
@@ -1203,12 +1213,9 @@ export abstract class ViewElement<S, Surface = ViewRenderContext<S>> extends Lit
     </div>`;
   }
 
-  /**
-   * The page's title at the head of the main column. A chrome owner that
-   * names the document elsewhere (the app, at the head of its pages) draws
-   * none here.
-   */
-  protected renderTitle(context: ViewRenderContext<S>): TemplateResult | typeof nothing {
+  /** The page's title at the head of the main column, unless its page root draws its own. */
+  #renderTitle(context: ViewRenderContext<S>): TemplateResult | typeof nothing {
+    if (this.#root?.titled === false) return nothing;
     // A long title ellipsizes; its `title` attribute has it whole.
     const title = this.definition.title(context.state);
     return html`<span class="dpk-brand" aria-hidden="true">${brandMark()}</span>
@@ -1249,7 +1256,7 @@ export abstract class ViewElement<S, Surface = ViewRenderContext<S>> extends Lit
         review: this.#renderReviewToggles(changeCount, commentCount),
         checkMode: this.#renderCheckModeToggle(),
         elementComment: this.#renderElementCommentToggle(),
-        notices: this.pageControlsInSidebar ? nothing : this.#renderNoticeBell(),
+        notices: this.#pageControlsInSidebar ? nothing : this.#renderNoticeBell(),
         panel: this.#renderPanelTools(messages),
         view: this.#renderViewTools(),
       },
@@ -1264,8 +1271,8 @@ export abstract class ViewElement<S, Surface = ViewRenderContext<S>> extends Lit
    * page's sidebar holds it.
    */
   #renderPanelTools(messages: CoreMessages): TemplateResult | typeof nothing {
-    const host = this.settingsPanelHost();
-    const gear = this.pageControlsInSidebar ? nothing : renderSettingsTrigger(messages, this.settingsTriggerIntents);
+    const host = this.#settingsPanelHost();
+    const gear = this.#pageControlsInSidebar ? nothing : renderSettingsTrigger(messages, this.settingsTriggerIntents);
     if (host === null) return gear;
     return html`<dpk-internal-layout-panel-launchers
         compact
@@ -1278,7 +1285,7 @@ export abstract class ViewElement<S, Surface = ViewRenderContext<S>> extends Lit
   /** Where sharing the draft stands, and the theme unless the page's sidebar holds it. */
   #renderViewTools(): TemplateResult | typeof nothing {
     const sync = this.#renderSyncStatus();
-    if (this.pageControlsInSidebar) return sync;
+    if (this.#pageControlsInSidebar) return sync;
     return html`${sync} ${this.#renderThemeToggle()}`;
   }
 
@@ -1294,8 +1301,8 @@ export abstract class ViewElement<S, Surface = ViewRenderContext<S>> extends Lit
    * Whether the page's own sidebar holds the notices, the settings gear and
    * the theme (see `renderPageControls`) instead of the floating menu.
    */
-  protected get pageControlsInSidebar(): boolean {
-    return false;
+  get #pageControlsInSidebar(): boolean {
+    return this.#root?.pageControlsInSidebar() ?? false;
   }
 
   /** The notices, the settings gear and the theme, for a sidebar that holds them. */
@@ -1316,7 +1323,7 @@ export abstract class ViewElement<S, Surface = ViewRenderContext<S>> extends Lit
     const sidebarHidden = regions.sidebarHidden === true || (!regions.sidebar && !this.hasSidebarContent());
     const layout = this.sidebarLayout;
     const otherSide = layout.side === 'left' ? 'right' : 'left';
-    const fill = this.mainLayout === 'fill';
+    const fill = this.#mainLayout === 'fill';
     const persistKey = this.storage === 'off' || this.storage === 'memory' ? null : this.#persistedName;
     const panes = {
       [layout.side]: {
@@ -1576,7 +1583,7 @@ export abstract class ViewElement<S, Surface = ViewRenderContext<S>> extends Lit
         width: NOTICE_LIST_SIZE.width,
         height: Math.min(NOTICE_LIST_SIZE.height, window.innerHeight - 96),
       },
-      this.pageControlsInSidebar ? { placement: 'right-end' } : undefined,
+      this.#pageControlsInSidebar ? { placement: 'right-end' } : undefined,
     );
   }
 
@@ -1921,7 +1928,7 @@ export abstract class ViewElement<S, Surface = ViewRenderContext<S>> extends Lit
     return html`<dpk-internal-layout-settings
       ?open=${context !== null}
       .locale=${this.locale}
-      .display=${context === null ? null : this.settingsSwitches(context)}
+      .display=${context === null ? null : this.#settingsSwitches(context)}
       .appearance=${context === null ? null : this.#settingsAppearance()}
       .sections=${context === null ? [] : this.#dialogSettingsSections(context)}
       .active=${this.#settingsSection}
@@ -1998,8 +2005,8 @@ export abstract class ViewElement<S, Surface = ViewRenderContext<S>> extends Lit
   }
 
   /** `flow` (default) pads it and scrolls; `fill` gives it the whole column edge to edge, without scrolling, for a canvas that pans inside. */
-  protected get mainLayout(): 'flow' | 'fill' {
-    return 'flow';
+  get #mainLayout(): 'flow' | 'fill' {
+    return this.#root?.mainLayout ?? 'flow';
   }
 
   protected hasSidebarContent(): boolean {
@@ -2076,7 +2083,7 @@ export abstract class ViewElement<S, Surface = ViewRenderContext<S>> extends Lit
       navigate: (patch, options) => this.navigate(patch, options),
       hashFor: (patch) => this.hashFor(patch),
       requestComment: (target) => this.requestComment(target),
-      brief: (snapshot) => this.buildBrief(snapshot),
+      brief: (snapshot) => this.#buildBrief(snapshot),
     };
   }
 
@@ -2101,7 +2108,7 @@ export abstract class ViewElement<S, Surface = ViewRenderContext<S>> extends Lit
     const base = this.#baseData.read();
     const board = this.#boardId !== null;
     // A board's questions, draft and hash are the page's.
-    this.#grill = board ? EMPTY_GRILL : this.readGrill();
+    this.#grill = board ? EMPTY_GRILL : this.#readGrill();
     this.#warnLegacyMemo();
     this.#navigation = board || this.hashMode === 'off' ? EMPTY_NAVIGATION : readNavigationFromHash();
     this.#boardLocale = this.locale;
@@ -2110,7 +2117,8 @@ export abstract class ViewElement<S, Surface = ViewRenderContext<S>> extends Lit
       base,
       grill: { grill: this.#grill, locale: this.locale },
       // A board's draft is the page's, and the page judges it.
-      settled: () => !board && this.#baseData.error === null && this.#grillError === null && this.draftSettled(),
+      settled: () =>
+        !board && this.#baseData.error === null && this.#grillError === null && (this.#root?.draftSettled() ?? true),
     });
     this.#subscribe();
     // The draft drops what the change log says the author handled.
@@ -2133,24 +2141,9 @@ export abstract class ViewElement<S, Surface = ViewRenderContext<S>> extends Lit
     );
   }
 
-  /** A page overrides it to look at its own children only, past the scripts of its boards. */
-  protected scriptOf(selector: string): Element | null {
-    return this.querySelector(selector);
-  }
-
-  /** A page the draft added has none until the agent writes it. */
-  protected baseOptional(): boolean {
-    return inDraftPage(this);
-  }
-
-  /** Waited for before the draft starts: a page waits for its boards. */
-  protected pendingStart(): Promise<void> | null {
-    return null;
-  }
-
-  /** A page waits for its boards and an app for its pages. */
-  protected draftSettled(): boolean {
-    return true;
+  /** A page root looks at its own children only, past the scripts of its pages. */
+  #scriptOf(selector: string): Element | null {
+    return this.#root === null ? this.querySelector(selector) : this.#root.scriptOf(selector);
   }
 
   /** Whether this root (never a board) owns `location.hash`; see `hash`. */
@@ -2158,23 +2151,25 @@ export abstract class ViewElement<S, Surface = ViewRenderContext<S>> extends Lit
     return this.hash === 'off' ? 'off' : 'auto';
   }
 
-  protected buildBrief(snapshot: ViewSnapshot<S>): string {
-    return buildAgentBrief(
+  #buildBrief(snapshot: ViewSnapshot<S>): string {
+    const own = buildAgentBrief(
       snapshot,
       this.controller.definition,
       FRAMEWORK_VERSION,
       this.#notices.log?.addressed ?? EMPTY_ADDRESSED,
     );
+    return this.#root?.brief(own, snapshot) ?? own;
   }
 
-  /** Without their script the page asks nothing; a page overrides it to ask its boards' questions as well. */
-  protected readGrill(): Grill {
+  /** Without their script the page asks nothing; a page root asks its pages' questions as well. */
+  #readGrill(): Grill {
     this.#grillError = null;
-    return this.parseGrillScript(this.scriptOf(GRILL_SELECTOR));
+    const own = this.#parseGrillScript(this.#scriptOf(GRILL_SELECTOR));
+    return this.#root?.grill(own, (script, source) => this.#parseGrillScript(script, source)) ?? own;
   }
 
   /** Reads one questions script; a malformed one is reported (named by `source`) and asks nothing. */
-  protected parseGrillScript(script: Element | null, source?: string): Grill {
+  #parseGrillScript(script: Element | null, source?: string): Grill {
     if (!script?.textContent || script.textContent.trim().length === 0) return EMPTY_GRILL;
     try {
       return parseGrill(JSON.parse(script.textContent));
@@ -2188,19 +2183,14 @@ export abstract class ViewElement<S, Surface = ViewRenderContext<S>> extends Lit
 
   protected refreshGrill(): void {
     if (this.#boardId !== null || !this.#controller) return;
-    this.#grill = this.readGrill();
+    this.#grill = this.#readGrill();
     this.#controller.setGrill({ grill: this.#grill, locale: this.locale });
     this.requestUpdate();
   }
 
-  /** A page reads a mark inside a board as that board's. */
-  protected grillRefsOf(_mark: Element, token: string): readonly string[] {
-    return [token];
-  }
-
   /** The questions are written alongside it, so they are read again too, and the state shown is always the one the banner speaks about. */
   #onBaseRead(read: BaseRead<S>): void {
-    if (this.#boardId === null) this.#grill = this.readGrill();
+    if (this.#boardId === null) this.#grill = this.#readGrill();
     this.controller.setGrill({ grill: this.#grill, locale: this.locale });
     this.controller.setBase(read.state);
     this.requestUpdate();
@@ -2267,17 +2257,12 @@ export abstract class ViewElement<S, Surface = ViewRenderContext<S>> extends Lit
     assignElementActions(this.#providers, this.#controller.actions);
     assignElementComments(this.#providers, this.#controller.actions);
     const own = readComponentSnapshot(this.#providers);
-    const borrowed = this.adoptedComponentProviders();
+    const borrowed = this.#root?.adoptedProviders() ?? [];
     this.#controller.setComponentSnapshot(
       borrowed.length === 0 ? own : { targets: own.targets, providers: [...own.providers, ...borrowed] },
     );
     this.#announceComponentSnapshot();
   };
-
-  /** A page's content is its page's board, so the page owns that draft. */
-  protected adoptedComponentProviders(): ComponentSnapshot['providers'] {
-    return [];
-  }
 
   /** Only a content announces: the page itself would hear its own event and refresh in a circle. */
   #announceComponentSnapshot(): void {
