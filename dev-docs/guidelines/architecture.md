@@ -47,7 +47,7 @@ Keep state transitions, presentation derivation, rendering, and effects distinct
 - **View** renders the view model and emits intents.
 - **Adapter** owns Custom Element lifecycle, state replacement, focus, clipboard access, subscriptions, and external callbacks.
 
-Pass view models to views rather than domain services or content definitions. Read event values at the view boundary. Do not clear pending user input when an external callback fails.
+Pass view models to views rather than domain services or content definitions: a view's templates receive a context of `{ vm, intents }`, the view model `present.ts` derived and the intents that build and dispatch the actions the templates emit, and reach neither the state nor the draft on their own. Read event values at the view boundary. Do not clear pending user input when an external callback fails.
 
 Use controllers for the lifetime of observers and subscriptions, not as an alternative home for state transitions. Key editable children by entity identity so unfinished input cannot migrate to another entity after rerendering.
 

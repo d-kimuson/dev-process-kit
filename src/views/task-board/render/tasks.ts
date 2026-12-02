@@ -3,6 +3,7 @@ import { ifDefined } from 'lit/directives/if-defined.js';
 import { repeat } from 'lit/directives/repeat.js';
 
 import type { SelectControllerRegistry } from '../../../core/select/controller';
+import type { TaskBoardIntents } from '../intents';
 import type { TaskBoardMessages } from '../messages';
 import type { TodoStatus } from '../model';
 import type { TaskLaneViewModel, TasksViewModel, TodoFilter, TodoViewModel } from '../present';
@@ -10,7 +11,7 @@ import type { TaskLaneViewModel, TasksViewModel, TodoFilter, TodoViewModel } fro
 import { DpkSelect } from '../../../components/select/element';
 import { iconTrash } from '../../../core/icons';
 import { elementOf } from '../../../lib/dom/element';
-import { commentButton, type BoardHandlers } from './shared';
+import { commentButton } from './shared';
 
 const UNASSIGNED = '';
 
@@ -20,23 +21,23 @@ const isTodoStatus = (value: string, vm: TasksViewModel): value is TodoStatus =>
 export const renderTasks = (
   m: TaskBoardMessages,
   vm: TasksViewModel,
-  handlers: BoardHandlers,
+  intents: TaskBoardIntents,
   statusSelects: SelectControllerRegistry,
 ): TemplateResult => html`
   <section class="board-tasks" data-section="tasks" aria-label=${m.tasksBoard}>
-    ${renderSummary(m, vm, handlers)}
+    ${renderSummary(m, vm, intents)}
     <div class="board-kanban" role="group" aria-label=${m.tasksBoard}>
       ${repeat(
         vm.lanes,
         (lane) => lane.status,
-        (lane) => renderLane(m, vm, lane, handlers, statusSelects),
+        (lane) => renderLane(m, vm, lane, intents, statusSelects),
       )}
     </div>
   </section>
 `;
 
 /** The whole task's progress, whatever a lane shows. */
-const renderSummary = (m: TaskBoardMessages, vm: TasksViewModel, handlers: BoardHandlers): TemplateResult => html`
+const renderSummary = (m: TaskBoardMessages, vm: TasksViewModel, intents: TaskBoardIntents): TemplateResult => html`
   <div class="board-tasks-bar">
     <div class="board-tasks-progress">
       <span class="board-tasks-progress-label">${vm.progress.label}</span>
@@ -58,18 +59,18 @@ const renderSummary = (m: TaskBoardMessages, vm: TasksViewModel, handlers: Board
             </div>`
       }
     </div>
-    ${vm.canFilter ? renderFilter(m, vm, handlers) : nothing}
+    ${vm.canFilter ? renderFilter(m, vm, intents) : nothing}
   </div>
 `;
 
-const renderFilter = (m: TaskBoardMessages, vm: TasksViewModel, handlers: BoardHandlers): TemplateResult => {
+const renderFilter = (m: TaskBoardMessages, vm: TasksViewModel, intents: TaskBoardIntents): TemplateResult => {
   const option = (filter: TodoFilter, label: string, count: number | null): TemplateResult => html`
     <button
       type="button"
       class="board-filter-option"
       data-filter=${filter}
       aria-pressed=${vm.filter === filter ? 'true' : 'false'}
-      @click=${() => handlers.filterTodos(filter)}
+      @click=${() => intents.filterTodos(filter)}
     >
       ${label}${count === null ? nothing : html`<span class="board-filter-count">${count}</span>`}
     </button>
@@ -83,7 +84,7 @@ const renderLane = (
   m: TaskBoardMessages,
   vm: TasksViewModel,
   lane: TaskLaneViewModel,
-  handlers: BoardHandlers,
+  intents: TaskBoardIntents,
   statusSelects: SelectControllerRegistry,
 ): TemplateResult => html`
   <section
@@ -91,10 +92,10 @@ const renderLane = (
     data-column=${lane.status}
     data-tone=${lane.tone}
     aria-label=${lane.label}
-    @dragover=${handlers.allowTodoDrop}
+    @dragover=${intents.allowTodoDrop}
     @drop=${(event: DragEvent) => {
       event.preventDefault();
-      handlers.dropTodo(lane.status);
+      intents.dropTodo(lane.status);
     }}
   >
     <header class="board-lane-head">
@@ -108,11 +109,11 @@ const renderLane = (
             ${repeat(
               lane.cards,
               (todo) => todo.id,
-              (todo) => renderCard(m, vm, todo, handlers, statusSelects),
+              (todo) => renderCard(m, vm, todo, intents, statusSelects),
             )}
           </ul>`
     }
-    ${lane.status === 'todo' ? renderAddTodo(m, vm, handlers) : nothing}
+    ${lane.status === 'todo' ? renderAddTodo(m, vm, intents) : nothing}
   </section>
 `;
 
@@ -139,7 +140,7 @@ const renderCard = (
   m: TaskBoardMessages,
   vm: TasksViewModel,
   todo: TodoViewModel,
-  handlers: BoardHandlers,
+  intents: TaskBoardIntents,
   statusSelects: SelectControllerRegistry,
 ): TemplateResult => html`
   <li class="board-card-slot">
@@ -154,8 +155,8 @@ const renderCard = (
       data-changed=${String(todo.changed)}
       draggable=${ifDefined(todo.editable ? 'true' : undefined)}
       title=${ifDefined(todo.editable ? m.dragHint : undefined)}
-      @dragstart=${() => handlers.beginTodoDrag(todo.id)}
-      @dragend=${() => handlers.endTodoDrag()}
+      @dragstart=${() => intents.beginTodoDrag(todo.id)}
+      @dragend=${() => intents.endTodoDrag()}
     >
       <div class="board-card-head">
         ${renderMark(m, todo)}
@@ -178,10 +179,10 @@ const renderCard = (
       <div class="board-card-controls">
         ${
           todo.proposal === 'pending'
-            ? renderDecision(m, todo, handlers)
+            ? renderDecision(m, todo, intents)
             : todo.proposal === 'decline'
               ? nothing
-              : renderStatus(m, vm, todo, handlers, statusSelects)
+              : renderStatus(m, vm, todo, intents, statusSelects)
         }
         ${
           todo.assigneeName === null
@@ -195,13 +196,13 @@ const renderCard = (
             ? html`<button
                 type="button"
                 class="dpk-btn dpk-btn--ghost board-undo"
-                @click=${() => handlers.decide(todo.id, 'clear')}
+                @click=${() => intents.decide(todo.id, 'clear')}
               >
                 ${m.undoDecision}
               </button>`
             : nothing
         }
-        ${commentButton(`todo:${todo.id}`, m.commentOn(todo.title), todo.comments, handlers)}
+        ${commentButton(`todo:${todo.id}`, m.commentOn(todo.title), todo.comments, intents)}
         ${
           todo.added
             ? html`<button
@@ -209,7 +210,7 @@ const renderCard = (
                 type="button"
                 aria-label=${m.removeAdded}
                 title=${m.removeAdded}
-                @click=${() => handlers.deleteTodo(todo.id)}
+                @click=${() => intents.deleteTodo(todo.id)}
               >
                 ${iconTrash()}
               </button>`
@@ -220,13 +221,13 @@ const renderCard = (
   </li>
 `;
 
-const renderDecision = (m: TaskBoardMessages, todo: TodoViewModel, handlers: BoardHandlers): TemplateResult => html`
+const renderDecision = (m: TaskBoardMessages, todo: TodoViewModel, intents: TaskBoardIntents): TemplateResult => html`
   <div class="board-decision" role="group" aria-label=${m.decisionOf(todo.title)}>
     <button
       type="button"
       class="dpk-btn board-decide"
       data-decision="accept"
-      @click=${() => handlers.decide(todo.id, 'accept')}
+      @click=${() => intents.decide(todo.id, 'accept')}
     >
       ${m.accept}
     </button>
@@ -234,7 +235,7 @@ const renderDecision = (m: TaskBoardMessages, todo: TodoViewModel, handlers: Boa
       type="button"
       class="dpk-btn dpk-btn--ghost board-decide"
       data-decision="decline"
-      @click=${() => handlers.decide(todo.id, 'decline')}
+      @click=${() => intents.decide(todo.id, 'decline')}
     >
       ${m.decline}
     </button>
@@ -245,7 +246,7 @@ const renderStatus = (
   m: TaskBoardMessages,
   vm: TasksViewModel,
   todo: TodoViewModel,
-  handlers: BoardHandlers,
+  intents: TaskBoardIntents,
   statusSelects: SelectControllerRegistry,
 ): unknown =>
   todo.editable
@@ -253,14 +254,14 @@ const renderStatus = (
         options: vm.statuses.map((status) => ({ value: status.value, label: status.label })),
         value: todo.status,
         onChange: (value) => {
-          if (isTodoStatus(value, vm) && value !== todo.status) handlers.setStatus(todo.id, value);
+          if (isTodoStatus(value, vm) && value !== todo.status) intents.setStatus(todo.id, value);
         },
         ariaLabel: m.statusOf(todo.title),
         className: 'board-todo-status',
       })
     : html`<span class="board-todo-state" data-status=${todo.status}>${todo.statusLabel}</span>`;
 
-const renderAddTodo = (m: TaskBoardMessages, vm: TasksViewModel, handlers: BoardHandlers): TemplateResult => html`
+const renderAddTodo = (m: TaskBoardMessages, vm: TasksViewModel, intents: TaskBoardIntents): TemplateResult => html`
   <form
     class="board-add-todo"
     @submit=${(event: SubmitEvent) => {
@@ -272,7 +273,7 @@ const renderAddTodo = (m: TaskBoardMessages, vm: TasksViewModel, handlers: Board
       const assignee = elementOf(form.querySelector('dpk-select[name="assignee"]'), DpkSelect);
       const text = title?.value.trim() ?? '';
       if (title === null || text === '') return;
-      handlers.addTodo(text, assignee === null || assignee.value === UNASSIGNED ? null : assignee.value);
+      intents.addTodo(text, assignee === null || assignee.value === UNASSIGNED ? null : assignee.value);
       title.value = '';
     }}
   >

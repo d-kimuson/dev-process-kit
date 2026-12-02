@@ -2,16 +2,17 @@ import { html, nothing, type TemplateResult } from 'lit';
 import { ifDefined } from 'lit/directives/if-defined.js';
 import { unsafeHTML } from 'lit/directives/unsafe-html.js';
 
+import type { TaskBoardIntents } from '../intents';
 import type { TaskBoardMessages } from '../messages';
 import type { DesignListItemViewModel, DesignTaskViewModel, DesignViewModel, DesignsViewModel } from '../present';
 
 import { renderMarkdown } from '../../../lib/markdown';
-import { commentButton, type BoardHandlers } from './shared';
+import { commentButton } from './shared';
 
 export const renderDesigns = (
   m: TaskBoardMessages,
   vm: DesignsViewModel,
-  handlers: BoardHandlers,
+  intents: TaskBoardIntents,
 ): TemplateResult => html`
   <section class="board-designs" data-section="designs" aria-label=${m.designs}>
     ${
@@ -20,11 +21,11 @@ export const renderDesigns = (
         : html`<div class="board-design-layout">
             <nav class="board-design-index" aria-label=${m.designs}>
               <ul class="board-design-index-list">
-                ${vm.items.map((item) => renderIndexItem(m, item, vm.selected?.id === item.id, handlers))}
+                ${vm.items.map((item) => renderIndexItem(m, item, vm.selected?.id === item.id, intents))}
               </ul>
             </nav>
             <div class="board-design-detail">
-              ${vm.selected === null ? nothing : renderDesign(m, vm.selected, handlers)}
+              ${vm.selected === null ? nothing : renderDesign(m, vm.selected, intents)}
             </div>
           </div>`
     }
@@ -35,7 +36,7 @@ const renderIndexItem = (
   m: TaskBoardMessages,
   item: DesignListItemViewModel,
   selected: boolean,
-  handlers: BoardHandlers,
+  intents: TaskBoardIntents,
 ): TemplateResult => html`
   <li>
     <button
@@ -44,7 +45,7 @@ const renderIndexItem = (
       data-design-item=${item.id}
       aria-current=${ifDefined(selected ? 'true' : undefined)}
       title=${`${item.title} · ${m.laneCount(item.taskCount)}`}
-      @click=${() => handlers.selectDesign(item.id)}
+      @click=${() => intents.selectDesign(item.id)}
     >
       <span class="board-design-index-title">${item.title}</span>
       <span class="board-design-index-count" aria-hidden="true">${item.taskCount}</span>
@@ -52,7 +53,7 @@ const renderIndexItem = (
   </li>
 `;
 
-const renderDesign = (m: TaskBoardMessages, design: DesignViewModel, handlers: BoardHandlers): TemplateResult => html`
+const renderDesign = (m: TaskBoardMessages, design: DesignViewModel, intents: TaskBoardIntents): TemplateResult => html`
   <article
     class="dpk-card board-design"
     data-design=${design.id}
@@ -62,7 +63,7 @@ const renderDesign = (m: TaskBoardMessages, design: DesignViewModel, handlers: B
   >
     <header class="board-design-head">
       <h3 class="board-design-title" id=${`board-design-${design.id}`}>${design.title}</h3>
-      ${commentButton(`design:${design.id}`, m.commentOn(design.title), design.comments, handlers)}
+      ${commentButton(`design:${design.id}`, m.commentOn(design.title), design.comments, intents)}
     </header>
     ${
       design.body === null

@@ -1,26 +1,11 @@
 import { css, html, nothing, type TemplateResult } from 'lit';
 
-import type { ViewRenderContext } from '../../../core/shell/contracts';
+import type { UsmChromeIntents } from '../intents';
+import type { MapFilterKey } from '../map-filter';
 import type { UsmMessages } from '../messages';
+import type { UsmFilterFieldView, UsmFilterMark, UsmFilterView } from '../present';
 
 import { iconCheck } from '../../../core/icons';
-import { isFinished } from '../dependencies';
-import { doneStatusOf } from '../done-status';
-import {
-  filterOptionIds,
-  hiddenStatusesOf,
-  isFiltered,
-  MAP_FILTER_KEYS,
-  mapFilterOf,
-  mapFilterParam,
-  NO_VALUE,
-  SHOW_FINISHED,
-  toggleFilterValue,
-  type MapFilter,
-  type MapFilterKey,
-} from '../map-filter';
-import { findEstimate, findMember, type UsmState } from '../model';
-import { statusViews } from '../status-view';
 import { statusIcon, statusToneStyle } from './tone';
 
 export type FilterMenu = {
@@ -29,99 +14,87 @@ export type FilterMenu = {
   readonly close: () => void;
 };
 
-type FilterOption = {
-  readonly id: string;
-  readonly name: string;
-  readonly count: number;
-  readonly mark: TemplateResult | typeof nothing;
-  readonly style: string;
+const markOf = (mark: UsmFilterMark): TemplateResult | typeof nothing => {
+  switch (mark.kind) {
+    case 'status':
+      return statusIcon({ icon: mark.icon, progress: mark.progress });
+    case 'dot':
+      return html`<span class="filter-dot"></span>`;
+    case 'points':
+      return html`<span class="filter-points">${mark.points}pt</span>`;
+    case 'none':
+      return nothing;
+  }
 };
 
 export const renderMapFilter = (
   m: UsmMessages,
-  context: ViewRenderContext<UsmState>,
+  vm: UsmFilterView,
+  intents: UsmChromeIntents,
   menu: FilterMenu,
 ): TemplateResult | typeof nothing => {
-  const { state } = context;
-  const keys = MAP_FILTER_KEYS.filter((key) => filterOptionIds(state, key).length > 0);
-  if (keys.length === 0) return nothing;
-  const filter = mapFilterOf(state, context.navigation);
-  const clear = Object.fromEntries(MAP_FILTER_KEYS.map((key) => [key, null]));
+  if (vm.fields.length === 0) return nothing;
   return html`<div class="map-filter" role="group" aria-label=${m.filterLabel} data-testid="usm-map-filter">
-    ${keys.map((key) => renderFilterSelect(m, context, filter, key, menu))} ${renderShowFinished(m, context)}
-    ${isFiltered(filter) ? html`<a class="filter-clear" href=${context.hashFor(clear)}>${m.clearFilter}</a>` : nothing}
+    ${vm.fields.map((field) => renderFilterSelect(m, field, intents, menu))} ${renderShowFinished(vm, intents)}
+    ${vm.filtered ? html`<a class="filter-clear" href=${intents.clearFilterHref()}>${m.clearFilter}</a>` : nothing}
   </div>`;
 };
 
-const renderShowFinished = (m: UsmMessages, context: ViewRenderContext<UsmState>): TemplateResult | typeof nothing => {
-  const { state } = context;
-  const done = doneStatusOf(state);
-  if (!done || state.statuses.length < 2) return nothing;
-  const shown = hiddenStatusesOf(state, context.navigation).size === 0;
-  const count = state.stories.filter((story) => isFinished(state, story)).length;
+const renderShowFinished = (vm: UsmFilterView, intents: UsmChromeIntents): TemplateResult | typeof nothing => {
+  const finished = vm.showFinished;
+  if (finished === null) return nothing;
   return html`<label class="show-finished">
     <input
       type="checkbox"
       data-show-finished
-      .checked=${shown}
+      .checked=${finished.shown}
       @change=${(event: Event) => {
         const on = event.currentTarget instanceof HTMLInputElement && event.currentTarget.checked;
-        context.navigate({ [SHOW_FINISHED.key]: on ? SHOW_FINISHED.value : null });
+        intents.showFinished(on);
       }}
     />
-    <span>${m.showFinished(done.name)}</span>
-    <span class="show-finished-count">${count}</span>
+    <span>${finished.label}</span>
+    <span class="show-finished-count">${finished.count}</span>
   </label>`;
 };
 
 const renderFilterSelect = (
   m: UsmMessages,
-  context: ViewRenderContext<UsmState>,
-  filter: MapFilter,
-  key: MapFilterKey,
+  field: UsmFilterFieldView,
+  intents: UsmChromeIntents,
   menu: FilterMenu,
 ): TemplateResult => {
-  const selected = filter[key];
-  const options = filterOptions(m, context.state, filter.hiddenStatusIds, key);
-  const chosen = options.filter((option) => selected.has(option.id));
-  const open = menu.openFor === key;
+  const open = menu.openFor === field.key;
+  const active = field.options.filter((option) => field.selected.has(option.id)).length > 0;
   return html`<span class="filter-field">
     <button
       class="dpk-filter"
       type="button"
-      data-filter-trigger=${key}
-      data-active=${String(chosen.length > 0)}
+      data-filter-trigger=${field.key}
+      data-active=${String(active)}
       aria-haspopup="menu"
       aria-expanded=${String(open)}
-      @click=${() => menu.toggle(key)}
+      @click=${() => menu.toggle(field.key)}
     >
-      <span class="filter-key">${m.filterKeyLabel(key)}</span>
-      <span class="filter-value">${summary(m, chosen)}</span>
+      <span class="filter-key">${m.filterKeyLabel(field.key)}</span>
+      <span class="filter-value">${field.summary}</span>
     </button>
-    ${open ? renderFilterMenu(m, context, key, selected, options, menu) : nothing}
+    ${open ? renderFilterMenu(m, field, intents, menu) : nothing}
   </span>`;
-};
-
-const summary = (m: UsmMessages, chosen: readonly FilterOption[]): string => {
-  const [first] = chosen;
-  if (!first) return m.filterAll;
-  return chosen.length === 1 ? first.name : `${first.name} +${chosen.length - 1}`;
 };
 
 const renderFilterMenu = (
   m: UsmMessages,
-  context: ViewRenderContext<UsmState>,
-  key: MapFilterKey,
-  selected: ReadonlySet<string>,
-  options: readonly FilterOption[],
+  field: UsmFilterFieldView,
+  intents: UsmChromeIntents,
   menu: FilterMenu,
 ): TemplateResult => html`<div
   id="filter-menu"
   class="comment-pop filter-menu"
   popover="manual"
   role="menu"
-  aria-label=${m.filterKeyLabel(key)}
-  data-filter=${key}
+  aria-label=${m.filterKeyLabel(field.key)}
+  data-filter=${field.key}
   @keydown=${(event: KeyboardEvent) => {
     if (event.key !== 'Escape') return;
     event.preventDefault();
@@ -132,86 +105,30 @@ const renderFilterMenu = (
     class="filter-option"
     role="menuitemcheckbox"
     data-option=""
-    aria-checked=${String(selected.size === 0)}
-    href=${context.hashFor({ [key]: null })}
+    aria-checked=${String(field.selected.size === 0)}
+    href=${intents.filterHref(field.key, null)}
   >
-    <span class="filter-check">${selected.size === 0 ? iconCheck() : nothing}</span>
+    <span class="filter-check">${field.selected.size === 0 ? iconCheck() : nothing}</span>
     <span class="filter-name">${m.filterAll}</span>
   </a>
-  ${options.map((option) => {
-    const on = selected.has(option.id);
+  ${field.options.map((option) => {
+    const on = field.selected.has(option.id);
     return html`<a
       class="filter-option"
       role="menuitemcheckbox"
       data-option=${option.id}
-      data-none=${option.id === NO_VALUE ? 'true' : nothing}
+      data-none=${option.none ? 'true' : nothing}
       aria-checked=${String(on)}
-      style=${option.style}
-      href=${context.hashFor({ [key]: mapFilterParam(context.state, key, toggleFilterValue(selected, option.id)) })}
+      style=${statusToneStyle(option.tone)}
+      href=${intents.filterHref(field.key, option.param)}
     >
       <span class="filter-check">${on ? iconCheck() : nothing}</span>
-      ${option.mark}
+      ${markOf(option.mark)}
       <span class="filter-name" title=${option.name}>${option.name}</span>
       <span class="filter-count">${option.count}</span>
     </a>`;
   })}
 </div>`;
-
-const filterOptions = (
-  m: UsmMessages,
-  state: UsmState,
-  hiddenStatusIds: ReadonlySet<string>,
-  key: MapFilterKey,
-): readonly FilterOption[] => {
-  const count = (test: (story: UsmState['stories'][number]) => boolean): number =>
-    state.stories.filter((story) => story.statusId === undefined || !hiddenStatusIds.has(story.statusId)).filter(test)
-      .length;
-  switch (key) {
-    case 'status':
-      return statusViews(state)
-        .filter((view) => !hiddenStatusIds.has(view.id))
-        .map((view) => ({
-          id: view.id,
-          name: view.name,
-          count: count((story) => story.statusId === view.id),
-          mark: statusIcon(view),
-          style: statusToneStyle(view.tone),
-        }));
-    case 'label':
-      return filterOptionIds(state, key).map((id) => {
-        const label = state.labels.find((each) => each.id === id);
-        return {
-          id,
-          name: label?.name ?? m.noLabel,
-          count: count((story) => (label ? (story.labelIds ?? []).includes(id) : (story.labelIds ?? []).length === 0)),
-          mark: html`<span class="filter-dot"></span>`,
-          style: statusToneStyle(label?.tone),
-        };
-      });
-    case 'estimate':
-      return filterOptionIds(state, key).map((id) => {
-        const estimate = findEstimate(state, id);
-        return {
-          id,
-          name: estimate?.name ?? m.unestimatedFilter,
-          count: count((story) => (story.estimateId ?? NO_VALUE) === id),
-          mark: estimate ? html`<span class="filter-points">${estimate.points}pt</span>` : nothing,
-          style: '',
-        };
-      });
-    case 'assignee':
-      return filterOptionIds(state, key).map((id) => {
-        const member = findMember(state, id);
-        return {
-          id,
-          name: member?.name ?? m.noAssigneeFilter,
-          count: count((story) => (story.assigneeId ?? NO_VALUE) === id),
-          mark: html`<span class="filter-dot"></span>`,
-          style: statusToneStyle(member?.tone),
-        };
-      });
-  }
-};
 
 export const mapFilterStyles = css`
   .show-finished {

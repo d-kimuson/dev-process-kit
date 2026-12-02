@@ -12,6 +12,7 @@ import {
   noSideStripe,
   pureLayerBoundaries,
   contentIsolation,
+  templateDispatch,
 } from './conventions.js';
 
 RuleTester.describe = describe;
@@ -598,6 +599,46 @@ ruleTester.run('discard-on-cancel', discardOnCancel, {
       code: 'const view = html`<input type="text" .value=${name} /><div><button @click=${() => (this.naming = undefined)}>${m.cancel}</button></div>`;',
       filename: '/project/src/boards/event-storming/element.ts',
       errors: [{ message: /data-dpk-text-discard/ }],
+    },
+  ],
+});
+
+ruleTester.run('template-dispatch', templateDispatch, {
+  valid: [
+    {
+      name: 'a render module calls its intents instead',
+      code: 'export const renderBoard = (vm, intents) => html`<button @click=${intents.add}></button>`;',
+      filename: `${USM}/render/board.ts`,
+    },
+    {
+      name: 'an element may dispatch: it implements the intents',
+      code: "const add = () => { context.dispatch({ type: 'ADD_STORY', target, payload: {} }); };",
+      filename: `${USM}/element.ts`,
+    },
+    {
+      name: 'a render module may keep a name that mentions dispatching',
+      code: "export const dispatcherOf = (): string => 'dispatch';",
+      filename: `${USM}/render/board.ts`,
+    },
+  ],
+  invalid: [
+    {
+      name: 'a render module must not dispatch an action it builds',
+      code: "const add = () => context.dispatch({ type: 'ADD_STORY', target: { type: 'page', id: 'usm' }, payload: {} });",
+      filename: `${USM}/render/board.ts`,
+      errors: [{ message: /must not dispatch/ }],
+    },
+    {
+      name: 'a view.ts template must not dispatch either',
+      code: 'const go = () => context.dispatch(input);',
+      filename: `${PROTOTYPE}/view.ts`,
+      errors: [{ message: /must not dispatch/ }],
+    },
+    {
+      name: 'a nested render module is covered too',
+      code: 'const remove = () => context.dispatch(input);',
+      filename: `${USM}/render/story-detail.ts`,
+      errors: [{ message: /must not dispatch/ }],
     },
   ],
 });

@@ -13,13 +13,30 @@ import { payloadFor, type ActionName } from '../../core/schema';
 import { targetRef } from '../../core/target';
 import { describeLink } from '../../lib/link-label';
 import { usmActions } from './actions';
-import { usmTabOf } from './board-tabs';
-import { measureOf, momentLabel } from './burndown';
-import { highlightOf } from './critical-path';
-import { isFinished } from './dependencies';
-import { doneStatusOf } from './done-status';
-import { MAP_FILTER_KEYS, mapFilterOf, mapFilterParam, SHOW_FINISHED } from './map-filter';
+import { usmTabOf, usmTabsOf, type UsmTab } from './board-tabs';
+import { burndownMilestoneOf, burndownOf, measureOf, momentLabel, type BurndownPoint } from './burndown';
+import { criticalPathOf, highlightOf } from './critical-path';
+import { dependencyOf, isFinished } from './dependencies';
+import { dependencyChoices, type DependencySide } from './dependency-choices';
+import { presentDependencyGraph, type DependencyGraph } from './dependency-graph';
+import { doneStatusOf, statusesToDone } from './done-status';
+import { presentLabelOverview, type LabelOverview } from './label-overview';
 import {
+  filterOptionIds,
+  hiddenStatusesOf,
+  toggleFilterValue,
+  isFiltered,
+  MAP_FILTER_KEYS,
+  mapFilterOf,
+  mapFilterParam,
+  NO_VALUE,
+  passesMapFilter,
+  SHOW_FINISHED,
+  type MapFilterKey,
+} from './map-filter';
+import { presentMemberOverview, type MemberOverview } from './member-overview';
+import {
+  assigneeOf,
   findActivity,
   findEstimate,
   findLabel,
@@ -29,11 +46,30 @@ import {
   findStep,
   findSnapshot,
   findStory,
+  flatSteps,
   hasFeature,
+  labelsOfStory,
   stepRefOf,
+  storiesInActivity,
+  storiesInCell,
+  storyCountForStep,
+  type Estimate,
+  type Milestone,
+  type StatusIcon,
+  type StoryStatus,
+  type StatusTone,
+  type Member,
+  type StoryLabel,
+  type UserStory,
+  type UsmMeasure,
   type UsmState,
 } from './model';
+import { presentStatusOverview, type StatusOverview } from './status-overview';
+import { statusDistribution, statusViews, type StatusSegment, type StatusView } from './status-view';
+import { storyInfoMarkdown } from './story-copy';
 import { findStoryByRef } from './story-key';
+import { presentTaskBoard, type TaskBoard, type TaskCell, type TaskRow } from './tasks';
+import { weightDividersOf, weightsBetween } from './weight-split';
 
 type Summary = {
   readonly title: string;
@@ -649,3 +685,647 @@ export const resolveUsmNavigation = (state: UsmState, nav: Navigation): Navigati
   else next['highlight'] = highlight;
   return next;
 };
+
+/** How many notes a target holds. */
+export type UsmCommentCount = (target: string | ActionTarget) => number;
+
+export type UsmActivityView = {
+  readonly id: string;
+  readonly name: string;
+  readonly actor: string | undefined;
+  /** `data-grill-questions` of the activity's name. */
+  readonly questions: string | undefined;
+  readonly storyCount: number;
+  /** The activity's steps, in order; the group view lists their names. */
+  readonly steps: readonly { readonly id: string; readonly name: string }[];
+  readonly progress: readonly StatusSegment[];
+};
+
+export type UsmStepView = {
+  /** `activityId.stepId`: two activities may share a step id. */
+  readonly ref: string;
+  readonly activityId: string;
+  readonly id: string;
+  readonly name: string;
+  readonly questions: string | undefined;
+  readonly storyCount: number;
+  readonly current: boolean;
+};
+
+/** A milestone row of the map; the trailing `undefined` row collects unassigned stories. */
+export type UsmMilestoneRow = {
+  readonly id: string | undefined;
+  readonly name: string;
+  /** `''` when the milestone leaves it out. */
+  readonly timeframe: string;
+  readonly storyCount: number;
+  readonly questions?: string;
+};
+
+export type UsmCardView = {
+  readonly story: UserStory;
+  readonly stepName: string;
+  readonly statuses: readonly StatusView[];
+  readonly labels: readonly StoryLabel[];
+  readonly reviewCount: number;
+  readonly estimate: Estimate | null;
+  readonly assignee: Member | null;
+  readonly blocks: number;
+  readonly waits: number;
+  readonly relation: 'blocker' | 'dependent' | undefined;
+  readonly highlight: 'on' | 'dimmed' | undefined;
+  readonly focused: boolean;
+};
+
+export type UsmMapView = {
+  readonly view: 'activity' | 'group';
+  readonly hasSteps: boolean;
+  readonly activities: readonly UsmActivityView[];
+  readonly steps: readonly UsmStepView[];
+  readonly rows: readonly UsmMilestoneRow[];
+  /** Cards per map cell, keyed `cell:<stepId>:<milestoneId>`. */
+  readonly cells: ReadonlyMap<string, readonly UsmCardView[]>;
+  /** Cards per group-view cell, keyed `group:<activityId>:<milestoneId>`. */
+  readonly groupCells: ReadonlyMap<string, readonly UsmCardView[]>;
+};
+
+const cellKeyOf = (stepId: string, milestoneId: string | undefined): string => `cell:${stepId}:${milestoneId ?? ''}`;
+const groupKeyOf = (activityId: string, milestoneId: string | undefined): string =>
+  `group:${activityId}:${milestoneId ?? ''}`;
+
+/** How a card stands in the map's highlight: on it, dimmed beside it, or (with none) neither. */
+const highlightMarkOf = (highlighted: ReadonlySet<string> | null, storyId: string): 'on' | 'dimmed' | undefined => {
+  if (highlighted === null) return undefined;
+  return highlighted.has(storyId) ? 'on' : 'dimmed';
+};
+
+/** How a card relates to the open story: one it waits on, or one waiting on it. */
+const relationOf = (
+  state: UsmState,
+  openId: string | undefined,
+  story: UserStory,
+): 'blocker' | 'dependent' | undefined => {
+  if (openId === undefined || openId === story.id) return undefined;
+  if (story.blockedBy?.includes(openId)) return 'dependent';
+  return state.stories.find((candidate) => candidate.id === openId)?.blockedBy?.includes(story.id)
+    ? 'blocker'
+    : undefined;
+};
+
+const presentUsmCard = (
+  state: UsmState,
+  comments: UsmCommentCount,
+  highlighted: ReadonlySet<string> | null,
+  openStoryId: string | undefined,
+  statuses: readonly StatusView[],
+  story: UserStory,
+): UsmCardView => {
+  const dependency = dependencyOf(state, story.id);
+  return {
+    story,
+    stepName: findStep(state, stepRefOf(story.activityId, story.stepId))?.step.name ?? '',
+    statuses,
+    labels: labelsOfStory(state, story),
+    reviewCount: comments({ type: 'story', id: story.id }),
+    estimate: hasFeature(state, 'estimates') ? (findEstimate(state, story.estimateId) ?? null) : null,
+    assignee: hasFeature(state, 'assignees') ? (assigneeOf(state, story) ?? null) : null,
+    blocks: dependency.dependents.length,
+    waits: dependency.openBlockers,
+    relation: relationOf(state, openStoryId, story),
+    highlight: highlightMarkOf(highlighted, story.id),
+    focused: openStoryId === story.id,
+  };
+};
+
+const milestoneRowsOf = (m: UsmMessages, state: UsmState): readonly UsmMilestoneRow[] => {
+  const countOf = (id: string | undefined): number => state.stories.filter((story) => story.milestoneId === id).length;
+  return [
+    ...state.milestones.map(({ id, name, timeframe, questions }) => ({
+      id,
+      name,
+      timeframe: timeframe?.trim() ?? '',
+      storyCount: countOf(id),
+      ...(questions === undefined ? {} : { questions }),
+    })),
+    { id: undefined, name: m.unassigned, timeframe: '', storyCount: countOf(undefined) },
+  ];
+};
+
+export const presentUsmMap = (
+  m: UsmMessages,
+  state: UsmState,
+  nav: Navigation,
+  comments: UsmCommentCount,
+  highlighted: ReadonlySet<string> | null,
+): UsmMapView => {
+  const view = nav['view'] === 'group' ? 'group' : 'activity';
+  const columns = flatSteps(state);
+  const statuses = statusViews(state);
+  const openStoryId = nav['story'];
+  const filter = mapFilterOf(state, nav);
+  const card = (story: UserStory): UsmCardView =>
+    presentUsmCard(state, comments, highlighted, openStoryId, statuses, story);
+  const rows = milestoneRowsOf(m, state);
+  const cells = new Map<string, readonly UsmCardView[]>();
+  const groupCells = new Map<string, readonly UsmCardView[]>();
+  if (view === 'activity') {
+    for (const row of rows) {
+      for (const { step } of columns) {
+        cells.set(
+          cellKeyOf(step.id, row.id),
+          storiesInCell(state, step.id, row.id)
+            .filter((story) => passesMapFilter(filter, story))
+            .map(card),
+        );
+      }
+    }
+  } else {
+    for (const row of rows) {
+      for (const activity of state.activities) {
+        groupCells.set(
+          groupKeyOf(activity.id, row.id),
+          storiesInActivity(state, activity.id, row.id)
+            .filter((story) => passesMapFilter(filter, story))
+            .map(card),
+        );
+      }
+    }
+  }
+  return {
+    view,
+    hasSteps: columns.length > 0,
+    activities: state.activities.map((activity) => ({
+      id: activity.id,
+      name: activity.name,
+      actor: activity.actor,
+      questions: activity.questions,
+      storyCount: state.stories.filter((story) => story.activityId === activity.id).length,
+      steps: activity.steps.map((step) => ({ id: step.id, name: step.name })),
+      progress: statusDistribution(
+        state,
+        state.stories.filter((story) => story.activityId === activity.id),
+      ),
+    })),
+    steps: columns.map(({ activity, step }) => ({
+      ref: stepRefOf(activity.id, step.id),
+      activityId: activity.id,
+      id: step.id,
+      name: step.name,
+      questions: step.questions,
+      storyCount: storyCountForStep(state, step.id),
+      current: nav['step'] === step.id,
+    })),
+    rows,
+    cells,
+    groupCells,
+  };
+};
+
+/** The tasks tab's swimlanes, each card drawn as the map draws it, without the map's relations and highlight. */
+export type UsmTaskBoardView = Omit<TaskBoard, 'rows'> & {
+  readonly rows: readonly (Omit<TaskRow, 'cells'> & {
+    readonly cells: readonly (Omit<TaskCell, 'cards'> & { readonly cards: readonly UsmCardView[] })[];
+  })[];
+};
+
+export const presentUsmTaskBoard = (state: UsmState, nav: Navigation, comments: UsmCommentCount): UsmTaskBoardView => {
+  const board = presentTaskBoard(state);
+  const statuses = statusViews(state);
+  const openStoryId = nav['story'];
+  return {
+    ...board,
+    rows: board.rows.map((row) => ({
+      ...row,
+      cells: row.cells.map((cell) => ({
+        ...cell,
+        cards: cell.cards.map(({ story, stepName }) => ({
+          ...presentUsmCard(state, comments, null, openStoryId, statuses, story),
+          stepName,
+          relation: undefined,
+        })),
+      })),
+    })),
+  };
+};
+
+/** The cards of one activity-view cell. */
+export const usmCellCards = (vm: UsmMapView, stepId: string, milestoneId: string | undefined): readonly UsmCardView[] =>
+  vm.cells.get(cellKeyOf(stepId, milestoneId)) ?? [];
+
+/** The cards of one group-view cell. */
+export const usmGroupCellCards = (
+  vm: UsmMapView,
+  activityId: string,
+  milestoneId: string | undefined,
+): readonly UsmCardView[] => vm.groupCells.get(groupKeyOf(activityId, milestoneId)) ?? [];
+
+/** One page tab with what it counts, as the bar draws it. */
+export type UsmPageTabView = { readonly tab: UsmTab; readonly count: number };
+
+const tabCountOf = (state: UsmState, tab: UsmTab): number => {
+  switch (tab) {
+    case 'map':
+      return state.stories.length;
+    case 'list':
+      return state.stories.length;
+    case 'dependencies':
+      return state.stories.reduce((sum, story) => sum + (story.blockedBy?.length ?? 0), 0);
+    case 'tasks':
+      return state.stories.length;
+    case 'milestones':
+      return state.milestones.length;
+    case 'burndown':
+      return state.snapshots.length;
+  }
+};
+
+export const presentUsmTabs = (state: UsmState): readonly UsmPageTabView[] =>
+  usmTabsOf(state).map((tab) => ({ tab, count: tabCountOf(state, tab) }));
+
+export const presentUsmTab = (state: UsmState, nav: Navigation): UsmTab => usmTabOf(state, nav);
+
+export type UsmHighlightView = {
+  readonly on: boolean;
+  /** How many stories the critical path holds; `null` while it is off. */
+  readonly count: number | null;
+};
+
+export const presentUsmHighlight = (state: UsmState, nav: Navigation): UsmHighlightView => {
+  const on = highlightOf(nav) === 'critical-path';
+  return { on, count: on ? criticalPathOf(state).ids.size : null };
+};
+
+/** The dependencies tab: the figure, and the open story when the figure draws it. */
+export type UsmDependenciesView = {
+  readonly graph: DependencyGraph;
+  readonly selection: string | null;
+};
+
+export const presentUsmDependencies = (state: UsmState, nav: Navigation): UsmDependenciesView => {
+  const storyId = nav['story'];
+  const graph = presentDependencyGraph(state, { critical: highlightOf(nav) === 'critical-path' });
+  // Only a story the figure draws can be focused in it.
+  const selection = storyId !== undefined && graph.nodes.some((node) => node.id === storyId) ? storyId : null;
+  return { graph, selection };
+};
+
+/** What the map's filter draws: one field per key that has anything to choose, in the order the keys are declared. */
+export type UsmFilterMark =
+  | { readonly kind: 'status'; readonly icon: StatusIcon; readonly progress: number | undefined }
+  | { readonly kind: 'dot'; readonly tone: StatusTone | undefined }
+  | { readonly kind: 'points'; readonly points: number }
+  | { readonly kind: 'none' };
+
+export type UsmFilterOptionView = {
+  readonly id: string;
+  readonly name: string;
+  readonly count: number;
+  readonly mark: UsmFilterMark;
+  readonly tone: StatusTone | undefined;
+  /** What the option's link puts in the hash, or `null` to clear the key. */
+  readonly param: string | null;
+  readonly none: boolean;
+};
+
+export type UsmFilterFieldView = {
+  readonly key: MapFilterKey;
+  readonly options: readonly UsmFilterOptionView[];
+  readonly selected: ReadonlySet<string>;
+  readonly summary: string;
+};
+
+export type UsmFilterView = {
+  readonly fields: readonly UsmFilterFieldView[];
+  readonly filtered: boolean;
+  readonly showFinished: { readonly label: string; readonly shown: boolean; readonly count: number } | null;
+};
+
+const filterOptionCount = (
+  state: UsmState,
+  hiddenStatusIds: ReadonlySet<string>,
+  test: (story: UserStory) => boolean,
+): number =>
+  state.stories.filter((story) => story.statusId === undefined || !hiddenStatusIds.has(story.statusId)).filter(test)
+    .length;
+
+const filterOptionsOf = (
+  m: UsmMessages,
+  state: UsmState,
+  hiddenStatusIds: ReadonlySet<string>,
+  selected: ReadonlySet<string>,
+  key: MapFilterKey,
+): readonly UsmFilterOptionView[] => {
+  const count = (test: (story: UserStory) => boolean): number => filterOptionCount(state, hiddenStatusIds, test);
+  /** The hash value that turns one option on over what the reader already selected. */
+  const paramOf = (id: string, selected: ReadonlySet<string>): string | null =>
+    mapFilterParam(state, key, toggleFilterValue(selected, id));
+  switch (key) {
+    case 'status':
+      return statusViews(state)
+        .filter((view) => !hiddenStatusIds.has(view.id))
+        .map((view) => ({
+          id: view.id,
+          name: view.name,
+          count: count((story) => story.statusId === view.id),
+          mark: { kind: 'status', icon: view.icon, progress: view.progress },
+          tone: view.tone,
+          param: paramOf(view.id, selected),
+          none: false,
+        }));
+    case 'label':
+      return filterOptionIds(state, key).map((id) => {
+        const label = state.labels.find((each) => each.id === id);
+        return {
+          id,
+          name: label?.name ?? m.noLabel,
+          count: count((story) => (label ? (story.labelIds ?? []).includes(id) : (story.labelIds ?? []).length === 0)),
+          mark: { kind: 'dot', tone: label?.tone },
+          tone: label?.tone,
+          param: paramOf(id, selected),
+          none: id === NO_VALUE,
+        };
+      });
+    case 'estimate':
+      return filterOptionIds(state, key).map((id) => {
+        const estimate = findEstimate(state, id);
+        return {
+          id,
+          name: estimate?.name ?? m.unestimatedFilter,
+          count: count((story) => (story.estimateId ?? NO_VALUE) === id),
+          mark: estimate ? { kind: 'points', points: estimate.points } : { kind: 'none' },
+          tone: undefined,
+          param: paramOf(id, selected),
+          none: id === NO_VALUE,
+        };
+      });
+    case 'assignee':
+      return filterOptionIds(state, key).map((id) => {
+        const member = findMember(state, id);
+        return {
+          id,
+          name: member?.name ?? m.noAssigneeFilter,
+          count: count((story) => (story.assigneeId ?? NO_VALUE) === id),
+          mark: { kind: 'dot', tone: member?.tone },
+          tone: member?.tone,
+          param: paramOf(id, selected),
+          none: id === NO_VALUE,
+        };
+      });
+  }
+};
+
+const filterSummary = (m: UsmMessages, chosen: readonly UsmFilterOptionView[]): string => {
+  const [first] = chosen;
+  if (!first) return m.filterAll;
+  return chosen.length === 1 ? first.name : `${first.name} +${chosen.length - 1}`;
+};
+
+export const presentUsmFilter = (m: UsmMessages, state: UsmState, nav: Navigation): UsmFilterView => {
+  const keys = MAP_FILTER_KEYS.filter((key) => filterOptionIds(state, key).length > 0);
+  const filter = mapFilterOf(state, nav);
+  const done = doneStatusOf(state);
+  const showFinished =
+    done === undefined || state.statuses.length < 2
+      ? null
+      : {
+          label: m.showFinished(done.name),
+          shown: hiddenStatusesOf(state, nav).size === 0,
+          count: state.stories.filter((story) => isFinished(state, story)).length,
+        };
+  return {
+    fields: keys.map((key) => {
+      const selected = filter[key];
+      const options = filterOptionsOf(m, state, filter.hiddenStatusIds, selected, key);
+      const chosen = options.filter((option) => selected.has(option.id));
+      return { key, options, selected, summary: filterSummary(m, chosen) };
+    }),
+    filtered: isFiltered(filter),
+    showFinished,
+  };
+};
+
+/** The step picker a drop on another activity opens; `null` when there is no such activity or story. */
+export type UsmMoveDialogView = {
+  readonly storyName: string;
+  readonly steps: readonly { readonly id: string; readonly name: string }[];
+};
+
+export const presentUsmMoveDialog = (
+  state: UsmState,
+  storyId: string,
+  activityId: string,
+): UsmMoveDialogView | null => {
+  const story = findStory(state, storyId);
+  const activity = findActivity(state, activityId);
+  if (!story || !activity) return null;
+  return { storyName: story.name, steps: activity.steps.map((step) => ({ id: step.id, name: step.name })) };
+};
+
+/** The settings panel's own content, one overview at a time. */
+export type UsmSettingsSectionKind = 'statuses' | 'labels' | 'members';
+
+export type UsmSettingsView =
+  | { readonly kind: 'statuses'; readonly overview: StatusOverview }
+  | { readonly kind: 'labels'; readonly overview: LabelOverview }
+  | { readonly kind: 'members'; readonly overview: MemberOverview };
+
+export const presentUsmSettings = (kind: UsmSettingsSectionKind, state: UsmState): UsmSettingsView => {
+  if (kind === 'labels') return { kind, overview: presentLabelOverview(state) };
+  if (kind === 'members') return { kind, overview: presentMemberOverview(state) };
+  return { kind: 'statuses', overview: presentStatusOverview(state) };
+};
+
+/** One recorded snapshot in the burndown's side panel. */
+export type UsmSnapshotView = {
+  readonly id: string;
+  readonly at: string;
+  readonly storyCount: number;
+};
+
+/** What the burndown draws: the milestone it follows, its charts, and the settings behind them. */
+export type UsmBurndownView = {
+  readonly milestones: readonly { readonly id: string; readonly name: string }[];
+  readonly milestone: Milestone | null;
+  readonly measure: UsmMeasure;
+  readonly combined: readonly BurndownPoint[];
+  readonly due: number | null;
+  readonly byStatus: readonly { readonly status: StoryStatus; readonly points: readonly BurndownPoint[] }[];
+  /** `Date.now()` of the render: the charts end at today. */
+  readonly now: number;
+  readonly unestimated: number;
+  readonly snapshots: readonly UsmSnapshotView[];
+  readonly estimates: readonly Estimate[];
+  readonly weights: {
+    readonly statuses: readonly StatusView[];
+    readonly dividers: readonly number[];
+  };
+  readonly scale: string;
+  readonly weightSummary: string;
+};
+
+export const presentUsmBurndown = (state: UsmState, nav: Navigation, now: Date): UsmBurndownView => {
+  const milestone = burndownMilestoneOf(state, nav) ?? null;
+  const measure = measureOf(state);
+  const burndown = milestone === null ? null : burndownOf(state, milestone.id, now.getTime());
+  const statuses = statusesToDone(state);
+  const dividers = weightDividersOf(statuses);
+  return {
+    milestones: state.milestones.map((option) => ({ id: option.id, name: option.name })),
+    milestone,
+    measure,
+    combined: burndown?.combined ?? [],
+    due: burndown?.due ?? null,
+    byStatus: burndown?.byStatus ?? [],
+    now: now.getTime(),
+    unestimated:
+      milestone === null
+        ? 0
+        : state.stories.filter((story) => story.milestoneId === milestone.id && story.estimateId === undefined).length,
+    snapshots: [...state.snapshots].reverse().map((snapshot) => ({
+      id: snapshot.id,
+      at: momentLabel(snapshot.at),
+      storyCount: snapshot.tally.reduce((sum, row) => sum + row.stories, 0),
+    })),
+    estimates: state.estimates,
+    weights: { statuses: statusViews(state).slice(0, statuses.length), dividers },
+    scale: state.estimates.map((estimate) => `${estimate.name} ${estimate.points}`).join(' · '),
+    weightSummary: weightsBetween(dividers)
+      .map((weight, index) => `${statuses[index]?.name ?? ''} ${Math.round(weight * 10) / 10}`)
+      .join(' · '),
+  };
+};
+
+/** One story in a dependency list: where it sits, how it reads, and whether it is finished. */
+export type UsmDependencyRowView = {
+  readonly id: string;
+  readonly name: string;
+  readonly tone: StatusTone | undefined;
+  readonly icon: { readonly icon: StatusIcon; readonly progress: number | undefined } | null;
+  readonly finished: boolean;
+};
+
+/** A story the dependency picker offers, with the place it sits for the list's second line. */
+export type UsmDependencyChoiceView = {
+  readonly id: string;
+  readonly name: string;
+  readonly tone: StatusTone | undefined;
+  readonly icon: { readonly icon: StatusIcon; readonly progress: number | undefined } | null;
+  readonly place: readonly string[];
+};
+
+export const presentUsmDependencyChoices = (
+  state: UsmState,
+  storyId: string,
+  side: DependencySide,
+  query: string,
+): readonly UsmDependencyChoiceView[] => {
+  const views = statusViews(state);
+  return dependencyChoices(state, storyId, side, query).map(({ story, place }) => {
+    const status = views.find((view) => view.id === story.statusId);
+    return {
+      id: story.id,
+      name: story.name,
+      tone: status?.tone,
+      icon: status === undefined ? null : { icon: status.icon, progress: status.progress },
+      place,
+    };
+  });
+};
+
+/** A link the story carries, as the list labels it. */
+export type UsmLinkView = {
+  readonly url: string;
+  readonly text: string;
+  readonly title: string;
+  readonly kind: ReturnType<typeof describeLink>['kind'];
+};
+
+export type UsmStoryLabelView = {
+  readonly id: string;
+  readonly name: string;
+  readonly tone: StatusTone;
+  readonly on: boolean;
+};
+
+export type UsmEstimateOptionView = {
+  readonly id: string | null;
+  readonly name: string;
+  readonly title: string;
+};
+
+/** What a story's detail draws, derived in one place from the map. */
+export type UsmStoryDetailView = {
+  readonly story: UserStory;
+  readonly where: { readonly activity: string; readonly step: string } | null;
+  readonly milestoneName: string;
+  readonly statuses: readonly StatusView[];
+  readonly hasEstimates: boolean;
+  readonly hasAssignees: boolean;
+  readonly estimateOptions: readonly UsmEstimateOptionView[];
+  readonly members: readonly Member[];
+  readonly labels: readonly UsmStoryLabelView[];
+  readonly dependencies: {
+    readonly blockers: readonly UsmDependencyRowView[];
+    readonly dependents: readonly UsmDependencyRowView[];
+  };
+  readonly links: readonly UsmLinkView[];
+  readonly comments: readonly NonNullable<UserStory['comments']>[number][];
+  /** The story as its "copy the info" menu writes it. */
+  readonly infoMarkdown: string;
+};
+
+export const presentUsmStoryDetail = (m: UsmMessages, state: UsmState, story: UserStory): UsmStoryDetailView => {
+  const views = statusViews(state);
+  const rowOf = (id: string): UsmDependencyRowView | null => {
+    const other = findStory(state, id);
+    if (!other) return null;
+    const status = views.find((view) => view.id === other.statusId);
+    return {
+      id,
+      name: other.name,
+      tone: status?.tone,
+      icon: status === undefined ? null : { icon: status.icon, progress: status.progress },
+      finished: isFinished(state, other),
+    };
+  };
+  const dependency = dependencyOf(state, story.id);
+  const carried = new Set(story.labelIds ?? []);
+  const located = findStep(state, `${story.activityId}.${story.stepId}`);
+  return {
+    story,
+    where: located === undefined ? null : { activity: located.activity.name, step: located.step.name },
+    milestoneName: findMilestone(state, story.milestoneId)?.name ?? m.unassigned,
+    statuses: views,
+    hasEstimates: hasFeature(state, 'estimates') && state.estimates.length > 0,
+    hasAssignees: hasFeature(state, 'assignees'),
+    estimateOptions: [
+      { id: null, name: m.unestimated, title: m.unestimated },
+      ...state.estimates.map((estimate) => ({
+        id: estimate.id,
+        name: estimate.name,
+        title: m.estimateText(estimate.name, estimate.points),
+      })),
+    ],
+    members: state.members,
+    labels: state.labels.map((label) => ({
+      id: label.id,
+      name: label.name,
+      tone: label.tone,
+      on: carried.has(label.id),
+    })),
+    dependencies: {
+      blockers: dependency.blockers.flatMap((id) => rowOf(id) ?? []),
+      dependents: dependency.dependents.flatMap((id) => rowOf(id) ?? []),
+    },
+    links: (story.links ?? []).map((link) => {
+      const label = describeLink(link.url);
+      return { url: link.url, text: link.label ?? label.text, title: label.title, kind: label.kind };
+    }),
+    comments: story.comments ?? [],
+    infoMarkdown: mustStoryInfoMarkdown(m, state, story),
+  };
+};
+
+/** The copy menu's text, kept out of the template. */
+const mustStoryInfoMarkdown = (m: UsmMessages, state: UsmState, story: UserStory): string =>
+  storyInfoMarkdown(m, state, story);

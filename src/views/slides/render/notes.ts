@@ -1,21 +1,20 @@
 import { html, type TemplateResult } from 'lit';
 
+import type { SlidesIntents } from '../intents';
 import type { SlidesMessages } from '../messages';
 import type { Slide } from '../model';
+import type { SlidesPageView } from '../present';
 
 import { handleTextSubmitKey } from '../../../core/text-submit-controller';
 
-export type NotesOptions = {
-  /** The unsent text of this slide's notes, or the slide's own notes when nothing is pending. */
-  readonly textFor: (slide: Slide) => string;
-  readonly onDraft: (slide: Slide, text: string) => void;
-  readonly onSave: (slideId: string) => void;
-  readonly submitKey: string;
-};
-
 /** Notes submit explicitly; `data-dpk-text-key` brings back text the reader has not sent yet. */
-export const renderNotes = (m: SlidesMessages, slide: Slide, options: NotesOptions): TemplateResult => {
-  const text = options.textFor(slide);
+export const renderNotes = (
+  vm: SlidesPageView,
+  m: SlidesMessages,
+  slide: Slide,
+  intents: SlidesIntents,
+): TemplateResult => {
+  const text = vm.draftNotes.get(slide.id) ?? slide.notes;
   const canSave = text.trim() !== slide.notes;
   return html`<section class="slide-notes" aria-label=${m.speakerNotes}>
     <div class="slide-notes-head">
@@ -29,19 +28,19 @@ export const renderNotes = (m: SlidesMessages, slide: Slide, options: NotesOptio
       placeholder=${m.speakerNotesPlaceholder}
       .value=${text}
       @input=${(event: Event) => {
-        if (event.currentTarget instanceof HTMLTextAreaElement) options.onDraft(slide, event.currentTarget.value);
+        if (event.currentTarget instanceof HTMLTextAreaElement) intents.draftNotes(slide, event.currentTarget.value);
       }}
       @keydown=${(event: KeyboardEvent) => {
-        if (handleTextSubmitKey(event) === 'submit' && canSave) options.onSave(slide.id);
+        if (handleTextSubmitKey(event) === 'submit' && canSave) intents.saveNotes(slide.id, text);
       }}
     ></textarea>
     <div class="slide-notes-actions">
-      <span class="slide-notes-submit-hint">${options.submitKey}</span>
+      <span class="slide-notes-submit-hint">${vm.submitKey}</span>
       <button
         class="dpk-btn dpk-btn--accent slide-notes-save"
         type="button"
         ?disabled=${!canSave}
-        @click=${() => options.onSave(slide.id)}
+        @click=${() => intents.saveNotes(slide.id, text)}
       >
         ${m.saveNotes}
       </button>

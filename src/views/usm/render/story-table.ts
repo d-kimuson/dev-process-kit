@@ -1,10 +1,8 @@
 import { html, type TemplateResult } from 'lit';
 
-import type { ViewRenderContext } from '../../../core/shell/contracts';
-import type { UsmMessages } from '../messages';
-import type { UsmState } from '../model';
+import type { TableData } from '../../../components/table';
 
-import { presentStoryTable, STORY_TABLE_ID } from '../story-table';
+import { STORY_TABLE_ID } from '../story-table';
 
 /**
  * The list tab: a flat, filterable and sortable view of every story on the
@@ -15,12 +13,7 @@ import { presentStoryTable, STORY_TABLE_ID } from '../story-table';
  * The table takes an empty `heading`: the tab above it already names it, so
  * only its row count stays.
  */
-export const renderStoryTable = (
-  m: UsmMessages,
-  context: ViewRenderContext<UsmState>,
-  open: (storyId: string) => void,
-): TemplateResult => {
-  const data = presentStoryTable(m, context.state);
+export const renderStoryTable = (data: TableData, open: (storyId: string) => void): TemplateResult => {
   return html`
     <section class="story-table" data-testid="usm-table">
       <dpk-table

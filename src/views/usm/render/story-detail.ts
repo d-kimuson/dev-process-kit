@@ -1,9 +1,10 @@
 import { css, html, nothing, type TemplateResult } from 'lit';
 import { FileText, Tag } from 'lucide';
-import * as v from 'valibot';
 
-import type { ViewRenderContext } from '../../../core/shell/contracts';
+import type { UsmStoryDetailIntents } from '../intents';
 import type { UsmMessages } from '../messages';
+import type { UserStory } from '../model';
+import type { UsmDependencyChoiceView, UsmDependencyRowView, UsmStoryDetailView } from '../present';
 
 import { linkIcon } from '../../../components/atoms/link';
 import {
@@ -13,59 +14,33 @@ import {
 } from '../../../components/dependencies/picker';
 import { renderAssigneeField } from '../../../components/members/field';
 import { iconCheck, iconClose, iconCopy, iconTrash, lucide } from '../../../core/icons';
-import { createEntityId } from '../../../core/target';
 import { onCommit } from '../../../lib/dom/events';
-import { describeLink } from '../../../lib/link-label';
-import { dependencyOf, isFinished } from '../dependencies';
-import { dependencyChoices } from '../dependency-choices';
-import {
-  allUsmIds,
-  findMilestone,
-  findStep,
-  findStory,
-  hasFeature,
-  linkUrlSchema,
-  type UserStory,
-  type UsmState,
-} from '../model';
-import { statusViews } from '../status-view';
-import { storyIdTitle, storyInfoMarkdown } from '../story-copy';
+import { storyIdTitle } from '../story-copy';
 import { storyKey } from '../story-key';
 import { statusIcon, statusToneStyle } from './tone';
 
 const iconIdTitle = lucide(Tag);
 const iconCardInfo = lucide(FileText);
 
-export const selectedStoryOf = (context: ViewRenderContext<UsmState>): UserStory | undefined => {
-  return findStory(context.state, context.navigation['story']);
-};
-
 export type StoryCopy = {
   readonly copied: string | null;
   readonly copy: (text: string) => void;
 };
 
-export type StoryManage = {
-  readonly open: (section: 'labels' | 'members') => void;
-};
-
 export const renderStoryDetail = (
   m: UsmMessages,
-  context: ViewRenderContext<UsmState>,
-  story: UserStory,
+  vm: UsmStoryDetailView,
   picker: DependencyPicker,
+  choices: (side: 'blocker' | 'dependent', query: string) => readonly UsmDependencyChoiceView[],
   copy: StoryCopy,
-  manage: StoryManage,
+  intents: UsmStoryDetailIntents,
 ): TemplateResult => {
-  const { state } = context;
-  const target = { type: 'story', id: story.id };
-  const located = findStep(state, `${story.activityId}.${story.stepId}`);
-  const milestone = findMilestone(state, story.milestoneId);
+  const story = vm.story;
   return html`<div class="sp-body" data-testid="usm-story-detail" data-story=${story.id}>
     <div class="sp-heading">
       <span class="sp-where">
-        ${located ? html`<span>${located.activity.name}</span><span>${located.step.name}</span>` : nothing}
-        <span>${milestone?.name ?? m.unassigned}</span>
+        ${vm.where === null ? nothing : html`<span>${vm.where.activity}</span><span>${vm.where.step}</span>`}
+        <span>${vm.milestoneName}</span>
       </span>
       <div class="sp-copy-row">
         ${renderKeyButton(m, story, copy)}
@@ -78,7 +53,7 @@ export const renderStoryDetail = (
         ${renderCopyButton(m, copy, {
           role: 'copy-info',
           label: m.copyStoryInfo,
-          text: storyInfoMarkdown(m, state, story),
+          text: vm.infoMarkdown,
           icon: iconCardInfo,
         })}
       </div>
@@ -87,14 +62,14 @@ export const renderStoryDetail = (
           wrap
           .value=${story.name}
           .label=${m.storyTitleLabel}
-          @dpk-commit=${onCommit((name) => context.dispatch({ type: 'SET_STORY_NAME', target, payload: { name } }))}
+          @dpk-commit=${onCommit((name) => intents.rename(name))}
         ></dpk-inline-edit>
       </h3>
     </div>
-    ${state.statuses.length === 0 ? nothing : renderStatusField(m, context, story)}
-    ${hasFeature(state, 'estimates') ? renderEstimateField(m, context, story) : nothing}
-    ${hasFeature(state, 'assignees') ? renderStoryAssigneeField(m, context, story, manage) : nothing}
-    ${renderLabelsField(m, context, story, manage)} ${renderDependenciesField(m, context, story, picker)}
+    ${vm.statuses.length === 0 ? nothing : renderStatusField(m, vm, intents)}
+    ${vm.hasEstimates ? renderEstimateField(m, vm, intents) : nothing}
+    ${vm.hasAssignees ? renderStoryAssigneeField(m, vm, intents) : nothing} ${renderLabelsField(m, vm, intents)}
+    ${renderDependenciesField(m, vm, picker, choices, intents)}
     <section class="sp-field">
       <h3>${m.storyDescriptionLabel}</h3>
       <dpk-inline-edit
@@ -103,21 +78,12 @@ export const renderStoryDetail = (
         class="sp-description"
         .value=${story.description ?? ''}
         .label=${m.storyDescriptionLabel}
-        @dpk-commit=${onCommit((description) =>
-          context.dispatch({ type: 'SET_STORY_DESCRIPTION', target, payload: { description } }),
-        )}
+        @dpk-commit=${onCommit((description) => intents.setDescription(description))}
       ></dpk-inline-edit>
     </section>
-    ${renderLinksField(m, context, story)} ${renderComments(m, context, story)}
+    ${renderLinksField(m, vm, intents)} ${renderComments(m, vm, intents)}
     <footer class="sp-foot">
-      <button
-        class="dpk-btn dpk-btn--ghost sp-delete"
-        type="button"
-        @click=${() => {
-          const outcome = context.dispatch({ type: 'DELETE_STORY', target, payload: {} });
-          if (outcome.ok) context.navigate({ story: null });
-        }}
-      >
+      <button class="dpk-btn dpk-btn--ghost sp-delete" type="button" @click=${intents.removeStory}>
         ${iconTrash()}<span>${m.deleteStoryButton}</span>
       </button>
     </footer>
@@ -161,9 +127,9 @@ const renderCopyButton = (
   </button>`;
 };
 
-const renderStatusField = (m: UsmMessages, context: ViewRenderContext<UsmState>, story: UserStory): TemplateResult => {
-  const options = statusViews(context.state);
-  const current = story.statusId;
+const renderStatusField = (m: UsmMessages, vm: UsmStoryDetailView, intents: UsmStoryDetailIntents): TemplateResult => {
+  const options = vm.statuses;
+  const current = vm.story.statusId;
   return html`<section class="sp-field">
     <h3 id="sp-status-label">${m.storyStatusLabel}</h3>
     <div class="sp-statuses" role="radiogroup" aria-labelledby="sp-status-label">
@@ -177,11 +143,7 @@ const renderStatusField = (m: UsmMessages, context: ViewRenderContext<UsmState>,
           style=${statusToneStyle(option.tone)}
           @click=${() => {
             if (option.id === current) return;
-            context.dispatch({
-              type: 'SET_STORY_STATUS',
-              target: { type: 'story', id: story.id },
-              payload: { statusId: option.id },
-            });
+            intents.setStatus(option.id);
           }}
         >
           ${statusIcon(option)}<span>${option.name}</span>
@@ -193,29 +155,22 @@ const renderStatusField = (m: UsmMessages, context: ViewRenderContext<UsmState>,
 
 const renderEstimateField = (
   m: UsmMessages,
-  context: ViewRenderContext<UsmState>,
-  story: UserStory,
+  vm: UsmStoryDetailView,
+  intents: UsmStoryDetailIntents,
 ): TemplateResult => {
-  const current = story.estimateId ?? null;
+  const current = vm.story.estimateId ?? null;
   const pick = (estimateId: string | null) => (): void => {
     if (estimateId === current) return;
-    context.dispatch({ type: 'SET_STORY_ESTIMATE', target: { type: 'story', id: story.id }, payload: { estimateId } });
+    intents.setEstimate(estimateId);
   };
-  const options = [
-    { id: null, name: m.unestimated, title: m.unestimated },
-    ...context.state.estimates.map((estimate) => ({
-      id: estimate.id,
-      name: estimate.name,
-      title: m.estimateText(estimate.name, estimate.points),
-    })),
-  ];
+  const options = vm.estimateOptions;
   return html`<section class="sp-field">
     <h3 id="sp-estimate-label" class="sp-field-head">
       <span>${m.storyEstimateLabel}</span>
-      <a class="sp-manage" href=${context.hashFor({ tab: 'burndown', story: null })}>${m.manageEstimates}</a>
+      <a class="sp-manage" href=${intents.burndownHref()}>${m.manageEstimates}</a>
     </h3>
     ${
-      context.state.estimates.length === 0
+      options.length <= 1
         ? html`<p class="sp-empty">${m.noEstimates}</p>`
         : html`<div class="sp-estimates" role="radiogroup" aria-labelledby="sp-estimate-label">
             ${options.map(
@@ -239,11 +194,10 @@ const renderEstimateField = (
 /** Who the story is assigned to, one member or no one; the members are kept in the settings. */
 const renderStoryAssigneeField = (
   m: UsmMessages,
-  context: ViewRenderContext<UsmState>,
-  story: UserStory,
-  manage: StoryManage,
+  vm: UsmStoryDetailView,
+  intents: UsmStoryDetailIntents,
 ): TemplateResult => {
-  const current = story.assigneeId ?? null;
+  const current = vm.story.assigneeId ?? null;
   return html`<section class="sp-field">
     ${renderAssigneeField({
       messages: {
@@ -252,52 +206,36 @@ const renderStoryAssigneeField = (
         none: m.noAssignee,
         empty: m.storyNoMembers,
       },
-      members: context.state.members,
+      members: vm.members,
       selectedId: current,
       pick: (memberId) => {
         if (memberId === current) return;
-        context.dispatch({
-          type: 'SET_STORY_ASSIGNEE',
-          target: { type: 'story', id: story.id },
-          payload: { memberId },
-        });
+        intents.setAssignee(memberId);
       },
-      manage: () => manage.open('members'),
+      manage: () => intents.openSettings('members'),
     })}
   </section>`;
 };
 
-const renderLabelsField = (
-  m: UsmMessages,
-  context: ViewRenderContext<UsmState>,
-  story: UserStory,
-  manage: StoryManage,
-): TemplateResult => {
-  const target = { type: 'story', id: story.id };
-  const carried = new Set(story.labelIds ?? []);
+const renderLabelsField = (m: UsmMessages, vm: UsmStoryDetailView, intents: UsmStoryDetailIntents): TemplateResult => {
   return html`<section class="sp-field">
     <h3 id="sp-labels-label" class="sp-field-head">
       <span>${m.storyLabelsLabel}</span>
-      <button class="sp-manage" type="button" @click=${() => manage.open('labels')}>${m.manageLabels}</button>
+      <button class="sp-manage" type="button" @click=${() => intents.openSettings('labels')}>${m.manageLabels}</button>
     </h3>
     ${
-      context.state.labels.length === 0
+      vm.labels.length === 0
         ? html`<p class="sp-empty">${m.storyNoLabels}</p>`
         : html`<div class="sp-labels" role="group" aria-labelledby="sp-labels-label">
-            ${context.state.labels.map((label) => {
-              const on = carried.has(label.id);
+            ${vm.labels.map((label) => {
+              const on = label.on;
               return html`<button
                 class="sp-label"
                 type="button"
                 data-label=${label.id}
                 aria-pressed=${String(on)}
                 style=${statusToneStyle(label.tone)}
-                @click=${() =>
-                  context.dispatch({
-                    type: on ? 'REMOVE_STORY_LABEL' : 'ADD_STORY_LABEL',
-                    target,
-                    payload: { labelId: label.id },
-                  })}
+                @click=${() => intents.setLabel(label.id, !on)}
               >
                 <span class="sp-label-dot" aria-hidden="true"></span><span>${label.name}</span>
               </button>`;
@@ -310,44 +248,35 @@ const renderLabelsField = (
 /** A story taking on a dependent is the same edge seen from its blocker, so either side is edited here. */
 const renderDependenciesField = (
   m: UsmMessages,
-  context: ViewRenderContext<UsmState>,
-  story: UserStory,
+  vm: UsmStoryDetailView,
   picker: DependencyPicker,
+  choices: (side: 'blocker' | 'dependent', query: string) => readonly UsmDependencyChoiceView[],
+  intents: UsmStoryDetailIntents,
 ): TemplateResult => {
-  const { state } = context;
-  const dependency = dependencyOf(state, story.id);
-  const edge = (type: 'ADD_STORY_BLOCKER' | 'REMOVE_STORY_BLOCKER', storyId: string, blockerId: string) =>
-    context.dispatch({ type, target: { type: 'story', id: storyId }, payload: { blockerId } });
-  // The choices carry the status they would show, as they did before the picker was shared.
   const pickerChoices =
     (side: 'blocker' | 'dependent') =>
     (query: string): readonly DependencyChoiceView[] =>
-      dependencyChoices(state, story.id, side, query).map((choice) => {
-        const status = statusViews(state).find((view) => view.id === choice.story.statusId);
-        return {
-          id: choice.story.id,
-          label: choice.story.name,
-          place: choice.place,
-          leading: status ? statusIcon(status) : nothing,
-          ...(status ? { toneStyle: statusToneStyle(status.tone) } : {}),
-        };
-      });
+      choices(side, query).map((choice) => ({
+        id: choice.id,
+        label: choice.name,
+        place: choice.place,
+        leading: choice.icon === null ? nothing : statusIcon(choice.icon),
+        ...(choice.icon === null ? {} : { toneStyle: statusToneStyle(choice.tone) }),
+      }));
   const row = (
     attribute: 'data-blocker' | 'data-dependent',
-    id: string,
+    other: UsmDependencyRowView,
     removeAria: (name: string) => string,
     remove: () => void,
   ): TemplateResult | typeof nothing => {
-    const other = findStory(state, id);
-    if (!other) return nothing;
-    const status = statusViews(state).find((view) => view.id === other.statusId);
+    const id = other.id;
     return html`<li
       data-blocker=${attribute === 'data-blocker' ? id : nothing}
       data-dependent=${attribute === 'data-dependent' ? id : nothing}
-      data-finished=${String(isFinished(state, other))}
+      data-finished=${String(other.finished)}
     >
-      <a class="sp-dep-name" href=${context.hashFor({ story: id })} style=${statusToneStyle(status?.tone)}>
-        ${status ? statusIcon(status) : nothing}<span>${other.name}</span>
+      <a class="sp-dep-name" href=${intents.storyHref(id)} style=${statusToneStyle(other.tone)}>
+        ${other.icon === null ? nothing : statusIcon(other.icon)}<span>${other.name}</span>
       </a>
       <button
         class="dpk-icon-btn"
@@ -365,11 +294,11 @@ const renderDependenciesField = (
     <div class="sp-dep-side">
       <h4>${m.storyBlockersLabel}</h4>
       ${
-        dependency.blockers.length === 0
+        vm.dependencies.blockers.length === 0
           ? html`<p class="sp-empty">${m.storyNoBlockers}</p>`
           : html`<ul class="sp-dep-list">
-              ${dependency.blockers.map((id) =>
-                row('data-blocker', id, m.removeBlockerAria, () => edge('REMOVE_STORY_BLOCKER', story.id, id)),
+              ${vm.dependencies.blockers.map((other) =>
+                row('data-blocker', other, m.removeBlockerAria, () => intents.removeBlocker(other.id)),
               )}
             </ul>`
       }
@@ -379,17 +308,17 @@ const renderDependenciesField = (
         noMatch: m.noDependencyMatch,
         choicesFor: pickerChoices('blocker'),
         state: picker,
-        pick: (id) => edge('ADD_STORY_BLOCKER', story.id, id),
+        pick: intents.addBlocker,
       })}
     </div>
     <div class="sp-dep-side">
       <h4>${m.storyDependentsLabel}</h4>
       ${
-        dependency.dependents.length === 0
+        vm.dependencies.dependents.length === 0
           ? html`<p class="sp-empty">${m.storyNoDependents}</p>`
           : html`<ul class="sp-dep-list">
-              ${dependency.dependents.map((id) =>
-                row('data-dependent', id, m.removeDependentAria, () => edge('REMOVE_STORY_BLOCKER', id, story.id)),
+              ${vm.dependencies.dependents.map((other) =>
+                row('data-dependent', other, m.removeDependentAria, () => intents.removeDependent(other.id)),
               )}
             </ul>`
       }
@@ -399,15 +328,14 @@ const renderDependenciesField = (
         noMatch: m.noDependencyMatch,
         choicesFor: pickerChoices('dependent'),
         state: picker,
-        pick: (id) => edge('ADD_STORY_BLOCKER', id, story.id),
+        pick: intents.addDependent,
       })}
     </div>
   </section>`;
 };
 
-const renderLinksField = (m: UsmMessages, context: ViewRenderContext<UsmState>, story: UserStory): TemplateResult => {
-  const target = { type: 'story', id: story.id };
-  const links = story.links ?? [];
+const renderLinksField = (m: UsmMessages, vm: UsmStoryDetailView, intents: UsmStoryDetailIntents): TemplateResult => {
+  const links = vm.links;
   const add = (event: Event): void => {
     event.preventDefault();
     const form = event.currentTarget instanceof HTMLFormElement ? event.currentTarget : null;
@@ -415,12 +343,10 @@ const renderLinksField = (m: UsmMessages, context: ViewRenderContext<UsmState>, 
     if (!form || !input) return;
     const url = input.value.trim();
     // An invalid URL stays in the field, marked, so nothing typed is lost.
-    if (!v.safeParse(linkUrlSchema, url).success) {
+    if (!intents.addLink(url)) {
       input.setAttribute('aria-invalid', 'true');
       return;
     }
-    const outcome = context.dispatch({ type: 'ADD_STORY_LINK', target, payload: { url } });
-    if (!outcome.ok) return;
     input.removeAttribute('aria-invalid');
     form.reset();
   };
@@ -431,19 +357,18 @@ const renderLinksField = (m: UsmMessages, context: ViewRenderContext<UsmState>, 
         ? nothing
         : html`<ul class="sp-links">
             ${links.map((link) => {
-              const label = describeLink(link.url);
-              const text = link.label ?? label.text;
-              return html`<li data-kind=${label.kind}>
+              const text = link.text;
+              return html`<li data-kind=${link.kind}>
                 <a class="sp-link" href=${link.url} target="_blank" rel="noopener noreferrer" title=${link.url}>
-                  ${linkIcon(label.kind)}
+                  ${linkIcon(link.kind)}
                   <span class="sp-link-text">${text}</span>
-                  <span class="sp-link-url">${label.title === text ? link.url : label.title}</span>
+                  <span class="sp-link-url">${link.title === text ? link.url : link.title}</span>
                 </a>
                 <button
                   class="dpk-icon-btn"
                   type="button"
                   aria-label=${m.removeLinkAria(text)}
-                  @click=${() => context.dispatch({ type: 'REMOVE_STORY_LINK', target, payload: { url: link.url } })}
+                  @click=${() => intents.removeLink(link.url)}
                 >
                   ${iconClose()}
                 </button>
@@ -467,25 +392,19 @@ const renderLinksField = (m: UsmMessages, context: ViewRenderContext<UsmState>, 
   </section>`;
 };
 
-const renderComments = (m: UsmMessages, context: ViewRenderContext<UsmState>, story: UserStory): TemplateResult => {
-  const target = { type: 'story', id: story.id };
+const renderComments = (m: UsmMessages, vm: UsmStoryDetailView, intents: UsmStoryDetailIntents): TemplateResult => {
+  const story = vm.story;
   return html`<section class="sp-field sp-comments">
     <h3>${m.storyCommentsLabel}</h3>
     <dpk-comment-thread
       inline
-      .comments=${story.comments ?? []}
+      .comments=${vm.comments}
       draft-key=${`story-comment:${story.id}`}
       @dpk-thread-comment-add=${(event: CustomEvent<{ body: string }>) => {
-        const id = createEntityId('comment', allUsmIds(context.state));
-        const outcome = context.dispatch({
-          type: 'ADD_STORY_COMMENT',
-          target,
-          payload: { id, body: event.detail.body, createdAt: new Date().toISOString() },
-        });
-        if (outcome.ok) event.preventDefault();
+        if (intents.addComment(event.detail.body)) event.preventDefault();
       }}
       @dpk-thread-comment-delete=${(event: CustomEvent<{ id: string }>) => {
-        context.dispatch({ type: 'DELETE_STORY_COMMENT', target, payload: { commentId: event.detail.id } });
+        intents.removeComment(event.detail.id);
       }}
     ></dpk-comment-thread>
   </section>`;

@@ -1,11 +1,11 @@
 import { html, nothing, type TemplateResult } from 'lit';
 import { repeat } from 'lit/directives/repeat.js';
 
-import type { ViewRenderContext } from '../../../core/shell/contracts';
 import type { DragController } from '../../../lib/dom/drag';
+import type { UsmTaskIntents } from '../intents';
 import type { UsmMessages } from '../messages';
-import type { UsmState } from '../model';
-import type { TaskBoard, TaskCard, TaskCell, TaskColumn, TaskRow } from '../tasks';
+import type { UsmCardView, UsmTaskBoardView } from '../present';
+import type { TaskColumn } from '../tasks';
 
 import { initialOf } from '../../../core/members';
 import { hoveredCard, renderStoryCard } from './story-card';
@@ -14,17 +14,8 @@ import { statusIcon, statusToneStyle } from './tone';
 /** The kind of thing that drags on the assignee board: a story, moved between cells. */
 type TaskDrag = 'story';
 
-/** What a drop on a cell asks the view to record: only what the story does not already say. */
-export type TaskDrop = {
-  readonly storyId: string;
-  readonly memberId: string | null;
-  readonly statusId: string | null;
-};
-
-export type TaskHandlers = {
-  readonly open: (storyId: string) => void;
-  readonly dropOnCell: (drop: TaskDrop) => void;
-};
+type TaskRowView = UsmTaskBoardView['rows'][number];
+type TaskCellView = TaskRowView['cells'][number];
 
 /**
  * The tasks tab: the same stories as the map, as a swimlane matrix — the
@@ -39,10 +30,9 @@ export type TaskHandlers = {
  */
 export const renderTaskBoard = (
   m: UsmMessages,
-  context: ViewRenderContext<UsmState>,
-  board: TaskBoard,
+  board: UsmTaskBoardView,
   drag: DragController<TaskDrag>,
-  handlers: TaskHandlers,
+  intents: UsmTaskIntents,
 ): TemplateResult => {
   if (board.stories === 0) {
     return html`<section class="usm-tasks" data-testid="usm-tasks">
@@ -70,7 +60,7 @@ export const renderTaskBoard = (
       ${repeat(
         board.rows,
         (row) => row.id,
-        (row) => renderRow(m, context, row, drag, handlers),
+        (row) => renderRow(m, row, drag, intents),
       )}
     </div>
   </section>`;
@@ -92,10 +82,9 @@ const renderColumnHead = (m: UsmMessages, column: TaskColumn): TemplateResult =>
 
 const renderRow = (
   m: UsmMessages,
-  context: ViewRenderContext<UsmState>,
-  row: TaskRow,
+  row: TaskRowView,
   drag: DragController<TaskDrag>,
-  handlers: TaskHandlers,
+  intents: UsmTaskIntents,
 ): TemplateResult => html`<div
     class="tasks-row-head"
     role="rowheader"
@@ -109,15 +98,14 @@ const renderRow = (
   ${repeat(
     row.cells,
     (cell) => cell.statusId,
-    (cell) => renderCell(context, row, cell, drag, handlers),
+    (cell) => renderCell(row, cell, drag, intents),
   )}`;
 
 const renderCell = (
-  context: ViewRenderContext<UsmState>,
-  row: TaskRow,
-  cell: TaskCell,
+  row: TaskRowView,
+  cell: TaskCellView,
   drag: DragController<TaskDrag>,
-  handlers: TaskHandlers,
+  intents: UsmTaskIntents,
 ): TemplateResult => {
   const key = `tasks:${cell.memberId}:${cell.statusId}`;
   const target = drag.target({
@@ -125,7 +113,7 @@ const renderCell = (
     accepts: 'story',
     hovered: hoveredCard,
     onDrop: (drop) =>
-      handlers.dropOnCell({
+      intents.dropOnCell({
         storyId: drop.item.id,
         memberId: row.member?.id ?? null,
         statusId: cell.statusId === '' ? null : cell.statusId,
@@ -149,27 +137,19 @@ const renderCell = (
         : repeat(
             cell.cards,
             (card) => card.story.id,
-            (card) => renderCard(context, card, drag, handlers),
+            (card) => renderCard(card, drag, intents),
           )
     }
   </div>`;
 };
 
-const renderCard = (
-  context: ViewRenderContext<UsmState>,
-  card: TaskCard,
-  drag: DragController<TaskDrag>,
-  handlers: TaskHandlers,
-): TemplateResult => {
-  const { story, stepName } = card;
+const renderCard = (card: UsmCardView, drag: DragController<TaskDrag>, intents: UsmTaskIntents): TemplateResult => {
+  const story = card.story;
   return renderStoryCard({
-    context,
-    story,
-    stepName,
-    highlighted: null,
-    relation: null,
+    card,
     dragging: drag.isDragging('story', story.id),
     source: drag.source({ type: 'story', id: story.id }),
-    select: () => handlers.open(story.id),
+    select: () => intents.open(story.id),
+    copyStory: () => intents.copyStory(story.id),
   });
 };

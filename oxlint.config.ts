@@ -61,6 +61,7 @@ export default defineConfig({
     'conventions/localized-text': 'error',
     'conventions/no-side-stripe': 'error',
     'conventions/discard-on-cancel': 'error',
+    'conventions/template-dispatch': 'error',
   },
   overrides: [
     {

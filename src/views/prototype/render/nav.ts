@@ -4,35 +4,14 @@ import { repeat } from 'lit/directives/repeat.js';
 import { unsafeHTML } from 'lit/directives/unsafe-html.js';
 
 import type { SelectController } from '../../../core/select/controller';
-import type { ViewRenderContext } from '../../../core/shell/contracts';
+import type { PrototypeNavIntents } from '../intents';
 import type { PrototypeMessages } from '../messages';
+import type { AppScreen, AppSection, NavStep, PrototypeNavView, ScreenLocation, ScreenTreeNode } from '../present';
 
 import { iconClose } from '../../../core/icons';
-import { createEntityId } from '../../../core/target';
 import { onCommit } from '../../../lib/dom/events';
 import { renderMarkdown } from '../../../lib/markdown';
-import { prototypeAction } from '../actions';
-import {
-  allStepIds,
-  stepRef,
-  stepRefOf,
-  stepScreens,
-  storyRef,
-  type PrototypeState,
-  type PrototypeStep,
-} from '../model';
-import {
-  locatePrototype,
-  prototypeAppSections,
-  prototypeCurrentAppSection,
-  prototypeStepPreviews,
-  prototypeUiCommentCount,
-  type AppScreen,
-  type AppSection,
-  type PrototypeLocation,
-  type ScreenTreeNode,
-} from '../present';
-import { PROTOTYPE_VIEWS, prototypeViewOf, viewPatch, type PrototypeView } from '../view-mode';
+import { PROTOTYPE_VIEWS, type PrototypeView } from '../view-mode';
 
 export type NavSelects = {
   readonly app: SelectController;
@@ -41,21 +20,19 @@ export type NavSelects = {
 };
 
 export const renderNav = (
-  context: ViewRenderContext<PrototypeState>,
+  vm: PrototypeNavView,
   m: PrototypeMessages,
+  intents: PrototypeNavIntents,
   selects: NavSelects,
 ): TemplateResult => {
-  const { state, navigation } = context;
-  const location = locatePrototype(state, navigation);
-  const view = prototypeViewOf(navigation);
   return html`
     <div class="nav">
-      ${renderViewSwitch(context, m, view)}
+      ${renderViewSwitch(vm.view, m, intents)}
       ${
-        view === 'app'
-          ? renderAppScreens(context, m, location, selects.app)
-          : location !== undefined && location.kind !== 'screen'
-            ? renderScenarioNav(context, m, location, selects)
+        vm.view === 'app'
+          ? renderAppScreens(vm, m, intents, selects.app)
+          : vm.scenario !== null
+            ? renderScenarioNav(vm.scenario, m, intents, selects)
             : html`<p class="nav-empty">${m.noActivityBefore}<code>activities</code>${m.noActivityAfter}</p>`
       }
     </div>
@@ -66,15 +43,15 @@ const VIEW_NAME = { scenario: 'viewScenario', app: 'viewApp' } as const;
 const VIEW_HINT = { scenario: 'viewScenarioHint', app: 'viewAppHint' } as const;
 
 const renderViewSwitch = (
-  context: ViewRenderContext<PrototypeState>,
-  m: PrototypeMessages,
   current: PrototypeView,
+  m: PrototypeMessages,
+  intents: PrototypeNavIntents,
 ): TemplateResult => html`<nav class="dpk-segmented view-switch" aria-label=${m.viewLabel}>
   ${PROTOTYPE_VIEWS.map(
     (view) =>
       html`<a
         class="view-option"
-        href=${context.hashFor(viewPatch(view))}
+        href=${intents.viewHref(view)}
         title=${m[VIEW_HINT[view]]}
         aria-current=${view === current ? 'page' : nothing}
         data-view=${view}
@@ -84,29 +61,27 @@ const renderViewSwitch = (
 </nav>`;
 
 const renderAppScreens = (
-  context: ViewRenderContext<PrototypeState>,
+  vm: PrototypeNavView,
   m: PrototypeMessages,
-  location: PrototypeLocation | undefined,
+  intents: PrototypeNavIntents,
   select: SelectController,
 ): TemplateResult => {
-  const current = location?.kind === 'screen' ? location : undefined;
-  const sections = prototypeAppSections(context.state);
-  const section = prototypeCurrentAppSection(sections, location);
-  const row: ScreenRow = { context, currentId: current?.screen.id };
-  const others = section?.others ?? [];
+  const { sections, current, description } = vm.app;
+  const row: ScreenRow = { vm, intents };
+  const others = current?.others ?? [];
   return html`
-    ${sections.length > 1 && section ? renderAppSelect(context, m, sections, section, select) : nothing}
+    ${sections.length > 1 && current ? renderAppSelect(m, sections, current, select, intents) : nothing}
     ${
-      sections.length === 1 && section?.app.description
-        ? html`<p class="app-description">${section.app.description}</p>`
+      sections.length === 1 && current?.app.description
+        ? html`<p class="app-description">${current.app.description}</p>`
         : nothing
     }
     <div class="steps-head">
       <span class="dpk-label">${m.appScreens}</span>
-      <span class="dpk-label">${section?.screens.length ?? 0}</span>
+      <span class="dpk-label">${current?.screens.length ?? 0}</span>
     </div>
     <p class="app-hint">${m.appScreensHint}</p>
-    ${section?.trees.map(
+    ${current?.trees.map(
       (tree) => html`<section class="app-tree">
         <h3 class="app-origin">${hostOf(tree.origin)}</h3>
         <ul class="tree">
@@ -118,14 +93,18 @@ const renderAppScreens = (
       others.length === 0
         ? nothing
         : html`<section class="app-group">
-            ${(section?.trees.length ?? 0) > 0 ? html`<h3 class="app-group-heading">${m.appOutsideBrowser}</h3>` : nothing}
+            ${(current?.trees.length ?? 0) > 0 ? html`<h3 class="app-group-heading">${m.appOutsideBrowser}</h3>` : nothing}
             <ul class="steps app-screens">
               ${others.map((screen) => {
                 const isOn = isCurrent(row, screen);
                 return html`<li class="step-row" data-current=${String(isOn)}>
-                  <a class="step-link" href=${screenHref(context, screen)} aria-current=${isOn ? 'page' : nothing}>
+                  <a
+                    class="step-link"
+                    href=${intents.appScreenHref(screen.screen.id)}
+                    aria-current=${isOn ? 'page' : nothing}
+                  >
                     <span class="step-name">${screen.screen.title}</span>
-                    ${renderNotes(context, screen)}
+                    ${renderNotes(vm, screen)}
                   </a>
                 </li>`;
               })}
@@ -133,9 +112,9 @@ const renderAppScreens = (
           </section>`
     }
     ${
-      current?.screen.description
+      description
         ? html`<div class="detail">
-            <div class="screen-description dpk-prose">${unsafeHTML(renderMarkdown(current.screen.description))}</div>
+            <div class="screen-description dpk-prose">${unsafeHTML(renderMarkdown(description))}</div>
           </div>`
         : nothing
     }
@@ -143,11 +122,11 @@ const renderAppScreens = (
 };
 
 const renderAppSelect = (
-  context: ViewRenderContext<PrototypeState>,
   m: PrototypeMessages,
   sections: readonly AppSection[],
   current: AppSection,
   select: SelectController,
+  intents: PrototypeNavIntents,
 ): TemplateResult => html`<div class="field">
   <span class="dpk-label">${m.appSelectLabel}</span>
   ${select.render({
@@ -155,7 +134,7 @@ const renderAppSelect = (
     value: String(sections.indexOf(current)),
     onChange: (value) => {
       const first = sections[Number(value)]?.screens[0];
-      if (first) context.navigate(screenPatch(first));
+      if (first) intents.selectApp(first.screen.id);
     },
     ariaLabel: m.appSelectLabel,
   })}
@@ -163,8 +142,8 @@ const renderAppSelect = (
 </div>`;
 
 type ScreenRow = {
-  readonly context: ViewRenderContext<PrototypeState>;
-  readonly currentId: string | undefined;
+  readonly vm: PrototypeNavView;
+  readonly intents: PrototypeNavIntents;
 };
 
 const renderTreeNode = (row: ScreenRow, node: ScreenTreeNode, depth: number): TemplateResult => html`<li
@@ -182,13 +161,13 @@ const renderTreeNode = (row: ScreenRow, node: ScreenTreeNode, depth: number): Te
             return html`<div class="tree-row" data-depth=${String(depth)} data-current=${String(current)}>
               <a
                 class="tree-link"
-                href=${screenHref(row.context, screen)}
+                href=${row.intents.appScreenHref(screen.screen.id)}
                 title=${node.path}
                 aria-current=${current ? 'page' : nothing}
               >
                 <code class="tree-path">${node.segment}</code>
                 <span class="tree-title">${screen.screen.title}</span>
-                ${renderNotes(row.context, screen)}
+                ${renderNotes(row.vm, screen)}
               </a>
             </div>`;
           })
@@ -202,56 +181,38 @@ const renderTreeNode = (row: ScreenRow, node: ScreenTreeNode, depth: number): Te
   }
 </li>`;
 
-const isCurrent = (row: ScreenRow, entry: AppScreen): boolean => entry.screen.id === row.currentId;
+const isCurrent = (row: ScreenRow, entry: AppScreen): boolean => entry.screen.id === row.vm.app.currentScreenId;
 
-const screenPatch = (entry: AppScreen): Readonly<Record<string, string | null>> => ({
-  screen: entry.screen.id,
-  preview: null,
-});
-
-const screenHref = (context: ViewRenderContext<PrototypeState>, entry: AppScreen): string =>
-  context.hashFor(screenPatch(entry));
-
-const renderNotes = (context: ViewRenderContext<PrototypeState>, entry: AppScreen): TemplateResult | typeof nothing => {
-  const notes =
-    context.commentCount({ type: 'screen', id: entry.screen.id }) +
-    prototypeUiCommentCount(
-      context.comments,
-      entry.screen.previews.map((preview) => preview.id),
-    );
+const renderNotes = (vm: PrototypeNavView, entry: AppScreen): TemplateResult | typeof nothing => {
+  const notes = vm.screenNotes.get(entry.screen.id) ?? 0;
   return notes > 0 ? html`<span class="step-note">${notes}</span>` : nothing;
 };
 
 const hostOf = (origin: string): string => origin.replace(/^[a-z][a-z0-9+.-]*:\/\//i, '');
 
 const renderScenarioNav = (
-  context: ViewRenderContext<PrototypeState>,
+  scenario: NonNullable<PrototypeNavView['scenario']>,
   m: PrototypeMessages,
-  location: Exclude<PrototypeLocation, { readonly kind: 'screen' }>,
+  intents: PrototypeNavIntents,
   selects: NavSelects,
 ): TemplateResult => {
-  const { state } = context;
-  const { activity, story } = location;
-  const steps = story.steps;
-  const current = location.kind === 'step' ? location.step : undefined;
-  const currentRef = location.kind === 'step' ? stepRef(location) : undefined;
-
+  const { activityId, storyId, steps, current, currentRef, screens } = scenario;
   return html`
     <div class="field">
       <span class="dpk-label">Activity</span>
       ${selects.activity.render({
-        options: state.activities.map((entry) => ({ value: entry.id, label: entry.name })),
-        value: activity.id,
-        onChange: (value) => context.navigate({ activity: value, story: null, step: null }),
+        options: scenario.activities.map((entry) => ({ value: entry.id, label: entry.name })),
+        value: activityId,
+        onChange: (value) => intents.selectActivity(value),
         ariaLabel: 'Activity',
       })}
     </div>
     <div class="field">
       <span class="dpk-label">User Story</span>
       ${selects.story.render({
-        options: activity.stories.map((entry) => ({ value: entry.id, label: entry.name })),
-        value: story.id,
-        onChange: (value) => context.navigate({ activity: activity.id, story: value, step: null }),
+        options: scenario.stories.map((entry) => ({ value: entry.id, label: entry.name })),
+        value: storyId,
+        onChange: (value) => intents.selectStory(activityId, value),
         ariaLabel: 'User Story',
       })}
     </div>
@@ -262,39 +223,29 @@ const renderScenarioNav = (
     <ol class="steps">
       ${repeat(
         steps,
-        (step) => stepRefOf(activity, story, step),
-        (step, index) => {
-          const ref = stepRefOf(activity, story, step);
-          // Comments on the UI of what the step shows are about the step too.
-          const notes =
-            context.commentCount({ type: 'step', id: ref }) +
-            prototypeUiCommentCount(
-              context.comments,
-              prototypeStepPreviews(state, step).map((preview) => preview.id),
-            );
-          return html`
-            <li class="step-row" data-current=${String(step.id === current?.id)}>
-              <a class="step-link" href=${context.hashFor({ activity: activity.id, story: story.id, step: step.id })}>
-                <span class="step-index">${String(index + 1).padStart(2, '0')}</span>
-                <span class="step-name">${step.name}</span>
-                ${notes > 0 ? html`<span class="step-note">${notes}</span>` : nothing}
-              </a>
-              <span class="row-tools">
-                <button
-                  class="dpk-icon-btn"
-                  type="button"
-                  aria-label=${m.deleteStepAria}
-                  @click=${() => context.dispatch(prototypeAction.deleteStep(ref))}
-                >
-                  ${iconClose()}
-                </button>
-              </span>
-            </li>
-          `;
-        },
+        (entry: NavStep) => entry.ref,
+        (entry: NavStep, index) => html`
+          <li class="step-row" data-current=${String(entry.step.id === current?.id)}>
+            <a class="step-link" href=${intents.stepHref(activityId, storyId, entry.step.id)}>
+              <span class="step-index">${String(index + 1).padStart(2, '0')}</span>
+              <span class="step-name">${entry.step.name}</span>
+              ${entry.commentCount > 0 ? html`<span class="step-note">${entry.commentCount}</span>` : nothing}
+            </a>
+            <span class="row-tools">
+              <button
+                class="dpk-icon-btn"
+                type="button"
+                aria-label=${m.deleteStepAria}
+                @click=${() => intents.deleteStep(entry.ref)}
+              >
+                ${iconClose()}
+              </button>
+            </span>
+          </li>
+        `,
       )}
     </ol>
-    <button class="dpk-btn" type="button" @click=${() => addStep(context, m, storyRef(activity.id, story.id))}>
+    <button class="dpk-btn" type="button" @click=${() => intents.addStep(storyId, m.newStepName)}>
       ${m.addStepButton}
     </button>
     ${
@@ -309,9 +260,7 @@ const renderScenarioNav = (
                     wrap
                     .value=${current.name}
                     .label=${m.stepNameLabel}
-                    @dpk-commit=${onCommit((value) =>
-                      context.dispatch(prototypeAction.setStepName(currentRef ?? current.id, value)),
-                    )}
+                    @dpk-commit=${onCommit((value) => intents.renameStep(currentRef ?? current.id, value))}
                   ></dpk-inline-edit>
                 </span>
               </div>
@@ -324,13 +273,11 @@ const renderScenarioNav = (
                     .value=${current.description ?? ''}
                     .placeholder=${m.descriptionPlaceholder}
                     .label=${m.descriptionLabel}
-                    @dpk-commit=${onCommit((value) =>
-                      context.dispatch(prototypeAction.setStepDescription(currentRef ?? current.id, value)),
-                    )}
+                    @dpk-commit=${onCommit((value) => intents.describeStep(currentRef ?? current.id, value))}
                   ></dpk-inline-edit>
                 </span>
               </div>
-              ${renderStepScreens(context, m, current)}
+              ${renderStepScreens(m, screens, intents)}
             </div>`,
           )
         : nothing
@@ -339,11 +286,10 @@ const renderScenarioNav = (
 };
 
 const renderStepScreens = (
-  context: ViewRenderContext<PrototypeState>,
   m: PrototypeMessages,
-  step: PrototypeStep,
+  screens: readonly ScreenLocation[],
+  intents: PrototypeNavIntents,
 ): TemplateResult | typeof nothing => {
-  const screens = stepScreens(context.state, step);
   if (screens.length === 0) return nothing;
   return html`<div class="detail-row">
     <span class="dpk-label">${m.screenGroup}</span>
@@ -351,10 +297,7 @@ const renderStepScreens = (
       ${screens.map(
         ({ app, screen }) =>
           html`<div class="step-screen-entry">
-            <a
-              class="step-screen"
-              href=${context.hashFor({ ...viewPatch('app'), screen: screen.id })}
-              title=${m.openInApp}
+            <a class="step-screen" href=${intents.appHref(screen.id)} title=${m.openInApp}
               >${app.name} › ${screen.title}</a
             >
             ${
@@ -368,10 +311,4 @@ const renderStepScreens = (
       )}
     </span>
   </div>`;
-};
-
-export const addStep = (context: ViewRenderContext<PrototypeState>, m: PrototypeMessages, storyId: string): void => {
-  const id = createEntityId('new-step', allStepIds(context.state));
-  const outcome = context.dispatch(prototypeAction.addStep(storyId, id, m.newStepName));
-  if (outcome.ok) context.navigate({ story: storyId, step: id });
 };

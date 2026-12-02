@@ -1,17 +1,18 @@
 import { html, nothing, type TemplateResult } from 'lit';
 import { repeat } from 'lit/directives/repeat.js';
 
+import type { TaskBoardIntents } from '../intents';
 import type { TaskBoardMessages } from '../messages';
 import type { OutputViewModel } from '../present';
 
 import { iconCheck, iconCopy } from '../../../core/icons';
-import { sectionHead, type BoardHandlers } from './shared';
+import { sectionHead } from './shared';
 
 export const renderOutputs = (
   m: TaskBoardMessages,
   outputs: readonly OutputViewModel[],
   copied: string | null,
-  handlers: BoardHandlers,
+  intents: TaskBoardIntents,
 ): TemplateResult => html`
   <section class="board-section board-rail-section" data-section="outputs" aria-labelledby="board-outputs">
     ${sectionHead('board-outputs', m.outputs, outputs.length === 0 ? null : String(outputs.length))}
@@ -22,7 +23,7 @@ export const renderOutputs = (
             ${repeat(
               outputs,
               (output) => output.id,
-              (output) => renderOutput(m, output, copied === output.id, handlers),
+              (output) => renderOutput(m, output, copied === output.id, intents),
             )}
           </ul>`
     }
@@ -33,7 +34,7 @@ const renderOutput = (
   m: TaskBoardMessages,
   output: OutputViewModel,
   copied: boolean,
-  handlers: BoardHandlers,
+  intents: TaskBoardIntents,
 ): TemplateResult => {
   const place = output.place;
   const copyLabel = copied ? m.copied : m.copy(output.href);
@@ -72,7 +73,7 @@ const renderOutput = (
         data-copied=${String(copied)}
         aria-label=${copyLabel}
         title=${copyLabel}
-        @click=${() => handlers.copy(output.id, output.href)}
+        @click=${() => intents.copy(output.id, output.href)}
       >
         ${copied ? iconCheck() : iconCopy()}
       </button>

@@ -1,26 +1,28 @@
 import { css, html, nothing, type TemplateResult } from 'lit';
 import { Route } from 'lucide';
 
-import type { ViewRenderContext } from '../../../core/shell/contracts';
+import type { UsmChromeIntents } from '../intents';
 import type { UsmMessages } from '../messages';
-import type { UsmState } from '../model';
+import type { UsmHighlightView } from '../present';
 
 import { lucide } from '../../../core/icons';
-import { criticalPathOf, highlightOf } from '../critical-path';
 
 const iconCriticalPath = lucide(Route);
 
 /** Highlighting is navigation, like the filters: what the reader looks at, never a change. */
-export const renderHighlightToggle = (m: UsmMessages, context: ViewRenderContext<UsmState>): TemplateResult => {
-  const on = highlightOf(context.navigation) === 'critical-path';
-  const count = on ? criticalPathOf(context.state).ids.size : null;
+export const renderHighlightToggle = (
+  m: UsmMessages,
+  vm: UsmHighlightView,
+  intents: UsmChromeIntents,
+): TemplateResult => {
+  const { on, count } = vm;
   return html`<button
     class="dpk-btn dpk-btn--ghost highlight-toggle"
     type="button"
     data-highlight-toggle="critical-path"
     aria-pressed=${String(on)}
     title=${m.criticalPathHint}
-    @click=${() => context.navigate({ highlight: on ? null : 'critical-path' })}
+    @click=${intents.toggleHighlight}
   >
     ${iconCriticalPath()}<span>${m.criticalPathButton}</span>
     ${count === null ? nothing : html`<span class="highlight-count">${m.criticalPathCount(count)}</span>`}

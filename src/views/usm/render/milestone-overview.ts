@@ -1,20 +1,18 @@
 import { html, nothing, type TemplateResult } from 'lit';
 import { repeat } from 'lit/directives/repeat.js';
 
-import type { ViewRenderContext } from '../../../core/shell/contracts';
+import type { UsmMilestoneIntents } from '../intents';
 import type { UsmMessages } from '../messages';
 import type { MilestoneCard } from '../milestone-overview';
-import type { UsmState } from '../model';
 
 import { targetRef } from '../../../core/target';
 import { onCommit } from '../../../lib/dom/events';
-import { addMilestone } from '../commands';
 import { statusBar, statusIcon, statusToneStyle } from './tone';
 
 export const renderMilestoneOverview = (
   m: UsmMessages,
-  context: ViewRenderContext<UsmState>,
   cards: readonly MilestoneCard[],
+  intents: UsmMilestoneIntents,
 ): TemplateResult => {
   return html`
     <section class="ms-overview" data-testid="usm-milestones">
@@ -30,15 +28,13 @@ export const renderMilestoneOverview = (
         ${repeat(
           cards,
           (card) => card.id,
-          (card) => renderMilestoneEntry(m, context, card),
+          (card) => renderMilestoneEntry(m, card, intents),
         )}
         <li class="ms-add">
           <span class="ms-when" aria-hidden="true"></span>
           <span class="ms-rail" aria-hidden="true"><span class="ms-node ms-node--add"></span></span>
           <div class="ms-body">
-            <button class="dpk-btn dpk-btn--ghost" type="button" @click=${() => addMilestone(m, context)}>
-              ${m.newMilestoneButton}
-            </button>
+            <button class="dpk-btn dpk-btn--ghost" type="button" @click=${intents.add}>${m.newMilestoneButton}</button>
           </div>
         </li>
       </ol>
@@ -46,11 +42,7 @@ export const renderMilestoneOverview = (
   `;
 };
 
-const renderMilestoneEntry = (
-  m: UsmMessages,
-  context: ViewRenderContext<UsmState>,
-  card: MilestoneCard,
-): TemplateResult => {
+const renderMilestoneEntry = (m: UsmMessages, card: MilestoneCard, intents: UsmMilestoneIntents): TemplateResult => {
   const id = card.id;
   return html`
     <li class="ms-entry" data-milestone-card=${id} data-dpk-target=${targetRef({ type: 'milestone', id })}>
@@ -67,9 +59,7 @@ const renderMilestoneEntry = (
           <dpk-inline-edit
             .value=${card.name}
             .label=${m.milestoneNameLabel}
-            @dpk-commit=${onCommit((name) =>
-              context.dispatch({ type: 'SET_MILESTONE_NAME', target: { type: 'milestone', id }, payload: { name } }),
-            )}
+            @dpk-commit=${onCommit((name) => intents.rename(id, name))}
           ></dpk-inline-edit>
         </h3>
         ${

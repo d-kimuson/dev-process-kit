@@ -4,32 +4,28 @@ import type { Locale } from '../../core/i18n';
 import type { SidebarLayout } from '../../core/layouts/sidebar/model';
 import type { ShellRegions, ViewRenderContext } from '../../core/shell/contracts';
 import type { ActionTarget } from '../../core/types';
+import type { TaskBoardState } from './model';
 
 import { atomStyles } from '../../components/atoms/styles';
 import { defineSelect } from '../../components/select';
 import { ViewElement } from '../../core/element';
 import { SelectControllerRegistry } from '../../core/select/controller';
-import { createEntityId } from '../../core/target';
 import { copyText } from '../../lib/dom/clipboard';
-import { addTodo, answerQuestion, decideProposal, deleteTodo, setTodoStatus, type AnswerInput } from './actions';
 import { taskBoardDefinitionFor } from './definition';
+import { taskBoardIntents, type TaskBoardIntents } from './intents';
 import { taskBoardMessages, type TaskBoardMessages } from './messages';
-import { findTodo, isHumanTodo, type TaskBoardState, type TodoStatus } from './model';
-import {
-  presentDesigns,
-  presentOutputs,
-  presentQuestions,
-  presentTasks,
-  taskStatusLabel,
-  type TodoFilter,
-} from './present';
+import { presentTaskBoardPage, taskStatusLabel, type TaskBoardPageView, type TodoFilter } from './present';
 import { renderDesigns } from './render/designs';
 import { renderQuestions } from './render/questions';
 import { renderOutputs } from './render/records';
-import { type BoardHandlers } from './render/shared';
 import { renderTabPanel, renderTabs, tabAfterKey, type BoardTab } from './render/tabs';
 import { renderTasks } from './render/tasks';
 import { taskBoardStyles } from './styles';
+
+export type TaskBoardSurface = {
+  readonly vm: TaskBoardPageView;
+  readonly intents: TaskBoardIntents;
+};
 
 const COPIED_MS = 1500;
 
@@ -37,7 +33,7 @@ const COPIED_MS = 1500;
  * `<dpk-view-task-board>` — the left rail holds the outputs the agent produced: out of the way of
  * the review, which floats over the page's right-hand edge.
  */
-export class DpkViewTaskBoard extends ViewElement<TaskBoardState> {
+export class DpkViewTaskBoard extends ViewElement<TaskBoardState, TaskBoardSurface> {
   static override styles = [ViewElement.styles, atomStyles, taskBoardStyles];
 
   static override properties = {
@@ -94,18 +90,31 @@ export class DpkViewTaskBoard extends ViewElement<TaskBoardState> {
     clearTimeout(this.#copiedTimer);
   }
 
-  protected override renderRegions(context: ViewRenderContext<TaskBoardState>): ShellRegions {
-    const m = taskBoardMessages(this.locale);
-    const count = (target: string): number => context.commentCount(target);
-    const questions = presentQuestions(context.state, count);
-    const handlers = this.#handlers();
-    const tab = this.tab;
+  protected override renderSurface(context: ViewRenderContext<TaskBoardState>): TaskBoardSurface {
     return {
-      header: this.#renderHeaderStatus(m, context.state),
+      vm: presentTaskBoardPage(
+        taskBoardMessages(this.locale),
+        context.state,
+        context.base,
+        {
+          tab: this.tab,
+          todoFilter: this.todoFilter,
+          selectedDesign: this.selectedDesign,
+          copied: this.#copied,
+        },
+        context.commentCount,
+      ),
+      intents: this.#intents(context),
+    };
+  }
+
+  protected override renderRegions({ vm, intents }: TaskBoardSurface): ShellRegions {
+    const m = taskBoardMessages(this.locale);
+    const { tab, questions } = vm;
+    return {
+      header: this.#renderHeaderStatus(m, vm),
       // The outputs sit on the left, clear of the review's own right-hand rail.
-      sidebar: html`<div class="board-rail">
-        ${renderOutputs(m, presentOutputs(context.state), this.#copied, handlers)}
-      </div>`,
+      sidebar: html`<div class="board-rail">${renderOutputs(m, vm.outputs, vm.copied, intents)}</div>`,
       main: html`
         <div class="board">
           ${renderTabs(
@@ -117,31 +126,37 @@ export class DpkViewTaskBoard extends ViewElement<TaskBoardState> {
             },
             (event) => this.#tabKey(event),
           )}
-          ${renderTabPanel(
-            'designs',
-            tab,
-            renderDesigns(m, presentDesigns(m, context.state, count, this.selectedDesign), handlers),
-          )}
+          ${renderTabPanel('designs', tab, renderDesigns(m, vm.designs, intents))}
           ${renderTabPanel(
             'questions',
             tab,
             questions.total === 0
               ? html`<p class="dpk-empty board-empty" data-variant="dashed">${m.noQuestions}</p>`
-              : renderQuestions(m, questions, handlers),
+              : renderQuestions(m, questions, intents),
           )}
-          ${renderTabPanel(
-            'tasks',
-            tab,
-            renderTasks(
-              m,
-              presentTasks(m, context.state, context.base, count, this.todoFilter),
-              handlers,
-              this.#statusSelects,
-            ),
-          )}
+          ${renderTabPanel('tasks', tab, renderTasks(m, vm.tasks, intents, this.#statusSelects))}
         </div>
       `,
     };
+  }
+
+  #intents(context: ViewRenderContext<TaskBoardState>): TaskBoardIntents {
+    return taskBoardIntents(context, {
+      carriedTodo: () => this.#draggingTodo,
+      carryTodo: (todoId) => {
+        this.#draggingTodo = todoId;
+      },
+      selectDesign: (designId) => {
+        this.selectedDesign = designId;
+      },
+      filterTodos: (filter) => {
+        this.todoFilter = filter;
+      },
+      focusAnswer: (questionId) => {
+        this.#focusAnswer = questionId;
+      },
+      copy: (outputId, href) => void this.#copy(outputId, href),
+    });
   }
 
   protected override updated(): void {
@@ -163,69 +178,11 @@ export class DpkViewTaskBoard extends ViewElement<TaskBoardState> {
   }
 
   /** The agent's status stays in view while the reader scrolls the board. */
-  #renderHeaderStatus(m: TaskBoardMessages, state: TaskBoardState): TemplateResult | typeof nothing {
-    if (state.status === null) return nothing;
-    return html`<span class="dpk-status board-status board-status--header" data-status=${state.status}>
-      ${taskStatusLabel(m, state.status)}
+  #renderHeaderStatus(m: TaskBoardMessages, vm: TaskBoardPageView): TemplateResult | typeof nothing {
+    if (vm.status === null) return nothing;
+    return html`<span class="dpk-status board-status board-status--header" data-status=${vm.status}>
+      ${taskStatusLabel(m, vm.status)}
     </span>`;
-  }
-
-  #handlers(): BoardHandlers {
-    return {
-      answer: (questionId, answer) => this.#answer(questionId, answer),
-      answerOther: (questionId) => this.#answerOther(questionId),
-      decide: (todoId, decision) => this.dispatch(decideProposal(todoId, decision)),
-      selectDesign: (designId) => {
-        this.selectedDesign = designId;
-      },
-      setStatus: (todoId, status) => this.dispatch(setTodoStatus(todoId, status)),
-      filterTodos: (filter) => {
-        this.todoFilter = filter;
-      },
-      addTodo: (title, assignee) => this.#addTodo(title, assignee),
-      deleteTodo: (todoId) => this.dispatch(deleteTodo(todoId)),
-      beginTodoDrag: (todoId) => {
-        this.#draggingTodo = todoId;
-      },
-      endTodoDrag: () => {
-        this.#draggingTodo = null;
-      },
-      allowTodoDrop: (event) => {
-        // Only a card being carried can be dropped; anything else is the page's own drag.
-        if (this.#draggingTodo === null) return;
-        event.preventDefault();
-      },
-      dropTodo: (status) => this.#dropTodo(status),
-      copy: (outputId, href) => void this.#copy(outputId, href),
-      comment: (target) => this.requestComment(target),
-    };
-  }
-
-  #dropTodo(status: TodoStatus): void {
-    const id = this.#draggingTodo;
-    this.#draggingTodo = null;
-    if (id === null) return;
-    const { state } = this.derivation;
-    const todo = findTodo(state, id);
-    // Only a todo a person has: the agent reports its own progress by rewriting the board.
-    if (todo === undefined || todo.status === status || !isHumanTodo(state, todo)) return;
-    this.dispatch(setTodoStatus(id, status));
-  }
-
-  #answer(questionId: string, answer: AnswerInput): void {
-    this.dispatch(answerQuestion(questionId, answer));
-  }
-
-  #answerOther(questionId: string): void {
-    const outcome = this.dispatch(answerQuestion(questionId, { kind: 'answer', text: '' }));
-    if (outcome.ok) this.#focusAnswer = questionId;
-  }
-
-  /** A new todo's id is taken from its title, clear of every todo the board has had. */
-  #addTodo(title: string, assignee: string | null): void {
-    const { base, state } = this.derivation;
-    const taken = [...base.todos, ...state.todos].map((todo) => todo.id);
-    this.dispatch(addTodo(createEntityId(title, taken), title, assignee));
   }
 
   async #copy(outputId: string, href: string): Promise<void> {

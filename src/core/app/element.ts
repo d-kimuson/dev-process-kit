@@ -1189,6 +1189,10 @@ export class AppElement extends ViewElement<AppState> {
     return this.#nav() !== 'none' && (this.api.state.layout.length > 0 || addable.length > 0);
   }
 
+  protected override renderSurface(context: ViewRenderContext<AppState>): ViewRenderContext<AppState> {
+    return context;
+  }
+
   protected override renderRegions(context: ViewRenderContext<AppState>): ShellRegions {
     // The pages themselves and, unless the author asked for none, the sidebar of them.
     const expanded = this.#expanded();

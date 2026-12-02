@@ -3,8 +3,9 @@ import { unsafeHTML } from 'lit/directives/unsafe-html.js';
 import { Monitor, Play, Smartphone, Tablet, User } from 'lucide';
 
 import type { SelectController } from '../../../core/select/controller';
-import type { ViewRenderContext } from '../../../core/shell/contracts';
+import type { PrototypeStageIntents } from '../intents';
 import type { PrototypeMessages } from '../messages';
+import type { PrototypePreview } from '../model';
 
 import { iconMaximize, iconMinimize, lucide } from '../../../core/icons';
 import { renderMarkdown } from '../../../lib/markdown';
@@ -18,22 +19,15 @@ import {
   type DeviceClass,
   type DevicePreset,
 } from '../devices';
-import { allScreens, flattenSteps, stepMaterials, type PrototypePreview, type PrototypeState } from '../model';
 import {
-  locatePrototype,
   prototypeMailHeader,
-  prototypePageHeading,
-  prototypePreviewUrl,
-  prototypeRenditionSelection,
-  prototypeStageFrames,
   prototypeStageTargets,
-  prototypeStoryHeading,
   type MailHeader,
   type PageHeading,
+  type PrototypeStageView,
   type StageFrames,
   type StagePane,
 } from '../present';
-import { prototypeViewOf } from '../view-mode';
 import { renderActionsMenu, renderActionsToggle, type ActionsMenuView } from './actions-menu';
 import { renderBrowser, type BrowserFrame } from './browser';
 import { renderDemoControls, type DemoControls } from './demo-controls';
@@ -58,9 +52,8 @@ export type StageDevices = {
   readonly onPick: (id: string) => void;
 };
 
-export type StageOptions = {
+export type StageControls = {
   readonly hasPreviewContent: (previewId: string) => boolean;
-  readonly previewUrls: ReadonlyMap<string, string>;
   readonly lift: StageLift | null;
   readonly onToggleMaximize: () => void;
   readonly onToggleDemo: () => void;
@@ -68,9 +61,6 @@ export type StageOptions = {
   readonly browser: Omit<BrowserFrame, 'preview' | 'hasContent' | 'viewport' | 'window' | 'demo'> | null;
   readonly devices: StageDevices | null;
   readonly deviceSelect: SelectController;
-  readonly uiComment: UiCommentView;
-  readonly uiNotes: UiNotesView;
-  readonly actions: ActionsMenuView;
   /** A sheet preview's grid and selection, by preview id; `null` until its table has been read. */
   readonly sheet: (previewId: string) => SheetFrame | null;
   readonly canvasEvents: {
@@ -82,25 +72,30 @@ export type StageOptions = {
   };
 };
 
+export type StageOptions = StageControls & {
+  readonly uiComment: UiCommentView;
+  readonly uiNotes: UiNotesView;
+  readonly actions: ActionsMenuView;
+};
+
 export const renderStage = (
-  context: ViewRenderContext<PrototypeState>,
+  vm: PrototypeStageView,
   m: PrototypeMessages,
   options: StageOptions,
+  intents: PrototypeStageIntents,
 ): TemplateResult => {
-  const { state, navigation } = context;
-  const located = locatePrototype(state, navigation);
-  const location = located === undefined || located.kind === 'story' ? undefined : located;
-  const app = prototypeViewOf(navigation) === 'app';
-  const parked = renderParkedPreviews(state, []);
+  const { located, location } = vm;
+  const app = vm.view === 'app';
+  const parked = renderParkedPreviews(vm.declaredPreviewIds, []);
 
   if (located?.kind === 'story') {
     // A story nothing has prototyped yet is still a destination: a mock links
     // its menu item here instead of leaving it dead.
-    const { activity, story } = located;
+    const { story } = located;
     return html`
       <div class="stage">
         <section class="stage-story" data-dpk-target=${prototypeStageTargets(located, null)}>
-          ${renderPageHead(m, prototypeStoryHeading(activity, story))}
+          ${renderPageHead(m, vm.storyHeading ?? { title: story.name })}
           ${
             story.description
               ? html`<div class="story-description dpk-prose">${unsafeHTML(renderMarkdown(story.description))}</div>`
@@ -128,7 +123,8 @@ export const renderStage = (
     `;
   }
 
-  const frames = prototypeStageFrames(state, location, navigation);
+  const frames = vm.frames;
+  if (frames === null) return html`${parked}`;
   const { layout, panes, shown } = frames;
   // Alone on stage, a screen's tabs sit in the stage bar; side by side, each pane carries its own.
   const [single] = layout === 'single' ? panes : [];
@@ -170,9 +166,9 @@ export const renderStage = (
             ? nothing
             : renderDemoControls(m, demoControls)
           : html`<div class="stage-bar">
-              ${renderPageHead(m, prototypePageHeading(state, location))}
+              ${renderPageHead(m, vm.heading ?? { title: '' })}
               <div class="stage-tools">
-                ${single?.kind === 'screen' && single.tabs.length > 0 ? renderPreviewTabs(context, frames, single) : nothing}
+                ${single?.kind === 'screen' && single.tabs.length > 0 ? renderPreviewTabs(frames, single, intents) : nothing}
                 ${
                   device !== null && devices !== null
                     ? renderDevicePicker(m, device, devices, options.deviceSelect)
@@ -192,9 +188,7 @@ export const renderStage = (
       }
       ${
         // The situation belongs to the scenario: a screen of the app view has none.
-        location.kind === 'step' && location.step.situation !== undefined
-          ? renderSituation(m, location.step.situation)
-          : nothing
+        vm.situation === undefined ? nothing : renderSituation(m, vm.situation)
       }
       ${demo ? nothing : renderUiCommentHint(m, ui)}
       <div
@@ -209,7 +203,7 @@ export const renderStage = (
       >
         ${
           browser !== null
-            ? renderBrowser(context, m, {
+            ? renderBrowser(m, {
                 ...browser,
                 ...(browserPreview === undefined ? {} : { preview: browserPreview }),
                 ...(controlsInBrowser ? { demo: demoControls } : {}),
@@ -222,13 +216,12 @@ export const renderStage = (
                   ${panes.map(
                     (pane) =>
                       html`<div class="pane" data-viewport=${pane.preview.viewport} data-pane=${pane.kind}>
-                        ${renderPaneHead(context, frames, pane)}
+                        ${renderPaneHead(frames, pane, intents)}
                         ${renderFrame(
-                          context,
+                          vm,
                           m,
                           pane.preview,
                           options.hasPreviewContent(pane.preview.id),
-                          options.previewUrls,
                           null,
                           options.sheet(pane.preview.id),
                         )}
@@ -237,11 +230,10 @@ export const renderStage = (
                 </div>`
               : shown.map((preview) =>
                   renderFrame(
-                    context,
+                    vm,
                     m,
                     preview,
                     options.hasPreviewContent(preview.id),
-                    options.previewUrls,
                     frameWindow,
                     options.sheet(preview.id),
                   ),
@@ -252,7 +244,7 @@ export const renderStage = (
       </div>
       ${renderUiComposer(m, ui)} ${renderUiNotesPop(m, options.uiNotes)} ${renderActionsMenu(m, options.actions)}
       ${renderParkedPreviews(
-        state,
+        vm.declaredPreviewIds,
         onScreen.map((preview) => preview.id),
       )}
     </div>
@@ -288,9 +280,9 @@ const renderSituation = (m: PrototypeMessages, situation: string): TemplateResul
 };
 
 const renderPreviewTabs = (
-  context: ViewRenderContext<PrototypeState>,
   frames: StageFrames,
   pane: Extract<StagePane, { kind: 'screen' }>,
+  intents: PrototypeStageIntents,
 ): TemplateResult => {
   return html`<div class="dpk-segmented tabs" role="tablist">
     ${pane.tabs.map((preview) => {
@@ -300,7 +292,7 @@ const renderPreviewTabs = (
         role="tab"
         data-current=${String(current)}
         aria-selected=${current ? 'true' : 'false'}
-        href=${context.hashFor({ preview: prototypeRenditionSelection(frames, preview.id) })}
+        href=${intents.renditionHref(frames, preview.id)}
         >${preview.label ?? preview.viewport}</a
       >`;
     })}
@@ -308,9 +300,9 @@ const renderPreviewTabs = (
 };
 
 const renderPaneHead = (
-  context: ViewRenderContext<PrototypeState>,
   frames: StageFrames,
   pane: StagePane,
+  intents: PrototypeStageIntents,
 ): TemplateResult | typeof nothing => {
   if (pane.kind === 'material') {
     return pane.preview.label === undefined
@@ -319,7 +311,7 @@ const renderPaneHead = (
   }
   return html`<div class="pane-head">
     <span class="pane-label" title=${pane.screen.screen.title}>${pane.screen.screen.title}</span>
-    ${pane.tabs.length > 0 ? renderPreviewTabs(context, frames, pane) : nothing}
+    ${pane.tabs.length > 0 ? renderPreviewTabs(frames, pane, intents) : nothing}
   </div>`;
 };
 
@@ -365,11 +357,10 @@ const renderMaximizeToggle = (m: PrototypeMessages, maximized: boolean, onToggle
 };
 
 export const renderFrame = (
-  context: ViewRenderContext<PrototypeState>,
+  vm: PrototypeStageView,
   m: PrototypeMessages,
   preview: PrototypePreview,
   hasContent: boolean,
-  previewUrls: ReadonlyMap<string, string>,
   frameWindow: FrameWindow | null = null,
   /** A sheet's grid: the letters, numbers, formula bar and selection drawn around the author's table. */
   sheet: SheetFrame | null = null,
@@ -386,9 +377,7 @@ export const renderFrame = (
       ${
         preview.kind === 'browser'
           ? html`<div class="dpk-browser-frame-bar">
-              <span class="dpk-browser-frame-url"
-                >${prototypePreviewUrl(context.state, preview, previewUrls.get(preview.id))}</span
-              >
+              <span class="dpk-browser-frame-url">${vm.previewUrls.get(preview.id) ?? ''}</span>
             </div>`
           : preview.kind === 'mail'
             ? renderMailHeader(prototypeMailHeader(m, preview))
@@ -441,14 +430,10 @@ const renderStatusBar = (): TemplateResult => html`<div class="dpk-status-bar"><
 /**
  * Every declared preview except the one on screen needs a slot here, else its light DOM element falls into the generic `slot="preview"` bucket and shows as an orphan.
  */
-export const renderParkedPreviews = (state: PrototypeState, shownIds: readonly string[]): TemplateResult => {
-  const declared = [
-    ...allScreens(state).flatMap((entry) => entry.screen.previews),
-    ...flattenSteps(state).flatMap((entry) => stepMaterials(entry.step)),
-  ];
-  const parked = declared.filter((preview) => !shownIds.includes(preview.id));
+export const renderParkedPreviews = (declaredIds: readonly string[], shownIds: readonly string[]): TemplateResult => {
+  const parked = declaredIds.filter((id) => !shownIds.includes(id));
   if (parked.length === 0) return html`${nothing}`;
   return html`<div class="parked" aria-hidden="true">
-    ${parked.map((preview) => html`<slot name=${`preview:${preview.id}`}></slot>`)}
+    ${parked.map((id) => html`<slot name=${`preview:${id}`}></slot>`)}
   </div>`;
 };

@@ -1,18 +1,19 @@
 import { css, html, type TemplateResult } from 'lit';
 
-import type { ViewRenderContext } from '../../../core/shell/contracts';
+import type { UsmChromeIntents } from '../intents';
 import type { UsmMessages } from '../messages';
-import type { UsmState } from '../model';
+import type { UsmFilterView, UsmHighlightView } from '../present';
 
 import { renderHighlightToggle } from './highlight';
 import { renderMapFilter, type FilterMenu } from './map-filter';
 
 export const renderMapToolbar = (
   m: UsmMessages,
-  context: ViewRenderContext<UsmState>,
+  vm: { readonly filter: UsmFilterView; readonly highlight: UsmHighlightView },
+  intents: UsmChromeIntents,
   filterMenu: FilterMenu,
 ): TemplateResult => html`<div class="map-toolbar" data-testid="usm-map-toolbar">
-  ${renderMapFilter(m, context, filterMenu)} ${renderHighlightToggle(m, context)}
+  ${renderMapFilter(m, vm.filter, intents, filterMenu)} ${renderHighlightToggle(m, vm.highlight, intents)}
 </div>`;
 
 export const mapToolbarStyles = css`

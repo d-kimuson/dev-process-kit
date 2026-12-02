@@ -16,6 +16,8 @@
  *                              the framework owns (`app`, `page`, or a `view-` / `board-` / `internal-` prefix)
  *   - localized-text:           Japanese text in `src/**` lives only in `messages.ts` dictionaries
  *   - no-side-stripe:           styles in `src/**` draw no colored stripe along one edge of a box
+ *   - template-dispatch:        a view template (`src/views/<name>/render/**`, `view.ts`) must not
+ *                              call `dispatch`: the templates draw the view model and emit intents
  *
  * The architecture this encodes is the one `dev-docs/guidelines/architecture.md`
  * describes: `lib` holds dependency-free helpers, `core` owns the pipeline and
@@ -645,6 +647,38 @@ const discardOnCancel = {
   },
 };
 
+/**
+ * A view's templates draw its view model and emit its intents; they receive no
+ * draft to write to. A `dispatch` call in one builds an action in the template
+ * instead of in the intents, the one place allowed to phrase one.
+ *
+ * Boards are not covered yet: their templates still receive the shell's context
+ * and are to be given their own view model separately.
+ */
+const RE_VIEW_TEMPLATE = /\/src\/views\/[^/]+\/(?:render\/[^/]+\.ts|view\.ts)$/;
+
+const templateDispatch = {
+  create(context) {
+    const filename = normalize(context.filename ?? context.getFilename());
+    if (!RE_VIEW_TEMPLATE.test(filename) || /\.test\.[cm]?[jt]sx?$/.test(filename)) return {};
+    return {
+      Program(node) {
+        walk(node, (child) => {
+          if (child.type !== 'CallExpression') return;
+          const callee = child.callee;
+          if (callee?.type !== 'MemberExpression' || callee.computed) return;
+          if (callee.property?.name !== 'dispatch') return;
+          context.report({
+            node: child,
+            message:
+              'A view template must not dispatch: it draws the view model and calls an intent, and the intent builds the action.',
+          });
+        });
+      },
+    };
+  },
+};
+
 const plugin = {
   meta: {
     name: 'conventions',
@@ -660,6 +694,7 @@ const plugin = {
     'localized-text': localizedText,
     'no-side-stripe': noSideStripe,
     'discard-on-cancel': discardOnCancel,
+    'template-dispatch': templateDispatch,
   },
 };
 
@@ -676,6 +711,7 @@ export {
   localizedText,
   noSideStripe,
   discardOnCancel,
+  templateDispatch,
   hasSideStripe,
   classify,
   resolveImportPath,

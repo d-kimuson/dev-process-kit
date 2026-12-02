@@ -1,11 +1,8 @@
 import { html, nothing, type TemplateResult } from 'lit';
 
 import type { SelectController } from '../../../core/select/controller';
-import type { ViewRenderContext } from '../../../core/shell/contracts';
 import type { UsmMessages } from '../messages';
-import type { UsmUiMode } from '../ui-mode';
-
-import { findActivity, findStory, type UsmState } from '../model';
+import type { UsmMoveDialogView } from '../present';
 
 export type MoveDialogHandlers = {
   readonly pick: (stepId: string) => void;
@@ -15,23 +12,19 @@ export type MoveDialogHandlers = {
 
 export const renderMoveDialog = (
   m: UsmMessages,
-  context: ViewRenderContext<UsmState>,
-  mode: UsmUiMode,
+  vm: UsmMoveDialogView | null,
   select: SelectController,
   /** The step picked so far, or `null` before the reader has touched the list (then the first step shows). */
   pickedStepId: string | null,
   handlers: MoveDialogHandlers,
 ): TemplateResult | typeof nothing => {
-  if (mode.kind !== 'picking-step') return nothing;
-  const story = findStory(context.state, mode.storyId);
-  const activity = findActivity(context.state, mode.activityId);
-  if (!story || !activity) return nothing;
-  const firstStepId = activity.steps[0]?.id ?? null;
+  if (vm === null) return nothing;
+  const firstStepId = vm.steps[0]?.id ?? null;
   const value = pickedStepId ?? firstStepId;
   return html`<div class="comment-pop move-dialog" id="move-dialog" popover="manual">
     <span class="dpk-label">${m.moveDialogLabel}</span>
     ${select.render({
-      options: activity.steps.map((step) => ({ value: step.id, label: step.name })),
+      options: vm.steps.map((step) => ({ value: step.id, label: step.name })),
       value: value ?? '',
       onChange: handlers.pick,
       ariaLabel: m.moveDialogSelectLabel,

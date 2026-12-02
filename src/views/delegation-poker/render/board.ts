@@ -3,28 +3,26 @@ import { ifDefined } from 'lit/directives/if-defined.js';
 import { repeat } from 'lit/directives/repeat.js';
 
 import type { SelectControllerRegistry } from '../../../core/select/controller';
-import type { ViewRenderContext } from '../../../core/shell/contracts';
+import type { PokerIntents } from '../intents';
 import type { DelegationPokerMessages } from '../messages';
-import type { PlayMode } from '../mode';
+import type { BoardCell, BoardLevel, BoardRow, PokerPageView } from '../present';
 
 import { iconTrash } from '../../../core/icons';
 import { onCommit } from '../../../lib/dom/events';
-import { DELEGATION_LEVELS, type DelegationPokerState } from '../model';
-import { delegationParties, presentBoard, type BoardCell, type BoardLevel, type BoardRow } from '../present';
-import { commentButton, type PokerHandlers } from './shared';
+import { DELEGATION_LEVELS } from '../model';
+import { commentButton } from './shared';
 
 export type BoardProps = {
-  readonly context: ViewRenderContext<DelegationPokerState>;
-  readonly handlers: PokerHandlers;
+  readonly vm: PokerPageView;
+  readonly intents: PokerIntents;
   readonly m: DelegationPokerMessages;
-  readonly mode: PlayMode;
   readonly agreeSelects: SelectControllerRegistry;
 };
 
 export const renderSummary = (props: BoardProps): TemplateResult => {
-  const { context, m, mode } = props;
-  const { progress } = presentBoard(m, context.state, mode);
-  const { delegator, delegate } = delegationParties(m, context.state);
+  const { vm, m } = props;
+  const { board, delegator, delegate, mode } = vm;
+  const { progress } = board;
   return html`<div class="summary">
     <span class="summary-chip" title=${`${m.partiesLabel}\n${delegator} → ${delegate}`}
       >${delegator} → ${delegate}</span
@@ -39,19 +37,20 @@ export const renderSummary = (props: BoardProps): TemplateResult => {
 };
 
 export const renderEmpty = (props: BoardProps): TemplateResult => {
-  const { handlers, m } = props;
+  const { intents, m } = props;
   return html`<div class="empty">
     <h2>${m.noDecisionsTitle}</h2>
     <p>${m.noDecisionsBody}</p>
-    <button class="dpk-btn dpk-btn--accent" type="button" data-testid="add-decision" @click=${handlers.addDecision}>
+    <button class="dpk-btn dpk-btn--accent" type="button" data-testid="add-decision" @click=${intents.addDecision}>
       ${m.firstDecision}
     </button>
   </div>`;
 };
 
 export const renderBoard = (props: BoardProps): TemplateResult => {
-  const { context, handlers, m, mode } = props;
-  const board = presentBoard(m, context.state, mode);
+  const { vm, intents, m } = props;
+  const board = vm.board;
+  const mode = vm.mode;
   return html`<section class="board-panel" aria-labelledby="dp-board-title">
     <header class="board-head">
       <h2 id="dp-board-title">${m.board}</h2>
@@ -73,7 +72,7 @@ export const renderBoard = (props: BoardProps): TemplateResult => {
         )}
       </div>
     </div>
-    <button class="add-decision" type="button" data-testid="add-decision" @click=${handlers.addDecision}>
+    <button class="add-decision" type="button" data-testid="add-decision" @click=${intents.addDecision}>
       ${m.addDecision}
     </button>
   </section>`;
@@ -98,7 +97,7 @@ const renderLevelHead = (level: BoardLevel): TemplateResult => html`<span
 </span>`;
 
 const renderRow = (props: BoardProps, levels: readonly BoardLevel[], row: BoardRow): TemplateResult => {
-  const { context, handlers, m } = props;
+  const { intents, m } = props;
   const target = `decision:${row.id}`;
   return html`<div
     class="board-row"
@@ -114,17 +113,17 @@ const renderRow = (props: BoardProps, levels: readonly BoardLevel[], row: BoardR
           class="row-name"
           .value=${row.name}
           .label=${m.decisionNameLabel}
-          @dpk-commit=${onCommit((value) => handlers.rename(row.id, value))}
+          @dpk-commit=${onCommit((value) => intents.rename(row.id, value))}
         ></dpk-inline-edit>
         <span class="row-tools">
-          ${commentButton(target, m.commentButton, context.commentCount(target), handlers)}
+          ${commentButton(target, m.commentButton, row.commentCount, intents)}
           <button
             class="dpk-icon-btn"
             type="button"
             data-testid="delete-decision"
             aria-label=${m.deleteButton}
             title=${m.deleteButton}
-            @click=${() => handlers.deleteDecision(row.id)}
+            @click=${() => intents.deleteDecision(row.id)}
           >
             ${iconTrash()}
           </button>
@@ -148,7 +147,7 @@ const renderCell = (
   levels: readonly BoardLevel[],
   cell: BoardCell,
 ): TemplateResult => {
-  const { handlers, m } = props;
+  const { intents, m } = props;
   const label = levels.find((level) => level.level === cell.level)?.label ?? String(cell.level);
   return html`<div class="cell" role="cell" data-level=${cell.level} ?data-agreed=${cell.agreed}>
     <button
@@ -158,7 +157,7 @@ const renderCell = (
       aria-pressed=${cell.yours ? 'true' : 'false'}
       aria-disabled=${row.locked ? 'true' : nothing}
       aria-label=${m.playAt(label, row.name)}
-      @click=${() => handlers.play(row.id, cell.level)}
+      @click=${() => intents.play(row.id, cell.level)}
     >
       ${cell.chips.map(
         (chip) =>
@@ -174,14 +173,14 @@ const renderCell = (
   </div>`;
 };
 
-const renderAgree = (props: BoardProps, levels: readonly BoardLevel[], row: BoardRow): unknown => {
-  const { handlers, m, agreeSelects } = props;
+const renderAgree = (props: BoardProps, levels: readonly BoardLevel[], row: BoardRow): TemplateResult => {
+  const { intents, m, agreeSelects } = props;
   return agreeSelects.get(row.id).render({
     options: levels.map((level) => ({ value: String(level.level), label: level.label })),
     value: row.agreed === undefined ? '' : String(row.agreed),
     onChange: (value) => {
       const level = DELEGATION_LEVELS.find((candidate) => String(candidate) === value);
-      if (level !== undefined && level !== row.agreed) handlers.agree(row.id, level);
+      if (level !== undefined && level !== row.agreed) intents.agree(row.id, level);
     },
     ariaLabel: m.agreeLabel(row.name),
     placeholder: m.notAgreed,

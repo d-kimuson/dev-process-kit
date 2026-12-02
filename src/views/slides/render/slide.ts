@@ -2,7 +2,7 @@ import { html, nothing, type TemplateResult } from 'lit';
 
 import type { SlideStep } from '../interactions';
 import type { SlidesMessages } from '../messages';
-import type { Slide, SlidesState } from '../model';
+import type { Slide } from '../model';
 
 import { iconChevronLeft, iconChevronRight, iconMaximize } from '../../../core/icons';
 import { targetRef } from '../../../core/target';
@@ -32,11 +32,10 @@ export const renderSlide = (slide: Slide, index: number): TemplateResult => html
 `;
 
 /** Other slides' bodies still need a slot here, or they fall back to the generic `preview` bucket as orphans. */
-export const renderParkedBodies = (state: SlidesState, currentId: string): TemplateResult | typeof nothing => {
-  const parked = state.slides.filter((slide) => slide.id !== currentId);
-  if (parked.length === 0) return nothing;
+export const renderParkedBodies = (parkedIds: readonly string[]): TemplateResult | typeof nothing => {
+  if (parkedIds.length === 0) return nothing;
   return html`<div class="parked" aria-hidden="true">
-    ${parked.map((slide) => html`<slot name=${`preview:${slide.id}`}></slot>`)}
+    ${parkedIds.map((id) => html`<slot name=${`preview:${id}`}></slot>`)}
   </div>`;
 };
 

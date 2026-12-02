@@ -46,6 +46,9 @@ export type BoardCell = {
   readonly agreed: boolean;
 };
 
+/** How many notes the reader wrote on a target. */
+export type CommentCount = (target: string) => number;
+
 export type BoardRow = {
   readonly id: string;
   readonly name: string;
@@ -59,6 +62,7 @@ export type BoardRow = {
   readonly cells: readonly BoardCell[];
   /** `data-grill-questions` for the row's name, when it names any of the page's questions. */
   readonly questions?: string;
+  readonly commentCount: number;
 };
 
 export type BoardLevel = {
@@ -105,6 +109,7 @@ const presentRow = (
   m: DelegationPokerMessages,
   state: DelegationPokerState,
   mode: PlayMode,
+  comments: CommentCount,
   decision: DecisionArea,
 ): BoardRow => {
   const chips = chipsOf(m, state, decision);
@@ -118,6 +123,7 @@ const presentRow = (
     ...(decision.agreed === undefined ? {} : { agreed: decision.agreed }),
     locked: isLocked(mode, decision),
     ...grillMarkEntry(decision.questions),
+    commentCount: comments(`decision:${decision.id}`),
     cells: DELEGATION_LEVELS.map((level) => ({
       level,
       chips: visible.filter((chip) => chip.level === level).map(({ level: _level, ...chip }) => chip),
@@ -127,7 +133,12 @@ const presentRow = (
   };
 };
 
-export const presentBoard = (m: DelegationPokerMessages, state: DelegationPokerState, mode: PlayMode): BoardView => {
+export const presentBoard = (
+  m: DelegationPokerMessages,
+  state: DelegationPokerState,
+  mode: PlayMode,
+  comments: CommentCount,
+): BoardView => {
   const { delegator, delegate } = delegationParties(m, state);
   return {
     levels: DELEGATION_LEVELS.map((level) => ({
@@ -136,7 +147,7 @@ export const presentBoard = (m: DelegationPokerMessages, state: DelegationPokerS
       label: m.levelLabel(level),
       phrase: m.levelPhrase(level, delegator, delegate),
     })),
-    rows: state.decisions.map((decision) => presentRow(m, state, mode, decision)),
+    rows: state.decisions.map((decision) => presentRow(m, state, mode, comments, decision)),
     progress: {
       played: state.decisions.filter((decision) => decision.yours !== undefined).length,
       agreed: state.decisions.filter((decision) => decision.agreed !== undefined).length,
@@ -144,6 +155,25 @@ export const presentBoard = (m: DelegationPokerMessages, state: DelegationPokerS
     },
   };
 };
+
+/** What the page draws: the mode, the two parties and the board of decisions. */
+export type PokerPageView = {
+  readonly mode: PlayMode;
+  readonly delegator: string;
+  readonly delegate: string;
+  readonly board: BoardView;
+};
+
+export const presentPokerPage = (
+  m: DelegationPokerMessages,
+  state: DelegationPokerState,
+  mode: PlayMode,
+  comments: CommentCount,
+): PokerPageView => ({
+  mode,
+  ...delegationParties(m, state),
+  board: presentBoard(m, state, mode, comments),
+});
 
 type Summary = {
   readonly title: string;

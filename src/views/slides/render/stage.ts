@@ -1,35 +1,19 @@
 import { html, nothing, type TemplateResult } from 'lit';
 import { repeat } from 'lit/directives/repeat.js';
 
-import type { ViewRenderContext } from '../../../core/shell/contracts';
-import type { SlideStep } from '../interactions';
+import type { SlidesIntents } from '../intents';
 import type { SlidesMessages } from '../messages';
-import type { Slide, SlidesState } from '../model';
+import type { Slide } from '../model';
+import type { SlidesPageView } from '../present';
 
 import { iconClose } from '../../../core/icons';
 import { handleTextSubmitKey } from '../../../core/text-submit-controller';
-import { slideComments, slidePosition, type SlideComment } from '../present';
-import { renderNotes, type NotesOptions } from './notes';
+import { renderNotes } from './notes';
 import { renderParkedBodies, renderSlide, renderSlideMove } from './slide';
 
-export type StageOptions = {
-  readonly draftFor: (slideId: string) => string;
-  readonly notes: NotesOptions;
-  readonly onStep: (step: SlideStep) => void;
-  readonly onPresent: () => void;
-  readonly onDraft: (slideId: string, body: string) => void;
-  readonly onComment: (slideId: string) => void;
-  readonly onDeleteComment: (commentId: string) => void;
-  readonly submitKey: string;
-};
-
 /** Slot assignment does not cross shadow roots, so the stage is a render function of the template element. */
-export const renderStage = (
-  context: ViewRenderContext<SlidesState>,
-  m: SlidesMessages,
-  options: StageOptions,
-): TemplateResult => {
-  const position = slidePosition(context.state, context.navigation);
+export const renderStage = (vm: SlidesPageView, m: SlidesMessages, intents: SlidesIntents): TemplateResult => {
+  const position = vm.position;
   if (position === null) {
     return html`<div class="deck">
       <p class="dpk-empty deck-empty">${m.noSlidesBefore}<code>slides</code>${m.noSlidesAfter}</p>
@@ -47,31 +31,30 @@ export const renderStage = (
             hasPrevious: position.previous !== undefined,
             hasNext: position.next !== undefined,
           },
-          onStep: options.onStep,
+          onStep: intents.step,
           prefix: 'deck',
         })}
         <div class="deck-progress" aria-hidden="true">
           <span style=${`width:${((index + 1) / total) * 100}%`}></span>
         </div>
-        <button class="dpk-btn deck-present" type="button" title=${m.fullscreenHint} @click=${options.onPresent}>
+        <button class="dpk-btn deck-present" type="button" title=${m.fullscreenHint} @click=${intents.present}>
           ${m.present}
         </button>
       </div>
-      ${renderNotes(m, slide, options.notes)}
-      ${renderComments(m, slide, slideComments(context.comments, slide.id), options)}
-      ${renderParkedBodies(context.state, slide.id)}
+      ${renderNotes(vm, m, slide, intents)} ${renderComments(vm, m, slide, intents)} ${renderParkedBodies(vm.parkedIds)}
     </div>
   `;
 };
 
 /** The form sits under the slide and always writes to it; the list above scrolls so the form stays put. */
 const renderComments = (
+  vm: SlidesPageView,
   m: SlidesMessages,
   slide: Slide,
-  comments: readonly SlideComment[],
-  options: StageOptions,
+  intents: SlidesIntents,
 ): TemplateResult => {
-  const draft = options.draftFor(slide.id);
+  const comments = vm.comments;
+  const draft = vm.draftComments.get(slide.id) ?? '';
   const canSubmit = draft.trim() !== '';
   return html`
     <section class="slide-comments" aria-label=${m.commentOnSlide}>
@@ -89,7 +72,7 @@ const renderComments = (
                     type="button"
                     aria-label=${m.deleteComment}
                     title=${m.deleteComment}
-                    @click=${() => options.onDeleteComment(comment.id)}
+                    @click=${() => intents.deleteComment(comment.id)}
                   >
                     ${iconClose()}
                   </button>
@@ -105,10 +88,10 @@ const renderComments = (
           .value=${draft}
           @input=${(event: Event) => {
             if (event.currentTarget instanceof HTMLTextAreaElement)
-              options.onDraft(slide.id, event.currentTarget.value);
+              intents.draftComment(slide.id, event.currentTarget.value);
           }}
           @keydown=${(event: KeyboardEvent) => {
-            if (handleTextSubmitKey(event) === 'submit' && canSubmit) options.onComment(slide.id);
+            if (handleTextSubmitKey(event) === 'submit' && canSubmit) intents.comment(slide.id);
           }}
         ></textarea>
         <div class="slide-comment-actions">
@@ -116,11 +99,11 @@ const renderComments = (
             class="dpk-btn dpk-btn--accent slide-comment-submit"
             type="button"
             ?disabled=${!canSubmit}
-            @click=${() => options.onComment(slide.id)}
+            @click=${() => intents.comment(slide.id)}
           >
             ${m.addComment}
           </button>
-          <span class="slide-comment-hint">${options.submitKey}</span>
+          <span class="slide-comment-hint">${vm.submitKey}</span>
         </div>
       </div>
     </section>

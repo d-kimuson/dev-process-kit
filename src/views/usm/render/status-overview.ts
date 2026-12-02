@@ -1,15 +1,14 @@
 import { html, nothing, type TemplateResult } from 'lit';
 import { repeat } from 'lit/directives/repeat.js';
 
-import type { ViewRenderContext } from '../../../core/shell/contracts';
+import type { UsmStatusIntents } from '../intents';
 import type { UsmMessages } from '../messages';
 import type { StatusOverview, StatusRow } from '../status-overview';
 
 import { iconTrash } from '../../../core/icons';
 import { targetRef } from '../../../core/target';
 import { onCommit } from '../../../lib/dom/events';
-import { addStatus } from '../commands';
-import { STATUS_ICONS, STATUS_TONES, type StatusTone, type UsmState } from '../model';
+import { STATUS_ICONS, STATUS_TONES, type StatusTone } from '../model';
 import { statusIcon, statusToneStyle } from './tone';
 
 export type IconMenu = {
@@ -20,9 +19,9 @@ export type IconMenu = {
 
 export const renderStatusOverview = (
   m: UsmMessages,
-  context: ViewRenderContext<UsmState>,
   overview: StatusOverview,
   iconMenu: IconMenu,
+  intents: UsmStatusIntents,
 ): TemplateResult => {
   return html`
     <section class="st-overview" data-testid="usm-statuses">
@@ -38,13 +37,11 @@ export const renderStatusOverview = (
         ${repeat(
           overview.rows,
           (row) => row.id,
-          (row) => renderStatusRow(m, context, row, iconMenu),
+          (row) => renderStatusRow(m, row, iconMenu, intents),
         )}
       </ol>
       <div>
-        <button class="dpk-btn dpk-btn--ghost" type="button" @click=${() => addStatus(m, context)}>
-          ${m.newStatusButton}
-        </button>
+        <button class="dpk-btn dpk-btn--ghost" type="button" @click=${intents.add}>${m.newStatusButton}</button>
       </div>
     </section>
   `;
@@ -52,15 +49,12 @@ export const renderStatusOverview = (
 
 const renderStatusRow = (
   m: UsmMessages,
-  context: ViewRenderContext<UsmState>,
   row: StatusRow,
   iconMenu: IconMenu,
+  intents: UsmStatusIntents,
 ): TemplateResult => {
   const open = iconMenu.openFor === row.id;
   const target = { type: 'status', id: row.id };
-  const reorder = (after: string | null): void => {
-    context.dispatch({ type: 'REORDER_STATUS', target, payload: { after } });
-  };
   return html`
     <li
       class="st-row st-row--status"
@@ -80,16 +74,16 @@ const renderStatusRow = (
       >
         ${statusIcon(row)}
       </button>
-      ${open ? renderIconMenu(m, context, row, iconMenu) : nothing}
+      ${open ? renderIconMenu(m, row, iconMenu, intents) : nothing}
       <span class="st-name">
         <dpk-inline-edit
           .value=${row.name}
           .label=${m.statusNameLabel}
-          @dpk-commit=${onCommit((name) => context.dispatch({ type: 'SET_STATUS_NAME', target, payload: { name } }))}
+          @dpk-commit=${onCommit((name) => intents.rename(row.id, name))}
         ></dpk-inline-edit>
       </span>
       ${renderShare(m, row.storyCount, row.share)}
-      ${renderTonePicker(m, row.tone, (tone) => context.dispatch({ type: 'SET_STATUS_TONE', target, payload: { tone } }))}
+      ${renderTonePicker(m, row.tone, (tone) => intents.setTone(row.id, tone))}
       <label class="st-done" title=${m.doneStatusAria(row.name)}>
         <input
           type="radio"
@@ -97,16 +91,16 @@ const renderStatusRow = (
           data-role="done"
           aria-label=${m.doneStatusAria(row.name)}
           .checked=${row.done}
-          @change=${() => context.dispatch({ type: 'SET_DONE_STATUS', target, payload: {} })}
+          @change=${() => intents.setDone(row.id)}
         />
         <span aria-hidden="true">${m.doneStatusMark}</span>
       </label>
       ${renderRowTools(m, {
-        ids: context.state.statuses.map((status) => status.id),
+        ids: intents.ids,
         row,
         deleteLabel: m.deleteStatusAria,
-        reorder,
-        remove: () => context.dispatch({ type: 'DELETE_STATUS', target, payload: {} }),
+        reorder: (after) => intents.reorder(row.id, after),
+        remove: () => intents.remove(row.id),
       })}
     </li>
   `;
@@ -114,9 +108,9 @@ const renderStatusRow = (
 
 const renderIconMenu = (
   m: UsmMessages,
-  context: ViewRenderContext<UsmState>,
   row: StatusRow,
   iconMenu: IconMenu,
+  intents: UsmStatusIntents,
 ): TemplateResult => html`<div
   id="icon-menu"
   class="comment-pop icon-menu"
@@ -140,9 +134,7 @@ const renderIconMenu = (
       aria-label=${m.iconName(icon)}
       aria-checked=${String(icon === row.icon)}
       @click=${() => {
-        if (icon !== row.icon) {
-          context.dispatch({ type: 'SET_STATUS_ICON', target: { type: 'status', id: row.id }, payload: { icon } });
-        }
+        if (icon !== row.icon) intents.setIcon(row.id, icon);
         iconMenu.close();
       }}
     >

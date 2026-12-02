@@ -45,7 +45,7 @@ import {
   parseUiTargetId,
   UI_TARGET,
 } from './model';
-import { prototypeViewOf, VIEW_KEY } from './view-mode';
+import { prototypeViewOf, VIEW_KEY, type PrototypeView } from './view-mode';
 
 type Summary = {
   readonly title: string;
@@ -644,6 +644,8 @@ export const prototypeCurrentTarget = (
 /** What the stage can show: a step of a story, or a screen of the app view. */
 export type StageLocation = ({ readonly kind: 'step' } & StepLocation) | ({ readonly kind: 'screen' } & ScreenLocation);
 
+export type { ScreenLocation } from './model';
+
 /**
  * Where the reader is. In the scenario view, always a story, and one of its
  * steps unless it has none yet; in the app view, a screen unless the product
@@ -694,6 +696,145 @@ export const prototypePageHeading = (state: PrototypeState, located: StageLocati
 export const prototypeStoryHeading = (activity: PrototypeActivity, story: PrototypeStory): PageHeading => {
   const actor = story.actor ?? activity.actor;
   return actor === undefined ? { title: story.name } : { actor, title: story.name };
+};
+
+/** How many notes a target holds. */
+export type CommentCount = (target: string | ActionTarget) => number;
+
+/** One step of the sidebar, with the notes written on it and on the UI of what it shows. */
+export type NavStep = {
+  readonly ref: string;
+  readonly step: PrototypeStep;
+  readonly commentCount: number;
+};
+
+export type PrototypeNavView = {
+  readonly view: PrototypeView;
+  /** The app view's sidebar: one section per app. */
+  readonly app: {
+    readonly sections: readonly AppSection[];
+    readonly current: AppSection | undefined;
+    readonly currentScreenId: string | undefined;
+    readonly description: string | undefined;
+  };
+  /** The scenario view's sidebar; `null` while the app view is on. */
+  readonly scenario: {
+    readonly activities: readonly { readonly id: string; readonly name: string }[];
+    readonly stories: readonly { readonly id: string; readonly name: string }[];
+    readonly activityId: string;
+    readonly storyId: string;
+    readonly steps: readonly NavStep[];
+    readonly current: PrototypeStep | undefined;
+    readonly currentRef: string | undefined;
+    readonly screens: readonly ScreenLocation[];
+  } | null;
+  /** Notes on each screen: the comments on it, plus those on the UI of its previews. */
+  readonly screenNotes: ReadonlyMap<string, number>;
+};
+
+/** Notes on one screen: a comment on the screen and one on the UI of its preview are both about it. */
+const screenNotesOf = (entry: AppScreen, comments: readonly DraftAction[], commentCount: CommentCount): number => {
+  return (
+    commentCount({ type: 'screen', id: entry.screen.id }) +
+    prototypeUiCommentCount(
+      comments,
+      entry.screen.previews.map((preview) => preview.id),
+    )
+  );
+};
+
+export const presentPrototypeNav = (
+  state: PrototypeState,
+  nav: Navigation,
+  comments: readonly DraftAction[],
+  commentCount: CommentCount,
+): PrototypeNavView => {
+  const view = prototypeViewOf(nav);
+  const location = locatePrototype(state, nav);
+  const screenNotes = new Map<string, number>();
+  for (const entry of allScreens(state)) {
+    screenNotes.set(entry.screen.id, screenNotesOf(entry, comments, commentCount));
+  }
+  const sections = view === 'app' ? prototypeAppSections(state) : [];
+  const current = prototypeCurrentAppSection(sections, location);
+  const scenarioLocation = location !== undefined && location.kind !== 'screen' ? location : undefined;
+  return {
+    view,
+    app: {
+      sections,
+      current,
+      currentScreenId: location?.kind === 'screen' ? location.screen.id : undefined,
+      description: location?.kind === 'screen' ? location.screen.description : undefined,
+    },
+    scenario:
+      scenarioLocation === undefined
+        ? null
+        : {
+            activities: state.activities.map((entry) => ({ id: entry.id, name: entry.name })),
+            stories: scenarioLocation.activity.stories.map((entry) => ({ id: entry.id, name: entry.name })),
+            activityId: scenarioLocation.activity.id,
+            storyId: scenarioLocation.story.id,
+            steps: scenarioLocation.story.steps.map((step) => ({
+              ref: stepRefOf(scenarioLocation.activity, scenarioLocation.story, step),
+              step,
+              commentCount:
+                commentCount({ type: 'step', id: stepRefOf(scenarioLocation.activity, scenarioLocation.story, step) }) +
+                prototypeUiCommentCount(
+                  comments,
+                  prototypeStepPreviews(state, step).map((preview) => preview.id),
+                ),
+            })),
+            current: scenarioLocation.kind === 'step' ? scenarioLocation.step : undefined,
+            currentRef: scenarioLocation.kind === 'step' ? stepRef(scenarioLocation) : undefined,
+            screens: scenarioLocation.kind === 'step' ? stepScreens(state, scenarioLocation.step) : [],
+          },
+    screenNotes,
+  };
+};
+
+export type PrototypeStageView = {
+  readonly view: PrototypeView;
+  readonly located: PrototypeLocation | undefined;
+  /** Where the stage is: a story nothing has prototyped yet has no location to draw. */
+  readonly location: StageLocation | undefined;
+  readonly heading: PageHeading | undefined;
+  readonly storyHeading: PageHeading | undefined;
+  readonly situation: string | undefined;
+  readonly frames: StageFrames | null;
+  /** Every preview a slot can route: the ones off stage still need one. */
+  readonly declaredPreviewIds: readonly string[];
+  /** Each preview's address, its own `data-url` and the app's base applied. */
+  readonly previewUrls: ReadonlyMap<string, string>;
+};
+
+export const presentPrototypeStage = (
+  state: PrototypeState,
+  nav: Navigation,
+  previewOverrides: ReadonlyMap<string, string>,
+): PrototypeStageView => {
+  const view = prototypeViewOf(nav);
+  const located = locatePrototype(state, nav);
+  const location = located === undefined || located.kind === 'story' ? undefined : located;
+  const declared = [
+    ...allScreens(state).flatMap((entry) => entry.screen.previews),
+    ...flattenSteps(state).flatMap((entry) => stepMaterials(entry.step)),
+  ];
+  return {
+    view,
+    located,
+    location,
+    heading: location === undefined ? undefined : prototypePageHeading(state, location),
+    storyHeading: located?.kind === 'story' ? prototypeStoryHeading(located.activity, located.story) : undefined,
+    situation: location?.kind === 'step' ? location.step.situation : undefined,
+    frames: location === undefined ? null : prototypeStageFrames(state, location, nav),
+    declaredPreviewIds: declared.map((preview) => preview.id),
+    previewUrls: new Map(
+      allPreviews(state).map((preview) => [
+        preview.id,
+        prototypePreviewUrl(state, preview, previewOverrides.get(preview.id)),
+      ]),
+    ),
+  };
 };
 
 export const prototypeTitle = (state: PrototypeState): string => {
