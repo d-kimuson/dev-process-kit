@@ -4,6 +4,7 @@ import type { ContextMenuGroup, ContextMenuRequest } from '../../core/context-me
 import type { CommentTargetOption } from '../../core/types';
 
 import { contextMenuMessages } from '../../core/context-menu/messages';
+import { ElementActionHost } from '../../core/element-action-host';
 import { LocaleController } from '../../core/locale-controller';
 import { controls, popoverSurface, tokens } from '../../core/theme';
 import { CommentPopoverController, reviewCommentMenuGroup } from '../comment-composer/controller';
@@ -38,13 +39,13 @@ export class DpkCommentable extends LitElement {
   declare heading: string | null;
 
   readonly #i18n = new LocaleController(this);
+  readonly #targets = new ElementActionHost(this, { targets: () => this.commentTargets });
   readonly #commentPopover = new CommentPopoverController(this);
   readonly #observer = new MutationObserver(() => {
     this.#collect();
   });
   #items: readonly (CommentableItem & { readonly element: Element })[] = [];
   #markedElements: ReadonlySet<Element> = new Set();
-  #targetSignature = '';
 
   constructor() {
     super();
@@ -77,7 +78,7 @@ export class DpkCommentable extends LitElement {
 
   protected override willUpdate(changed: PropertyValues<this>): void {
     if (changed.has('id')) this.#applyTargetAttributes();
-    if (changed.has('id') || changed.has('heading')) this.#syncTargets();
+    if (changed.has('id') || changed.has('heading')) this.#targets.announce();
   }
 
   protected override updated(): void {
@@ -143,7 +144,7 @@ export class DpkCommentable extends LitElement {
     }
     this.#items = unique;
     this.#applyTargetAttributes();
-    this.#syncTargets();
+    this.#targets.announce();
   }
 
   #applyTargetAttributes(): void {
@@ -151,12 +152,5 @@ export class DpkCommentable extends LitElement {
     for (const element of this.#markedElements) if (!next.has(element)) element.removeAttribute('data-dpk-target');
     for (const item of this.#items) item.element.setAttribute('data-dpk-target', itemTargetValue(this.id, item));
     this.#markedElements = next;
-  }
-
-  #syncTargets(): void {
-    const signature = JSON.stringify(this.commentTargets);
-    if (signature === this.#targetSignature) return;
-    this.#targetSignature = signature;
-    this.dispatchEvent(new CustomEvent('dpk-comment-targets-change', { bubbles: true, composed: true }));
   }
 }
