@@ -678,13 +678,6 @@ const pageStyles = css`
     min-height: 0;
   }
 
-  /* The shell's gutter already clears the menu on a wide screen, so the pages inside it have none to step aside from. */
-  @media (min-width: 721px) {
-    .dpk-app-pages {
-      --dpk-floating-menu-clearance: 0px;
-    }
-  }
-
   ::slotted(*) {
     min-width: 0;
     min-height: 0;

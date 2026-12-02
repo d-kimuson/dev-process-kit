@@ -168,10 +168,6 @@ const GRILL_SELECTOR = `script[type="application/json"][${GRILL_ATTRIBUTE}]`;
 const REVEAL_FRAMES = 30;
 const NOTICE_LIST_SIZE = { width: 360, height: 480 };
 const LOG_ID = 'dpk-log';
-/** Set on the shell while an open side panel keeps a room at the right of the screen. */
-const PANEL_ROOM_ATTRIBUTE = 'data-panel-room';
-/** The room the side panel's own column keeps for the floating menu, published by the shell. */
-const PANEL_GUTTER_PROPERTY = '--dpk-panel-gutter';
 
 const isPopoverOpen = (element: Element): boolean => {
   try {
@@ -807,10 +803,6 @@ export abstract class ViewElement<S, Surface = ViewRenderContext<S>> extends Lit
     // Before the render, so the panel this element owns draws the detail and the review in the same update.
     this.#syncPanelDetail();
     this.#syncReview();
-    // An open side panel reaches the screen's right edge: the column beside it
-    // takes the gutter the shell keeps for the menu, so the menu floats along
-    // the panel's edge instead of over it (the panel's layout draws the rest).
-    this.toggleAttribute(PANEL_ROOM_ATTRIBUTE, this.#sidePanelRoom() > 0);
   }
 
   protected override updated(): void {
@@ -829,7 +821,10 @@ export abstract class ViewElement<S, Surface = ViewRenderContext<S>> extends Lit
     this.#checkBadges.refresh();
   };
 
-  /** Publishes the room the floating menu takes at the right edge, so toasts and the content's own top-right controls step aside instead of sitting under it. */
+  /**
+   * Publishes the room the floating menu takes at the right edge, so toasts and
+   * the content's own top-right controls step aside instead of sitting under it.
+   */
   #publishMenuClearance(): void {
     // Only the element that draws the menu (the shell) publishes its room; a
     // page's content sits inside that shell and must not overwrite what it inherited.
@@ -840,10 +835,6 @@ export abstract class ViewElement<S, Surface = ViewRenderContext<S>> extends Lit
     const value = `${clearance}px`;
     if (this.style.getPropertyValue('--dpk-floating-menu-clearance') !== value) {
       this.style.setProperty('--dpk-floating-menu-clearance', value);
-      // The same room, under a name a page's own subtree does not overwrite: a
-      // page that draws no menu publishes a clearance of its own, and the side
-      // panel inside it still has to keep the menu's gutter.
-      this.style.setProperty(PANEL_GUTTER_PROPERTY, value);
     }
   }
 

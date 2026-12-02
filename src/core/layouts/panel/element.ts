@@ -16,10 +16,8 @@
  *   that Escape itself (an IME's conversion, a list of candidates closing):
  *   it first shrinks a full sheet.
  * - `--dpk-panel-width` sets the width before the reader changes it.
- * - An open panel on a wide screen reaches the right edge of the screen: the
- *   column beside it keeps the room the floating menu takes
- *   (`--dpk-panel-gutter`, published by the shell), and the menu rests along
- *   the panel's left edge, in that gutter.
+ * - An open panel on a wide screen reaches the right edge of the screen; the
+ *   menu rests along the panel's left edge, floating over the column beside it.
  * - The main column carries what the open panel takes of the screen, for
  *   what floats over the column (the selection bar) to keep clear of it:
  *   `--dpk-panel-inset-right` beside it, `--dpk-panel-inset-bottom` under a
@@ -60,16 +58,6 @@ const panelStyles = css`
     flex-direction: column;
     min-width: 0;
     min-height: 0;
-  }
-
-  /*
-   * An open panel reaches the screen's right edge, so the column beside it keeps
-   * the room the floating menu takes: the menu then floats along the panel's
-   * left edge, in that gutter, instead of over the panel. The shell publishes
-   * the width, since a page's own subtree reports no clearance of its own.
-   */
-  :host([data-open]:not([data-narrow])) .main {
-    padding-right: var(--dpk-panel-gutter, 0px);
   }
 
   .main ::slotted(*) {
@@ -730,10 +718,9 @@ export class DpkInternalLayoutPanel extends LitElement {
 
   /**
    * Tells the owner the room the panel takes at the right of the screen. The
-   * shell places the floating menu by that room, and the main column's gutter
-   * for it is the `--dpk-panel-gutter` the shell publishes; this element's own
-   * update does not redraw the shell, so the shell is asked to draw again when
-   * the room changed.
+   * shell places the floating menu by that room, along the panel's left edge;
+   * this element's own update does not redraw the shell, so the shell is asked
+   * to draw again when the room changed.
    */
   #reportRoom(room: number): void {
     if (this.#reportedRoom === room) return;
