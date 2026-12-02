@@ -1878,6 +1878,7 @@
               <a href="#catalog-commentable">commentable</a>
               <a href="#catalog-comment-panel">comment panel</a>
               <a href="#catalog-extend-right-click">extend right click</a>
+              <a href="#catalog-tooltip">tooltip</a>
               <a href="#catalog-comment-popover">comment popover</a>
               <a href="#catalog-comment-thread">comment thread</a>
               <a href="#catalog-video">video</a>
@@ -5177,6 +5178,28 @@
                       </div>
                     </div>
                   </dpk-extend-right-click>
+                </div>
+              </article>
+
+              <article id="catalog-tooltip" class="entry">
+                <header>
+                  <h3>&lt;dpk-tooltip&gt;</h3>
+                </header>
+                <p>
+                  ホバーとキーボードフォーカスで、その要素の一言を小さなカードに出す。押す前に知りたい補足や、図の中で短く書いたラベルの全文を、常時見せるほどでもない情報として添える。
+                </p>
+                <div class="demo" data-code>
+                  <p style="display: flex; flex-wrap: wrap; gap: 8px; margin: 0">
+                    <dpk-tooltip content="最後の変更を取り消す">
+                      <button class="dpk-btn" data-variant="ghost" type="button">短いツールチップ</button>
+                    </dpk-tooltip>
+                    <dpk-tooltip content="入力した内容はページを閉じるまでブラウザにだけ残り、サーバーには送られない">
+                      <button class="dpk-btn" data-variant="ghost" type="button">折り返すツールチップ</button>
+                    </dpk-tooltip>
+                    <dpk-tooltip content="注文を確定する" detail="STORY-24 · 注文する › 注文を確定する">
+                      <button class="dpk-btn" data-variant="ghost" type="button">2 行目つき</button>
+                    </dpk-tooltip>
+                  </p>
                 </div>
               </article>
 
