@@ -1,7 +1,7 @@
 import { LitElement, html, nothing, type CSSResultGroup, type TemplateResult } from 'lit';
 
-import type { ContextMenuActions, ContextMenuGroup, ContextMenuRequest } from '../../core/context-menu/types';
-import type { ViewportController } from '../../core/dom/viewport';
+import type { ContextMenuGroup, ContextMenuRequest } from '../../core/context-menu/types';
+import type { DraftController } from '../../core/controller';
 import type { DetailIntent } from '../../core/panel/model';
 import type { ElementActionReplay, ElementActionStep } from '../../core/replay';
 import type { BoundSettingsSection, ViewApi } from '../../core/shell/contracts';
@@ -14,29 +14,21 @@ import type {
   DraftAction,
   ViewDefinition,
 } from '../../core/types';
-import type { ViewportAlign, ViewportBox, ViewState } from '../../lib/layout/viewport';
 
 import { CommentPopoverController, reviewCommentMenuGroup } from '../../components/comment-composer/controller';
-import { defineDialogPanel, type DpkDialogPanel } from '../../components/dialog-panel/index';
+import { defineDialogPanel } from '../../components/dialog-panel/index';
 import { defineTagFilter } from '../../components/tag-filter/index';
 import { defineTooltip } from '../../components/tooltip/index';
 import { COMMENT_ACTION } from '../../core/action';
 import { toTagMatch } from '../../core/board-model';
 import { contextMenuMessages } from '../../core/context-menu/messages';
-import { DraftController } from '../../core/controller';
 import { diagramBoardDefinition, type DiagramBoardState } from '../../core/diagram-board';
-import { defaultStorageKey } from '../../core/dom/draft-storage';
+import { DraftHostController } from '../../core/draft-host-controller';
 import { settingsRootOf } from '../../core/element';
 import { ElementActionHost } from '../../core/element-action-host-controller';
 import { elementActionsFor, type ComponentSnapshot, type ElementActionResult } from '../../core/element-actions';
-import {
-  COMMENT_SUBMIT_EVENT,
-  DIAGRAM_SELECT_EVENT,
-  DIAGRAM_VIEW_EVENT,
-  ELEMENT_ACTION_EVENT,
-} from '../../core/events';
+import { COMMENT_SUBMIT_EVENT, DIAGRAM_SELECT_EVENT, ELEMENT_ACTION_EVENT } from '../../core/events';
 import { type Locale } from '../../core/i18n';
-import { inSidePanel } from '../../core/layouts/panel/index';
 import { LocaleController } from '../../core/locale-controller';
 import { pageHostOf, pageNameOf } from '../../core/page/dom/host';
 import { resolvePageTarget } from '../../core/page/page-target';
@@ -47,51 +39,21 @@ import {
   type PanelSectionHandle,
   type PanelSectionSpec,
 } from '../../core/panel/dom/host';
-import { createViewApi, snapshotOf, type ViewFacadeSource } from '../../core/shell/api';
+import { snapshotOf, type ViewFacadeSource } from '../../core/shell/api';
 import { BASE_DATA_EXCLUDE } from '../../core/shell/base-data';
-import { requestDraftSync } from '../../core/sync/request';
 import { toTarget } from '../../core/target';
 import { watchShortenedLabels } from '../../core/tooltip/watch';
 import { observeJsonChild } from '../../lib/dom/base-data';
-import {
-  applyPositionOverrides,
-  fixedLayout,
-  layeredLayout,
-  type LayoutEdgeSpec,
-  type LayoutNodeSpec,
-  type LayoutOptions,
-  type LayoutPoint,
-  type LayoutResult,
-  type PlacedNode,
-} from '../../lib/layout/layered';
-import { defineDetailFields, type CanvasDetail } from './components/detail-fields';
-import { beginGroupDrag, beginNodeDrag, IDLE_DRAG, updateDrag, type DragGesture } from './drag-gesture';
 import { diagramMessages, type DiagramMessages } from './messages';
 import {
-  classNames,
-  EMPTY_REACH,
   EMPTY_TAG_STATE,
-  stateOf,
   tagCounts,
-  tagStateMatches,
-  type DiagramData,
-  type DiagramEdgeInput,
-  type DiagramNodeInput,
-  type DiagramSelection,
   type ElementActionRequest,
-  type ElementState,
   type GraphSelection,
-  type Reach,
   type SelectionRef,
   type TagState,
 } from './model';
-import { PositionController } from './position-controller';
-import { chromeStyles, diagramStyles } from './styles';
-
-export type DiagramViewport = Pick<
-  ViewportController,
-  'apply' | 'fit' | 'fitTo' | 'fitWidth' | 'reset' | 'zoom' | 'view'
->;
+import { chromeStyles } from './styles';
 
 /** `full` draws the board's shell; `none` draws only the figure, for a diagram embedded in prose. */
 export type BoardChrome = 'full' | 'none';
@@ -153,8 +115,12 @@ export abstract class BoardChromeBase<D, S extends SelectionRef = GraphSelection
     this.#actions.reset();
   });
   /** Forwards to the page when hosted (`board !== null`); owns real persistence standalone. */
-  #boardController: DraftController<DiagramBoardState> | null = null;
-  #boardApi: ViewApi<DiagramBoardState> | null = null;
+  readonly #draftHost = new DraftHostController<DiagramBoardState>(this, {
+    hosted: () => this.board !== null,
+    storageKey: () => null,
+    storage: () => null,
+    facade: () => this.#boardFacadeSource(),
+  });
 
   constructor() {
     super();
@@ -186,7 +152,6 @@ export abstract class BoardChromeBase<D, S extends SelectionRef = GraphSelection
     // A board's children are its own; an enclosing page's provider scan must
     // not also treat this element as a flat, directly-owned component.
     if (this.board !== null) this.#ensureBoardController();
-    this.#boardController?.reopen();
   }
 
   override disconnectedCallback(): void {
@@ -199,10 +164,6 @@ export abstract class BoardChromeBase<D, S extends SelectionRef = GraphSelection
     this.#withdrawDetail = null;
     this.#withdrawSections();
     this.#panelHost = null;
-    // A shared draft's session ends with the element, unless it was only moved.
-    queueMicrotask(() => {
-      if (!this.isConnected) this.#boardController?.close();
-    });
   }
 
   protected override willUpdate(changed: Map<PropertyKey, unknown>): void {
@@ -331,16 +292,16 @@ export abstract class BoardChromeBase<D, S extends SelectionRef = GraphSelection
 
   /** `null` before its controller exists. */
   get componentSnapshot(): ComponentSnapshot | null {
-    return this.#boardController?.componentSnapshot ?? null;
+    return this.#draftHost.draft?.componentSnapshot ?? null;
   }
 
   get api(): ViewApi<DiagramBoardState> {
-    this.#boardApi ??= createViewApi(this.#boardFacadeSource(), this);
-    return this.#boardApi;
+    return this.#draftHost.api;
   }
 
   #ensureBoardController(): DraftController<DiagramBoardState> {
-    if (this.#boardController) return this.#boardController;
+    const existing = this.#draftHost.draft;
+    if (existing !== null) return existing;
     const hosted = this.board !== null;
     // Bare: the definition is captured once, so freshness comes from
     // `setComponentSnapshot` below instead.
@@ -349,18 +310,7 @@ export abstract class BoardChromeBase<D, S extends SelectionRef = GraphSelection
       label: this.boardLabel(),
       addable: this.boardAddable(),
     });
-    // On its own, a board asks once whether a host shares its draft.
-    const sync = hosted
-      ? undefined
-      : requestDraftSync(this, { storageKey: defaultStorageKey(definition.name), template: definition.name });
-    const controller = new DraftController<DiagramBoardState>(
-      hosted
-        ? { definition, base: {}, storage: null }
-        : sync === undefined
-          ? { definition, base: {} }
-          : { definition, base: {}, sync },
-    );
-    this.#boardController = controller;
+    const controller = this.#draftHost.open({ definition, base: {} });
     if (hosted) this.dataset['template'] = definition.name;
     controller.subscribe(() => this.#onBoardChange());
     this.#onBoardChange();
@@ -368,8 +318,8 @@ export abstract class BoardChromeBase<D, S extends SelectionRef = GraphSelection
   }
 
   #onBoardChange(): void {
-    const controller = this.#boardController;
-    if (!controller) return;
+    const controller = this.#draftHost.draft;
+    if (controller === null) return;
     const provider = this.#providerId();
     this.elementActions = elementActionsFor(controller.actions, provider);
     controller.setComponentSnapshot({
@@ -782,689 +732,5 @@ export abstract class BoardChromeBase<D, S extends SelectionRef = GraphSelection
 
   protected prepareRender(): void {
     this.refreshContent();
-  }
-}
-
-/** A pan/zoom canvas on top of `BoardChromeBase`, for content that is rows, not nodes. */
-export abstract class BoardCanvasChromeElement<D, S extends SelectionRef = GraphSelection> extends BoardChromeBase<
-  D,
-  S
-> {
-  static override styles: CSSResultGroup = diagramStyles;
-
-  #lastLayoutVersion = -1;
-  #lastFocusKey: string | null = null;
-
-  constructor() {
-    super();
-    // Capture: before the panel, which restores on an Escape nobody used.
-    this.addEventListener('keydown', this.#holdEscape, { capture: true });
-  }
-
-  protected override updated(): void {
-    super.updated();
-    void this.#syncViewport();
-  }
-
-  /**
-   * Opens the view once per layout; the box is measured after render, since
-   * some content is sized by the browser.
-   */
-  async #syncViewport(): Promise<void> {
-    const viewport = this.#viewportElement();
-    if (!viewport) return;
-    const size = this.contentSize();
-    viewport.contentWidth = size?.width ?? 0;
-    viewport.contentHeight = size?.height ?? 0;
-    // A figure has no view of its own: its panel sizes itself to the content.
-    if (this.chromeless) return;
-    await viewport.updateComplete;
-    if (size === null) return;
-    const version = this.layoutVersion();
-    if (version !== this.#lastLayoutVersion) {
-      this.#lastLayoutVersion = version;
-      this.initialView();
-    }
-    const focus = this.focusBounds();
-    const focusKey = this.focusKey();
-    if (focusKey !== this.#lastFocusKey) {
-      this.#lastFocusKey = focusKey;
-      if (focus !== null) this.viewport?.fitTo(focus);
-      else this.fitViewport();
-    }
-  }
-
-  #viewportElement(): DpkDialogPanel | null {
-    return this.renderRoot.querySelector<DpkDialogPanel>('dpk-dialog-panel');
-  }
-
-  resetView(): void {
-    this.fitViewport();
-  }
-
-  /** A chrome-less figure is already fitted and has no view to move. */
-  get contextMenuActions(): ContextMenuActions {
-    return { resetView: { run: () => this.resetView(), enabled: !this.chromeless } };
-  }
-
-  /**
-   * Escape clears a selection first; only with none does a maximized shell
-   * restore. A chrome-less figure's focus sits on the node, so clearing has to
-   * start here. An Escape inside the side panel is the panel's.
-   */
-  readonly #holdEscape = (event: KeyboardEvent): void => {
-    if (event.key !== 'Escape' || this.selection === null || inSidePanel(event)) return;
-    event.preventDefault();
-    if (this.chromeless) this.select(null);
-  };
-
-  protected override panelDetail(selection: S): PanelDetail | null {
-    const detail = this.detailFields(selection);
-    if (detail === null) return null;
-    defineDetailFields();
-    const ref = this.commentRef(selection.kind, selection.id);
-    return {
-      key: ref,
-      kind: detail.kind,
-      title: selection.id,
-      render: () => html`<dpk-internal-base-detail-fields .detail=${detail}></dpk-internal-base-detail-fields>`,
-      focus: () =>
-        this.renderRoot
-          .querySelector<HTMLElement>(`[data-dpk-target="${CSS.escape(ref)}"]`)
-          ?.focus({ preventScroll: true }),
-      comment: () => this.openComment(ref),
-    };
-  }
-
-  /** Implementing it turns on `providesPanelDetail`. */
-  protected detailFields(_selection: S): CanvasDetail | null {
-    return null;
-  }
-
-  protected abstract renderCanvas(): TemplateResult;
-
-  /** `null` when there is nothing to lay out. */
-  protected abstract contentSize(): { readonly width: number; readonly height: number } | null;
-
-  /** Changes when the content should be re-fitted (a new layout, a filter). */
-  protected layoutVersion(): number {
-    return 0;
-  }
-
-  /**
-   * Whether the canvas scrolls its content instead of panning and zooming it:
-   * a diagram read as a document figure, at 100% and at its own place, rather
-   * than a surface the reader moves around. A chrome-less figure scales its
-   * whole content into the page's flow instead, so this only applies to a
-   * board's own shell. Other boards still pan and zoom.
-   */
-  protected get scrollCanvas(): boolean {
-    return false;
-  }
-
-  protected fitViewport(): void {
-    if (this.chromeless) {
-      this.viewport?.fit();
-      return;
-    }
-    if (this.fitMode() === 'width') this.viewport?.fitWidth();
-    else this.viewport?.fit();
-  }
-
-  protected fitMode(): 'all' | 'width' {
-    return 'all';
-  }
-
-  /** 100%, so the reader sees real size; fitting stays available through the zoom control. */
-  protected initialView(): void {
-    this.viewport?.reset();
-  }
-
-  protected viewAlign(): ViewportAlign {
-    return 'center';
-  }
-
-  /** A sub-region to pan/zoom to instead of the usual view; `null` falls back to {@link fitViewport}. */
-  protected focusBounds(): ViewportBox | null {
-    return null;
-  }
-
-  /**
-   * Defaults to the box, but a box derived from measured geometry must key on
-   * the selection: a re-measured nudge would re-open the view, remeasure, and
-   * loop forever between a slightly different zoom and size.
-   */
-  protected focusKey(): string | null {
-    const focus = this.focusBounds();
-    return focus === null ? null : JSON.stringify(focus);
-  }
-
-  protected onViewChange(_view: ViewState): void {}
-
-  /**
-   * A view fitted to the old canvas shape can leave content clipped or tiny in
-   * the new one; a diagram that opens fitted should re-fit here.
-   */
-  protected onMaximizeChange(_maximized: boolean): void {}
-
-  protected override isEmpty(): boolean {
-    return this.contentSize() === null;
-  }
-
-  protected renderLegend(): TemplateResult | typeof nothing {
-    return nothing;
-  }
-
-  protected renderAboveCanvas(): TemplateResult | typeof nothing {
-    return nothing;
-  }
-
-  protected renderControls(): TemplateResult | typeof nothing {
-    return nothing;
-  }
-
-  protected get viewport(): DiagramViewport | null {
-    const element = this.#viewportElement();
-    if (element === null) return null;
-    return {
-      apply: () => element.apply(),
-      fit: () => element.fit(),
-      fitTo: (box) => element.fitTo(box),
-      fitWidth: () => element.fitWidth(),
-      reset: (corner) => element.reset(corner),
-      zoom: (factor) => element.zoom(factor),
-      view: () => element.view,
-    };
-  }
-
-  protected elementClass(state: ElementState, ...extra: readonly (string | false | null | undefined)[]): string {
-    return classNames(
-      ...extra,
-      state.selected && 'is-selected',
-      state.related && 'is-related',
-      state.dimmed && 'is-dimmed',
-    );
-  }
-
-  protected override render(): TemplateResult {
-    this.prepareRender();
-    const m = this.chromeMessages;
-    const controls = this.renderControls();
-    const legend = this.renderLegend();
-    return html`
-      <dpk-dialog-panel
-        class=${classNames('diagram', this.shellClass())}
-        chrome=${this.panelChrome()}
-        header="none"
-        flush
-        ?maximizable=${this.frameControls}
-        ?resizable=${this.frameControls}
-        canvas
-        ?scrolling=${this.scrollCanvas && !this.chromeless}
-        initial="none"
-        fit-mode=${this.fitMode()}
-        align=${this.viewAlign()}
-        label=${this.scrollCanvas && !this.chromeless ? m.canvasScroll : m.canvas}
-        heading=${this.panelHeading()}
-        @dpk-maximize-change=${(event: CustomEvent<{ readonly maximized: boolean }>) => {
-          this.closeComposer();
-          this.onMaximizeChange(event.detail.maximized);
-        }}
-        @dpk-canvas-change=${(event: CustomEvent<{ readonly view: ViewState }>) => {
-          event.stopPropagation();
-          const { view } = event.detail;
-          this.dispatchEvent(new CustomEvent(DIAGRAM_VIEW_EVENT, { detail: { view }, bubbles: true, composed: true }));
-          this.onViewChange(view);
-        }}
-        @dpk-canvas-dismiss=${(event: Event) => {
-          event.stopPropagation();
-          if (this.selection === null) return;
-          event.preventDefault();
-          this.select(null);
-        }}
-      >
-        ${this.renderToolbar(this.renderAboveCanvas())}
-        <div class="diagram-world">${this.renderCanvas()}</div>
-        ${this.chromeless || controls === nothing ? nothing : html`<div slot="controls">${controls}</div>`}
-        <div slot="overlay" class="diagram-overlay">
-          ${this.isEmpty() ? html`<p class="diagram-empty">${this.emptyMessage()}</p>` : nothing}
-          ${
-            this.dataError === null
-              ? nothing
-              : html`<p class="diagram-notice" role="alert">${m.dataError}<br />${this.dataError}</p>`
-          }
-          ${this.chromeless ? nothing : legend}
-        </div>
-        ${
-          this.chromeless && legend !== nothing
-            ? html`<div slot="footer" class="diagram-legend-flow">${legend}</div>`
-            : nothing
-        }
-      </dpk-dialog-panel>
-      ${this.renderSelection()}
-    `;
-  }
-}
-
-/** Screen pixels a press on a node may wander before it counts as a drag instead of a click. */
-const DRAG_THRESHOLD_PX = 4;
-
-/** Shared empty set for `draggedNodeIds()`'s idle case, so it never allocates one just to say "none". */
-const EMPTY_IDS: ReadonlySet<string> = new Set();
-
-/** A press on one of these, other than the node root itself, never starts a drag. */
-const NODE_INTERACTIVE_SELECTOR = 'button,[role="button"],a,input,textarea,select';
-
-export abstract class BoardCanvasElement<D extends DiagramData> extends BoardCanvasChromeElement<D, GraphSelection> {
-  #placement: LayoutResult | null = null;
-  #placementSignature = '';
-  /** `#placement` with the reader's dragged positions merged in. */
-  #appliedPlacement: LayoutResult | null = null;
-  /** What the view opens on: the nodes and links shown, not their measured sizes. */
-  #viewSignature = '';
-  #viewVersion = 0;
-  #relations: Reach = EMPTY_REACH;
-  readonly #positions = new PositionController(this, { host: () => this, diagram: () => this.id });
-  /** `idle` is the only state in which a new gesture may begin. */
-  #drag: DragGesture = IDLE_DRAG;
-  /** Set after a drag's release, so the node's own `@click` can swallow the ghost click. */
-  #dragConsumeClick = false;
-
-  protected override commentItems(): readonly CommentTargetOption[] {
-    const items = this.items();
-    return [
-      ...items.nodes.map((node) => ({ value: this.commentRef('node', node.id), label: node.id })),
-      ...items.edges.map((edge) => ({
-        value: this.commentRef('edge', edge.id),
-        label: `${edge.from} → ${edge.to} (${edge.id})`,
-      })),
-    ];
-  }
-
-  get visible(): { readonly nodes: D['nodes']; readonly edges: D['edges'] } {
-    const visible = this.filtered();
-    return { nodes: visible.nodes, edges: visible.edges };
-  }
-
-  get layout(): LayoutResult | null {
-    return this.#appliedPlacement;
-  }
-
-  protected abstract relations(selection: DiagramSelection, visible: D): Reach;
-
-  /** `fixed` uses the authored `position` of every node. */
-  protected get layoutMode(): 'layered' | 'fixed' {
-    return 'layered';
-  }
-
-  /** Node diagrams hide nodes and the edges between them; transition diagrams hide edges and orphaned states. */
-  protected get tagDimension(): 'node' | 'edge' {
-    return 'node';
-  }
-
-  protected layoutOptions(): LayoutOptions {
-    return {};
-  }
-
-  protected matchesFilter(_item: DiagramNodeInput | DiagramEdgeInput): boolean {
-    return true;
-  }
-
-  /** Changes that affect layout but not the visible id set. */
-  protected layoutSignature(): string {
-    return '';
-  }
-
-  protected override tagItems(): readonly (readonly string[])[] {
-    const items = this.items();
-    return (this.tagDimension === 'edge' ? items.edges : items.nodes).map((item) => item.tags);
-  }
-
-  protected override contentSize(): { readonly width: number; readonly height: number } | null {
-    const placement = this.#appliedPlacement;
-    if (placement === null || placement.nodes.length === 0) return null;
-    return { width: placement.width, height: placement.height };
-  }
-
-  /**
-   * A re-measured card lays the content out again but must not move the
-   * reader's view; only other nodes, links or layout re-open it.
-   */
-  protected override layoutVersion(): number {
-    return this.#viewVersion;
-  }
-
-  protected override hasSelection(selection: GraphSelection): boolean {
-    const items = this.items();
-    return selection.kind === 'node'
-      ? items.nodes.some((node) => node.id === selection.id)
-      : items.edges.some((edge) => edge.id === selection.id);
-  }
-
-  protected placedNode(id: string): PlacedNode | undefined {
-    return this.#appliedPlacement?.nodes.find((node) => node.id === id);
-  }
-
-  protected routeOf(id: string): readonly LayoutPoint[] {
-    return this.#appliedPlacement?.routes.find((route) => route.id === id)?.points ?? [];
-  }
-
-  protected nodeState(id: string): ElementState {
-    return stateOf(id, this.selection, 'node', this.#relations);
-  }
-
-  protected edgeState(id: string): ElementState {
-    return stateOf(id, this.selection, 'edge', this.#relations);
-  }
-
-  protected renderEdges(content: unknown): TemplateResult {
-    const width = this.#appliedPlacement?.width ?? 0;
-    const height = this.#appliedPlacement?.height ?? 0;
-    return html`<svg class="diagram-edges" width=${width} height=${height}>${content}</svg>`;
-  }
-
-  protected filtered(): D {
-    const items = this.items();
-    if (this.tagDimension === 'edge') {
-      const edges = items.edges.filter(
-        (edge) => tagStateMatches(edge.tags, this.tagFilter) && this.matchesFilter(edge),
-      );
-      const ids = new Set(edges.flatMap((edge) => [edge.from, edge.to]));
-      return { ...items, edges, nodes: items.nodes.filter((node) => ids.has(node.id)) };
-    }
-    const nodes = items.nodes.filter((node) => tagStateMatches(node.tags, this.tagFilter) && this.matchesFilter(node));
-    const ids = new Set(nodes.map((node) => node.id));
-    return { ...items, nodes, edges: items.edges.filter((edge) => ids.has(edge.from) && ids.has(edge.to)) };
-  }
-
-  protected override refreshContent(): void {
-    const visible = this.filtered();
-    const signature = [
-      this.layoutMode,
-      this.chromeless ? 'figure' : 'chrome',
-      visible.nodes.map((node) => `${node.id}:${node.width}x${node.height}`).join(','),
-      visible.edges.map((edge) => `${edge.id}:${edge.from}>${edge.to}`).join(','),
-      this.layoutSignature(),
-    ].join('|');
-    if (signature !== this.#placementSignature) {
-      this.#placementSignature = signature;
-      this.#placement = this.routePlacement(this.computePlacement(visible), visible);
-    }
-    const viewSignature = [
-      this.layoutMode,
-      visible.nodes.map((node) => node.id).join(','),
-      visible.edges.map((edge) => edge.id).join(','),
-    ].join('|');
-    if (viewSignature !== this.#viewSignature) {
-      this.#viewSignature = viewSignature;
-      this.#viewVersion += 1;
-    }
-    this.#relations = this.relations(this.selection, visible);
-    this.#applyPositions(visible);
-  }
-
-  protected computePlacement(visible: D): LayoutResult {
-    const nodes = this.#nodeSpecs(visible);
-    const edges = this.#edgeSpecs(visible);
-    const options = this.layoutOptions();
-    return this.layoutMode === 'fixed' ? fixedLayout(nodes, edges, options) : layeredLayout(nodes, edges, options);
-  }
-
-  /**
-   * Overridden by a board whose own router beats the shared layout's. Called for
-   * the computed layout and for the reader's dragged one, so a drag never falls
-   * back to the coarser route.
-   */
-  protected routePlacement(placement: LayoutResult, _visible: D): LayoutResult {
-    return placement;
-  }
-
-  #nodeSpecs(visible: D): LayoutNodeSpec[] {
-    return visible.nodes.map((node) => ({
-      id: node.id,
-      width: node.width,
-      height: node.height,
-      ...(node.ports === undefined ? {} : { ports: node.ports }),
-      ...(node.position === undefined ? {} : { position: node.position }),
-      ...(node.group === undefined ? {} : { group: node.group }),
-    }));
-  }
-
-  #edgeSpecs(visible: D): LayoutEdgeSpec[] {
-    return visible.edges.map((edge) => ({
-      id: edge.id,
-      from: edge.from,
-      to: edge.to,
-      ...(edge.fromPort === undefined ? {} : { fromPort: edge.fromPort }),
-      ...(edge.toPort === undefined ? {} : { toPort: edge.toPort }),
-    }));
-  }
-
-  /**
-   * Merges the reader's dragged positions without re-running the expensive
-   * ranking/packing, and prunes overrides for nodes the data no longer has.
-   *
-   * A merged placement is routed again through {@link routePlacement}: the
-   * shared override pass would otherwise leave a dragged card on the coarser
-   * route.
-   */
-  #applyPositions(visible: D): void {
-    this.#positions.prune(new Set(visible.nodes.map((node) => node.id)));
-    let overrides = this.#positions.overrides();
-    const drag = this.#drag;
-    if (drag.kind === 'node' && drag.preview !== null) {
-      overrides = new Map(overrides).set(drag.id, drag.preview);
-    } else if (drag.kind === 'group' && drag.preview !== null) {
-      const merged = new Map(overrides);
-      for (const [id, point] of drag.preview) merged.set(id, point);
-      overrides = merged;
-    }
-    const placement = this.#placement;
-    this.#appliedPlacement =
-      placement === null
-        ? null
-        : overrides.size === 0
-          ? placement
-          : this.routePlacement(
-              applyPositionOverrides(
-                placement,
-                overrides,
-                this.#nodeSpecs(visible),
-                this.#edgeSpecs(visible),
-                this.layoutOptions(),
-              ),
-              visible,
-            );
-  }
-
-  protected hasPositionOverrides(): boolean {
-    return this.#positions.hasOverrides();
-  }
-
-  /** Clears every reader-dragged position of this diagram, back to its computed layout. */
-  resetPositions(): void {
-    this.#positions.reset();
-  }
-
-  override getContextMenuItems(request: ContextMenuRequest): readonly ContextMenuGroup[] | null {
-    const inherited = super.getContextMenuItems(request);
-    // A disabled native <button> swallows the click and leaves the menu open,
-    // so omit the action instead.
-    if (!this.hasPositionOverrides()) return inherited;
-    const cm = contextMenuMessages(this.locale);
-    const resetPositions: ContextMenuGroup = {
-      id: 'diagram-reset-positions',
-      entries: [
-        {
-          kind: 'item',
-          id: 'reset-positions',
-          label: cm.resetPositions,
-          run: () => this.resetPositions(),
-        },
-      ],
-    };
-    return [...(inherited ?? []), resetPositions];
-  }
-
-  /** For a subclass that shows drag feedback (e.g. an `is-dragging` class). */
-  protected isDraggingNode(id: string): boolean {
-    return this.#drag.kind === 'node' && this.#drag.moved && this.#drag.id === id;
-  }
-
-  /**
-   * Call from a node's own `@click` first: a drag's release still synthesizes a
-   * click on the node, so this swallows exactly that one ghost click and returns
-   * `true` when the click must be ignored.
-   */
-  protected consumeDragClick(): boolean {
-    if (!this.#dragConsumeClick) return false;
-    this.#dragConsumeClick = false;
-    return true;
-  }
-
-  /**
-   * A plain click must still reach the node's `@click`, and a press that started
-   * on a nested interactive control never starts a drag.
-   */
-  protected onNodeDragStart(event: PointerEvent, id: string): void {
-    // A figure is placed by its layout alone: its nodes stay where they are.
-    if (this.chromeless) return;
-    if (event.button !== 0 || this.#drag.kind !== 'idle') return;
-    const origin = event.target instanceof Element ? event.target.closest(NODE_INTERACTIVE_SELECTOR) : null;
-    if (origin !== null && origin !== event.currentTarget) return;
-    const node = this.placedNode(id);
-    const target = event.currentTarget;
-    if (!node || !(target instanceof HTMLElement)) return;
-    // Stop here, not at the canvas: an un-captured press on a plain (non-button)
-    // node root — the ER table body — would otherwise also start the canvas pan.
-    event.stopPropagation();
-    this.#beginDrag(
-      beginNodeDrag({
-        id,
-        pointerId: event.pointerId,
-        target,
-        start: { x: node.x, y: node.y },
-        origin: { screenX: event.clientX, screenY: event.clientY },
-      }),
-      target,
-      event.pointerId,
-    );
-  }
-
-  /** For a subclass that shows drag feedback on its own group outline. */
-  protected isDraggingGroup(key: string): boolean {
-    return this.#drag.kind === 'group' && this.#drag.moved && this.#drag.key === key;
-  }
-
-  /**
-   * Empty outside a drag. For a subclass whose per-render work is too costly to
-   * redo on every drag tick: route only the edges touching these ids while the
-   * drag is live, and recompute in full once this goes empty again.
-   */
-  protected draggedNodeIds(): ReadonlySet<string> {
-    const drag = this.#drag;
-    if (drag.kind === 'node' && drag.moved) return new Set([drag.id]);
-    if (drag.kind === 'group' && drag.moved) return new Set(drag.starts.keys());
-    return EMPTY_IDS;
-  }
-
-  /** Every id in `ids` moves by the same delta. `key` only identifies the group for `isDraggingGroup`. */
-  protected onGroupDragStart(event: PointerEvent, key: string, ids: readonly string[]): void {
-    if (this.chromeless) return;
-    if (event.button !== 0 || this.#drag.kind !== 'idle') return;
-    const target = event.currentTarget;
-    if (!(target instanceof HTMLElement) || ids.length === 0) return;
-    const starts = new Map<string, LayoutPoint>();
-    for (const id of ids) {
-      const node = this.placedNode(id);
-      if (node) starts.set(id, { x: node.x, y: node.y });
-    }
-    if (starts.size === 0) return;
-    event.stopPropagation();
-    this.#beginDrag(
-      beginGroupDrag({
-        key,
-        pointerId: event.pointerId,
-        target,
-        starts,
-        origin: { screenX: event.clientX, screenY: event.clientY },
-      }),
-      target,
-      event.pointerId,
-    );
-  }
-
-  /**
-   * Pointer capture is engaged synchronously, before the method returns: a mouse
-   * can leave a small node between two `pointermove` ticks, and losing that first
-   * move would leave the drag state stuck forever.
-   */
-  #beginDrag(gesture: DragGesture, target: HTMLElement, pointerId: number): void {
-    this.#drag = gesture;
-    target.setPointerCapture(pointerId);
-    target.addEventListener('pointermove', this.#onDragPointerMove);
-    target.addEventListener('pointerup', this.#onDragPointerUp);
-    target.addEventListener('pointercancel', this.#onDragPointerCancel);
-    target.addEventListener('lostpointercapture', this.#onDragLostCapture);
-  }
-
-  readonly #onDragPointerMove = (event: PointerEvent): void => {
-    const drag = this.#drag;
-    if (drag.kind === 'idle' || event.pointerId !== drag.pointerId) return;
-    event.stopPropagation();
-    const scale = this.viewport?.view().scale ?? 1;
-    const next = updateDrag(drag, { screenX: event.clientX, screenY: event.clientY }, scale, DRAG_THRESHOLD_PX);
-    if (next.kind === 'idle' || next === drag) return;
-    if (!drag.moved && next.moved) next.target.style.userSelect = 'none';
-    this.#drag = next;
-    this.requestUpdate();
-  };
-
-  readonly #onDragPointerUp = (event: PointerEvent): void => {
-    const drag = this.#drag;
-    if (drag.kind === 'idle' || event.pointerId !== drag.pointerId) return;
-    event.stopPropagation();
-    this.#endDrag(true);
-  };
-
-  readonly #onDragPointerCancel = (event: PointerEvent): void => {
-    const drag = this.#drag;
-    if (drag.kind === 'idle' || event.pointerId !== drag.pointerId) return;
-    event.stopPropagation();
-    this.#endDrag(false);
-  };
-
-  /**
-   * The browser can take pointer capture away mid-gesture (a context menu, an
-   * OS-level gesture, devtools) without a `pointerup` or `pointercancel`, which
-   * leaves the same stuck drag state. Never commits: a capture loss is never a
-   * deliberate release.
-   */
-  readonly #onDragLostCapture = (event: PointerEvent): void => {
-    const drag = this.#drag;
-    if (drag.kind === 'idle' || event.pointerId !== drag.pointerId) return;
-    this.#endDrag(false);
-  };
-
-  #endDrag(commit: boolean): void {
-    const drag = this.#drag;
-    if (drag.kind === 'idle') return;
-    const { target } = drag;
-    target.removeEventListener('pointermove', this.#onDragPointerMove);
-    target.removeEventListener('pointerup', this.#onDragPointerUp);
-    target.removeEventListener('pointercancel', this.#onDragPointerCancel);
-    target.removeEventListener('lostpointercapture', this.#onDragLostCapture);
-    target.style.userSelect = '';
-    this.#drag = IDLE_DRAG;
-    if (commit && drag.moved) {
-      if (drag.kind === 'node' && drag.preview !== null) {
-        this.#positions.commit(drag.id, drag.preview);
-        // The release still synthesizes a click on `id`'s node; `consumeDragClick` swallows it.
-        this.#dragConsumeClick = true;
-      } else if (drag.kind === 'group' && drag.preview !== null) {
-        this.#positions.commitMany(drag.preview);
-      }
-    }
-    this.requestUpdate();
   }
 }

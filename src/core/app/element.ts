@@ -14,6 +14,7 @@ import { LayoutTemplate } from 'lucide';
 import type { ComponentSnapshot } from '../element-actions';
 import type { ElementCommentSurface } from '../element-comment/surface';
 import type { Locale } from '../i18n';
+import type { PageRoot } from '../page-root';
 import type {
   BoundSettingsSection,
   SettingsSection,
@@ -753,7 +754,7 @@ export class AppElement extends ViewElement<AppState> {
   });
 
   constructor() {
-    super();
+    super(() => this.#pageRoot);
     // A page's panel opening or closing redraws the floating menu's gear.
     this.addEventListener(PANEL_CHANGE_EVENT, (event) => {
       if (event.target instanceof Element && event.target.parentElement === this) this.requestUpdate();
@@ -767,14 +768,30 @@ export class AppElement extends ViewElement<AppState> {
     });
   }
 
+  readonly #pageRoot: PageRoot<AppState> = {
+    // An untitled app is still a whole document.
+    baseOptional: true,
+    // Each page owns its side panel; the app has none of its own.
+    ownsPanel: false,
+    // A page scrolls or pans inside itself.
+    mainLayout: 'fill',
+    scriptOf: (selector) => this.#scriptOf(selector),
+    pendingStart: () => this.#pendingStart(),
+    draftSettled: () => this.#draftSettled(),
+    adoptedProviders: () => this.#adoptedProviders(),
+    settingsPanelHost: () => this.#settingsPanelHost(),
+    pageControlsInSidebar: () => this.#pageControlsInSidebar(),
+    grill: (own, parse) => this.#grill(own, parse),
+    grillRefsOf: (mark, token) => this.#grillRefsOf(mark, token),
+    brief: (own, snapshot) => this.#brief(own, snapshot),
+    // The sidebar names the document; the main column starts with the page.
+    titled: false,
+    settingsSwitches: (context) => this.#settingsSwitches(context),
+  };
+
   /** An app without them offers no "+". */
   protected pageContents(): readonly PageContent[] {
     return [];
-  }
-
-  /** An untitled app is still a whole document. */
-  protected override baseOptional(): boolean {
-    return true;
   }
 
   protected override definitionFor(locale: Locale): ViewDefinition<AppState> {
@@ -898,13 +915,8 @@ export class AppElement extends ViewElement<AppState> {
    * element actions itself, but the app derives with the same results so an
    * action inside a page is not listed as `target-missing` in the app's review.
    */
-  protected override adoptedComponentProviders(): ComponentSnapshot['providers'] {
+  #adoptedProviders(): ComponentSnapshot['providers'] {
     return this.#pages().flatMap((page) => page.componentSnapshot?.providers ?? []);
-  }
-
-  /** Each page owns its side panel; the app has none of its own. */
-  protected override get ownsPanel(): boolean {
-    return false;
   }
 
   /**
@@ -919,7 +931,7 @@ export class AppElement extends ViewElement<AppState> {
   }
 
   /** The settings show in the panel of the page shown. */
-  protected override settingsPanelHost(): PanelHost | null {
+  #settingsPanelHost(): PanelHost | null {
     const active = this.navigation[PAGE_KEY];
     const page = active === undefined ? undefined : this.#pageOf(active);
     return page === undefined ? null : ownPanelHost(page);
@@ -1074,7 +1086,7 @@ export class AppElement extends ViewElement<AppState> {
     );
   }
 
-  protected override pendingStart(): Promise<void> | null {
+  #pendingStart(): Promise<void> | null {
     if (this.#pagesReady) return null;
     return this.#whenPagesReady().then(() => {
       this.#pagesReady = true;
@@ -1089,7 +1101,7 @@ export class AppElement extends ViewElement<AppState> {
    * content missing) is not gone: only once every page of the markup renders
    * does a missing target mean the target was taken away.
    */
-  protected override draftSettled(): boolean {
+  #draftSettled(): boolean {
     return this.#pagesReady && this.#markupPages().every((page) => this.#ready.get(page) === true);
   }
 
@@ -1116,12 +1128,11 @@ export class AppElement extends ViewElement<AppState> {
   }
 
   /** The app's own JSON and questions are its children, not its pages'. */
-  protected override scriptOf(selector: string): Element | null {
+  #scriptOf(selector: string): Element | null {
     return this.querySelector(`:scope > ${selector}`);
   }
 
-  protected override readGrill(): Grill {
-    const own = super.readGrill();
+  #grill(own: Grill, parse: (script: Element | null, source: string) => Grill): Grill {
     const asking = this.#askingPages();
     this.#askingIds = this.#idsOf(asking);
     return pageGrill(
@@ -1130,7 +1141,7 @@ export class AppElement extends ViewElement<AppState> {
         const id = this.#nameOf(page);
         return {
           page: id,
-          grill: this.parseGrillScript(page.content?.querySelector(PAGE_GRILL_SELECTOR) ?? null, `@${id}`),
+          grill: parse(page.content?.querySelector(PAGE_GRILL_SELECTOR) ?? null, `@${id}`),
         };
       }),
     );
@@ -1143,21 +1154,16 @@ export class AppElement extends ViewElement<AppState> {
     return pages.filter((page) => inLayout.has(this.#nameOf(page)));
   }
 
-  protected override grillRefsOf(mark: Element, token: string): readonly string[] {
+  #grillRefsOf(mark: Element, token: string): readonly string[] {
     return refCandidates(token, pageOfMark(mark));
   }
 
-  /** A page scrolls or pans inside itself. */
-  protected override get mainLayout(): 'flow' | 'fill' {
-    return 'fill';
-  }
-
-  protected override buildBrief(snapshot: ViewSnapshot<AppState>): string {
+  #brief(own: string, snapshot: ViewSnapshot<AppState>): string {
     const specs = snapshot.state.layout.flatMap((entry): PageSpec[] => {
       const definition = this.#definitionOf(entry);
       return definition === undefined ? [] : [{ id: entry.id, label: entry.label, definition }];
     });
-    return withPages(super.buildBrief(snapshot), pagesSection(specs, snapshot.actions));
+    return withPages(own, pagesSection(specs, snapshot.actions));
   }
 
   #activeEntry(state: AppState, navigation: Readonly<Record<string, string>>): PageEntry | undefined {
@@ -1183,13 +1189,8 @@ export class AppElement extends ViewElement<AppState> {
     this.requestUpdate();
   }
 
-  /** The sidebar names the document; the main column starts with the page. */
-  protected override renderTitle(): typeof nothing {
-    return nothing;
-  }
-
   /** The sidebar of pages holds the notices, the settings and the theme, unless the author asked for none. */
-  protected override get pageControlsInSidebar(): boolean {
+  #pageControlsInSidebar(): boolean {
     return this.#hasPageColumn(this.#addableContents());
   }
 
@@ -1429,7 +1430,7 @@ export class AppElement extends ViewElement<AppState> {
    * Flipped on that content rather than on the app: a page's settings are a
    * change of the page's own part of the draft.
    */
-  protected override settingsSwitches(context: ViewRenderContext<AppState>): SettingsSwitches | null {
+  #settingsSwitches(context: ViewRenderContext<AppState>): SettingsSwitches | null {
     const entry = this.#activeEntry(context.state, context.navigation);
     const page = entry === undefined ? undefined : this.#pageOf(entry.id);
     if (entry === undefined || page === undefined) return null;

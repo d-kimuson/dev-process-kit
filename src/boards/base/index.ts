@@ -1,4 +1,4 @@
-export { BoardCanvasElement } from './element';
+export { BoardCanvasElement } from './graph/element';
 export { diagramMessages } from './messages';
 export type { DiagramMessages } from './messages';
 export { diagramStyles } from './styles';

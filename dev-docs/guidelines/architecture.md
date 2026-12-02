@@ -20,7 +20,7 @@ Code shared by two contents belongs in a lower layer, never in one content impor
 
 A board that needs another board to draw part of its subject renders that board's tag in its own shadow root instead of importing it (`conventions/content-isolation` forbids the import; the tag does not violate it). The nested board registers its own comment targets, given distinct ids; embedded in a view the view's scan finds them, and as a page's content the outer board folds them into its own snapshot and forwards their submissions, since the page reads only the outer board ([ADR](../adr/20261202_board-renders-board-by-tag.md)).
 
-The whole-screen layouts (`dpk-internal-layout-*`) live in `src/core/layouts/<name>/`, internal to the shell. An element belongs there when it divides **the whole screen** (the scrolling column, a sidebar on either side of the main column, the side panel, the app's sidebar of pages). They are not documented for authors: a page gets these regions through the slots of its content, a region with no content draws nothing, and what floats over the screen (the floating menu) is one fixed element per screen, drawn by the element that owns the page's chrome ([ADR](../adr/20261022_page-as-the-base-form.md)). Anything that lays out part of the screen (a toolbar, a canvas, a card grid) is a component or an atom class instead. A content asks the shell for a layout through `sidebarLayout` and `mainLayout` rather than overriding the shell's classes.
+The whole-screen layouts (`dpk-internal-layout-*`) live in `src/core/layouts/<name>/`, internal to the shell. An element belongs there when it divides **the whole screen** (the scrolling column, a sidebar on either side of the main column, the side panel, the app's sidebar of pages). They are not documented for authors: a page gets these regions through the slots of its content, a region with no content draws nothing, and what floats over the screen (the floating menu) is one fixed element per screen, drawn by the element that owns the page's chrome ([ADR](../adr/20261022_page-as-the-base-form.md)). Anything that lays out part of the screen (a toolbar, a canvas, a card grid) is a component or an atom class instead. A content asks the shell for a layout through `sidebarLayout`, and a page root through the `mainLayout` of its `PageRoot`, rather than overriding the shell's classes.
 
 ## State and actions
 
@@ -72,7 +72,7 @@ An embedded component or board has no draft of its own. Its edits are element ac
 
 ## Growing the base classes
 
-`ViewElement` (`src/core/element.ts`) and the board bases (`src/boards/base/element.ts`) are already large. Add a capability as a controller or a function the element composes, not as another protected hook on a base class. A hook that only one subclass overrides belongs in that subclass.
+`ViewElement` (`src/core/element.ts`) and the board bases (`src/boards/base/element.ts`, `canvas/element.ts` and `graph/element.ts` beside it) are already large. Add a capability as a controller or a function the element composes, not as another protected hook on a base class. A hook that only one subclass overrides belongs in that subclass.
 
 ## A component's side panel section
 

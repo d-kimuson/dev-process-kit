@@ -6,7 +6,7 @@ import type { LayoutResult } from '../../lib/layout/layered';
 import type { CanvasDetail } from '../base/components/detail-fields';
 
 import { createEntityId } from '../../core/target';
-import { BoardCanvasElement } from '../base/element';
+import { BoardCanvasElement } from '../base/graph/element';
 import { reach, tagStateMatches, type DiagramSelection, type GraphSelection, type Reach } from '../base/model';
 import { diagramStyles } from '../base/styles';
 import { layoutMindMap } from './layout';

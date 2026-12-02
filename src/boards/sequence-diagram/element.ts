@@ -5,7 +5,8 @@ import type { ViewState } from '../../lib/layout/viewport';
 import type { CanvasDetail } from '../base/components/detail-fields';
 
 import { endFrame } from '../../lib/layout/path-steps';
-import { BoardCanvasChromeElement, CHROMELESS_FIGURE_PADDING } from '../base/element';
+import { BoardCanvasChromeElement } from '../base/canvas/element';
+import { CHROMELESS_FIGURE_PADDING } from '../base/element';
 import { tagStateMatches } from '../base/model';
 import { diagramStyles } from '../base/styles';
 import { sequenceDiagramMessages } from './messages';
