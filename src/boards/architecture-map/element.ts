@@ -364,11 +364,13 @@ export class DpkBoardArchitectureMap extends BoardCanvasElement<ArchitectureData
       ${visible.edges.map((link) => {
         const chip = chips.get(link.id);
         if (chip === undefined || link.label === null) return nothing;
+        const shortened = chip.height === LINK_CHIP.height && chip.width < linkChipWidth(link.label);
         return html`<button
           type="button"
           class=${this.elementClass(this.edgeState(link.id), 'arch-link-chip')}
           ?data-wrapped=${chip.height > LINK_CHIP.height}
-          ?data-shortened=${chip.height === LINK_CHIP.height && chip.width < linkChipWidth(link.label)}
+          ?data-shortened=${shortened}
+          data-dpk-full-text=${shortened ? link.label : nothing}
           title=${link.label}
           data-link-label=${link.id}
           tabindex="-1"

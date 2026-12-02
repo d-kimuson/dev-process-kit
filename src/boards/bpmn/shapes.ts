@@ -5,7 +5,12 @@ export type BpmnNodeLabel = {
   readonly lines: readonly string[];
   readonly width: number;
   readonly height: number;
+  /** Whether the box keeps fewer lines than the name needs, so the drawn text ends in an ellipsis. */
+  readonly shortened: boolean;
 };
+
+/** Whether a wrapped run of text was cut after its last line rather than drawn whole. */
+export const linesAreShortened = (lines: readonly string[]): boolean => lines.some((line) => line.endsWith('…'));
 
 /**
  * Geometry and text measurement shared by the BPMN model, layout and router.
@@ -173,7 +178,7 @@ export const externalLabel = (node: BpmnNode): BpmnNodeLabel | null => {
     NODE_LABEL_MAX_WIDTH,
     Math.ceil(Math.max(...lines.map((line) => textWidth(line, NODE_LABEL_FONT)))) + 2,
   );
-  return { lines, width, height: lines.length * NODE_LABEL_LINE_HEIGHT };
+  return { lines, width, height: lines.length * NODE_LABEL_LINE_HEIGHT, shortened: linesAreShortened(lines) };
 };
 
 /** A flow label's chip width, for the column spacing and the label placer. */
