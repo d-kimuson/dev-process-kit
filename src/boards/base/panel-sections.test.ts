@@ -60,7 +60,7 @@ const board = (element: DpkViewPlain, id: string): SectionBoard => {
 };
 
 const launchers = (element: DpkViewPlain): Updating => {
-  const found = element.shadowRoot?.querySelector<Updating>('.dpk-header dpk-internal-layout-panel-launchers');
+  const found = element.shadowRoot?.querySelector<Updating>('.dpk-floating-menu dpk-internal-layout-panel-launchers');
   if (!found) throw new Error('no launchers');
   return found;
 };
@@ -91,7 +91,7 @@ const setNotes = async (element: DpkViewPlain, id: string, notes: readonly Note[
 const text = (node: Element): string => node.textContent?.replace(/\s+/g, ' ').trim() ?? '';
 
 const buttons = (element: DpkViewPlain): HTMLButtonElement[] =>
-  Array.from(launchers(element).shadowRoot?.querySelectorAll<HTMLButtonElement>('.launcher[data-section]') ?? []);
+  Array.from(launchers(element).shadowRoot?.querySelectorAll<HTMLButtonElement>('.item[data-section]') ?? []);
 
 const button = (element: DpkViewPlain, section: string): HTMLButtonElement => {
   const found = buttons(element).find((candidate) => candidate.dataset['section'] === section);
@@ -116,7 +116,7 @@ afterEach(() => {
 });
 
 describe("a board's panel sections", () => {
-  it('get a tab and a header button before the author sections, with their badge', async () => {
+  it('get a tab and a menu item before the author sections, with their badge', async () => {
     const element = mount(
       '<test-section-board id="a"></test-section-board>',
       '<dpk-panel-section slot="panel" name="issues" label="Issues">points</dpk-panel-section>',
@@ -124,30 +124,29 @@ describe("a board's panel sections", () => {
     await settle(element);
     await setNotes(element, 'a', [{ name: 'notes', label: 'Notes', badge: '2' }]);
     expect(buttons(element).map(text)).toEqual(['Notes 2', 'Issues']);
-    expect(button(element, 'notes').getAttribute('aria-label')).toBe('Notes, 2');
+    expect(button(element, 'notes').querySelector('.badge')?.textContent).toBe('2');
 
     element.openPanel();
     await settle(element);
-    expect(tabs(element)).toEqual(['notes', 'issues', 'settings']);
+    expect(tabs(element)).toEqual(['notes', 'issues', 'comments']);
   });
 
-  it('open the panel on the section from their button, and give the focus back to it on Escape', async () => {
+  it('open the panel on the section from their menu item, and give the focus back to the panel button on Escape', async () => {
     const element = mount('<test-section-board id="a"></test-section-board>');
     await settle(element);
     await setNotes(element, 'a', [{ name: 'notes', label: 'Notes' }]);
-    button(element, 'notes').focus();
     button(element, 'notes').click();
     await settle(element);
     expect(element.panelOpen).toBe(true);
     expect(element.panelSection).toBe('notes');
-    expect(button(element, 'notes').getAttribute('aria-pressed')).toBe('true');
+    expect(button(element, 'notes').getAttribute('aria-checked')).toBe('true');
     expect(shownBody(element)).toBe('a:notes:first');
 
     const tab = frame(element).shadowRoot?.querySelector<HTMLElement>('[role="tab"][aria-selected="true"]');
     tab?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, composed: true }));
     await settle(element);
     expect(element.panelOpen).toBe(false);
-    expect(launchers(element).shadowRoot?.activeElement).toBe(button(element, 'notes'));
+    expect(launchers(element).shadowRoot?.activeElement).toBe(launchers(element).shadowRoot?.querySelector('.more'));
   });
 
   it("follow the board's state: content, badge and hidden", async () => {
@@ -167,7 +166,7 @@ describe("a board's panel sections", () => {
     ]);
     expect(shownBody(element)).toBe('a:notes:second');
     expect(buttons(element).map(text)).toEqual(['Notes 3']);
-    expect(tabs(element)).toEqual(['notes', 'settings']);
+    expect(tabs(element)).toEqual(['notes', 'comments']);
 
     await setNotes(element, 'a', [
       { name: 'notes', label: 'Notes', badge: '3' },
@@ -206,7 +205,7 @@ describe("a board's panel sections", () => {
     await settle(element);
     expect(buttons(element)).toEqual([]);
     expect(launchers(element).hasAttribute('data-empty')).toBe(true);
-    expect(tabs(element)).toEqual(['settings']);
+    expect(tabs(element)).toEqual(['comments']);
     expect(shownBody(element)).toBeNull();
   });
 

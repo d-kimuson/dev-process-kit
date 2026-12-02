@@ -31,6 +31,12 @@ export type ContextMenuRequest = {
   readonly target: ActionTarget | null;
   /** Optional so a hand-built request still compiles; `null` or absent means "unknown". */
   readonly origin?: Element | null;
+  /**
+   * The words the reader had selected under the pointer, when the menu was
+   * opened inside a selection: a comment opened from this menu carries them
+   * as its quote, so the agent knows which words it is about.
+   */
+  readonly quote?: string | null;
 };
 
 /** Any element along the event's composed path may contribute groups for what was right-clicked; `null` contributes nothing. */

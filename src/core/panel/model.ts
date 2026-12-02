@@ -1,4 +1,17 @@
-/** The side panel's rules, free of the DOM: which sections it lists, which one it shows first, and what a change of the selected element does. */
+/**
+ * The side panel's rules, free of the DOM: which sections it lists, which one
+ * it shows first, what a change of the selected element does to it, and how
+ * the reader's stored state is read back.
+ *
+ * The panel belongs to the element that holds the content (`<dpk-page>`, a
+ * standalone view or board). Its first section, `detail`, is the content's
+ * selected element; then come the sections a component adds itself and the
+ * author's `<dpk-panel-section>` elements, then the review of the draft
+ * (comments, questions). The review belongs to the chrome: the element that
+ * owns the floating menu hands it to the panel, and the menu's buttons open
+ * the panel on it. The page's settings are a dialog of the chrome, not a
+ * section of the panel.
+ */
 import * as v from 'valibot';
 
 /** The panel's width, in pixels: the reader drags it between `min` and `max`. */
@@ -7,14 +20,20 @@ export const PANEL_WIDTH = { min: 280, max: 560, default: 360 } as const;
 /** The section that shows the selected element. An author section may not take this name. */
 export const DETAIL_SECTION = 'detail';
 
-/** An author section may not take this name. */
-export const SETTINGS_SECTION = 'settings';
+/** The review's sections, in the order the panel lists them. An author section may not take these names. */
+export const REVIEW_SECTIONS = ['comments', 'questions'] as const;
 
-const RESERVED_SECTIONS: ReadonlySet<string> = new Set([DETAIL_SECTION, SETTINGS_SECTION]);
+export type ReviewSectionName = (typeof REVIEW_SECTIONS)[number];
+
+export const isReviewSection = (name: string): name is ReviewSectionName =>
+  REVIEW_SECTIONS.some((section) => section === name);
+
+const RESERVED_SECTIONS: ReadonlySet<string> = new Set([DETAIL_SECTION, ...REVIEW_SECTIONS]);
 
 /**
  * `auto` keeps the panel closed until the reader opens it; `open` opens it on
- * a first visit; `none` offers only the settings.
+ * a first visit; `none` gives the content no panel: neither the detail nor
+ * the components' and the author's sections.
  */
 export type PanelMode = 'auto' | 'open' | 'none';
 
@@ -25,7 +44,14 @@ export type PanelTab = {
   readonly name: string;
   readonly label: string;
   readonly badge: string | null;
-  readonly kind: 'detail' | 'component' | 'author' | 'settings';
+  readonly kind: 'detail' | 'component' | 'author' | 'review';
+};
+
+/** One of the review's sections as the chrome hands it to the panel. */
+export type ReviewTab = {
+  readonly name: ReviewSectionName;
+  readonly label: string;
+  readonly badge: string | null;
 };
 
 /** An author's `<dpk-panel-section>` as its attributes read; `name` is `null` when the author left it out. */
@@ -71,11 +97,12 @@ export type PanelTabsInput = {
   readonly detail: { readonly label: string } | null;
   readonly components: readonly ComponentSection[];
   readonly authored: readonly AuthoredSection[];
-  readonly settings: { readonly label: string } | null;
+  /** The review's sections the element that owns the page's chrome offers here. */
+  readonly review?: readonly ReviewTab[];
 };
 
-/** `detail` first, then the components' sections, then the author's, both without the hidden ones, then the settings. */
-export const panelTabs = ({ detail, components, authored, settings }: PanelTabsInput): readonly PanelTab[] => {
+/** `detail` first, then the components' sections, then the author's, both without the hidden ones, then the review. */
+export const panelTabs = ({ detail, components, authored, review = [] }: PanelTabsInput): readonly PanelTab[] => {
   const names = componentSectionNames(components, authored);
   return [
     ...(detail === null
@@ -112,16 +139,7 @@ export const panelTabs = ({ detail, components, authored, settings }: PanelTabsI
             },
           ],
     ),
-    ...(settings === null
-      ? []
-      : [
-          {
-            name: SETTINGS_SECTION,
-            label: settings.label,
-            badge: null,
-            kind: 'settings' as const,
-          },
-        ]),
+    ...review.map((section) => ({ ...section, kind: 'review' as const })),
   ];
 };
 
@@ -134,7 +152,7 @@ export type InitialSectionInput = {
 /**
  * The section the panel shows: the reader's last choice while it still
  * exists; the detail while an element is selected; else the first component
- * or author section; else the detail; else the settings.
+ * or author section; else the detail; else the first of the review's.
  */
 export const initialSection = ({ tabs, stored, selected }: InitialSectionInput): string => {
   if (stored !== null && tabs.some((tab) => tab.name === stored)) return stored;
@@ -143,7 +161,7 @@ export const initialSection = ({ tabs, stored, selected }: InitialSectionInput):
   const other = tabs.find((tab) => tab.kind === 'component' || tab.kind === 'author');
   if (other !== undefined) return other.name;
   if (hasDetail) return DETAIL_SECTION;
-  return tabs.some((tab) => tab.kind === 'settings') ? SETTINGS_SECTION : DETAIL_SECTION;
+  return tabs[0]?.name ?? DETAIL_SECTION;
 };
 
 /**

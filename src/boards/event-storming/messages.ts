@@ -94,9 +94,6 @@ export const eventStormingMessages = defineMessages({
     dissolveContextAria: (name: string) => `Dissolve bounded context "${name}"`,
     dissolveContextTitle: 'Dissolve the bounded context (notes stay)',
 
-    noteCount: (n: number) => `${n} notes`,
-    sliceCount: (n: number) => `${n} slices`,
-    contextCount: (n: number) => `${n} bounded contexts`,
     hudHint: 'Wheel: pan · Pinch: zoom · Drag background: select area',
 
     zoomOut: 'Zoom out',
@@ -181,9 +178,6 @@ export const eventStormingMessages = defineMessages({
     dissolveContextAria: (name: string) => `コンテキスト「${name}」を解体`,
     dissolveContextTitle: 'コンテキストを解体（付箋は残ります）',
 
-    noteCount: (n: number) => `${n} 付箋`,
-    sliceCount: (n: number) => `${n} スライス`,
-    contextCount: (n: number) => `${n} コンテキスト`,
     hudHint: 'ホイール: 移動 · ピンチ: ズーム · 背景ドラッグ: 範囲選択',
 
     zoomOut: '縮小',

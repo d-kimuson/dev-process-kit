@@ -32,12 +32,10 @@ describe('presentAlternative', () => {
     expect(presentAlternative(m, option({ id: 'a', status: 'considered' })).status).toBe('considered');
   });
 
-  it('keeps the id as a key only when the title reads as something else', () => {
+  it('keeps the id as a key only when the title does not already lead with it', () => {
     expect(presentAlternative(m, option({ id: 'a', status: 'adopted' })).key).toBeNull();
-    expect(presentAlternative(m, option({ id: 'a', label: 'A', status: 'adopted' }))).toMatchObject({
-      key: 'a',
-      title: 'A',
-    });
+    expect(presentAlternative(m, option({ id: 'A', label: 'A. Short JWT', status: 'adopted' })).key).toBeNull();
+    expect(presentAlternative(m, option({ id: 'a', label: 'Auth proxy', status: 'adopted' })).key).toBe('a');
   });
 
   it('labels the reason and the tradeoffs only where the author wrote them', () => {

@@ -770,3 +770,261 @@ describe('<dpk-view-prototype> layout', () => {
     });
   });
 });
+
+describe('<dpk-view-prototype> sheet preview', () => {
+  const sheetBase = {
+    title: 'Stock count',
+    apps: [
+      {
+        id: 'ops',
+        name: 'Ops',
+        actor: '倉庫',
+        screens: [
+          {
+            id: 'stock',
+            title: '棚卸',
+            previews: [
+              {
+                id: 'stock-sheet',
+                kind: 'sheet',
+                viewport: 'desktop',
+                sheet: {
+                  file: '在庫棚卸_2027-01.xlsx',
+                  tabs: [
+                    { label: '棚卸表', active: true },
+                    { label: '差異一覧', screen: 'stock-log' },
+                  ],
+                },
+              },
+            ],
+          },
+          { id: 'stock-log', title: '取込ログ', previews: [] },
+        ],
+      },
+    ],
+    activities: [
+      {
+        id: 'ops-work',
+        name: 'Ops work',
+        stories: [
+          {
+            id: 'count',
+            name: 'Count the stock',
+            steps: [{ id: 'sheet', name: 'Fill the stock count', panes: [{ screen: 'stock' }] }],
+          },
+        ],
+      },
+    ],
+  };
+
+  const sheetMarkup = `
+    <table>
+      <thead>
+        <tr><th>商品コード</th><th>商品名</th><th>理論在庫</th><th>実在庫</th><th>差異</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>SM-01</td><td>クロス</td><td>120</td><td>118</td><td data-formula="=D2-C2">-2</td></tr>
+        <tr><td>SM-02</td><td>マグ</td><td>64</td><td>66</td><td data-formula="=D3-C3">2</td></tr>
+        <tr><td>SM-03</td><td>ペーパー</td><td>18</td><td data-cell="error">#REF!</td><td data-cell="note"></td></tr>
+      </tbody>
+    </table>`;
+
+  const mountSheet = (markup: string = sheetMarkup, hash = '#step=sheet'): DpkViewPrototype => {
+    window.location.hash = hash;
+    document.body.innerHTML = `
+      <dpk-view-prototype storage="memory">
+        <script type="application/json">${JSON.stringify(sheetBase)}</script>
+        <div slot="preview" data-preview-id="stock-sheet">${markup}</div>
+      </dpk-view-prototype>`;
+    return document.querySelector('dpk-view-prototype') as DpkViewPrototype;
+  };
+
+  beforeEach(() => {
+    window.location.hash = '';
+    document.body.innerHTML = '';
+  });
+
+  it('draws the app around the author table: the file, the letters and the numbers', async () => {
+    const el = mountSheet();
+    await el.updateComplete;
+    layOutSheet(el);
+    el.requestUpdate();
+    await settle(el);
+    const frame = el.shadowRoot!.querySelector('figure.frame')!;
+    expect(frame.getAttribute('data-kind')).toBe('sheet');
+    expect(frame.querySelector('.dpk-sheet-file')?.textContent?.trim()).toBe('在庫棚卸_2027-01.xlsx');
+    expect([...frame.querySelectorAll('.dpk-sheet-cols > span')].slice(0, 5).map((span) => span.textContent)).toEqual([
+      'A',
+      'B',
+      'C',
+      'D',
+      'E',
+    ]);
+    expect([...frame.querySelectorAll('.dpk-sheet-rows > span')].slice(0, 4).map((span) => span.textContent)).toEqual([
+      '1',
+      '2',
+      '3',
+      '4',
+    ]);
+    // The sheet's own cell styles reach the author's table through the wrapper.
+    expect(el.querySelector('[data-preview-id="stock-sheet"]')?.hasAttribute('data-dpk-sheet')).toBe(true);
+  });
+
+  /** Gives the drawn sheet the sizes a browser would: five columns, four rows, and a 600x400 port. */
+  const layOutSheet = (el: DpkViewPrototype): void => {
+    const root = el.shadowRoot!;
+    const body = root.querySelector<HTMLElement>('.dpk-sheet-body')!;
+    const grid = root.querySelector<HTMLElement>('.dpk-sheet-grid')!;
+    Object.defineProperty(body, 'clientWidth', { configurable: true, value: 600 });
+    Object.defineProperty(body, 'clientHeight', { configurable: true, value: 400 });
+    Object.defineProperty(grid, 'offsetWidth', { configurable: true, value: 340 });
+    const box = (left: number, top: number, width: number, height: number): DOMRect =>
+      ({
+        left,
+        top,
+        width,
+        height,
+        right: left + width,
+        bottom: top + height,
+        x: left,
+        y: top,
+        toJSON: () => ({}),
+      }) as DOMRect;
+    grid.getBoundingClientRect = () => box(0, 0, 340, 100);
+    const widths = [70, 90, 60, 60, 60];
+    const table = el.querySelector<HTMLTableElement>('[data-preview-id="stock-sheet"] table')!;
+    Array.from(table.rows).forEach((row, index) => {
+      row.getBoundingClientRect = () => box(0, index * 25, 340, 25);
+      let left = 0;
+      for (const [col, cell] of Array.from(row.cells).entries()) {
+        const width = widths[col] ?? 60;
+        const start = left;
+        cell.getBoundingClientRect = () => box(start, index * 25, width, 25);
+        left += width;
+      }
+    });
+  };
+
+  it('lays each column letter over its own column, however wide the author’s columns are', async () => {
+    const el = mountSheet();
+    await el.updateComplete;
+    layOutSheet(el);
+    el.requestUpdate();
+    await settle(el);
+    const root = el.shadowRoot!;
+    const strip = root.querySelector('.dpk-sheet-cols')!;
+    expect(strip.getAttribute('data-measured')).toBe('true');
+    const letters = [...strip.querySelectorAll<HTMLElement>('span')].slice(0, 5);
+    const headers = [...el.querySelectorAll<HTMLTableCellElement>('thead th')];
+    expect(letters.map((letter) => letter.textContent)).toEqual(['A', 'B', 'C', 'D', 'E']);
+    for (const [index, letter] of letters.entries()) {
+      const width = Number.parseFloat(letter.style.width);
+      const left = Number.parseFloat(letter.style.left);
+      const header = headers[index]!.getBoundingClientRect();
+      expect(width).toBe(header.width);
+      expect(left).toBe(header.left);
+    }
+    // The real widths, not an equal share of the strip: B is the wide one.
+    expect(letters.map((letter) => Number.parseFloat(letter.style.width))).toEqual([70, 90, 60, 60, 60]);
+  });
+
+  it('keeps the sheet going past the data with empty columns, rows and grid lines', async () => {
+    const el = mountSheet();
+    await el.updateComplete;
+    layOutSheet(el);
+    el.requestUpdate();
+    await settle(el);
+    const root = el.shadowRoot!;
+    const letters = [...root.querySelectorAll('.dpk-sheet-cols > span')].map((span) => span.textContent);
+    expect(letters).toEqual(['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H']);
+    const numbers = [...root.querySelectorAll('.dpk-sheet-rows > span')].map((span) => span.textContent);
+    expect(numbers.slice(0, 5)).toEqual(['1', '2', '3', '4', '5']);
+    expect(numbers.at(-1)).toBe(String(numbers.length));
+    // The empty part is not the author's data: no cell of it, and no selection.
+    const lattice = root.querySelector('.dpk-sheet-lattice')!;
+    expect(lattice).not.toBeNull();
+    // The empty part runs to a hair short of the port, so it never adds a scrollbar of its own.
+    expect(Number(lattice.getAttribute('width'))).toBeLessThanOrEqual(600 - 1);
+    expect(lattice.querySelector('path')?.getAttribute('d')).not.toBe('');
+    expect(root.querySelector('.dpk-sheet-address')?.textContent?.trim()).toBe('A1');
+  });
+
+  it('shows the workbook tabs, the one the reader is on marked, and links the others', async () => {
+    const el = mountSheet();
+    await settle(el);
+    const tabs = [...el.shadowRoot!.querySelectorAll('.dpk-sheet-tab')];
+    expect(tabs.map((tab) => tab.textContent?.trim())).toEqual(['棚卸表', '差異一覧']);
+    expect(tabs[0]?.getAttribute('data-current')).toBe('true');
+    expect(tabs[0]?.tagName).toBe('SPAN');
+    expect(tabs[1]?.getAttribute('data-dpk-navigate')).toBe('screen=stock-log');
+    expect(tabs[1]?.getAttribute('data-current')).toBeNull();
+  });
+
+  it('starts on the first cell and shows the selected cell’s address and content', async () => {
+    const el = mountSheet();
+    await settle(el);
+    const frame = el.shadowRoot!.querySelector('figure.frame')!;
+    expect(frame.querySelector('.dpk-sheet-address')?.textContent?.trim()).toBe('A1');
+    expect(frame.querySelector('.dpk-sheet-formula-text')?.textContent?.trim()).toBe('商品コード');
+  });
+
+  it('selects the cell the reader clicks, and shows the formula behind its value', async () => {
+    const el = mountSheet();
+    await el.updateComplete;
+    layOutSheet(el);
+    el.requestUpdate();
+    await settle(el);
+    const cell = el.querySelectorAll<HTMLTableRowElement>('tbody tr')[0]!.cells[4]!;
+    expect(cell.textContent?.trim()).toBe('-2');
+    cell.click();
+    await settle(el);
+    const frame = el.shadowRoot!.querySelector('figure.frame')!;
+    expect(frame.querySelector('.dpk-sheet-address')?.textContent?.trim()).toBe('E2');
+    expect(frame.querySelector('.dpk-sheet-formula-text')?.textContent?.trim()).toBe('=D2-C2');
+    expect(frame.querySelector('.dpk-sheet-rows > span[data-active="true"]')?.textContent?.trim()).toBe('2');
+    expect(frame.querySelector('.dpk-sheet-cols > span[data-active="true"]')?.textContent?.trim()).toBe('E');
+  });
+
+  it('moves the selection with the arrow keys, and a merged cell as one', async () => {
+    const el = mountSheet();
+    await settle(el);
+    el.querySelectorAll<HTMLTableRowElement>('tbody tr')[0]!.cells[4]!.click();
+    await settle(el);
+    const body = el.shadowRoot!.querySelector<HTMLElement>('.dpk-sheet-body')!;
+    const press = (key: string): void => {
+      body.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, composed: true }));
+    };
+    press('ArrowDown');
+    await settle(el);
+    expect(el.shadowRoot!.querySelector('.dpk-sheet-address')?.textContent?.trim()).toBe('E3');
+    press('ArrowDown');
+    await settle(el);
+    // The last row: the selection stays rather than leaving the table.
+    expect(el.shadowRoot!.querySelector('.dpk-sheet-address')?.textContent?.trim()).toBe('E4');
+    press('ArrowRight');
+    await settle(el);
+    expect(el.shadowRoot!.querySelector('.dpk-sheet-address')?.textContent?.trim()).toBe('E4');
+    press('ArrowUp');
+    await settle(el);
+    expect(el.shadowRoot!.querySelector('.dpk-sheet-address')?.textContent?.trim()).toBe('E3');
+  });
+
+  it('leaves the keyboard alone until the reader is in the sheet', async () => {
+    const el = mountSheet();
+    await settle(el);
+    const before = el.shadowRoot!.querySelector('.dpk-sheet-address')?.textContent?.trim();
+    el.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }));
+    await settle(el);
+    expect(el.shadowRoot!.querySelector('.dpk-sheet-address')?.textContent?.trim()).toBe(before);
+  });
+
+  it('keeps the author table’s own links working inside a cell', async () => {
+    const el = mountSheet(
+      `<table><tbody><tr><td><a class="to-log" data-dpk-navigate="screen=stock-log">取込ログ</a></td><td>1</td></tr></tbody></table>`,
+    );
+    await settle(el);
+    el.querySelector<HTMLAnchorElement>('a.to-log')!.click();
+    await settle(el);
+    expect(window.location.hash).toContain('screen=stock-log');
+  });
+});

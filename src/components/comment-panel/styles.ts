@@ -53,6 +53,21 @@ export const panelStyles = [
         inset 0 1px 2px var(--dpk-shade-1);
     }
 
+    /* The words the comment is about, quiet above the text box; long ones stay a few lines. */
+    .composer .composer-quote {
+      margin: 0;
+      padding: 0 0 0 8px;
+      border-left: 1px solid var(--dpk-rule-strong);
+      color: var(--dpk-ink-soft);
+      font-size: var(--dpk-text-2xs);
+      line-height: 1.5;
+      display: -webkit-box;
+      -webkit-box-orient: vertical;
+      -webkit-line-clamp: 3;
+      overflow: hidden;
+      overflow-wrap: anywhere;
+    }
+
     .composer .row {
       display: flex;
       flex-wrap: wrap;
@@ -178,8 +193,8 @@ export const panelStyles = [
       position: relative;
       display: grid;
       grid-template-columns: minmax(0, 1fr);
-      gap: 5px;
-      padding: 10px 12px 11px;
+      gap: 4px;
+      padding: 8px 8px 10px 12px;
       border: 1px solid var(--dpk-rule);
       border-radius: var(--dpk-radius);
       background: var(--dpk-paper-raised);
@@ -287,12 +302,21 @@ export const panelStyles = [
       color: var(--dpk-amber);
     }
 
-    .item-head .dpk-icon-btn {
-      margin-left: auto;
+    /* Edit and delete sit together at the end of the row, small beside the words. */
+    .item-actions {
+      display: inline-flex;
+      flex: none;
+      margin: -2px 0 -2px auto;
     }
 
-    .item-head .item-edit + .dpk-icon-btn {
-      margin-left: -4px;
+    .item-actions .dpk-icon-btn {
+      width: 22px;
+      height: 22px;
+    }
+
+    .item-actions .dpk-icon-btn svg {
+      width: 13px;
+      height: 13px;
     }
 
     .item-meta {
@@ -308,16 +332,47 @@ export const panelStyles = [
     }
 
     .item-target {
-      display: inline-flex;
-      align-items: center;
-      width: fit-content;
-      padding: 1px 7px;
-      border-radius: var(--dpk-radius-xs);
-      background: var(--dpk-paper-sunken);
-      font-family: var(--dpk-mono);
-      font-size: 10px;
+      min-width: 0;
+      font-size: 11px;
       color: var(--dpk-ink-faint);
       overflow-wrap: anywhere;
+    }
+
+    /*
+     * A target the review can move to is a button, and reads as the label the
+     * span beside it is: only its hover and focus say it can be pressed.
+     */
+    .item-target--link {
+      padding: 0;
+      border: 0;
+      border-radius: 3px;
+      background: none;
+      font: inherit;
+      color: inherit;
+      cursor: pointer;
+    }
+
+    .item-target--link:hover {
+      text-decoration: underline;
+      text-underline-offset: 2px;
+    }
+
+    .item-target--link:focus-visible {
+      outline: none;
+      box-shadow: var(--dpk-focus);
+    }
+
+    /*
+     * Above a comment the target is one line: where it was left, not what it
+     * says. The label runs from the page down to the element, so a long one
+     * gives up its start and keeps the element the comment is on.
+     */
+    .item-head .item-target {
+      direction: rtl;
+      text-align: left;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
     }
 
     .item-summary {
@@ -326,10 +381,36 @@ export const panelStyles = [
     }
 
     .item-body {
-      margin: 2px 0 0;
-      font-size: 12.5px;
+      margin: 0;
+      padding-right: 4px;
+      font-size: 14px;
+      line-height: 1.55;
+      color: var(--dpk-ink);
       white-space: pre-wrap;
       overflow-wrap: anywhere;
+    }
+
+    /* What a comment is about: under its target line, quieter than the comment itself, a few lines at most. */
+    .item-quote {
+      margin: 0;
+      padding: 0 0 0 8px;
+      border-left: 1px solid var(--dpk-rule-strong);
+      color: var(--dpk-ink-soft);
+      font-size: var(--dpk-text-2xs);
+      line-height: 1.5;
+      display: -webkit-box;
+      -webkit-box-orient: vertical;
+      -webkit-line-clamp: 3;
+      overflow: hidden;
+      overflow-wrap: anywhere;
+    }
+
+    /* The kind of element a comment was picked on: quieter than its words, which it stands beside. */
+    .item-quote-kind {
+      margin-right: 6px;
+      font-family: var(--dpk-mono);
+      font-size: 10px;
+      color: var(--dpk-ink-faint);
     }
 
     .item-editor {
@@ -418,7 +499,13 @@ export const panelStyles = [
       color: var(--dpk-ink-soft);
     }
 
+    /* The hand-off keeps its place at the foot of the panel while the body
+       scrolls: a sheet is half the screen on a phone, and a footer that scrolled
+       with the list left the reader a screen of comments with no way to send
+       them. Its glass is what the list slides under. */
     footer {
+      position: sticky;
+      bottom: 0;
       display: flex;
       flex-wrap: wrap;
       align-items: center;

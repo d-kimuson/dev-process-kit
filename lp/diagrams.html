@@ -30,8 +30,9 @@
       loads the same files from jsDelivr instead, and so does this page on GitHub
       Pages or with `?dpk-version=<version>` (`kit.js`).
 
-      The page is a dpk-view-plain: the header and the review pipeline come from the
-      view, the diagrams from components.js.
+      A plain page that happens to hold every diagram: dpk-view-plain brings the
+      review loop, and each board's JSON child is its data. The page's own CSS is
+      only the sample's layout; text is set by the kit at reading sizes.
     -->
     <script type="module">
       import { loadKit } from './kit.js';
@@ -48,118 +49,45 @@
         height: 100%;
       }
 
-      /* Everything below is author content inside slot="main". */
+      /* Author content inside slot="main": a readable measure, the block headings, inline code. */
       .page {
         width: 100%;
         max-width: 1180px;
-        margin: 0 auto 48px;
-        color: var(--dpk-ink);
-        counter-reset: block;
+        margin-inline: auto;
+      }
+      .page :not(pre) > code {
+        padding: 0.08em 0.35em;
+        border-radius: var(--dpk-radius-xs);
+        background: var(--dpk-paper-sunken);
+        font-family: var(--dpk-mono);
+        font-size: 0.88em;
       }
       .lede {
-        margin: 0 0 28px;
-        padding-bottom: 20px;
+        margin: 0 0 2em;
+        padding-bottom: 1.2em;
         border-bottom: 1px solid var(--dpk-rule);
-        font-size: 12.5px;
-        line-height: 1.9;
-        color: var(--dpk-ink-soft);
       }
-      code {
-        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-        font-size: 11.5px;
-        padding: 1px 5px;
-        border-radius: 4px;
-        background: var(--dpk-paper-sunken);
-      }
-      .block {
-        margin-top: 44px;
-        counter-increment: block;
-        animation: dpk-block-rise 220ms var(--dpk-ease) backwards;
-      }
-      @keyframes dpk-block-rise {
-        from {
-          opacity: 0;
-          transform: translateY(6px);
-        }
-        to {
-          opacity: 1;
-          transform: none;
-        }
+      .block + .block {
+        margin-top: 2.75em;
       }
       .block-head {
         display: flex;
+        flex-wrap: wrap;
         align-items: baseline;
         gap: 10px;
-        margin-bottom: 8px;
-        padding-bottom: 8px;
+        margin-bottom: 0.5em;
+        padding-bottom: 0.5em;
         border-bottom: 1px solid var(--dpk-rule);
       }
       .block-head h2 {
+        flex: 1 1 auto;
         margin: 0;
-        font-size: 15px;
-        font-weight: 700;
-        letter-spacing: -0.015em;
       }
-      .block-head h2::before {
-        content: counter(block, decimal-leading-zero);
-        margin-right: 10px;
-        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-        font-size: 11px;
-        font-weight: 600;
-        letter-spacing: 0;
-        color: var(--dpk-ink-faint);
-        font-variant-numeric: tabular-nums;
-      }
-      .block-comment {
-        display: inline-flex;
-        align-items: center;
-        gap: 6px;
+      .block-head .dpk-comment-btn {
         margin-left: auto;
-        padding: 4px 11px 4px 9px;
-        border: 1px solid transparent;
-        border-radius: 999px;
-        background: transparent;
-        color: var(--dpk-ink-soft);
-        font: inherit;
-        font-size: 11px;
-        cursor: pointer;
-        opacity: 0.55;
-        transition:
-          opacity 160ms var(--dpk-ease),
-          border-color 160ms var(--dpk-ease),
-          background-color 160ms var(--dpk-ease),
-          color 160ms var(--dpk-ease);
       }
-      .block-comment::before {
-        content: '';
-        width: 12px;
-        height: 12px;
-        flex: none;
-        background-color: currentColor;
-        mask: center / contain no-repeat
-          url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.4'><path d='M2 3.5h12v7H6.5L3.5 13v-2.5H2z' stroke-linejoin='round' stroke-linecap='round'/></svg>");
-        -webkit-mask: center / contain no-repeat
-          url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.4'><path d='M2 3.5h12v7H6.5L3.5 13v-2.5H2z' stroke-linejoin='round' stroke-linecap='round'/></svg>");
-      }
-      .block:hover .block-comment,
-      .block-comment:hover,
-      .block-comment:focus-visible {
-        opacity: 1;
-      }
-      .block-comment:hover,
-      .block-comment:focus-visible {
-        border-color: color-mix(in srgb, var(--dpk-blue) 45%, transparent);
-        background: var(--dpk-blue-soft);
-        color: var(--dpk-blue);
-      }
-      .block-comment:focus-visible {
-        box-shadow: var(--dpk-focus);
-        outline: none;
-      }
-      .block p {
-        margin: 0 0 12px;
-        font-size: 12.5px;
-        color: var(--dpk-ink-faint);
+      .block > p {
+        margin: 0 0 0.75em;
       }
       .diagram {
         --diagram-height: 620px;
@@ -183,27 +111,27 @@
               "sections": [
                 {
                   "id": "mind-map",
-                  "title": "dpk-mind-map"
+                  "title": "dpk-board-mind-map"
                 },
                 {
                   "id": "state",
-                  "title": "dpk-state-diagram"
+                  "title": "dpk-board-state-diagram"
                 },
                 {
                   "id": "sequence",
-                  "title": "dpk-sequence-diagram"
+                  "title": "dpk-board-sequence-diagram"
                 },
                 {
                   "id": "dependency",
-                  "title": "dpk-dependency-graph"
+                  "title": "dpk-board-dependency-graph"
                 },
                 {
                   "id": "er",
-                  "title": "dpk-er-diagram"
+                  "title": "dpk-board-er-diagram"
                 },
                 {
                   "id": "architecture",
-                  "title": "dpk-architecture-map"
+                  "title": "dpk-board-architecture-map"
                 },
                 {
                   "id": "bpmn",
@@ -211,7 +139,7 @@
                 },
                 {
                   "id": "kanban",
-                  "title": "dpk-kanban"
+                  "title": "dpk-board-kanban"
                 }
               ]
             }
@@ -225,20 +153,18 @@
 
             <section class="block">
               <div class="block-head">
-                <h2>dpk-mind-map</h2>
-                <button type="button" class="block-comment" data-dpk-comment="section:mind-map">
+                <h2>dpk-board-mind-map</h2>
+                <button type="button" class="dpk-comment-btn" data-dpk-comment="section:mind-map">
+                  <svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5">
+                    <path d="M2.5 3.2h11v7.4H7.4L4 13.3v-2.7H2.5z" />
+                  </svg>
                   このセクションにコメント
                 </button>
               </div>
               <p>
                 中心のトピックから左右に広がるツリー。トピックを選ぶと中心までの経路と配下が光り、枝はたたむと件数だけになります。
               </p>
-              <dpk-board-mind-map
-                id="checkout-mind-map"
-                class="diagram"
-                heading="Mind map"
-                subject="注文フロー刷新の論点"
-              >
+              <dpk-board-mind-map id="checkout-mind-map" class="diagram" heading="注文フロー刷新の論点">
                 <script type="application/json">
                   {
                     "root": {
@@ -378,18 +304,16 @@
 
             <section class="block">
               <div class="block-head">
-                <h2>dpk-state-diagram</h2>
-                <button type="button" class="block-comment" data-dpk-comment="section:state">
+                <h2>dpk-board-state-diagram</h2>
+                <button type="button" class="dpk-comment-btn" data-dpk-comment="section:state">
+                  <svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5">
+                    <path d="M2.5 3.2h11v7.4H7.4L4 13.3v-2.7H2.5z" />
+                  </svg>
                   このセクションにコメント
                 </button>
               </div>
               <p>状態と遷移。状態を選ぶと出入りの遷移、遷移を選ぶと条件と副作用が出ます。</p>
-              <dpk-board-state-diagram
-                id="order-lifecycle"
-                class="diagram"
-                heading="State machine"
-                subject="注文ライフサイクル"
-              >
+              <dpk-board-state-diagram id="order-lifecycle" class="diagram" heading="注文ライフサイクル">
                 <script type="application/json">
                   {
                     "states": [
@@ -548,18 +472,16 @@
 
             <section class="block">
               <div class="block-head">
-                <h2>dpk-sequence-diagram</h2>
-                <button type="button" class="block-comment" data-dpk-comment="section:sequence">
+                <h2>dpk-board-sequence-diagram</h2>
+                <button type="button" class="dpk-comment-btn" data-dpk-comment="section:sequence">
+                  <svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5">
+                    <path d="M2.5 3.2h11v7.4H7.4L4 13.3v-2.7H2.5z" />
+                  </svg>
                   このセクションにコメント
                 </button>
               </div>
               <p>参加者とメッセージ。分岐は個別に折りたためます。</p>
-              <dpk-board-sequence-diagram
-                id="order-sequence"
-                class="diagram--tall diagram"
-                heading="Sequence"
-                subject="注文・決済"
-              >
+              <dpk-board-sequence-diagram id="order-sequence" class="diagram--tall diagram" heading="注文・決済">
                 <script type="application/json">
                   {
                     "participants": [
@@ -717,18 +639,16 @@
 
             <section class="block">
               <div class="block-head">
-                <h2>dpk-dependency-graph</h2>
-                <button type="button" class="block-comment" data-dpk-comment="section:dependency">
+                <h2>dpk-board-dependency-graph</h2>
+                <button type="button" class="dpk-comment-btn" data-dpk-comment="section:dependency">
+                  <svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5">
+                    <path d="M2.5 3.2h11v7.4H7.4L4 13.3v-2.7H2.5z" />
+                  </svg>
                   このセクションにコメント
                 </button>
               </div>
               <p>モジュールと依存。方向の切り替え、間接依存、循環依存の絞り込みができます。</p>
-              <dpk-board-dependency-graph
-                id="order-dependencies"
-                class="diagram"
-                heading="Dependencies"
-                subject="注文モジュール"
-              >
+              <dpk-board-dependency-graph id="order-dependencies" class="diagram" heading="注文モジュール">
                 <script type="application/json">
                   {
                     "modules": [
@@ -809,18 +729,16 @@
 
             <section class="block">
               <div class="block-head">
-                <h2>dpk-er-diagram</h2>
-                <button type="button" class="block-comment" data-dpk-comment="section:er">
+                <h2>dpk-board-er-diagram</h2>
+                <button type="button" class="dpk-comment-btn" data-dpk-comment="section:er">
+                  <svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5">
+                    <path d="M2.5 3.2h11v7.4H7.4L4 13.3v-2.7H2.5z" />
+                  </svg>
                   このセクションにコメント
                 </button>
               </div>
               <p>before / after の 2 スナップショットから、追加・削除・変更を常時表示します。</p>
-              <dpk-board-er-diagram
-                id="order-schema"
-                class="diagram--tall diagram"
-                heading="ERD"
-                subject="注文スキーマ"
-              >
+              <dpk-board-er-diagram id="order-schema" class="diagram--tall diagram" heading="注文スキーマ">
                 <script type="application/json">
                   {
                     "before": {
@@ -949,18 +867,16 @@
 
             <section class="block">
               <div class="block-head">
-                <h2>dpk-architecture-map</h2>
-                <button type="button" class="block-comment" data-dpk-comment="section:architecture">
+                <h2>dpk-board-architecture-map</h2>
+                <button type="button" class="dpk-comment-btn" data-dpk-comment="section:architecture">
+                  <svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5">
+                    <path d="M2.5 3.2h11v7.4H7.4L4 13.3v-2.7H2.5z" />
+                  </svg>
                   このセクションにコメント
                 </button>
               </div>
               <p>サービスと境界。アイコンは作者が <code>artwork.src</code> で渡します（バンドルには同梱しません）。</p>
-              <dpk-board-architecture-map
-                id="order-architecture"
-                class="diagram"
-                heading="Architecture"
-                subject="注文と決済"
-              >
+              <dpk-board-architecture-map id="order-architecture" class="diagram" heading="注文と決済">
                 <script type="application/json">
                   {
                     "boundaries": [
@@ -1130,12 +1046,15 @@
             <section class="block">
               <div class="block-head">
                 <h2>dpk-board-bpmn</h2>
-                <button type="button" class="block-comment" data-dpk-comment="section:bpmn">
+                <button type="button" class="dpk-comment-btn" data-dpk-comment="section:bpmn">
+                  <svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5">
+                    <path d="M2.5 3.2h11v7.4H7.4L4 13.3v-2.7H2.5z" />
+                  </svg>
                   このセクションにコメント
                 </button>
               </div>
               <p>プールとレーンに業務プロセスを描く。顧客・販売・倉庫がメッセージでつながります。</p>
-              <dpk-board-bpmn id="order-bpmn" class="diagram--tall" heading="BPMN" subject="注文処理">
+              <dpk-board-bpmn id="order-bpmn" class="diagram--tall" heading="注文処理">
                 <script type="application/json">
                   {
                     "pools": [
@@ -1216,15 +1135,23 @@
 
             <section class="block">
               <div class="block-head">
-                <h2>dpk-kanban</h2>
-                <button type="button" class="block-comment" data-dpk-comment="section:kanban">
+                <h2>dpk-board-kanban</h2>
+                <button type="button" class="dpk-comment-btn" data-dpk-comment="section:kanban">
+                  <svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5">
+                    <path d="M2.5 3.2h11v7.4H7.4L4 13.3v-2.7H2.5z" />
+                  </svg>
                   このセクションにコメント
                 </button>
               </div>
               <p>列とカード。カードはドラッグで動かせ、動かした結果はドラフトに残ります。</p>
-              <dpk-board-kanban id="cancel-board" heading="Kanban" subject="注文のセルフキャンセル">
+              <dpk-board-kanban id="cancel-board" heading="注文のセルフキャンセル">
                 <script type="application/json">
                   {
+                    "members": [
+                      { "id": "tanaka", "name": "田中" },
+                      { "id": "sato", "name": "佐藤", "tone": "green" },
+                      { "id": "suzuki", "name": "鈴木", "tone": "violet" }
+                    ],
                     "columns": [
                       {
                         "id": "todo",
@@ -1235,7 +1162,9 @@
                             "id": "cancel-screen",
                             "title": "キャンセル確認画面",
                             "description": "取り消す商品と返金額、返金までの目安を出す。",
-                            "tags": ["UI"]
+                            "tags": ["UI"],
+                            "assigneeId": "suzuki",
+                            "blockedBy": ["cancel-api"]
                           },
                           {
                             "id": "refund-mail",
@@ -1246,7 +1175,9 @@
                             "id": "stuck-refunds",
                             "title": "滞っている返金の一覧",
                             "description": "運営が再実行か手動返金を選べるようにする。",
-                            "tags": ["UI", "運用"]
+                            "tags": ["UI", "運用"],
+                            "assigneeId": "sato",
+                            "blockedBy": ["refund-job"]
                           }
                         ]
                       },
@@ -1261,14 +1192,14 @@
                             "title": "キャンセル API",
                             "description": "出荷指示の前だけ受け付ける。冪等キーで二重実行を防ぐ。",
                             "tags": ["API"],
-                            "assignee": "tanaka"
+                            "assigneeId": "tanaka"
                           },
                           {
                             "id": "refund-job",
                             "title": "返金ジョブ",
                             "description": "決済代行の返金を呼び、失敗は再試行して DLQ へ送る。",
                             "tags": ["API"],
-                            "assignee": "sato"
+                            "assigneeId": "sato"
                           }
                         ]
                       },
@@ -1281,7 +1212,7 @@
                             "id": "refunds-table",
                             "title": "refunds テーブル",
                             "tags": ["DB"],
-                            "assignee": "tanaka"
+                            "assigneeId": "tanaka"
                           }
                         ]
                       },
@@ -1289,6 +1220,7 @@
                         "id": "done",
                         "label": "完了",
                         "color": "green",
+                        "done": true,
                         "cards": [
                           {
                             "id": "cancel-status",

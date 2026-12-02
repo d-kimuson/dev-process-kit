@@ -6,7 +6,9 @@ import type { CommentTargetOption } from '../../core/types';
 import { contextMenuMessages } from '../../core/context-menu/messages';
 import { LocaleController } from '../../core/locale-controller';
 import { controls, popoverSurface, tokens } from '../../core/theme';
+import { watchShortenedLabels } from '../../core/tooltip/watch';
 import { CommentPopoverController, reviewCommentMenuGroup } from '../comment-composer/controller';
+import { defineTooltip } from '../tooltip/index';
 import { edgeBody, lineStyleClass } from './edge/render';
 import { edgeStyles } from './edge/styles';
 import { diagramMessages, type DiagramMessages } from './messages';
@@ -43,6 +45,7 @@ const OBSERVED = [
   'start',
   'end',
   'flow',
+  'emphasis',
 ];
 
 const attributesOf = (element: Element): RawAttributes =>
@@ -77,6 +80,8 @@ export class DpkDiagram extends LitElement {
   #targetSignature = '';
   #frame = 0;
   #width = 0;
+  /** Releases the label tooltips this figure listens for; see `watchShortenedLabels`. */
+  #stopLabels: (() => void) | null = null;
 
   constructor() {
     super();
@@ -97,6 +102,9 @@ export class DpkDiagram extends LitElement {
     this.#resize.observe(this);
     this.addEventListener('click', this.#onClick);
     this.addEventListener('keydown', this.#onKeydown);
+    defineTooltip();
+    this.#stopLabels?.();
+    this.#stopLabels = watchShortenedLabels(this);
     void Promise.all([NODE, EDGE, GROUP].map((tag) => customElements.whenDefined(tag))).then(() => this.#collect());
     this.#collect();
   }
@@ -108,6 +116,8 @@ export class DpkDiagram extends LitElement {
     cancelAnimationFrame(this.#frame);
     this.removeEventListener('click', this.#onClick);
     this.removeEventListener('keydown', this.#onKeydown);
+    this.#stopLabels?.();
+    this.#stopLabels = null;
   }
 
   get commentTargets(): readonly CommentTargetOption[] {
@@ -140,7 +150,8 @@ export class DpkDiagram extends LitElement {
       request.target,
       this.commentTargets,
       contextMenuMessages(this.#i18n.locale),
-      (ref, label) => this.#openCommentPopover(ref, label),
+      (ref, label, quote) => this.#openCommentPopover(ref, label, quote),
+      request.quote ?? null,
     );
     return group === null ? null : [group];
   }
@@ -162,7 +173,7 @@ export class DpkDiagram extends LitElement {
     const popover = this.#commentPopover.render({
       locale: this.#i18n.locale,
       errorMessage: m.sendFailed,
-      submit: (target, body) => this.#submitComment(target, body),
+      submit: (target, body, quote) => this.#submitComment(target, body, quote),
     });
     if (this.#errors.length > 0) {
       return html`<div class="error" role="alert">
@@ -213,6 +224,7 @@ export class DpkDiagram extends LitElement {
                   `tone-${edge.tone}`,
                   lineStyleClass(edge.line),
                   edge.flow ? 'is-flowing' : false,
+                  edge.emphasis ? 'is-emphasized' : false,
                   state,
                 ].filter(Boolean);
                 return svg`<g class=${classes.join(' ')} data-dpk-target=${diagramTargetValue(this.id, 'edge', edge.id)}>
@@ -357,17 +369,17 @@ export class DpkDiagram extends LitElement {
     return null;
   }
 
-  #openCommentPopover(ref: string, label: string): void {
+  #openCommentPopover(ref: string, label: string, quote?: string): void {
     const selector = `[data-dpk-target="${CSS.escape(ref)}"]`;
     const anchor = this.querySelector<Element>(selector) ?? this.renderRoot.querySelector<Element>(selector);
     if (anchor === null) return;
-    this.#commentPopover.open(ref, anchor, label);
+    this.#commentPopover.open(ref, anchor, label, quote === undefined ? {} : { quote });
   }
 
-  #submitComment(target: string, body: string): boolean {
+  #submitComment(target: string, body: string, quote?: string): boolean {
     return !this.dispatchEvent(
       new CustomEvent('dpk-comment-submit', {
-        detail: { target, body },
+        detail: quote === undefined ? { target, body } : { target, body, quote },
         bubbles: true,
         composed: true,
         cancelable: true,

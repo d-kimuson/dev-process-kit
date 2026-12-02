@@ -9,9 +9,14 @@ import type { UserStory, UsmState } from '../model';
 
 import { controlAtom } from '../../../components/atoms/controls';
 import { linkStyles } from '../../../components/atoms/link';
+import {
+  dependencyPickerStyles,
+  type DependencyPicker,
+  type DependencySearch,
+} from '../../../components/dependencies/picker';
+import { assigneeFieldStyles } from '../../../components/members/field';
 import { controls, tokens } from '../../../core/theme';
 import { copyText } from '../../../lib/dom/clipboard';
-import { dependencyPickerStyles, type DependencyPicker, type DependencySearch } from '../render/dependency-picker';
 import { renderStoryDetail, storyDetailStyles, type StoryManage } from '../render/story-detail';
 import { statusStyles } from '../render/tone';
 
@@ -25,6 +30,7 @@ export class DpkInternalUsmStoryDetail extends LitElement {
     linkStyles,
     statusStyles,
     dependencyPickerStyles,
+    assigneeFieldStyles,
     storyDetailStyles,
   ];
 
@@ -94,7 +100,7 @@ export class DpkInternalUsmStoryDetail extends LitElement {
   protected override updated(): void {
     if (this.search === null) return;
     const field = this.shadowRoot?.activeElement ?? null;
-    if (!field?.matches('.sp-dep-search')) {
+    if (!field?.matches('.dep-search')) {
       this.search = null;
       return;
     }

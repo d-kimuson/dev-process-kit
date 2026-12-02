@@ -15,6 +15,8 @@ export type ComposerViewModel = {
   readonly notes: readonly string[];
   readonly submission: string | null;
   readonly label: string | null;
+  /** The words the comment is about, quoted above the text box; none for a comment on a whole element. */
+  readonly quote: string | null;
   readonly error: string | null;
   readonly key: string | null;
   readonly choice: ComposerChoice | null;
@@ -27,6 +29,7 @@ export const presentComposer = (
   notes: readonly string[],
   context: {
     readonly label?: string;
+    readonly quote?: string;
     readonly error?: string;
     readonly key?: string;
     readonly choice?: ComposerChoice;
@@ -38,6 +41,7 @@ export const presentComposer = (
   notes,
   submission: body.trim() || null,
   label: context.label ?? null,
+  quote: context.quote === undefined || context.quote.trim() === '' ? null : context.quote.trim(),
   error: context.error ?? null,
   key: context.key ?? null,
   choice: context.choice ?? null,

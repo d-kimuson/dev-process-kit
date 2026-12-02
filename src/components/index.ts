@@ -36,6 +36,8 @@ export type {
 export { DpkCommentPopover, defineCommentPopover } from './comment-popover/index';
 export { DpkCommentThread, defineCommentThread } from './comment-thread/index';
 export type { CommentThreadItem } from './comment-thread/index';
+export { DpkTooltip, defineTooltip } from './tooltip/index';
+export type { TooltipContent, TooltipPlacement } from './tooltip/index';
 export { DpkTabs, defineTabs } from './tabs/index';
 export { DpkChecklist, defineChecklist, parseChecklistData } from './checklist/index';
 export type { ChecklistData, ChecklistItem } from './checklist/index';
@@ -107,6 +109,7 @@ import { defineDiagramNode } from './diagram-node/index';
 import { defineDiagram } from './diagram/index';
 import { defineDialogPanel } from './dialog-panel/index';
 import { defineDiff } from './diff/index';
+import { defineElementCommentOverlay } from './element-comment/index';
 import { defineExtendRightClick } from './extend-right-click/index';
 import { defineFormalSpec } from './formal-spec/index';
 import { defineInlineEdit } from './inline-edit';
@@ -118,10 +121,13 @@ import { defineSelectionBar } from './selection-bar/index';
 import { defineTable } from './table/index';
 import { defineTabs } from './tabs/index';
 import { defineTagFilter } from './tag-filter/index';
+import { defineTooltip } from './tooltip/index';
 import { defineVideo } from './video/index';
 
 export const registerComponentElements = (): void => {
+  defineTooltip();
   defineCommentPanel();
+  defineElementCommentOverlay();
   defineInlineEdit();
   defineLineChart();
   defineDiagramNode();

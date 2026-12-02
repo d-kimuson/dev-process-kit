@@ -198,19 +198,18 @@ export class DpkBoardEventStorming extends BoardChromeBase<EventStormingState, E
     this.prepareRender();
     const m = eventStormingMessages(this.locale);
     const chrome = this.chromeMessages;
-    const subject = this.subject ?? this.defaultSubject();
     return html`
       <dpk-dialog-panel
         class=${this.shellClass()}
         chrome=${this.panelChrome()}
+        header="none"
         flush
         ?maximizable=${this.frameControls}
         ?resizable=${this.frameControls}
-        heading=${this.heading ?? this.defaultHeading()}
-        subject=${subject === '' ? nothing : subject}
+        heading=${this.panelHeading()}
         @dpk-maximize-change=${() => this.closeComposer()}
       >
-        ${this.renderToolbarActionsSlot()} ${this.renderTagFilterRow()}
+        ${this.renderToolbar()}
         ${
           this.dataError !== null
             ? html`<p class="es-notice" role="alert">${chrome.dataError}<br />${this.dataError}</p>`

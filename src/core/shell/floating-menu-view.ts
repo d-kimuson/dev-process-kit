@@ -1,12 +1,21 @@
 /**
- * The review's sections come last, so the review opens right under the menu's
- * other controls.
+ * The floating menu's markup and look.
+ *
+ * It carries the page's own controls, in the order a reader reaches for them:
+ * undo and redo, the tools group (Check Mode and the changes bell), the review's
+ * sections, the side panel's launchers and settings, and the reader's own view
+ * controls last — and nothing about where it goes: the spot it rests at, its
+ * orientation and its position come from `floating-menu.ts`, and the effects
+ * from `floating-menu-controller.ts`.
+ *
+ * Every button in it is a `.dpk-chrome-action`, the icon-button class the
+ * screen's own controls use too, so the screen's chrome is one kind of thing.
  */
 import { css, html, nothing, type TemplateResult } from 'lit';
 
 import type { CoreMessages } from '../messages';
 
-import { iconArrowUpToLine, iconGrip, iconGripHorizontal } from '../icons';
+import { iconGrip, iconGripHorizontal } from '../icons';
 import {
   spotOrientation,
   type MenuGhost,
@@ -21,7 +30,13 @@ export type FloatingMenuContents = {
   readonly undoRedo: TemplateResult;
   readonly review: TemplateResult;
   readonly checkMode: TemplateResult;
+  /** Element comment mode's toggle, beside Check Mode's: both pick what is on the page. */
+  readonly elementComment: TemplateResult | typeof nothing;
   readonly notices: TemplateResult | typeof nothing;
+  /** The side panel's section launchers and its settings gear, or nothing on a page with no panel. */
+  readonly panel: TemplateResult | typeof nothing;
+  /** The sync status and the theme, or nothing when neither is in the menu. */
+  readonly view: TemplateResult | typeof nothing;
 };
 
 export type FloatingMenuIntents = {
@@ -33,10 +48,6 @@ export type FloatingMenuIntents = {
     readonly lostpointercapture: (event: PointerEvent) => void;
     readonly keydown: (event: KeyboardEvent) => void;
   };
-};
-
-export type FloatingMenuSlotIntents = {
-  readonly toHeader: () => void;
 };
 
 /**
@@ -57,7 +68,7 @@ export const renderFloatingMenu = (
   return html`${renderMenuGhost(placement.ghost)}
     <div
       class="dpk-floating-menu"
-      data-edge=${placement.spot.kind === 'header' ? 'header' : placement.spot.dock.edge}
+      data-edge=${placement.spot.dock.edge}
       data-orientation=${orientation}
       ?data-dragging=${dragging}
       style=${box === null ? insetStyle(placement.insets) : `left: ${box.left}px; top: ${box.top}px`}
@@ -79,39 +90,10 @@ export const renderFloatingMenu = (
         ${orientation === 'horizontal' ? iconGripHorizontal() : iconGrip()}
       </button>
       ${contents.undoRedo} ${separator(orientation)}
-      <div class="dpk-menu-tools">${contents.checkMode} ${contents.notices}</div>
-      ${separator(orientation)} ${contents.review}
+      <div class="dpk-menu-tools">${contents.checkMode} ${contents.elementComment} ${contents.notices}</div>
+      ${separator(orientation)} ${contents.review} ${contents.panel}
+      ${contents.view === nothing ? nothing : html`${separator(orientation)} ${contents.view}`}
     </div>`;
-};
-
-/**
- * While the menu is in the header it is the room the menu takes: the menu stays
- * in the overlay, so a drag keeps its pointer capture. Its width does not change
- * under a drag, so neither does the header.
- */
-export const renderFloatingMenuSlot = (
-  m: CoreMessages,
-  placement: FloatingMenuPlacement,
-  intents: FloatingMenuSlotIntents,
-): TemplateResult => {
-  const slot = placement.slot;
-  if (slot.kind === 'return')
-    return html`<button
-      class="dpk-chrome-action dpk-menu-slot dpk-menu-return"
-      type="button"
-      data-drop=${slot.drop}
-      aria-label=${m.menuReturn}
-      data-tooltip=${m.menuReturn}
-      @click=${intents.toHeader}
-    >
-      ${iconArrowUpToLine()}
-    </button>`;
-  return html`<div
-    class="dpk-menu-slot"
-    data-drop=${slot.drop}
-    style=${slot.width === null ? '' : `width: ${slot.width}px`}
-    aria-hidden="true"
-  ></div>`;
 };
 
 const renderMenuGhost = (ghost: MenuGhost | null): TemplateResult | typeof nothing =>
@@ -132,9 +114,10 @@ const separator = (orientation: MenuOrientation): TemplateResult =>
     : html`<span class="dpk-menu-separator" role="separator" aria-orientation="horizontal"></span>`;
 
 /**
- * The header row and the hand-off dock are the two other fixed surfaces, so the
- * menu keeps clear of both by its own margin and by the area the controller
- * measures.
+ * The menu's own look: a floating pill of icon buttons, one row or one column
+ * depending on the edge it hangs from. The hand-off dock is the other fixed
+ * surface, so the menu keeps clear of it by its own margin and by the area the
+ * controller measures.
  */
 export const floatingMenuStyles = css`
   .dpk-floating-menu {
@@ -165,44 +148,6 @@ export const floatingMenuStyles = css`
       var(--dpk-bevel),
       var(--dpk-shadow-lg),
       0 18px 40px -18px var(--dpk-shade-3);
-  }
-
-  .dpk-floating-menu[data-edge='header']:not([data-dragging]) {
-    padding: 0;
-    border-width: 0;
-    background: transparent;
-    backdrop-filter: none;
-    box-shadow: none;
-    animation: none;
-  }
-
-  /* Its width is not animated: the menu is drawn where the slot is, measured
-     after each render. */
-  .dpk-menu-slot {
-    flex: none;
-    height: 32px;
-    border-radius: var(--dpk-radius-lg);
-    outline: 1.5px dashed transparent;
-    outline-offset: 3px;
-    transition:
-      outline-color 160ms var(--dpk-ease),
-      background-color 160ms var(--dpk-ease),
-      color 160ms var(--dpk-ease);
-  }
-
-  .dpk-menu-slot[data-drop='offered'] {
-    outline-color: color-mix(in srgb, var(--dpk-blue) 70%, transparent);
-    border-color: color-mix(in srgb, var(--dpk-blue) 45%, transparent);
-    background: var(--dpk-blue-soft);
-    color: var(--dpk-blue);
-  }
-
-  .dpk-menu-slot[data-drop='targeted'] {
-    outline-style: solid;
-    outline-color: var(--dpk-blue);
-    border-color: var(--dpk-blue);
-    background: color-mix(in srgb, var(--dpk-blue) 22%, transparent);
-    color: var(--dpk-blue);
   }
 
   .dpk-menu-drop {
@@ -238,7 +183,17 @@ export const floatingMenuStyles = css`
     bottom: calc(100% + 8px);
   }
 
-  .dpk-floating-menu[data-orientation='vertical'] .dpk-chrome-action[data-tooltip]::after {
+  /* A column hangs from the left or right edge of the window, so its cards
+     belong on the page's side of it: the other side is the edge itself. A row
+     keeps the card above or below, where the base rule and the bottom edge
+     below put it. */
+  .dpk-floating-menu[data-edge='right'] .dpk-chrome-action[data-tooltip]::after {
+    right: calc(100% + 8px);
+    left: auto;
+    top: 0;
+  }
+
+  .dpk-floating-menu[data-edge='left'] .dpk-chrome-action[data-tooltip]::after {
     right: auto;
     left: calc(100% + 8px);
     top: 0;
@@ -273,11 +228,6 @@ export const floatingMenuStyles = css`
   @media (max-width: 720px) {
     .dpk-floating-menu {
       max-width: calc(100vw - 24px);
-    }
-
-    /* A narrow header has no row to spare: a menu kept in it falls back to its edge. */
-    .dpk-menu-slot {
-      display: none;
     }
   }
 `;

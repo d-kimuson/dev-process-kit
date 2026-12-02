@@ -50,7 +50,7 @@ The author's `checked` is the baseline; a reader's tick is a draft action replay
 | ------------- | ----------------------------- | ------------------------ | --------------------------- |
 | `SET_CHECKED` | `element:<id>/item/<item-id>` | `{ "checked": boolean }` | Ticks or un-ticks that item |
 
-An item the reader changed from what the author wrote is tinted, and each action appears in the review rail with a title such as `Checked: ロールバック手順を確認した`. An action for an item that no longer exists stays in the draft as stale (`target-missing`).
+An item the reader changed from what the author wrote is tinted, and each action appears in the review with a title such as `Checked: ロールバック手順を確認した`. An action for an item that no longer exists stays in the draft as stale (`target-missing`).
 
 ## Events
 

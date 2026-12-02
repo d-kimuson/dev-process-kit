@@ -2,7 +2,7 @@
 
 ## Status
 
-accepted
+superseded by [ADR: No fixed header; the review comments are part of the side panel](20261202_no-fixed-header.md). The rows are the expanded state of the one sidebar of pages and keep the resizable edge and its stored width; the header switcher no longer returns under 720px.
 
 Adds a fourth value to the `page-nav` attribute [ADR: An author can list the pages in a rail under the fixed header](20261127_opt-in-page-rail.md) introduced; that decision is neither superseded nor rewritten. The header switcher stays the base form, and `page-nav="sidebar"` keeps its rail.
 

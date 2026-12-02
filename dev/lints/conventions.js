@@ -11,9 +11,9 @@
  *   - colocated-tests:          test files must sit next to their source, not in `__tests__/`
  *   - element-naming:           custom element tags are `dpk-view-<name>` or `dpk-board-<name>`, plus `dpk-internal-<name>-*`
  *                              (in src/views), `dpk-<name>` / `dpk-internal-<name>-*` (in src/components) or
- *                              `dpk-internal-layout-<name>` (in src/core/layouts), and the registered class is
- *                              the tag in PascalCase; a component cannot take a name the framework owns
- *                              (`app`, `page`, or a `view-` / `board-` / `internal-` prefix)
+ *                              `dpk-internal-layout-<name>` (in src/core/layouts), `dpk-app` / `dpk-page` / `dpk-plain` (in src/app, src/page,
+ *                              src/plain), and the registered class is the tag in PascalCase; a component cannot take a name
+ *                              the framework owns (`app`, `page`, or a `view-` / `board-` / `internal-` prefix)
  *   - localized-text:           Japanese text in `src/**` lives only in `messages.ts` dictionaries
  *   - no-side-stripe:           styles in `src/**` draw no colored stripe along one edge of a box
  *
@@ -425,12 +425,15 @@ const allowedTags = (filename) => {
       expected: `\`dpk-board-${name}\` or \`dpk-internal-${name}-*\``,
     };
   }
-  // The app and page hosts are the two roles named without a tier prefix.
+  // The app, page and plain-document hosts are the roles named without a tier prefix.
   if (/\/src\/app\//.test(filename)) {
     return { matches: (tag) => tag === 'dpk-app', expected: '`dpk-app`' };
   }
   if (/\/src\/page\//.test(filename)) {
     return { matches: (tag) => tag === 'dpk-page', expected: '`dpk-page`' };
+  }
+  if (/\/src\/plain\//.test(filename)) {
+    return { matches: (tag) => tag === 'dpk-plain', expected: '`dpk-plain`' };
   }
   // The layouts divide the whole screen for the shell; they are internal to it, not a public element.
   const layout = filename.match(/\/src\/core\/layouts\/([^/]+)\//);

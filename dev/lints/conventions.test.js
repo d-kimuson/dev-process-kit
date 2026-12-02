@@ -306,12 +306,23 @@ ruleTester.run('element-naming', elementNaming, {
       filename: '/project/src/page/index.ts',
     },
     {
+      name: 'the plain-document host is dpk-plain',
+      code: define('dpk-plain', 'DpkPlain'),
+      filename: '/project/src/plain/index.ts',
+    },
+    {
       name: 'a component whose name only starts with a reserved word still owns its tag',
       code: define('dpk-page-nav', 'DpkPageNav'),
       filename: '/project/src/components/page-nav/index.ts',
     },
   ],
   invalid: [
+    {
+      name: 'a view registers no unprefixed root',
+      code: define('dpk-plain', 'DpkPlain'),
+      filename: '/project/src/views/plain/element.ts',
+      errors: [{ message: /must be `dpk-view-plain`/ }],
+    },
     {
       name: 'the page directory registers nothing but the page',
       code: define('dpk-template-page', 'DpkTemplatePage'),

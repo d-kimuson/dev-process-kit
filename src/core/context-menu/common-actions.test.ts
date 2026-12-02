@@ -18,6 +18,7 @@ const messages: ContextMenuMessages = {
 
 const definition = (overrides: Partial<ViewDefinition<unknown>> = {}): ViewDefinition<unknown> =>
   ({
+    name: 'tiny',
     hasTarget: () => false,
     navigationFor: undefined,
     ...overrides,
@@ -70,6 +71,54 @@ describe('buildCommonContextMenuGroup', () => {
     const entry = group?.entries[0];
     if (entry?.kind === 'item') entry.run();
     expect(h.requestComment).toHaveBeenCalledWith('item:a');
+  });
+
+  it('offers a review comment on the words the reader selected, on their target or the page', () => {
+    const h = host(definition({ hasTarget: () => true }));
+    const onTarget = buildCommonContextMenuGroup({
+      host: h,
+      state: {},
+      target: { type: 'item', id: 'a' },
+      targetElement: null,
+      resetViewElement: null,
+      selection: { quote: 'Pay now', target: { type: 'item', id: 'a' } },
+      messages,
+    });
+    expect(onTarget?.entries.map((e) => e.id)).toEqual(['review-comment-selection', 'feedback']);
+    const entry = onTarget?.entries[0];
+    if (entry?.kind === 'item') entry.run();
+    expect(h.requestComment).toHaveBeenCalledWith('item:a', { quote: 'Pay now' });
+
+    const onPage = buildCommonContextMenuGroup({
+      host: h,
+      state: {},
+      target: null,
+      targetElement: null,
+      resetViewElement: null,
+      selection: { quote: 'Pay now', target: null },
+      messages,
+    });
+    const pageEntry = onPage?.entries[0];
+    if (pageEntry?.kind === 'item') pageEntry.run();
+    // No target contains the selection: the comment is about the page as a whole.
+    expect(h.requestComment).toHaveBeenLastCalledWith('page:tiny', { quote: 'Pay now' });
+  });
+
+  it('leaves the selection entry to the component that already offers one for the same target', () => {
+    const h = host(definition({ hasTarget: () => true }));
+    const group = buildCommonContextMenuGroup({
+      host: h,
+      state: {},
+      target: { type: 'item', id: 'a' },
+      targetElement: null,
+      resetViewElement: null,
+      selection: { quote: 'Pay now', target: { type: 'item', id: 'a' } },
+      reviewCommentOffered: true,
+      messages,
+    });
+    // The element's own "Review comment" carries the quote, so the menu lists one item.
+    expect(group).toBeNull();
+    expect(h.requestComment).not.toHaveBeenCalled();
   });
 
   it('offers reset-view whenever a resettable element is under the pointer, even with no target', () => {

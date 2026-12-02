@@ -7,8 +7,8 @@ const palette = {
   'paper-sunken': ['#eff1f4', '#0a0b0e'],
   'paper-inset': ['#e7eaef', '#22262e'],
   ink: ['#11141b', '#eceef3'],
-  'ink-soft': ['#464e5f', '#a9b0bd'],
-  'ink-faint': ['#788195', '#8a92a2'],
+  'ink-soft': ['#3a4150', '#bfc5cf'],
+  'ink-faint': ['#5d6677', '#99a1af'],
   rule: ['rgba(17, 24, 39, 0.08)', 'rgba(226, 232, 244, 0.08)'],
   'rule-strong': ['rgba(17, 24, 39, 0.13)', 'rgba(226, 232, 244, 0.14)'],
   'rule-hover': ['rgba(17, 24, 39, 0.24)', 'rgba(226, 232, 244, 0.26)'],
@@ -834,6 +834,21 @@ export const popoverSurface = css`
   }
 
   .comment-pop .comment-target {
+    overflow-wrap: anywhere;
+  }
+
+  /* The words a comment is about: quiet, under the target and above the text box. */
+  .comment-pop .comment-quote {
+    margin: 0;
+    padding: 0 0 0 8px;
+    border-left: 1px solid var(--dpk-rule-strong);
+    color: var(--dpk-ink-soft);
+    font-size: var(--dpk-text-2xs);
+    line-height: 1.5;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+    overflow: hidden;
     overflow-wrap: anywhere;
   }
 

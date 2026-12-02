@@ -42,7 +42,7 @@
     -->
     <script type="module">
       import { loadKit } from './kit.js';
-      loadKit(['views/task-board.js', 'components.js', 'boards.js']);
+      loadKit(['views/task-board.js', 'boards.js']);
     </script>
     <style>
       html,
@@ -57,12 +57,12 @@
     </style>
   </head>
   <body>
-    <dpk-app>
+    <dpk-app lang="ja">
       <script type="application/json">
         { "title": "注文一覧 API のページング対応" }
       </script>
 
-      <dpk-page name="task-board"
+      <dpk-page name="task-board" label="ページング対応"
         ><dpk-view-task-board>
           <script type="application/json">
             {
@@ -238,8 +238,7 @@
           <dpk-board-er-diagram
             id="orders-schema"
             slot="design:paging"
-            heading="ERD"
-            subject="ページングで読むテーブル"
+            heading="ページングで読むテーブル"
             style="--diagram-height: 380px"
           >
             <script type="application/json">
@@ -280,12 +279,7 @@
               }
             </script>
           </dpk-board-er-diagram>
-          <dpk-board-sequence-diagram
-            id="cursor-flow"
-            slot="design:paging"
-            heading="Sequence"
-            subject="次のページを取る"
-          >
+          <dpk-board-sequence-diagram id="cursor-flow" slot="design:paging" heading="次のページを取る">
             <script type="application/json">
               {
                 "participants": [

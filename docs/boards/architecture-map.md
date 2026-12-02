@@ -2,7 +2,7 @@
 
 Services grouped into boundaries, with the links between them. This is the "system map" view: what exists, who is external, and which service talks to which.
 
-Shared contract (data paths, tags, pan/zoom, comments, sizing, toolbar title and subtitle — `heading`, `subject`): `docs/boards/index.md`.
+Shared contract (data paths, tags, pan/zoom, comments, sizing, the board's name — `heading`): `docs/boards/index.md`.
 
 ```html
 <dpk-board-architecture-map heading="注文と決済">
@@ -32,7 +32,7 @@ Shared contract (data paths, tags, pan/zoom, comments, sizing, toolbar title and
 </dpk-board-architecture-map>
 ```
 
-`heading` replaces the toolbar title, so name the diagram after what it shows (the model, aggregate or flow); without it the toolbar reads the diagram's kind (`Architecture` / `アーキテクチャ図`). `subject` adds a smaller subtitle beside the title.
+`heading` names the board (the page switcher and the review list use it, and it groups the board's comment targets), so name it after what it shows — the model, aggregate or flow; without it the name is the diagram's kind (`Architecture` / `アーキテクチャ図`). The board draws the name nowhere: its one row is controls only.
 
 ## Data
 

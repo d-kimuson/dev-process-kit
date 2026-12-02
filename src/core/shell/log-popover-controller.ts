@@ -1,14 +1,15 @@
 import type { ReactiveController, ReactiveControllerHost } from 'lit';
 
 import { closePopover, openPopover } from '../../lib/dom/popover';
-import { reviewPlacementAt } from './review-popover';
+import { logPlacementAt } from './log-popover';
 
-const REVIEW_WIDTH = 440;
+/** As wide as an entry reads comfortably; as tall as the screen lets it, since a log runs long. */
+const LOG_WIDTH = 440;
 
-export type ReviewPopoverOptions = {
+export type LogPopoverOptions = {
   readonly surface: () => HTMLElement | null;
   readonly anchor: () => Element | null;
-  /** Their own press already decides what it does, so it is not a press outside the review. */
+  /** The log's own toggle, whose press already decides what it does. */
   readonly trigger: () => Element | null;
   readonly open: () => boolean;
   readonly close: () => void;
@@ -18,15 +19,19 @@ const containsNode = (path: readonly EventTarget[], node: Element | null): boole
   node !== null && path.includes(node);
 
 /**
- * The review floats in the top layer so opening it never takes room from the
- * main column, and stays open while the reader works on the page, so a comment
- * can point at what they click next.
+ * Floats the activity log in the top layer beside the floating menu its toggle
+ * is in, so opening it never takes room from the main column. It opens on the
+ * side of that menu which has the room for it (see `log-popover.ts`): the menu
+ * docks anywhere on the screen, and a window sized by the room below a
+ * bottom-docked menu would have none. It stays open while the reader works on
+ * the page (each change lands in it as they make it) and closes from its
+ * toggle, Escape, or a press outside it.
  */
-export class ReviewPopoverController implements ReactiveController {
-  readonly #options: ReviewPopoverOptions;
+export class LogPopoverController implements ReactiveController {
+  readonly #options: LogPopoverOptions;
   #stop: (() => void) | null = null;
 
-  constructor(host: ReactiveControllerHost, options: ReviewPopoverOptions) {
+  constructor(host: ReactiveControllerHost, options: LogPopoverOptions) {
     this.#options = options;
     host.addController(this);
   }
@@ -44,8 +49,8 @@ export class ReviewPopoverController implements ReactiveController {
       const anchor = this.#options.anchor() ?? { top: 0, bottom: 0, right: window.innerWidth };
       // An anchor not in the document has no box, so the review floats below the top edge.
       const box = anchor instanceof Element ? anchor.getBoundingClientRect() : anchor;
-      const { placement, height } = reviewPlacementAt(window.innerHeight, box);
-      this.#stop = openPopover(surface, anchor, { width: REVIEW_WIDTH, height }, { placement });
+      const { placement, height } = logPlacementAt(window.innerHeight, box);
+      this.#stop = openPopover(surface, anchor, { width: LOG_WIDTH, height }, { placement });
       return;
     }
     this.#release();

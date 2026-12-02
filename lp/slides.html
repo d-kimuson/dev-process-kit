@@ -33,7 +33,6 @@
       An explainer deck: the slide titles, subtitles and points are base data,
       and the slides that need more than text carry a body of their own markup
       (a timeline, SQL, a flow, a table), sized in `em` so it scales with the slide.
-      A board inside a page, like any other template.
     -->
     <script type="module">
       import { loadKit } from './kit.js';
@@ -67,7 +66,7 @@
       }
       .lost-update .head {
         font-size: 0.8em;
-        color: var(--dpk-ink-faint);
+        color: var(--dpk-ink-soft);
       }
       .lost-update .cell {
         padding: 0.35em 0.7em;
@@ -146,7 +145,7 @@
       .flow .actor {
         font-size: 0.75em;
         font-weight: 600;
-        color: var(--dpk-ink-faint);
+        color: var(--dpk-ink-soft);
       }
       .flow code {
         font-family: var(--dpk-mono);
@@ -168,7 +167,7 @@
       .compare thead th {
         font-size: 0.85em;
         font-weight: 600;
-        color: var(--dpk-ink-faint);
+        color: var(--dpk-ink-soft);
       }
       .compare tbody th {
         font-weight: 600;
@@ -178,12 +177,12 @@
     </style>
   </head>
   <body>
-    <dpk-app storage-key="sample-slides-optimistic-lock">
+    <dpk-app lang="ja" storage-key="sample-slides-optimistic-lock">
       <script type="application/json">
         { "title": "楽観的ロックを 5 分で" }
       </script>
 
-      <dpk-page name="slides"
+      <dpk-page name="slides" label="楽観的ロック"
         ><dpk-view-slides>
           <script type="application/json">
             {

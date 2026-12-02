@@ -2,7 +2,7 @@
 
 A free-form board in the spirit of Miro: sticky notes, text, shapes and frames placed anywhere on a pannable, zoomable canvas, joined by connectors. Use it when the material has no fixed structure yet — a brainstorm, a retro, an affinity map, a rough flow — and the reader should move things around rather than fill in a form.
 
-Shared contract (data paths, tags, pan/zoom, comments, sizing, toolbar title and subtitle — `heading`, `subject`): `docs/boards/index.md`.
+Shared contract (data paths, tags, pan/zoom, comments, sizing, the board's name — `heading`): `docs/boards/index.md`.
 
 ```text
 frame    — a titled area; whatever sits inside it belongs to it and moves with it
@@ -95,7 +95,7 @@ Coordinates are canvas units (1 unit = 1 CSS px at 100 % zoom). `x` / `y` are th
 - `MOVE_ITEM` / `RESIZE_ITEM` は「この座標・サイズにする」patch で、続けて同じ item を動かすと最後の値だけが残る。元の位置に戻すと draft から消える。
 - フレームのドラッグは、フレームと中身それぞれの `MOVE_ITEM` を 1 回の batch で記録する。
 - `REORDER_ITEM` の `after` は anchor id で、frame を除いた重なり順の中で「その item の直後」を指す（`null` は最背面）。frame は常に他の item より背面に描かれるので、anchor になるのも並び替えられるのも frame 以外の item だけ。
-- review rail と brief は移動を所属の変化で説明する（`frame “現状の課題” → frame “アイデア” (981, 267)`、`into frame “…”`、`out of frame “…”`）。所属が変わらない移動は座標の before → after。**brief を受け取ったら、所属の変化を意味の変化として読む**（課題からアイデアへ移された、など）。
+- review と brief は移動を所属の変化で説明する（`frame “現状の課題” → frame “アイデア” (981, 267)`、`into frame “…”`、`out of frame “…”`）。所属が変わらない移動は座標の before → after。**brief を受け取ったら、所属の変化を意味の変化として読む**（課題からアイデアへ移された、など）。
 - 追加した item に続けて入力したテキストは `SET_ITEM_TEXT` として別に記録されるが、`ADD_ITEM` の説明は最終的なテキストで表示される。
 - Embedded inside a view, or the content of a page, every action above is an **element action** on `element:<id>/item/<item-id>` or `element:<id>/connector/<connector-id>` (`docs/boards/index.md`, Element comments and view integration), with `ADD_ITEM` / `CONNECT_ITEMS` landing on `element:<id>/page` instead of a page-level target. The enclosing view (or the page, when the board is its content) owns the draft; inside a page, every target above ends in `@<page>`.
 

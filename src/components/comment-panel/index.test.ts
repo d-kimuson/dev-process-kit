@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { DraftController } from '../../core/controller';
 import { tinyBase, tinyDefinition } from '../../core/testing/tiny-template';
 import { DpkCommentPanel, defineCommentPanel } from './index';
+import { panelStyles } from './styles';
 
 defineCommentPanel();
 afterEach(() => {
@@ -78,6 +79,33 @@ describe('comment panel adapter', () => {
     } finally {
       vi.unstubAllGlobals();
     }
+  });
+  it('moves a card to the target it names when the host takes the reader there', async () => {
+    const panel = await mount();
+    const controller = new DraftController({
+      definition: tinyDefinition,
+      base: tinyBase([{ id: 'a', name: 'Alpha' }]),
+      storage: null,
+    });
+    controller.dispatch({ type: 'comment', target: 'item:a', payload: { body: 'check this' } });
+    panel.derivation = controller.derivation;
+    await panel.updateComplete;
+    const label = () => panel.shadowRoot?.querySelector('.item-target');
+    // A target the host cannot show keeps the label a label.
+    expect(label()?.tagName).toBe('SPAN');
+    const text = label()?.textContent?.trim();
+
+    const show = vi.fn();
+    panel.canShowTarget = (ref: string) => ref === 'item:a';
+    panel.onShowTarget = show;
+    await panel.updateComplete;
+    const button = label();
+    expect(button?.tagName).toBe('BUTTON');
+    expect(button?.getAttribute('type')).toBe('button');
+    expect(button?.textContent?.trim()).toBe(text);
+    if (!(button instanceof HTMLButtonElement)) throw new Error('not a button');
+    button.click();
+    expect(show).toHaveBeenCalledWith('item:a');
   });
   describe('editing a posted comment', () => {
     const mountWithComment = async () => {
@@ -183,6 +211,31 @@ describe('comment panel adapter', () => {
       expect(root(panel).querySelector('.item-edit')).toBeNull();
     });
   });
+  it('shows what an element comment was picked on, under its target line', async () => {
+    const panel = await mount();
+    const controller = new DraftController({
+      definition: tinyDefinition,
+      base: tinyBase([{ id: 'a', name: 'Alpha' }]),
+      storage: null,
+    });
+    controller.dispatch({
+      type: 'comment',
+      target: 'item:a',
+      payload: { body: 'make this smaller', quote: 'Pay now', element: { tag: 'button' } },
+    });
+    controller.dispatch({
+      type: 'comment',
+      target: 'item:a',
+      payload: { body: 'this icon reads wrong', element: { tag: 'svg' } },
+    });
+    panel.state = controller.derivation.state;
+    panel.derivation = controller.derivation;
+    await panel.updateComplete;
+    const quotes = [...(panel.shadowRoot?.querySelectorAll('.item-quote') ?? [])];
+    expect(quotes.map((quote) => quote.textContent)).toEqual(['buttonPay now', 'svg']);
+    expect(quotes[0]?.querySelector('.item-quote-kind')?.textContent).toBe('button');
+  });
+
   it('shows one part of the draft at a time when a section is set', async () => {
     const panel = await mount();
     const controller = new DraftController({
@@ -207,5 +260,25 @@ describe('comment panel adapter', () => {
     expect(await shown('changes')).toEqual({ composer: false, items: ['update'], heading: 'Changes' });
     expect(await shown('comments')).toEqual({ composer: true, items: ['comment'], heading: 'Review comments' });
     expect(await shown(null)).toMatchObject({ composer: true, items: ['comment', 'update'] });
+
+    panel.headless = true;
+    expect(await shown('comments')).toEqual({ composer: true, items: ['comment'], heading: undefined });
+    expect(
+      [...(panel.shadowRoot?.querySelectorAll('footer button') ?? [])].map((button) => button.textContent?.trim()),
+    ).toContain('Copy changes & comments');
+  });
+});
+
+describe('comment panel styles', () => {
+  // A side panel scrolls its body, and a phone shows it as a sheet of half the
+  // screen: a footer that scrolled with the list left the hand-off off the
+  // screen with nothing to scroll it back.
+  it('holds the hand-off row at the foot of the panel while the body scrolls', () => {
+    const sheet = panelStyles
+      .map((style) => (style as { cssText?: string }).cssText ?? '')
+      .find((text) => text.includes('footer {'));
+    expect(sheet).toBeDefined();
+    expect(sheet).toContain('position: sticky;');
+    expect(sheet).toContain('bottom: 0;');
   });
 });

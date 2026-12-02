@@ -89,21 +89,24 @@ export class DpkCommentable extends LitElement {
       request.target,
       this.commentTargets,
       contextMenuMessages(this.#i18n.locale),
-      (ref, label) => this.#openCommentPopover(ref, label),
+      (ref, label, quote) => this.#openCommentPopover(ref, label, quote),
+      request.quote ?? null,
     );
     return group === null ? null : [group];
   }
 
-  #openCommentPopover(ref: string, label: string): void {
+  /** Marked elements are the author's own light DOM, so the anchor is looked up there, not in the shadow root. */
+  #openCommentPopover(ref: string, label: string, quote?: string): void {
     const anchor = this.querySelector<Element>(`[data-dpk-target="${CSS.escape(ref)}"]`);
     if (anchor === null) return;
-    this.#commentPopover.open(ref, anchor, label);
+    this.#commentPopover.open(ref, anchor, label, quote === undefined ? {} : { quote });
   }
 
-  #submitComment(target: string, body: string): boolean {
+  /** There is no board here: an enclosing template saves the comment, cancelling the event once it has. */
+  #submitComment(target: string, body: string, quote?: string): boolean {
     return !this.dispatchEvent(
       new CustomEvent('dpk-comment-submit', {
-        detail: { target, body },
+        detail: quote === undefined ? { target, body } : { target, body, quote },
         bubbles: true,
         composed: true,
         cancelable: true,
@@ -115,7 +118,7 @@ export class DpkCommentable extends LitElement {
     return html`<slot></slot>${this.#commentPopover.render({
         locale: this.#i18n.locale,
         errorMessage: this.#m.sendFailed,
-        submit: (target, body) => this.#submitComment(target, body),
+        submit: (target, body, quote) => this.#submitComment(target, body, quote),
       })}`;
   }
 

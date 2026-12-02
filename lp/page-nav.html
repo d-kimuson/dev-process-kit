@@ -30,20 +30,24 @@
       loads the same files from jsDelivr instead, and so does this page on GitHub
       Pages or with `?dpk-version=<version>` (`kit.js`).
 
-      One document, three pages, and `?nav=` choosing which of the three page navs
-      the catalog's page-nav entry shows it with: absent is the header's switcher,
-      `sidebar` the rail of icon tabs, `sidebar-wide` the resizable column of rows.
-      Each layout keeps its column width under a key of its own, so opening the
-      three frames side by side does not make them share one width.
+      One document, three pages, and `?nav=` choosing how the app starts its
+      sidebar of pages: `sidebar` (also an absent or unknown value) folds it to a
+      column of icons, `sidebar-wide` expands it to a row per page, `none` draws no
+      sidebar at all. Each layout keeps its width and folded state under the key of
+      its own, so opening the frames side by side does not make them share one.
     -->
     <script type="module">
       import { loadKit } from './kit.js';
-      const NAVS = new Set(['sidebar', 'sidebar-wide']);
+      const NAVS = new Set(['none', 'sidebar', 'sidebar-wide']);
       const requested = new URLSearchParams(location.search).get('nav');
-      const nav = NAVS.has(requested) ? requested : 'switcher';
+      const nav = NAVS.has(requested) ? requested : 'sidebar';
+      // One storage key per frame: the three layouts sit side by side, so each
+      // keeps its own width and folded state, and an unset `nav` is a frame of
+      // its own rather than a second `sidebar`.
+      const frame = NAVS.has(requested) ? requested : 'default';
       const app = document.querySelector('dpk-app');
-      if (nav !== 'switcher') app.setAttribute('page-nav', nav);
-      app.setAttribute('storage-key', `sample-page-nav-${nav}`);
+      if (nav !== 'sidebar') app.setAttribute('page-nav', nav);
+      app.setAttribute('storage-key', `sample-page-nav-${frame}`);
       loadKit(['views/plain.js', 'views/usm.js', 'boards.js']);
     </script>
     <style>

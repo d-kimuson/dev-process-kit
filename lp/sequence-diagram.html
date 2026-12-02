@@ -6,34 +6,7 @@
     <link rel="icon" href="favicon.ico" sizes="any" />
     <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png" />
     <link rel="apple-touch-icon" href="apple-touch-icon.png" />
-    <!--
-      Hides the root element until it upgrades, so the content inside does not flash
-      before the kit paints its chrome (docs/index.md#page-height). The animation is a
-      safety net: if the script fails to load, the content still shows after 2s.
-    -->
-    <style>
-      body > :not(:defined) {
-        visibility: hidden;
-        animation: dpk-reveal 0s 2s forwards;
-      }
-      @keyframes dpk-reveal {
-        to {
-          visibility: visible;
-        }
-      }
-    </style>
     <title>注文・決済のやりとり — Sequence diagram | dev-process-kit</title>
-    <!--
-      The framework is served from `dist/` by the dev asset server (`pnpm dev`), not
-      by this page's own origin: the sample server is a separate origin on purpose,
-      so the cross-origin (CORS) load is exercised locally too. A generated page
-      loads the same files from jsDelivr instead, and so does this page on GitHub
-      Pages or with `?dpk-version=<version>` (`kit.js`).
-    -->
-    <script type="module">
-      import { loadKit } from './kit.js';
-      loadKit(['components.js', 'boards.js']);
-    </script>
     <style>
       html,
       body {
@@ -44,16 +17,31 @@
         display: block;
         height: 100%;
       }
+
+      /* Hide the root until the kit upgrades it, so its light DOM never flashes before the first paint. */
+      body > :not(:defined) {
+        visibility: hidden;
+        animation: dpk-reveal 0s 2s forwards;
+      }
+      @keyframes dpk-reveal {
+        to {
+          visibility: visible;
+        }
+      }
     </style>
+    <script type="module">
+      import { loadKit } from './kit.js';
+      loadKit(['boards.js']);
+    </script>
   </head>
   <body>
-    <dpk-app storage-key="sample-sequence-diagram-order">
+    <dpk-app storage-key="sample-sequence-diagram-order" lang="ja">
       <script type="application/json">
         { "title": "Sora Market — 注文・決済" }
       </script>
 
       <dpk-page name="sequence-diagram" label="Sequence diagram">
-        <dpk-board-sequence-diagram id="order-sequence" heading="Sequence" subject="注文・決済">
+        <dpk-board-sequence-diagram id="order-sequence" heading="注文・決済">
           <script type="application/json">
             {
               "participants": [

@@ -22,6 +22,7 @@ import {
   History,
   KeyRound,
   Link,
+  List,
   ListChecks,
   Maximize,
   Maximize2,
@@ -31,7 +32,10 @@ import {
   Minimize2,
   Minus,
   Moon,
+  MousePointerClick,
   Move,
+  PanelLeftClose,
+  PanelLeftOpen,
   PanelRight,
   Pause,
   Pencil,
@@ -85,6 +89,8 @@ export const iconClose = lucide(X);
 export const iconTrash = lucide(Trash);
 export const iconPencil = lucide(Pencil);
 export const iconComment = lucide(MessageSquare);
+/** Picking an element of the page to comment on it. */
+export const iconPointer = lucide(MousePointerClick);
 /** A comment kept as part of the page's content, apart from a review comment for the agent. */
 export const iconNote = lucide(MessageSquareText);
 export const iconHistory = lucide(History);
@@ -128,6 +134,9 @@ export const iconCaptionsOff = lucide(CaptionsOff);
 export const iconFullscreen = lucide(Maximize);
 export const iconFullscreenExit = lucide(Minimize);
 export const iconPanelRight = lucide(PanelRight);
+export const iconList = lucide(List);
+export const iconPanelLeftOpen = lucide(PanelLeftOpen);
+export const iconPanelLeftClose = lucide(PanelLeftClose);
 
 /** The dev-process-kit mark, one flat path; `assets/logo/` keeps the source PNGs to redo the trace. */
 export const brandMark = (): TemplateResult => html`<svg viewBox="0 0 190 125" aria-hidden="true" focusable="false">

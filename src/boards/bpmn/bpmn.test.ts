@@ -1,5 +1,6 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
+import { LABEL_TOOLTIP_DELAY } from '../../core/tooltip/watch';
 import { diagramMessages } from '../base/messages';
 import { DpkBoardBpmn } from './element';
 import { defineBpmn } from './index';
@@ -253,9 +254,33 @@ describe('<dpk-board-bpmn>', () => {
     expect(element.renderRoot.querySelectorAll('[data-flow]')).toHaveLength(8);
     expect(element.resetViewEnabled).toBe(false);
   });
+  it('shows the full name of a node label the board had to cut, and nothing for one that fits', async () => {
+    const name = 'A long event name the two lines above a timer cannot hold at all';
+    const element = await mount({
+      pools: [{ id: 'p', name: 'P', lanes: [{ id: 'l', name: 'L' }] }],
+      nodes: [
+        { id: 'start', kind: 'event', event: 'start', lane: 'l' },
+        { id: 'wait', kind: 'event', event: 'intermediate', trigger: 'timer', lane: 'l', name },
+        { id: 'short', kind: 'event', event: 'intermediate', trigger: 'message', lane: 'l', name: 'Paid' },
+      ],
+      flows: [
+        { id: 'f1', from: 'start', to: 'wait' },
+        { id: 'f2', from: 'wait', to: 'short' },
+      ],
+    });
+    const cut = element.renderRoot.querySelector<HTMLElement>('[data-node-label="wait"]');
+    const fits = element.renderRoot.querySelector<HTMLElement>('[data-node-label="short"]');
+    expect(cut?.hasAttribute('data-dpk-full-text')).toBe(true);
+    expect(cut?.getAttribute('data-dpk-full-text')).toBe(name);
+    expect(fits?.hasAttribute('data-dpk-full-text')).toBe(false);
 
-  it('labels its counts and empty state', async () => {
-    const element = await mount(raw);
-    expect(element.renderRoot.querySelector('.diagram-stats')?.textContent).toBe('7 Element · 8 Flow');
+    vi.useFakeTimers();
+    cut?.dispatchEvent(new PointerEvent('pointerover', { bubbles: true, composed: true }));
+    vi.advanceTimersByTime(LABEL_TOOLTIP_DELAY);
+    const tooltip = document.querySelector<HTMLElement>('[data-dpk-label-tooltip]');
+    await element.updateComplete;
+    expect(tooltip?.hasAttribute('open')).toBe(true);
+    expect(tooltip?.shadowRoot?.querySelector('.tip-text')?.textContent).toBe(name);
+    vi.useRealTimers();
   });
 });

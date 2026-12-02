@@ -60,11 +60,12 @@ describe('dpk-alternatives', () => {
     ]);
   });
 
-  it('shows the id as a key beside a title that reads as something else', async () => {
+  it('shows the id as a key only beside a title that does not already lead with it', async () => {
     const element = await mount();
     const [rejected, adopted, noLabel] = root(element).querySelectorAll<HTMLElement>('li.option');
-    expect(rejected?.querySelector('.dpk-card-key')?.textContent).toBe('b');
-    expect(adopted?.querySelector('.dpk-card-key')?.textContent).toBe('c');
+    // `B` and `C` are their own ids: a key beside them would read `b B`.
+    expect(rejected?.querySelector('.dpk-card-key')).toBeNull();
+    expect(adopted?.querySelector('.dpk-card-key')).toBeNull();
     expect(noLabel?.querySelector('.dpk-card-key')).toBeNull();
     expect(noLabel?.querySelector('.dpk-card-title')?.textContent).toBe('d');
   });

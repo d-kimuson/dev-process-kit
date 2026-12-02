@@ -12,7 +12,49 @@ export const HIGHLIGHT_MS = 2800;
 /** Room around a revealed element for its glow, and past a sticky header or two. */
 const REVEAL_MARGIN = 48;
 
-const isShown = (element: Element): boolean => element.getClientRects().length > 0;
+/**
+ * The event a component that keeps a target out of sight (`hidden`, a tab that
+ * only renders its own panel) listens for: it shows the part that holds the
+ * target, so the reveal can go on. Bubbling and composed — the target may sit
+ * inside a nested component's shadow root — and cancelable: `preventDefault()`
+ * says the part is on its way, and the reveal waits for it.
+ */
+export const REVEAL_TARGET_EVENT = 'dpk-reveal-target';
+
+/** What {@link REVEAL_TARGET_EVENT} carries: the `type:id` target being revealed. */
+export type RevealTargetDetail = { readonly ref: string };
+
+/** Frames a component has to show what it hides, before the reveal gives up on the target. */
+const SHOW_FRAMES = 10;
+
+const nextFrame = (): Promise<void> => new Promise((resolve) => requestAnimationFrame(() => resolve()));
+
+/**
+ * Whether the element is drawn. A pane or a tab a component keeps hidden leaves
+ * its targets in the DOM but out of the page, and `getClientRects` is the one
+ * check that tells the two apart without knowing which component hid them.
+ */
+export const isShown = (element: Element): boolean => element.getClientRects().length > 0;
+
+/**
+ * Asks whatever hides `element` to show it, then waits for the draw that does.
+ * Resolves whether the element is on screen now: a target nothing hides is
+ * `true` at once, and one no component took the request for is `false`.
+ */
+export const askToShow = async (element: Element, ref: string, frames: number = SHOW_FRAMES): Promise<boolean> => {
+  if (!isShown(element)) {
+    const request = new CustomEvent<RevealTargetDetail>(REVEAL_TARGET_EVENT, {
+      bubbles: true,
+      composed: true,
+      cancelable: true,
+      detail: { ref },
+    });
+    element.dispatchEvent(request);
+    if (!request.defaultPrevented) return false;
+  }
+  for (let frame = 0; frame < frames && !isShown(element); frame += 1) await nextFrame();
+  return isShown(element);
+};
 
 export const findTarget = (host: Element, ref: string): Element | null => {
   // Compared as tokens rather than with `~=` in a selector: no escaping of the ref to get right.
@@ -23,7 +65,21 @@ export const findTarget = (host: Element, ref: string): Element | null => {
     (element) => element.getAttribute('data-dpk-comment') === ref,
   );
   const candidates = [...marked, ...commented];
-  return candidates.find(isShown) ?? candidates[0] ?? null;
+  return candidates.find((element) => isShown(element)) ?? candidates[0] ?? null;
+};
+
+/**
+ * Every target ref marked below `host`, as the elements write them: an
+ * element's space-separated list is split, and a page's marks stay unqualified.
+ */
+export const markedTargetRefs = (host: Element): ReadonlySet<string> => {
+  const refs = new Set<string>();
+  for (const element of queryAllDeep(host, `[${TARGET_ATTRIBUTE}]`)) {
+    for (const ref of (element.getAttribute(TARGET_ATTRIBUTE) ?? '').split(/\s+/)) {
+      if (ref !== '') refs.add(ref);
+    }
+  }
+  return refs;
 };
 
 const scrolls = (element: Element, axis: 'x' | 'y'): boolean => {

@@ -2,57 +2,61 @@
 
 Every document is one `<dpk-app>` holding one or more `<dpk-page>` elements. A page is one
 switchable subject; its content is exactly one **view** (`dpk-view-*`, page-only) or **board**
-(`dpk-board-*`, embeddable and page-capable). The app owns the header, the floating menu, the review,
-one draft, one storage record, the hash and undo/redo; a page owns its name and its content.
+(`dpk-board-*`, embeddable and page-capable). The app owns the title, the sidebar of pages, the
+floating menu, the review, one draft, one storage record, the hash and undo/redo; a page owns its
+name, its content and its side panel.
 
 Most documents hold one page, and read as that view or board alone. When the reader has to agree
 on more than one subject at once — the scope (`usm`), the domain events (`event-storming`) and the
 screens (`prototype`) of one feature — they are more pages of the same app, with one review for
 all of them: a comment can point from one page to another.
 
+A page you lay out entirely yourself, with no sidebar of pages or title from the kit, is a
+`<dpk-plain>` instead of an app ([views/plain.md](views/plain.md#a-page-of-your-own-dpk-plain)).
+
 ```text
 dpk-app
-  header  the document's title; the page switcher, then slot="header"; language, theme, gear
-  menu    undo / redo, the review's sections, Check Mode, the changes bell
-  main    the page shown; the others stay mounted, hidden
-          (page-nav="sidebar" / "sidebar-wide": a column of the pages stands before it,
-          in place of the switcher)
+  menu     floating: undo / redo, Check Mode, the review's toggles, the side panel's
+           sections, sync status (and the bell, gear and theme with page-nav="none")
+  sidebar  the document's title (while expanded), the pages, then the bell, gear and
+           theme; folded to icons or expanded to rows (none with page-nav="none")
+  main     slot="header", then the page shown;
+           the others stay mounted, hidden
+  panel    the side panel of the page shown, the review comments and questions included
 ```
 
-The header carries the switcher ahead of the title, and the settings gear at its end
-([index.md](index.md#framework-chrome)). The switcher is one icon; its own label names the page
-shown, so nothing in the header shifts as a page is added or renamed. Hover, click or keyboard focus
-opens a popover listing the app's pages (the one shown checked, with a × beside each to remove it)
-and, last, **+** to add one. The page shown is renamed in that list, in place, on its own row:
-Enter or blur commits, Escape cancels.
-Removing a page asks first, since what the draft says about the page goes with it.
+The sidebar lists the app's pages on the left of the page shown, one tab per page with its icon and
+the count of the draft's changes and comments on it. Folded, it is a column of icons; the toggle at
+its top expands it to one row per page — icon, name and count — with every icon where it was, and
+folds it again. A click or the arrow keys, Home and End switch pages. While it is expanded, the
+page shown is renamed in place on its row (Enter or blur commits, Escape cancels). A tab's ×
+removes its page, and asks first, since what the draft says about the page goes with it. **+** at
+the bottom of the sidebar opens a popover of what a page can be added from.
 
-A document of many pages can also list them in a rail: `<dpk-app page-nav="sidebar">` draws a
-column on the left of the page shown, one tab per page with its icon, its name and the count of the
-draft's changes and comments on it. A click or the arrow keys, Home and End switch pages. The rail
-stands in for the switcher, which the header then does not draw; the rest of the header is the same.
-The page shown is renamed on its tab, a tab's × removes its page, and **+** under the tabs adds one.
-Under 720px of width the rail is not drawn and the header's switcher takes its place. Choose the rail when
-the reader moves between four or more pages again and again, or has to see where the pending changes
-are; one or two pages read better without it.
+`page-nav` sets how the sidebar starts: `page-nav="sidebar-wide"` starts it expanded, and any other
+value, or none, starts it folded. Choose `sidebar-wide` when page names are long, or when the
+reader has to read them rather than recognize icons. The reader's own expand or fold is remembered
+per document in `localStorage` (key `<storage-key>:page-nav-expanded`, where `<storage-key>` is the
+document's own, or the key the kit derives when it has none — [index.md](index.md#persistence))
+and wins over `page-nav` on later visits, unless `storage` is `off` or `memory`.
 
-The same pages also come as a wider column of rows: `<dpk-app page-nav="sidebar-wide">` lists them
-one per row — icon, name and the count of the draft's changes and comments — in a column the reader
-widens by dragging its edge, or by focusing that edge and pressing the arrow keys (Shift for larger
-steps, Home and End for the narrowest and widest); a double-click restores the default width. The
-width stays between 160px and 400px, starts at 220px, and is remembered per document in
-`localStorage` (key `dev-process-kit:sidebar-width:<storage-key>:page-list`, where `<storage-key>`
-is the document's own, or the key the kit derives when it has none —
-[index.md](index.md#persistence)) unless `storage` is `off` or `memory`. A long name keeps to one
-line, cut with an ellipsis; the whole of it is the row's title. Everything else is the rail's: the
-page shown is renamed on its row, a row's × removes its page, **+** adds one, and under 720px of
-width the header's switcher takes the column's place. Choose it over the rail when page names are
-long, or when the reader has to read them rather than recognize icons.
+The reader widens the expanded sidebar by dragging its edge, or by focusing that edge and pressing
+the arrow keys (Shift for larger steps, Home and End for the narrowest and widest); a double-click
+restores the default width. The width stays between 160px and 400px, starts at 220px, and is
+remembered the same way (key `dev-process-kit:sidebar-width:<storage-key>:page-list`). A long name
+keeps to one line, cut with an ellipsis; the whole of it is the row's title. On a screen of 720px
+or less the folded column stays in place and the expanded sidebar lies over the page, with no
+resizable edge.
 
-The header names the document. A direct child of `<dpk-app>` with `slot="header"` joins it
-after the title and before the kit's own language, theme and settings controls: the place for a
-fixed item of the document's own, such as a repo or package link. It is the ordinary `header` slot
-every view exposes ([index.md](index.md#slots-and-styling)).
+The app draws no title bar. The document's title stands at the top of the sidebar, beside its
+toggle, while the sidebar is expanded; folded, the title stays the page's `h1` but is hidden from
+view. The change-notice bell, the settings gear and the light/dark toggle stand at the bottom of the
+sidebar, in the column of icons, folded or expanded; the bell's list opens to its right. With
+`page-nav="none"` the app has no sidebar, so it shows no title and those three controls stay in the
+floating menu ([index.md](index.md#framework-chrome)). A direct child of `<dpk-app>` with
+`slot="header"` heads the main column: the place for a fixed item of the document's own, such as a
+repo or package link. It is the ordinary `header` slot every view exposes
+([index.md](index.md#slots-and-styling)).
 
 ## Load it
 
@@ -102,22 +106,22 @@ Example Mapping, Event Storming, Kanban) — whether or not their entry is loade
 </dpk-app>
 ```
 
-| Where       | Attribute                                  | Meaning                                                                                                                                                                                  |
-| ----------- | ------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `dpk-app`   | JSON child `{ "title" }`                   | The document's title, in the header. Without the JSON child the document is untitled; bundles up to `0.4.1` show a base data error instead, so always write it for them.                 |
-| `dpk-app`   | `storage-key`, `storage`, `notes`, `theme` | As on a view ([index.md](index.md#persistence)): the app owns the draft and the chrome.                                                                                                  |
-| `dpk-app`   | `hash="off"`                               | Leaves `location.hash` alone (neither read nor written); pages still switch in memory.                                                                                                   |
-| `dpk-app`   | `page-nav="none"`                          | Draws no switcher or "+": the app's own header, menu and review still show, for a document embedded where pages are chosen some other way.                                               |
-| `dpk-app`   | `page-nav="sidebar"`                       | Lists the app's pages in a rail on the left of the page shown, in place of the header's switcher (which returns under 720px).                                                            |
-| `dpk-app`   | `page-nav="sidebar-wide"`                  | Lists the app's pages one per row in a column the reader can widen, in place of the header's switcher (which returns under 720px).                                                       |
-| `dpk-page`  | `name` (required)                          | The page's id: letters, digits, `_`, `-`; unique in the app. Targets and the hash use it.                                                                                                |
-| `dpk-page`  | `label`                                    | The page's name in the switcher (and in its trigger's label). Defaults to the content's name; the reader can rename it in place.                                                         |
-| the content | —                                          | Exactly one `dpk-view-*` or `dpk-board-*`. Its base JSON, slots and light DOM are exactly those of the view or board on its own; `storage-key` is ignored, since the draft is the app's. |
-| `dpk-page`  | `panel`                                    | The page's side panel: `auto` (default), `open` or `none` ([dpk-panel-section](components/panel-section.md#the-owners-panel)).                                                           |
+| Where       | Attribute                                  | Meaning                                                                                                                                                                                       |
+| ----------- | ------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `dpk-app`   | JSON child `{ "title" }`                   | The document's title, at the top of the expanded sidebar. Without the JSON child the document is untitled; bundles up to `0.4.1` show a base data error instead, so always write it for them. |
+| `dpk-app`   | `storage-key`, `storage`, `notes`, `theme` | As on a view ([index.md](index.md#persistence)): the app owns the draft and the chrome.                                                                                                       |
+| `dpk-app`   | `hash="off"`                               | Leaves `location.hash` alone (neither read nor written); pages still switch in memory.                                                                                                        |
+| `dpk-app`   | `page-nav="none"`                          | Draws no sidebar of pages, so no "+" and no title: the menu and review still show, for a document embedded where pages are chosen some other way.                                             |
+| `dpk-app`   | `page-nav="sidebar"`                       | Starts the sidebar of pages folded to its icons; so does an absent or unknown value (`switcher` and `header` of earlier bundles included).                                                    |
+| `dpk-app`   | `page-nav="sidebar-wide"`                  | Starts the sidebar of pages expanded, one row per page in a column the reader can widen.                                                                                                      |
+| `dpk-page`  | `name` (required)                          | The page's id: letters, digits, `_`, `-`; unique in the app. Targets and the hash use it.                                                                                                     |
+| `dpk-page`  | `label`                                    | The page's name in the sidebar of pages. Defaults to the content's name; the reader can rename it in place.                                                                                   |
+| the content | —                                          | Exactly one `dpk-view-*` or `dpk-board-*`. Its base JSON, slots and light DOM are exactly those of the view or board on its own; `storage-key` is ignored, since the draft is the app's.      |
+| `dpk-page`  | `panel`                                    | The page's side panel: `auto` (default), `open` or `none` ([dpk-panel-section](components/panel-section.md#the-owners-panel)).                                                                |
 
 A board inside a view is embedded; a board directly inside a page is the page. There is no
 attribute to switch between the two: what encloses it decides ([boards](boards/index.md)). The
-switcher follows document order.
+sidebar of pages follows document order.
 
 Give `dpk-app` the document's height as you would a view ([index.md](index.md#page-height)). The
 root element is `<dpk-app>`, not a view.
@@ -140,7 +144,7 @@ A page asks its questions as its content does on its own: a
 `<script type="application/json" data-dpk-grill>` child of the view or board, **after** its base
 JSON (the base data is the first JSON child; see [index.md](index.md#base-data)). The app gathers
 every page's questions, and those of its own `data-dpk-grill` child (for questions about the
-document as a whole), into the one questions panel in the app's review.
+document as a whole), into the one **Questions** section of the app's review.
 
 A page's question is qualified by its page like any of its targets: question `retry` of the
 `scope` page is `grill:retry@scope`, and its ref shows as `Q1@scope`. Within the page's markup,
@@ -166,7 +170,7 @@ adds three of its own, on `app:app`:
 | ------------- | ---------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `ADD_PAGE`    | `{ "page": "<id>", "kind": "view" \| "board", "content": "<name>", "label": "<label>" }` | Add `<dpk-page name="<id>" label="<label>">` whose content is `<dpk-view-<name>>` or `<dpk-board-<name>>`. Its base JSON is the content's empty base with the draft's actions on `@<id>` applied. |
 | `REMOVE_PAGE` | `{ "page": "<id>" }`                                                                     | Take that page out of the document, together with everything the draft says about it.                                                                                                             |
-| `RENAME_PAGE` | `{ "page": "<id>", "label": "<label>" }`                                                 | Set that page's own name, as the switcher's inline edit records it.                                                                                                                               |
+| `RENAME_PAGE` | `{ "page": "<id>", "label": "<label>" }`                                                 | Set that page's own name, as the sidebar's inline edit records it.                                                                                                                                |
 
 A page the reader adds shows at once and takes changes and comments like any other page; it lives
 in the draft until you write it into the HTML. Removing a page the draft added takes back the
@@ -189,12 +193,13 @@ vocabulary, with the `@<page>` removed.
 
 Each page owns a side panel on the right of its content. Its sections are the page's own
 `<dpk-panel-section slot="panel">` children, written beside the content, and the **Detail** of the
-element selected on a board or a view that has one (a Kanban card, a story of a story map). The header's settings gear
-opens the panel of the page shown on its **Settings** section; switching pages shows that page's
-panel, each with its own open state and section. `page.panelOpen`, `page.panelSection`,
+element selected on a board or a view that has one (a Kanban card, a story of a story map). Switching pages
+shows that page's panel, each with its own open state and section. The settings gear opens a dialog,
+not the panel; its categories include those of the page shown. `page.panelOpen`, `page.panelSection`,
 `page.openPanel(section?)`, `page.closePanel()` and the `dpk-panel-change` event are listed in
-[dpk-panel-section](components/panel-section.md#the-owners-panel). The review rail stays the app's,
-beside the panel.
+[dpk-panel-section](components/panel-section.md#the-owners-panel). The review is the app's, and
+shows as the **Review comments** and (while there are questions) **Questions** sections of the
+panel of the page shown; the **Activity log** opens in its own window beside the floating menu.
 
 ## Element API
 

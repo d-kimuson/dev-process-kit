@@ -40,17 +40,9 @@
       .page {
         width: 100%;
         max-width: 1180px;
-        margin: 0 auto 48px;
-        color: var(--dpk-ink);
+        margin: 0 auto;
       }
-      .page h1 {
-        font-size: 18px;
-      }
-      .page p {
-        font-size: 13px;
-        color: var(--dpk-ink-soft);
-      }
-      dpk-er-diagram {
+      .page dpk-board-er-diagram {
         --diagram-height: 900px;
       }
     </style>
@@ -68,7 +60,7 @@
           </script>
 
           <div class="page" slot="main">
-            <h1>ERD · 複数の境界づけられたコンテキストにまたがる複雑なスキーマ</h1>
+            <h2>ERD · 複数の境界づけられたコンテキストにまたがる複雑なスキーマ</h2>
             <p>
               Identity / Catalog / Ordering / Billing の 4
               コンテキストにまたがる、直前のリリースからの差分。自己参照・コンテキスト間参照と、テーブル／カラム制約の全種類を含む。

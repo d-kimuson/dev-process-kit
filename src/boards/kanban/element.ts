@@ -5,11 +5,13 @@ import type { SelectionBarAction, SelectionBarActionDetail } from '../../compone
 import type { ContextMenuGroup, ContextMenuRequest } from '../../core/context-menu/types';
 import type { ElementActionResult } from '../../core/element-actions';
 import type { PanelDetail } from '../../core/panel/host';
+import type { BoundSettingsSection } from '../../core/shell/contracts';
 import type { ActionTarget, CommentTargetOption, DraftAction } from '../../core/types';
 import type { CardDetailActions } from './card-detail';
 
 import { cardAtom } from '../../components/atoms/card';
 import { linkIcon, linkStyles } from '../../components/atoms/link';
+import { defaultMemberTone, initialOf, memberToneStyle } from '../../core/members';
 import { createEntityId, targetRef } from '../../core/target';
 import { copyText } from '../../lib/dom/clipboard';
 import { describeLink } from '../../lib/link-label';
@@ -20,14 +22,24 @@ import { allInColumn, bulkMoveActions, bulkTagActions, cardRange, tagCoverage, t
 import { kanbanMessages } from './messages';
 import {
   ADD_CARD,
+  ADD_CARD_BLOCKER,
+  ADD_MEMBER,
   allCards,
+  assigneeOf,
   cardKey,
+  DELETE_MEMBER,
   emptyKanbanData,
   findCard,
   isSamePosition,
+  memberRowsOf,
   MOVE_CARD,
+  openBlockersOf,
   parseKanbanData,
   reduceKanbanActions,
+  REMOVE_CARD_BLOCKER,
+  REORDER_MEMBER,
+  SET_MEMBER_NAME,
+  SET_MEMBER_TONE,
   visibleKanban,
   type KanbanCard,
   type KanbanColumn,
@@ -141,13 +153,6 @@ export class DpkBoardKanban extends BoardChromeBase<KanbanData, KanbanSelection>
     return allCards(this.items()).map((card) => card.tags);
   }
 
-  protected override statsText(): string {
-    const m = kanbanMessages(this.locale);
-    const total = allCards(this.items()).length;
-    const shown = allCards(this.#visible()).length;
-    return shown === total ? `${total} ${m.cards}` : `${shown} / ${total} ${m.cards}`;
-  }
-
   protected override isEmpty(): boolean {
     return this.items().columns.length === 0;
   }
@@ -164,18 +169,17 @@ export class DpkBoardKanban extends BoardChromeBase<KanbanData, KanbanSelection>
   protected override render(): TemplateResult {
     this.prepareRender();
     const m = this.chromeMessages;
-    const subject = this.subject ?? this.defaultSubject();
     return html`
       <dpk-dialog-panel
         class=${this.shellClass()}
         chrome=${this.panelChrome()}
+        header="none"
         ?maximizable=${this.frameControls}
         ?resizable=${this.frameControls}
-        heading=${this.heading ?? this.defaultHeading()}
-        subject=${subject === '' ? nothing : subject}
+        heading=${this.panelHeading()}
         @dpk-maximize-change=${() => this.closeComposer()}
       >
-        ${this.renderToolbarActionsSlot()} ${this.renderTagFilterRow()}
+        ${this.renderToolbar()}
         ${
           this.dataError !== null
             ? html`<p class="kanban-notice" role="alert">${m.dataError}<br />${this.dataError}</p>`
@@ -270,6 +274,13 @@ export class DpkBoardKanban extends BoardChromeBase<KanbanData, KanbanSelection>
 
   #renderCard(card: KanbanCard, m: ReturnType<typeof kanbanMessages>): TemplateResult {
     const picked = this.#bulk();
+    const data = this.items();
+    const assignee = assigneeOf(data, card);
+    const openBlockers = openBlockersOf(data, card);
+    const blockerKeys = card.blockedBy.map((id) => {
+      const blocker = findCard(data, id);
+      return blocker === undefined ? id : cardKey(blocker);
+    });
     const selected = picked.length > 0 ? picked.includes(card.id) : this.#isSelected('card', card.id);
     return html`
       <div class="kanban-card-slot">
@@ -300,17 +311,29 @@ export class DpkBoardKanban extends BoardChromeBase<KanbanData, KanbanSelection>
           </div>
           ${card.description === null ? nothing : html`<div class="dpk-card-text">${card.description}</div>`}
           ${
-            card.tags.length === 0 && card.assignee === null
+            card.tags.length === 0 && card.assignee === null && assignee === undefined && openBlockers === 0
               ? nothing
               : html`<div class="dpk-card-row kanban-card-meta">
                   ${card.tags.map((tag) => html`<span class="dpk-pill">${tag}</span>`)}
                   ${
-                    card.assignee === null
+                    openBlockers === 0
                       ? nothing
-                      : html`<span class="kanban-assignee"
-                          ><span class="dpk-avatar" aria-hidden="true">${Array.from(card.assignee)[0] ?? ''}</span
-                          >${card.assignee}</span
+                      : html`<span class="kanban-blocked" title=${m.blockedChipTitle(blockerKeys)}
+                          >${m.blockedChip(openBlockers)}</span
                         >`
+                  }
+                  ${
+                    assignee !== undefined
+                      ? html`<span class="kanban-assignee" style=${memberToneStyle(assignee.tone)}
+                          ><span class="dpk-avatar" aria-hidden="true">${initialOf(assignee.name)}</span
+                          >${assignee.name}</span
+                        >`
+                      : card.assignee === null
+                        ? nothing
+                        : html`<span class="kanban-assignee" style="--tone: var(--dpk-ink-faint)"
+                            ><span class="dpk-avatar" aria-hidden="true">${initialOf(card.assignee)}</span
+                            >${card.assignee}</span
+                          >`
                   }
                 </div>`
           }
@@ -351,15 +374,85 @@ export class DpkBoardKanban extends BoardChromeBase<KanbanData, KanbanSelection>
     return true;
   }
 
+  /**
+   * The members live in the page's settings, like the map's: a card names one
+   * and the field's link opens the section that keeps them.
+   */
+  protected override renderSettingsSections(): readonly BoundSettingsSection[] {
+    const m = kanbanMessages(this.locale);
+    return [
+      {
+        id: 'members',
+        label: m.membersSection,
+        render: () =>
+          html`<dpk-internal-kanban-settings-section
+            .rows=${memberRowsOf(this.items())}
+            .messages=${{
+              nameLabel: m.memberNameLabel,
+              newButton: m.newMemberButton,
+              emptyTitle: m.noMembersTitle,
+              emptyBody: m.noMembersBody,
+              share: m.memberShare,
+              toneLabel: m.toneLabel,
+              toneName: m.toneName,
+              moveUpAria: m.moveUpAria,
+              moveDownAria: m.moveDownAria,
+              deleteAria: m.deleteMemberAria,
+            }}
+            .actions=${{
+              add: () => this.#addMember(),
+              rename: (id: string, name: string) => this.#memberEdit(SET_MEMBER_NAME, id, { name }),
+              setTone: (id: string, tone: string) => this.#memberEdit(SET_MEMBER_TONE, id, { tone }),
+              reorder: (id: string, after: string | null) => this.#memberEdit(REORDER_MEMBER, id, { after }),
+              remove: (id: string) => this.#memberEdit(DELETE_MEMBER, id, {}),
+            }}
+          ></dpk-internal-kanban-settings-section>`,
+      },
+    ];
+  }
+
+  /** A new member at the end, with the next color of the palette. */
+  #addMember(): void {
+    const data = this.items();
+    const taken = [
+      ...data.columns.map((column) => column.id),
+      ...allCards(data).map((card) => card.id),
+      ...data.members.map((member) => member.id),
+    ];
+    const id = createEntityId('new-member', taken);
+    const m = kanbanMessages(this.locale);
+    this.dispatchElementAction(ADD_MEMBER, ['members'], {
+      id,
+      name: m.newMemberName,
+      tone: defaultMemberTone(data.members.length),
+    });
+    this.requestUpdate();
+  }
+
+  /** A member edit from the settings, recorded as the board's element action. */
+  #memberEdit(type: string, id: string, payload: Readonly<Record<string, unknown>>): boolean {
+    const accepted = this.dispatchElementAction(type, ['member', id], payload);
+    this.requestUpdate();
+    return accepted;
+  }
+
   protected override panelDetail(selection: KanbanSelection): PanelDetail | null {
     if (selection.kind !== 'card') return null;
     const card = findCard(this.items(), selection.id);
     if (card === undefined) return null;
     const m = kanbanMessages(this.locale);
-    const columns = this.items().columns;
     const actions: CardDetailActions = {
       edit: (type, payload) => this.#edit(type, card.id, payload),
       move: (column) => this.#move(card.id, { column, before: null }),
+      openMembers: () => this.openSettings('members'),
+      open: (id) => this.openSelection({ kind: 'card', id }),
+      // The same edge seen from either end: a dependent is recorded on the card that waits.
+      edge: (side, otherId, on) => {
+        const type = on ? ADD_CARD_BLOCKER : REMOVE_CARD_BLOCKER;
+        return side === 'blocker'
+          ? this.#edit(type, card.id, { blockerId: otherId })
+          : this.#edit(type, otherId, { blockerId: card.id });
+      },
     };
     return {
       key: card.id,
@@ -368,7 +461,7 @@ export class DpkBoardKanban extends BoardChromeBase<KanbanData, KanbanSelection>
       render: () =>
         html`<dpk-internal-kanban-card-detail
           .card=${card}
-          .columns=${columns}
+          .data=${this.items()}
           .messages=${m}
           .actions=${actions}
         ></dpk-internal-kanban-card-detail>`,

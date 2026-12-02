@@ -1,10 +1,10 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import type { DpkCommentPanel } from '../components/comment-panel';
 import type { DpkViewPlain } from '../views/plain/element';
 
 import { queryAllDeep } from '../lib/dom/deep';
+import { shownCommentPanelOf } from './layouts/review/element.testing';
 import { coreMessages } from './messages';
 import { changeLogScript, showChange } from './testing/change-notices';
 import '../index';
@@ -40,13 +40,26 @@ const mount = (questions: unknown = grill, attributes = '', log = ''): DpkViewPl
   return element as DpkViewPlain;
 };
 
+type Updating = HTMLElement & { readonly updateComplete: Promise<unknown> };
+
+const frameOf = (element: DpkViewPlain): Updating | null =>
+  element.shadowRoot?.querySelector<Updating>('dpk-internal-layout-panel') ?? null;
+
+const reviewOf = (element: DpkViewPlain): Updating | null =>
+  frameOf(element)?.shadowRoot?.querySelector<Updating>('dpk-internal-layout-review') ?? null;
+
 const settle = async (element: DpkViewPlain): Promise<void> => {
   await element.api.ready;
   for (let i = 0; i < 3; i += 1) {
     await element.updateComplete;
+    await frameOf(element)?.updateComplete;
+    await reviewOf(element)?.updateComplete;
     await Promise.resolve();
   }
 };
+
+/** The questions the side panel shows, or `null` while it shows none. */
+const questions = (element: DpkViewPlain): ShadowRoot | null => reviewOf(element)?.shadowRoot ?? null;
 
 const root = (element: DpkViewPlain): ShadowRoot => {
   if (!element.shadowRoot) throw new Error('no shadow root');
@@ -82,16 +95,16 @@ describe('questions on any template', () => {
     expect(queryAllDeep(element, '[data-dpk-badge-gutter]')).toEqual([]);
   });
 
-  it('opens the questions in the review in place of the comment panel, which keeps its draft', async () => {
+  it('opens the questions as a section of the side panel, in place of the comment panel', async () => {
     const element = mount();
     await settle(element);
     toggle(element, 'questions')?.click();
     await settle(element);
-    const review = root(element).querySelector('#dpk-review');
+    const review = questions(element);
     expect(element.notesOpen).toBe(true);
-    expect(review?.getAttribute('data-section')).toBe('questions');
+    expect(element.panelSection).toBe('questions');
     expect(review?.querySelector('.dpk-grill')).not.toBeNull();
-    expect(review?.querySelector('dpk-comment-panel')).not.toBeNull();
+    expect(frameOf(element)?.shadowRoot?.querySelector('dpk-comment-panel')).toBeNull();
     expect(toggle(element, 'questions')?.getAttribute('aria-pressed')).toBe('true');
     expect(review?.querySelector('[data-question="retry"] .dpk-grill-heading')?.getAttribute('aria-expanded')).toBe(
       'true',
@@ -105,13 +118,35 @@ describe('questions on any template', () => {
     ).toEqual([messages.grillRoundOption(messages.grillCurrentRound, 2), messages.grillRoundOption('v1', 1)]);
   });
 
+  it('keeps a comment half written in the comment panel while the panel shows the questions', async () => {
+    const element = mount();
+    await settle(element);
+    toggle(element, 'comments')?.click();
+    await settle(element);
+    const typed = (await shownCommentPanelOf(element)).querySelector<HTMLTextAreaElement>('.composer textarea');
+    if (!typed) throw new Error('no composer');
+    typed.focus();
+    typed.value = 'Half written';
+    typed.dispatchEvent(new Event('input', { bubbles: true, composed: true }));
+    toggle(element, 'questions')?.click();
+    await settle(element);
+    toggle(element, 'comments')?.click();
+    await settle(element);
+    const area = (await shownCommentPanelOf(element)).querySelector<HTMLTextAreaElement>('.composer textarea');
+    area?.focus();
+    await settle(element);
+    expect(area?.value).toBe('Half written');
+  });
+
   it('opens from notes="questions", and falls back to the comments without questions', async () => {
     const asked = mount(grill, 'notes="questions" notes-open');
     await settle(asked);
-    expect(root(asked).querySelector('#dpk-review')?.getAttribute('data-section')).toBe('questions');
+    expect(asked.notesOpen).toBe(true);
+    expect(asked.panelSection).toBe('questions');
     const silent = mount(null, 'notes="questions" notes-open');
     await settle(silent);
-    expect(root(silent).querySelector('#dpk-review')?.getAttribute('data-section')).toBe('comments');
+    expect(silent.notesOpen).toBe(true);
+    expect(silent.panelSection).toBe('comments');
   });
 
   it('records a picked option as an answer, advances to the next question, and keeps one answer each', async () => {
@@ -120,7 +155,7 @@ describe('questions on any template', () => {
     toggle(element, 'questions')?.click();
     await settle(element);
     const pick = (id: string): void => {
-      const input = root(element).querySelector<HTMLInputElement>(`[data-choice="${id}"] input`);
+      const input = questions(element)?.querySelector<HTMLInputElement>(`[data-choice="${id}"] input`);
       if (!input) throw new Error(`no choice ${id}`);
       input.checked = true;
       input.dispatchEvent(new Event('change'));
@@ -131,10 +166,10 @@ describe('questions on any template', () => {
     expect(toggle(element, 'questions')?.querySelector('.dpk-review-badge')?.textContent).toBe('1/2');
     expect(toggle(element, 'changes')?.querySelector('.dpk-review-badge')).toBeNull();
     expect(
-      root(element).querySelector('[data-question="notify"] .dpk-grill-heading')?.getAttribute('aria-expanded'),
+      questions(element)?.querySelector('[data-question="notify"] .dpk-grill-heading')?.getAttribute('aria-expanded'),
     ).toBe('true');
 
-    root(element).querySelector<HTMLButtonElement>('[data-question="retry"] .dpk-grill-heading')?.click();
+    questions(element)?.querySelector<HTMLButtonElement>('[data-question="retry"] .dpk-grill-heading')?.click();
     await settle(element);
     pick('lookup');
     await settle(element);
@@ -149,7 +184,7 @@ describe('questions on any template', () => {
     element.api.comment('page:plain', 'Looks fine');
     toggle(element, 'questions')?.click();
     await settle(element);
-    expect(root(element).querySelector('.dpk-grill-footer .dpk-dock-actions button')).not.toBeNull();
+    expect(questions(element)?.querySelector('.dpk-grill-footer .dpk-dock-actions button')).not.toBeNull();
     expect(root(element).querySelector('.dpk-overlay > .dpk-dock')).toBeNull();
   });
 
@@ -163,7 +198,7 @@ describe('questions on any template', () => {
     await settle(element);
     expect(element.notesOpen).toBe(true);
     expect(
-      root(element).querySelector('[data-question="notify"] .dpk-grill-heading')?.getAttribute('aria-expanded'),
+      questions(element)?.querySelector('[data-question="notify"] .dpk-grill-heading')?.getAttribute('aria-expanded'),
     ).toBe('true');
     expect(queryAllDeep(element, '.dpk-grill-badge')[1]?.getAttribute('aria-pressed')).toBe('true');
   });
@@ -198,7 +233,7 @@ describe('questions on any template', () => {
     expect(element.notesOpen).toBe(true);
     expect(shown?.getAttribute('data-question')).toBe('notify');
     expect(
-      root(element).querySelector('[data-question="notify"] .dpk-grill-heading')?.getAttribute('aria-expanded'),
+      questions(element)?.querySelector('[data-question="notify"] .dpk-grill-heading')?.getAttribute('aria-expanded'),
     ).toBe('true');
   });
 
@@ -206,8 +241,10 @@ describe('questions on any template', () => {
     const element = mount();
     await settle(element);
     expect(element.api.comment('grill:notify', 'Ask the seller too').ok).toBe(true);
-    const panel = root(element).querySelector('dpk-comment-panel') as DpkCommentPanel;
-    expect(panel).not.toBeNull();
+    element.notesOpen = true;
+    await settle(element);
+    const panel = await shownCommentPanelOf(element);
+    expect(panel.querySelectorAll('.groups .item')).toHaveLength(1);
     expect(element.api.exportBrief()).toContain('grill:notify');
   });
 
@@ -222,7 +259,7 @@ describe('questions on any template', () => {
     const element = document.querySelector('dpk-view-plain');
     if (!(element instanceof HTMLElement)) throw new Error('element did not upgrade');
     await settle(element as DpkViewPlain);
-    expect(root(element as DpkViewPlain).querySelector('.dpk-header h1')?.textContent).toBe('Cancel orders');
+    expect(root(element as DpkViewPlain).querySelector('.dpk-title-bar h1')?.textContent).toBe('Cancel orders');
     expect(toggle(element as DpkViewPlain, 'questions')?.querySelector('.dpk-review-badge')?.textContent).toBe('0/2');
   });
 
@@ -231,7 +268,7 @@ describe('questions on any template', () => {
     await settle(element);
     const banner = root(element).querySelector('.dpk-banner');
     expect(banner?.textContent).toContain(messages.grillError);
-    expect(root(element).querySelector('.dpk-header h1')?.textContent).toBe('Cancel orders');
+    expect(root(element).querySelector('.dpk-title-bar h1')?.textContent).toBe('Cancel orders');
     expect(toggle(element, 'questions')).toBeNull();
   });
 });

@@ -2,7 +2,7 @@
 
 ## Status
 
-accepted
+accepted. Partly superseded by [ADR: No fixed header; the review comments are part of the side panel](20261202_no-fixed-header.md): the review comments and the questions are now sections of the panel (the activity log keeps its own window), and the sections are entries of one menu button in the floating menu instead of a button each in the header.
 
 Replaces the `aside` slot of a view, which stays as a deprecated alias. Adds to [ADR: A shared selection action bar, lifted into the top layer](20261023_selection-bar.md) and [ADR: The screen's chrome is a fixed header row and a floating menu](20261029_fixed-header-with-floating-menu.md); neither is superseded.
 

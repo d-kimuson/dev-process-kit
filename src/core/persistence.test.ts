@@ -31,6 +31,18 @@ describe('WebStorageDraftStorage', () => {
     expect(drafts.load('k', 'tiny')).toEqual([action('one')]);
   });
 
+  it('loads a comment written before comments carried a quote', () => {
+    const old = {
+      id: 'a1',
+      type: 'comment',
+      target: { type: 'page', id: 'plain' },
+      payload: { body: 'looks fine' },
+      createdAt: '2026-01-01T00:00:00.000Z',
+    };
+    const { storage } = fakeStorage(JSON.stringify({ v: 1, template: 'tiny', actions: [old] }));
+    expect(new WebStorageDraftStorage(storage).load('k', 'tiny')).toEqual([old]);
+  });
+
   it('returns an empty draft when the stored value is not JSON', () => {
     const { storage } = fakeStorage('{not json');
     expect(new WebStorageDraftStorage(storage).load('k', 'tiny')).toEqual([]);

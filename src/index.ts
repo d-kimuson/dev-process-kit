@@ -95,6 +95,7 @@ export type {
 } from './boards/index';
 export { DpkApp, defineAppElement } from './app/index';
 export { DpkPage, definePageElement } from './page/index';
+export { DpkPlain, definePlainRootElement } from './plain/index';
 export type {
   ActionDescriptor,
   ActionSpec,

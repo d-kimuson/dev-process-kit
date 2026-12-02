@@ -269,10 +269,11 @@ export class DpkDiff extends LitElement {
     this.#commentPopover.open(ref, anchor, label);
   }
 
-  #submitComment(target: string, body: string): boolean {
+  /** There is no board here: an enclosing view saves the comment, cancelling the event once it has. */
+  #submitComment(target: string, body: string, quote?: string): boolean {
     return !this.dispatchEvent(
       new CustomEvent('dpk-comment-submit', {
-        detail: { target, body },
+        detail: quote === undefined ? { target, body } : { target, body, quote },
         bubbles: true,
         composed: true,
         cancelable: true,
@@ -427,7 +428,7 @@ export class DpkDiff extends LitElement {
       ${this.#commentPopover.render({
         locale: this.#i18n.locale,
         errorMessage: m.sendFailed,
-        submit: (target, body) => this.#submitComment(target, body),
+        submit: (target, body, quote) => this.#submitComment(target, body, quote),
       })}
     `;
   }

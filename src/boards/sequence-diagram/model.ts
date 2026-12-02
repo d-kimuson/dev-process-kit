@@ -2,6 +2,10 @@ import * as v from 'valibot';
 
 export type MessageStyle = 'request' | 'response' | 'async';
 export type FragmentOperator = 'alt' | 'opt' | 'loop' | 'par';
+export type MessageTone = (typeof MESSAGE_TONES)[number];
+
+/** The palette hues a message can be marked with; the same names as a diagram node's `tone`. */
+export const MESSAGE_TONES = ['accent', 'blue', 'green', 'amber', 'violet', 'danger'] as const;
 
 export type SequenceMessage = {
   readonly kind: 'message';
@@ -10,6 +14,8 @@ export type SequenceMessage = {
   readonly to: string;
   readonly title: string;
   readonly style: MessageStyle;
+  /** Marks the message as a point of the discussion; the unmarked messages step back. */
+  readonly tone: MessageTone | null;
   readonly tags: readonly string[];
   readonly guard: string | null;
   readonly detail: string | null;
@@ -55,6 +61,7 @@ const messageSchema = v.strictObject({
   to: v.pipe(v.string(), v.minLength(1)),
   title: v.pipe(v.string(), v.minLength(1)),
   style: v.optional(v.picklist(['request', 'response', 'async']), 'request'),
+  tone: v.optional(v.picklist(MESSAGE_TONES)),
   tags: v.optional(v.array(v.string()), []),
   guard: v.optional(v.string()),
   detail: v.optional(v.string()),
@@ -118,6 +125,7 @@ const parseItems = (
         to: item.to,
         title: item.title,
         style: item.style,
+        tone: item.tone ?? null,
         tags: item.tags,
         guard: item.guard ?? null,
         detail: item.detail ?? null,
@@ -201,6 +209,8 @@ export type MessageRow = {
   readonly message: SequenceMessage;
   readonly y: number;
   readonly depth: number;
+  /** How many lines the label is expected to wrap to; the row is that much taller. */
+  readonly lines: number;
 };
 
 export type FrameBox = {
@@ -239,6 +249,26 @@ const SELF_ROW_HEIGHT = 86;
 const FRAME_HEADER = 31;
 const BRANCH_ROW = 32;
 const FOLD_ROW = 40;
+const LABEL_LINE = 17;
+
+/** Where a message label sits: over the line between the two lifelines, or beside a self-message. */
+export const messageLabelBox = (from: number, to: number): { readonly left: number; readonly width: number } =>
+  from === to ? { left: from + 12, width: 175 } : { left: Math.min(from, to) + 14, width: Math.abs(to - from) - 28 };
+
+/** Padding, border, the number chip and its gap: the label width the title cannot use. */
+const LABEL_CHROME = 40;
+
+/**
+ * The lines a title wraps to at the label font (12.5px): a wide glyph takes a full em,
+ * anything else about 0.6em. An estimate only reserves the row; the label itself grows
+ * upwards from its line, so a miss never covers the arrow.
+ */
+export const estimateLabelLines = (title: string, width: number): number => {
+  const room = Math.max(40, width - LABEL_CHROME);
+  let used = 0;
+  for (const char of title) used += (char.codePointAt(0) ?? 0) >= 0x2e80 ? 12.5 : 7.4;
+  return Math.max(1, Math.ceil(used / room));
+};
 
 export type SequenceLayoutOptions = {
   readonly topMargin?: number;
@@ -269,8 +299,11 @@ export const layoutSequence = (
   const walk = (entries: readonly SequenceItem[], depth: number): void => {
     for (const entry of entries) {
       if (entry.kind === 'message') {
-        rows.push({ message: entry, y: y + 29, depth });
-        y += entry.from === entry.to ? SELF_ROW_HEIGHT : ROW_HEIGHT;
+        const box = messageLabelBox(x.get(entry.from) ?? 0, x.get(entry.to) ?? 0);
+        const lines = estimateLabelLines(entry.title, box.width);
+        const extra = (lines - 1) * LABEL_LINE;
+        rows.push({ message: entry, y: y + 29 + extra, depth, lines });
+        y += (entry.from === entry.to ? SELF_ROW_HEIGHT : ROW_HEIGHT) + extra;
         continue;
       }
       const frameX = 22 + depth * 13;
@@ -278,7 +311,7 @@ export const layoutSequence = (
       const frameWidth = width - 44 - depth * 26;
       y += FRAME_HEADER;
       if (entry.collapsed) {
-        folds.push({ fragment: entry, x: frameX, y: y + 6, width: frameWidth });
+        folds.push({ fragment: entry, x: frameX + 12, y: y + 6, width: frameWidth - 24 });
         y += FOLD_ROW;
       } else {
         entry.branches.forEach((branch, index) => {

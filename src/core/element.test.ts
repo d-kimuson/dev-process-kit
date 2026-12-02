@@ -9,6 +9,8 @@ import { prototypeDefinitionFor } from '../views/prototype/definition';
 import { DpkViewPrototype } from '../views/prototype/element';
 import { prototypeMessages } from '../views/prototype/messages';
 import { COMMENT_ACTION } from './action';
+import { shownCommentPanelOf, shownLogOf } from './layouts/review/element.testing';
+import { shownSettingsOf } from './layouts/settings/element.testing';
 import { sidebarMessages } from './layouts/sidebar/messages';
 import { DEFAULT_SIDEBAR_LAYOUT, FOLD_BUTTON, SIDEBAR_WIDTH, type SidebarLayout } from './layouts/sidebar/model';
 import { coreMessages } from './messages';
@@ -205,7 +207,7 @@ describe('<dpk-view-prototype>', () => {
     });
   });
 
-  it('dispatches draft actions and re-renders the review rail', async () => {
+  it('dispatches draft actions and re-renders the review in the side panel', async () => {
     const el = mount();
     await settle(el);
     el.api.dispatch({
@@ -217,8 +219,8 @@ describe('<dpk-view-prototype>', () => {
     expect(el.api.state.activities[0]?.stories[0]?.steps[0]?.name).toBe('LP');
     el.shadowRoot?.querySelector<HTMLElement>('.dpk-review-toggle[data-section="changes"]')?.click();
     await settle(el);
-    const panel = el.shadowRoot?.querySelector('dpk-comment-panel');
-    expect(panel?.shadowRoot?.querySelectorAll('.item')).toHaveLength(1);
+    expect(el.logOpen).toBe(true);
+    expect((await shownLogOf(el)).querySelectorAll('.item')).toHaveLength(1);
   });
 
   it('navigates from `data-dpk-navigate` clicks inside preview content', async () => {
@@ -237,8 +239,8 @@ describe('<dpk-view-prototype>', () => {
     await settle(el);
     el.requestComment('page:prototype');
     await settle(el);
-    const panel = el.shadowRoot?.querySelector('dpk-comment-panel') as DpkCommentPanel | null;
-    const composer = panel?.shadowRoot;
+    const composer = await shownCommentPanelOf(el);
+    const panel = composer.host as DpkCommentPanel;
 
     const submit = async (text: string): Promise<void> => {
       const area = composer?.querySelector('textarea');
@@ -265,25 +267,39 @@ describe('<dpk-view-prototype>', () => {
     expect(el.api.comments[1]?.target).toEqual({ type: 'step', id: 'onboarding.account.landing' });
   });
 
-  it('floats the review in a popover outside the page body, so the main column keeps its width', async () => {
+  it('floats the activity log in a popover outside the page body, so the main column keeps its width', async () => {
     const el = mount();
     await settle(el);
-    const review = el.shadowRoot?.querySelector('#dpk-review');
-    expect(review?.getAttribute('popover')).toBe('manual');
-    expect(review?.closest('.dpk-body')).toBeNull();
-    expect(review?.querySelector('dpk-comment-panel')).not.toBeNull();
-    expect(el.shadowRoot?.querySelector('.dpk-review-toggle')?.getAttribute('aria-controls')).toBe('dpk-review');
+    const log = el.shadowRoot?.querySelector('#dpk-log');
+    expect(log?.getAttribute('popover')).toBe('manual');
+    expect(log?.closest('.dpk-body')).toBeNull();
+    expect((await shownLogOf(el)).host.localName).toBe('dpk-comment-panel');
+    expect(
+      el.shadowRoot?.querySelector('.dpk-review-toggle[data-section="changes"]')?.getAttribute('aria-controls'),
+    ).toBe('dpk-log');
   });
 
-  it('names each button of the floating menu in a label shown on hover, the header holding the settings gear', async () => {
+  it('draws the review in the side panel, outside the page body, so the main column keeps its width', async () => {
+    const el = mount();
+    await settle(el);
+    el.shadowRoot?.querySelector<HTMLElement>('.dpk-review-toggle[data-section="comments"]')?.click();
+    await settle(el);
+    const frame = el.shadowRoot?.querySelector('dpk-internal-layout-panel');
+    expect(frame?.closest('.dpk-body')).toBeNull();
+    expect((await shownCommentPanelOf(el)).host.localName).toBe('dpk-comment-panel');
+  });
+
+  it('names each button of the floating menu in a label shown on hover, the menu holding the settings gear', async () => {
     const el = mount();
     await settle(el);
     const messages = coreMessages('en');
-    const header = el.shadowRoot?.querySelector('.dpk-header');
-    expect(header?.querySelector('.dpk-settings-trigger')).not.toBeNull();
-    expect(header?.querySelector('.dpk-header-tools .dpk-lang-select')).not.toBeNull();
-    expect(header?.querySelector('.dpk-header-tools .dpk-theme-toggle')).not.toBeNull();
+    expect(el.shadowRoot?.querySelector('.dpk-header')).toBeNull();
     const menu = el.shadowRoot?.querySelector('.dpk-floating-menu');
+    // The gear is always there: the settings dialog holds the page's own settings.
+    expect(menu?.querySelector('.dpk-settings-trigger')).not.toBeNull();
+    // The theme sits in the menu; the language is picked in the settings, so the menu has no toggle for it.
+    expect(menu?.querySelector('.dpk-lang-toggle')).toBeNull();
+    expect(menu?.querySelector('.dpk-theme-toggle')).not.toBeNull();
     expect(
       [...(menu?.querySelectorAll('[data-tooltip]') ?? [])].map((button) => button.getAttribute('data-tooltip')),
     ).toEqual([
@@ -291,8 +307,11 @@ describe('<dpk-view-prototype>', () => {
       messages.undo,
       messages.redo,
       messages.checkModeOff,
+      messages.elementCommentOff,
       messages.reviewComments,
       messages.reviewChanges,
+      messages.settings,
+      messages.useDarkTheme,
     ]);
     expect(menu?.querySelector('.dpk-review-toggle')?.hasAttribute('title')).toBe(false);
   });
@@ -302,28 +321,45 @@ describe('<dpk-view-prototype>', () => {
     await settle(el);
     const toggle = (section: string) =>
       el.shadowRoot?.querySelector<HTMLElement>(`.dpk-review-toggle[data-section="${section}"]`) ?? null;
-    const panel = () => el.shadowRoot?.querySelector('dpk-comment-panel') as DpkCommentPanel;
+    const panel = async () => (await shownCommentPanelOf(el)).host as DpkCommentPanel;
     expect(el.notesOpen).toBe(false);
+    expect(el.logOpen).toBe(false);
     expect(toggle('changes')?.getAttribute('aria-pressed')).toBe('false');
     expect(toggle('comments')?.getAttribute('aria-pressed')).toBe('false');
 
     toggle('changes')?.click();
     await settle(el);
-    expect(el.notesOpen).toBe(true);
+    expect(el.logOpen).toBe(true);
+    expect(el.notesOpen).toBe(false);
     expect(toggle('changes')?.getAttribute('aria-pressed')).toBe('true');
-    expect(panel().section).toBe('changes');
+    expect(((await shownLogOf(el)).host as DpkCommentPanel).section).toBe('changes');
+
+    toggle('changes')?.click();
+    await settle(el);
+    expect(el.logOpen).toBe(false);
+    expect(toggle('changes')?.getAttribute('aria-pressed')).toBe('false');
 
     toggle('comments')?.click();
     await settle(el);
     expect(el.notesOpen).toBe(true);
-    expect(toggle('changes')?.getAttribute('aria-pressed')).toBe('false');
     expect(toggle('comments')?.getAttribute('aria-pressed')).toBe('true');
-    expect(panel().section).toBe('comments');
+    expect((await panel()).section).toBe('comments');
+    expect(el.panelSection).toBe('comments');
 
     toggle('comments')?.click();
     await settle(el);
     expect(el.notesOpen).toBe(false);
     expect(toggle('comments')?.getAttribute('aria-pressed')).toBe('false');
+  });
+
+  it('lists the review comments in the side panel under its section switch alone, with no heading of their own', async () => {
+    const el = mount();
+    await settle(el);
+    el.notesOpen = true;
+    await settle(el);
+    const comments = await shownCommentPanelOf(el);
+    expect(comments.querySelector('header h2')).toBeNull();
+    expect((await shownLogOf(el)).querySelector('header h2')?.textContent).toBe(panelMessages('en').changesHeading);
   });
 
   it('counts the changes and the review comments of the draft apart on their toggles', async () => {
@@ -348,7 +384,8 @@ describe('<dpk-view-prototype>', () => {
     await settle(el);
     el.requestComment('page:prototype');
     await settle(el);
-    const panel = el.shadowRoot?.querySelector('dpk-comment-panel') as DpkCommentPanel;
+    const panel = (await shownCommentPanelOf(el)).host as DpkCommentPanel;
+    expect(el.panelSection).toBe('comments');
     expect(panel.section).toBe('comments');
   });
 
@@ -469,8 +506,9 @@ describe('<dpk-view-prototype>', () => {
 });
 
 describe('color scheme', () => {
+  /** The theme toggle of the floating menu, which is where the reader flips it. */
   const toggle = (el: DpkViewPrototype): HTMLButtonElement =>
-    el.shadowRoot?.querySelector('.dpk-header-tools .dpk-theme-toggle') as HTMLButtonElement;
+    el.shadowRoot?.querySelector('.dpk-floating-menu .dpk-theme-toggle') as HTMLButtonElement;
 
   beforeEach(() => {
     window.location.hash = '';
@@ -478,7 +516,7 @@ describe('color scheme', () => {
     delete document.documentElement.dataset['theme'];
   });
 
-  it('follows the environment and flips with the header theme toggle', async () => {
+  it('follows the environment and flips with the theme toggle of the floating menu', async () => {
     const el = mount();
     await settle(el);
     expect(el.dataset['theme']).toBe('light');
@@ -521,7 +559,7 @@ describe('editing a review comment', () => {
     return document.querySelector('dpk-view-prototype') as DpkViewPrototype;
   };
   const panelOf = async (el: DpkViewPrototype): Promise<DpkCommentPanel> => {
-    const panel = el.shadowRoot?.querySelector('dpk-comment-panel') as DpkCommentPanel;
+    const panel = (await shownCommentPanelOf(el)).host as DpkCommentPanel;
     await panel.updateComplete;
     return panel;
   };
@@ -532,7 +570,7 @@ describe('editing a review comment', () => {
     localStorage.clear();
   });
 
-  it('rewrites a comment from the review rail, and the new text survives a reload', async () => {
+  it('rewrites a comment from the review in the side panel, and the new text survives a reload', async () => {
     const el = mountStored();
     await settle(el);
     const posted = el.api.comment('step:landing', 'first thought');
@@ -821,7 +859,7 @@ describe('sidebar collapse', () => {
     await settleAll(el);
     await frame.updateComplete;
     const tabs = Array.from(frame.shadowRoot!.querySelectorAll<HTMLElement>('[role="tab"]'));
-    expect(tabs.map((tab) => tab.textContent?.trim())).toEqual(['Notes', 'Settings']);
+    expect(tabs.map((tab) => tab.textContent?.trim())).toEqual(['Notes', coreMessages('en').reviewComments]);
     expect(aside.hasAttribute('data-dpk-panel-active')).toBe(true);
   });
 
@@ -850,30 +888,22 @@ describe('sidebar collapse', () => {
 });
 
 describe('language', () => {
-  const trigger = (el: DpkViewPrototype): HTMLButtonElement =>
-    el.shadowRoot?.querySelector('.dpk-header-tools .dpk-lang-select') as HTMLButtonElement;
-  const currentLocale = async (el: DpkViewPrototype): Promise<string> => {
-    trigger(el).click();
-    await settle(el);
-    const selected = el.shadowRoot?.querySelector<HTMLElement>(
-      '[data-dpk-select] [role="option"][aria-selected="true"]',
-    );
-    const value = selected?.getAttribute('data-value') ?? '';
-    trigger(el).click();
-    await settle(el);
-    return value;
-  };
+  const currentLocale = (el: DpkViewPrototype): string => el.locale;
+  /** Picks the locale from the language select of the settings, which is where the reader picks the page's language. */
   const pick = async (el: DpkViewPrototype, locale: string): Promise<void> => {
-    trigger(el).click();
+    el.openSettings();
     await settle(el);
-    el.shadowRoot?.querySelector<HTMLElement>(`[role="option"][data-value="${locale}"]`)?.click();
+    const settings = await shownSettingsOf(el);
+    settings.querySelector<HTMLButtonElement>('.dpk-lang-select')?.click();
+    await settle(el);
+    const option = (await shownSettingsOf(el)).querySelector<HTMLElement>(
+      `.dpk-rich-select-option[data-value="${locale}"]`,
+    );
+    if (option === null) throw new Error(`no ${locale} option`);
+    option.click();
     await settle(el);
   };
-  const railText = async (el: DpkViewPrototype): Promise<string> => {
-    const panel = el.shadowRoot?.querySelector('dpk-comment-panel') as DpkCommentPanel;
-    await panel.updateComplete;
-    return panel.shadowRoot?.textContent ?? '';
-  };
+  const railText = async (el: DpkViewPrototype): Promise<string> => (await shownLogOf(el)).textContent ?? '';
 
   beforeEach(() => {
     window.location.hash = '';
@@ -888,12 +918,12 @@ describe('language', () => {
     el.api.dispatch({ type: 'SET_STEP_NAME', target: 'landing', payload: { name: 'LP' } });
     el.shadowRoot?.querySelector<HTMLElement>('.dpk-review-toggle[data-section="changes"]')?.click();
     await settle(el);
-    expect(await currentLocale(el)).toBe('ja');
+    expect(currentLocale(el)).toBe('ja');
     expect(await railText(el)).toContain(prototypeMessages('ja').renameStep);
 
     await pick(el, 'en');
     expect(el.getAttribute('lang')).toBe('en');
-    expect(await currentLocale(el)).toBe('en');
+    expect(currentLocale(el)).toBe('en');
     const rail = await railText(el);
     expect(rail).toContain(panelMessages('en').copy);
     expect(rail).toContain(prototypeMessages('en').renameStep);
@@ -903,7 +933,7 @@ describe('language', () => {
   it("gives the author's own lang back when the reader picks the page language again", async () => {
     const el = mount('', 'lang="ja-JP"');
     await settle(el);
-    expect(await currentLocale(el)).toBe('ja');
+    expect(currentLocale(el)).toBe('ja');
 
     await pick(el, 'en');
     expect(el.getAttribute('lang')).toBe('en');
@@ -915,9 +945,11 @@ describe('language', () => {
 });
 
 describe('send to Claude', () => {
-  const sendButton = (el: DpkViewPrototype): HTMLButtonElement | undefined => {
-    const panel = el.shadowRoot?.querySelector('dpk-comment-panel') as DpkCommentPanel;
-    return Array.from(panel.shadowRoot?.querySelectorAll('button') ?? []).find(
+  /** The "Send to Claude" of the review comments, which it opens in the side panel. */
+  const sendButton = async (el: DpkViewPrototype): Promise<HTMLButtonElement | undefined> => {
+    el.notesOpen = true;
+    await flush(el);
+    return Array.from((await shownCommentPanelOf(el)).querySelectorAll('button')).find(
       (button) => button.textContent?.trim() === panelMessages('en').sendToClaude,
     );
   };
@@ -925,8 +957,7 @@ describe('send to Claude', () => {
     for (let i = 0; i < 4; i += 1) {
       await new Promise((resolve) => setTimeout(resolve, 0));
       await settle(el);
-      const panel = el.shadowRoot?.querySelector('dpk-comment-panel') as DpkCommentPanel | null;
-      await panel?.updateComplete;
+      if (el.notesOpen) await shownCommentPanelOf(el);
     }
   };
 
@@ -939,7 +970,7 @@ describe('send to Claude', () => {
   it('keeps only the copy buttons outside a Claude Artifact', async () => {
     const el = mount();
     await flush(el);
-    expect(sendButton(el)).toBeUndefined();
+    expect(await sendButton(el)).toBeUndefined();
   });
 
   it('posts the brief as a comment sent to Claude, pinned to the template element', async () => {
@@ -952,7 +983,7 @@ describe('send to Claude', () => {
     await flush(el);
     el.api.comment('page:prototype', 'looks good');
     await flush(el);
-    sendButton(el)?.click();
+    (await sendButton(el))?.click();
     await flush(el);
 
     expect(anchorFor).toHaveBeenCalledWith(el);

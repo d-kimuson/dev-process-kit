@@ -1,6 +1,8 @@
 import { LitElement, css, html, type CSSResultGroup } from 'lit';
 
 import { tokens } from '../../core/theme';
+import { watchShortenedLabels } from '../../core/tooltip/watch';
+import { defineTooltip } from '../tooltip/index';
 
 export class DpkDiagramEdge extends LitElement {
   static override styles: CSSResultGroup = [
@@ -80,6 +82,22 @@ export class DpkDiagramEdge extends LitElement {
       }
     `,
   ];
+
+  /** Releases the label tooltips this chip listens for; see `watchShortenedLabels`. */
+  #stopLabels: (() => void) | null = null;
+
+  override connectedCallback(): void {
+    super.connectedCallback();
+    defineTooltip();
+    this.#stopLabels?.();
+    this.#stopLabels = watchShortenedLabels(this);
+  }
+
+  override disconnectedCallback(): void {
+    super.disconnectedCallback();
+    this.#stopLabels?.();
+    this.#stopLabels = null;
+  }
 
   protected override render(): unknown {
     return html`<span><slot></slot></span>`;

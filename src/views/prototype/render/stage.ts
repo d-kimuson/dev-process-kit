@@ -38,6 +38,7 @@ import { renderActionsMenu, renderActionsToggle, type ActionsMenuView } from './
 import { renderBrowser, type BrowserFrame } from './browser';
 import { renderDemoControls, type DemoControls } from './demo-controls';
 import { frameStyle, type FrameWindow } from './frame-size';
+import { renderSheet, type SheetFrame } from './sheet';
 import {
   renderUiCommentHint,
   renderUiCommentLayer,
@@ -70,6 +71,8 @@ export type StageOptions = {
   readonly uiComment: UiCommentView;
   readonly uiNotes: UiNotesView;
   readonly actions: ActionsMenuView;
+  /** A sheet preview's grid and selection, by preview id; `null` until its table has been read. */
+  readonly sheet: (previewId: string) => SheetFrame | null;
   readonly canvasEvents: {
     readonly click: (event: MouseEvent) => void;
     readonly pointermove: (event: PointerEvent) => void;
@@ -226,6 +229,8 @@ export const renderStage = (
                           pane.preview,
                           options.hasPreviewContent(pane.preview.id),
                           options.previewUrls,
+                          null,
+                          options.sheet(pane.preview.id),
                         )}
                       </div>`,
                   )}
@@ -238,6 +243,7 @@ export const renderStage = (
                     options.hasPreviewContent(preview.id),
                     options.previewUrls,
                     frameWindow,
+                    options.sheet(preview.id),
                   ),
                 )
         }
@@ -365,6 +371,8 @@ export const renderFrame = (
   hasContent: boolean,
   previewUrls: ReadonlyMap<string, string>,
   frameWindow: FrameWindow | null = null,
+  /** A sheet's grid: the letters, numbers, formula bar and selection drawn around the author's table. */
+  sheet: SheetFrame | null = null,
 ): TemplateResult => {
   return html`
     <figure
@@ -387,15 +395,19 @@ export const renderFrame = (
             : nothing
       }
       <div class="viewport">
-        ${preview.kind === 'native' ? renderStatusBar() : nothing}
-        <slot name=${`preview:${preview.id}`}></slot>
         ${
-          hasContent
-            ? nothing
-            : html`<div class="frame-placeholder">
-                <span class="dpk-label">light dom preview</span>
-                <code>&lt;div slot="preview" data-preview-id="${preview.id}"&gt;</code>
-              </div>`
+          preview.kind === 'sheet'
+            ? renderSheet({ m, preview, frame: sheet, hasContent })
+            : html`${preview.kind === 'native' ? renderStatusBar() : nothing}
+                <slot name=${`preview:${preview.id}`}></slot>
+                ${
+                  hasContent
+                    ? nothing
+                    : html`<div class="frame-placeholder">
+                        <span class="dpk-label">light dom preview</span>
+                        <code>&lt;div slot="preview" data-preview-id="${preview.id}"&gt;</code>
+                      </div>`
+                }`
         }
       </div>
     </figure>

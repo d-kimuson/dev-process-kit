@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import {
   constrainView,
+  createScrollCanvas,
   createViewport,
   expandedBounds,
   MAX_SCALE,
@@ -463,6 +464,123 @@ describe('non-interactive viewport', () => {
       const button = document.createElement('button');
       canvas.append(button);
       button.click();
+      expect(clear).toHaveBeenCalledOnce();
+    } finally {
+      viewport.destroy();
+    }
+  });
+});
+
+describe('scroll canvas', () => {
+  afterEach(() => {
+    document.body.replaceChildren();
+  });
+
+  const mount = (onClearSelection: () => boolean | void = () => undefined) => {
+    const canvas = document.createElement('div');
+    const world = document.createElement('div');
+    canvas.append(world);
+    document.body.append(canvas);
+    const views: { x: number; y: number; scale: number }[] = [];
+    const viewport = createScrollCanvas({
+      canvas,
+      world,
+      onClearSelection,
+      onView: (view) => views.push(view),
+    });
+    return { canvas, world, viewport, views };
+  };
+
+  it('reports where the canvas is scrolled, at 100% and without moving the world itself', () => {
+    const { canvas, world, viewport, views } = mount();
+    try {
+      // A transform left by a panned or fitted view would shrink the scroll
+      // area away from the content's own box.
+      world.style.transform = 'translate(12px, 20px) scale(0.58)';
+      viewport.apply();
+      expect(world.style.transform).toBe('');
+      expect(viewport.view()).toEqual({ x: 0, y: 0, scale: 1 });
+      canvas.scrollLeft = 240;
+      canvas.scrollTop = 60;
+      canvas.dispatchEvent(new Event('scroll'));
+      expect(views.at(-1)).toEqual({ x: -240, y: -60, scale: 1 });
+      expect(world.style.transform).toBe('');
+      expect(viewport.view()).toEqual({ x: -240, y: -60, scale: 1 });
+    } finally {
+      viewport.destroy();
+    }
+  });
+
+  it('returns to the content start for fit and reset, since there is no zoom to fit with', () => {
+    const { canvas, viewport } = mount();
+    try {
+      canvas.scrollLeft = 240;
+      canvas.scrollTop = 60;
+      viewport.reset();
+      expect(viewport.view()).toEqual({ x: 0, y: 0, scale: 1 });
+      canvas.scrollLeft = 240;
+      viewport.fit();
+      expect(viewport.view().x).toBe(0);
+      canvas.scrollLeft = 240;
+      viewport.fitWidth();
+      expect(viewport.view().x).toBe(0);
+      canvas.scrollLeft = 240;
+      viewport.zoom(2);
+      expect(viewport.view()).toEqual({ x: -240, y: 0, scale: 1 });
+    } finally {
+      viewport.destroy();
+    }
+  });
+
+  it('scrolls a world box to the canvas start when asked to show it', () => {
+    const { canvas, viewport } = mount();
+    try {
+      viewport.setContent({ x: 0, y: 0, width: 900, height: 600 });
+      viewport.fitTo({ x: 300, y: 120, width: 200, height: 80 });
+      expect(viewport.view()).toEqual({ x: -300, y: -120, scale: 1 });
+      expect(canvas.scrollLeft).toBe(300);
+    } finally {
+      viewport.destroy();
+    }
+  });
+
+  it('takes no gestures: a drag neither captures the pointer nor moves anything', () => {
+    const { canvas, viewport } = mount();
+    const capture = vi.fn();
+    canvas.setPointerCapture = capture;
+    try {
+      const before = viewport.view();
+      canvas.dispatchEvent(new PointerEvent('pointerdown', { pointerId: 1, clientX: 10, clientY: 10 }));
+      canvas.dispatchEvent(new PointerEvent('pointermove', { pointerId: 1, clientX: 60, clientY: 60 }));
+      canvas.dispatchEvent(new PointerEvent('pointerup', { pointerId: 1, clientX: 60, clientY: 60 }));
+      canvas.dispatchEvent(new WheelEvent('wheel', { deltaY: 200, ctrlKey: true, cancelable: true }));
+      expect(capture).not.toHaveBeenCalled();
+      expect(viewport.view()).toEqual(before);
+    } finally {
+      viewport.destroy();
+    }
+  });
+
+  it('still clears the selection on a background click, and leaves a control click alone', () => {
+    const clear = vi.fn();
+    const { canvas, viewport } = mount(clear);
+    try {
+      canvas.click();
+      expect(clear).toHaveBeenCalledOnce();
+      const button = document.createElement('button');
+      canvas.append(button);
+      button.click();
+      expect(clear).toHaveBeenCalledOnce();
+    } finally {
+      viewport.destroy();
+    }
+  });
+
+  it('keeps Escape for the selection', () => {
+    const clear = vi.fn(() => true);
+    const { canvas, viewport } = mount(clear);
+    try {
+      expect(canvas.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', cancelable: true }))).toBe(false);
       expect(clear).toHaveBeenCalledOnce();
     } finally {
       viewport.destroy();

@@ -141,7 +141,7 @@ An item whose source has no value — the attribute is absent, or the element ha
 
 ## What the page already offers
 
-This only adds groups. The shell's own entries — **Copy text**, **Give feedback** and a board's **Reset view** — still appear for whatever was clicked, after the groups a wrapper or a component contributes. Shift+right-click, and a right-click inside a text field, still get the browser's own menu.
+This only adds groups. The shell's own entries — **Copy text**, **Review comment** and a board's **Reset view** — still appear for whatever was clicked, after the groups a wrapper or a component contributes. Shift+right-click, and a right-click inside a text field, still get the browser's own menu.
 
 ## Attributes and properties
 

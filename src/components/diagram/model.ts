@@ -35,6 +35,12 @@ export type DiagramEdge = {
   readonly end: EdgeMarkerName;
   readonly flow: boolean;
   readonly tone: DiagramTone;
+  /**
+   * Drawn as a highlighted path: the same colour its `tone` gives it, on a
+   * slightly thicker line and glyph, so one part of a figure can be read out
+   * of the rest without a second figure.
+   */
+  readonly emphasis: boolean;
 };
 
 export type DiagramGroup = { readonly id: string; readonly label: string; readonly tone: DiagramTone };
@@ -174,6 +180,7 @@ export const parseDiagram = (raw: RawDiagram): DiagramResult => {
     const to = (attributes['to'] ?? '').trim();
     for (const end of [from, to]) if (!nodeIds.has(end)) errors.push({ code: 'unknown-end', id, end });
     const flow = attributes['flow'];
+    const emphasis = attributes['emphasis'];
     return [
       {
         id,
@@ -185,6 +192,7 @@ export const parseDiagram = (raw: RawDiagram): DiagramResult => {
         end: pick(EDGE_MARKERS, 'arrow', id, 'end', attributes, errors),
         flow: !absent(flow) && flow !== 'false',
         tone: pick(DIAGRAM_TONES, 'neutral', id, 'tone', attributes, errors),
+        emphasis: !absent(emphasis) && emphasis !== 'false',
       },
     ];
   });

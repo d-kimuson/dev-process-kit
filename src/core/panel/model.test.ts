@@ -23,27 +23,26 @@ const tabs = (detail: boolean, ...authored: string[]): readonly PanelTab[] =>
       badge: null,
       hidden: false,
     })),
-    settings: null,
   });
 
-const withSettings = (base: readonly PanelTab[]): readonly PanelTab[] => [
+const withReview = (base: readonly PanelTab[]): readonly PanelTab[] => [
   ...base,
-  { name: 'settings', label: 'Settings', badge: null, kind: 'settings' },
+  { name: 'comments', label: 'Review', badge: null, kind: 'review' },
 ];
 
 describe('panelTabs', () => {
-  it('puts the detail first, then component sections, then the author sections', () => {
+  it('puts the detail first, then component sections, then the author sections, then the review', () => {
     const result = panelTabs({
       detail: { label: 'Detail' },
       components: [{ name: 'bulk', label: 'Bulk' }],
       authored: [{ name: 'issues', label: 'Issues', badge: '3', hidden: false }],
-      settings: { label: 'Settings' },
+      review: [{ name: 'comments', label: 'Review', badge: '2' }],
     });
     expect(result.map((tab) => [tab.name, tab.kind, tab.badge])).toEqual([
       ['detail', 'detail', null],
       ['bulk', 'component', null],
       ['issues', 'author', '3'],
-      ['settings', 'settings', null],
+      ['comments', 'review', '2'],
     ]);
   });
 
@@ -55,14 +54,13 @@ describe('panelTabs', () => {
         { name: null, label: 'A', badge: null, hidden: true },
         { name: null, label: 'B', badge: null, hidden: false },
       ],
-      settings: null,
     });
     expect(result.map((tab) => tab.name)).toEqual(['section-2']);
   });
 
   it('does not let an author section take a reserved name', () => {
     expect(authoredSectionName({ name: 'detail', label: 'X', badge: null, hidden: false }, 0)).toBe('section-1');
-    expect(authoredSectionName({ name: 'settings', label: 'X', badge: null, hidden: false }, 1)).toBe('section-2');
+    expect(authoredSectionName({ name: 'comments', label: 'X', badge: null, hidden: false }, 1)).toBe('section-2');
   });
 
   it('leaves out hidden component sections but keeps their names taken', () => {
@@ -73,7 +71,6 @@ describe('panelTabs', () => {
         { name: 'notes', label: 'B' },
       ],
       authored: [],
-      settings: null,
     });
     expect(result.map((tab) => [tab.name, tab.label])).toEqual([['notes-2', 'B']]);
   });
@@ -140,31 +137,31 @@ describe('initialSection', () => {
     expect(initialSection({ tabs: tabs(true), stored: null, selected: false })).toBe('detail');
   });
 
-  it('never falls back to the settings ahead of the detail or an author section', () => {
+  it('never falls back to the review ahead of the detail or an author section', () => {
     expect(
       initialSection({
-        tabs: withSettings(tabs(true)),
+        tabs: withReview(tabs(true)),
         stored: null,
         selected: false,
       }),
     ).toBe('detail');
     expect(
       initialSection({
-        tabs: withSettings(tabs(false, 'issues')),
+        tabs: withReview(tabs(false, 'issues')),
         stored: null,
         selected: false,
       }),
     ).toBe('issues');
   });
 
-  it('shows the settings when it is the only section', () => {
+  it('shows the review when it is the only section', () => {
     expect(
       initialSection({
-        tabs: withSettings(tabs(false)),
+        tabs: withReview(tabs(false)),
         stored: null,
         selected: false,
       }),
-    ).toBe('settings');
+    ).toBe('comments');
   });
 });
 

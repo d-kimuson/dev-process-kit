@@ -1318,6 +1318,263 @@ export const prototypeStyles = css`
     overscroll-behavior: contain;
   }
 
+  /*
+   * A sheet is a spreadsheet app window. The frame draws the app around the
+   * author's table — the file's title bar, the formula bar, the letters and
+   * numbers that stay put while the grid scrolls, the tabs. Like every mock it
+   * is a product screen, so it keeps its own light palette in a dark theme.
+   */
+  .frame[data-kind='sheet'] {
+    color-scheme: light;
+  }
+
+  /* The table fills the grid and scrolls with it; the app's own chrome does not. */
+  .frame[data-kind='sheet'] .viewport ::slotted(*) {
+    display: block;
+    flex: none;
+    min-width: 0;
+    overflow: visible;
+  }
+
+  .dpk-sheet {
+    --dpk-sheet-head: 26px;
+    --dpk-sheet-gutter: 42px;
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    min-height: 0;
+    color: #1f2430;
+    background: #ffffff;
+    font: 12.5px/1.45 var(--dpk-body);
+  }
+
+  /* The title bar: the app's mark and the file the reader has open. */
+  .dpk-sheet-titlebar {
+    display: flex;
+    flex: 0 0 auto;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 12px;
+    border-bottom: 1px solid #e1e5ec;
+    background: #f4f6f9;
+  }
+
+  .dpk-sheet-mark {
+    flex: none;
+    width: 14px;
+    height: 14px;
+    border-radius: 3px;
+    background-color: #1e7a46;
+    background-image:
+      linear-gradient(to right, transparent 44%, #ffffff 44%, #ffffff 56%, transparent 56%),
+      linear-gradient(to bottom, transparent 44%, #ffffff 44%, #ffffff 56%, transparent 56%);
+    background-size: 8px 8px;
+    background-position: center;
+    background-repeat: no-repeat;
+  }
+
+  .dpk-sheet-file {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-weight: 600;
+  }
+
+  /* The formula bar: the selected cell's address, then its formula or its value. */
+  .dpk-sheet-formula {
+    display: flex;
+    flex: 0 0 auto;
+    align-items: stretch;
+    min-width: 0;
+    border-bottom: 1px solid #e1e5ec;
+    background: #ffffff;
+  }
+
+  .dpk-sheet-address {
+    flex: none;
+    min-width: 78px;
+    padding: 4px 10px;
+    border-right: 1px solid #e1e5ec;
+    color: #4a5263;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .dpk-sheet-fx {
+    flex: none;
+    padding: 4px 8px;
+    border-right: 1px solid #e1e5ec;
+    color: #98a0b0;
+    font: italic 11px/1.6 var(--dpk-mono);
+  }
+
+  .dpk-sheet-formula-text {
+    flex: 1 1 auto;
+    min-width: 0;
+    padding: 4px 10px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-family: var(--dpk-mono);
+  }
+
+  /*
+   * The grid: the letters above and the numbers down the left stay at the
+   * edges of their scroll while the author's table scrolls under them, so the
+   * four items are laid out in one grid with the two headings sticky.
+   */
+  .dpk-sheet-body {
+    display: grid;
+    flex: 1 1 auto;
+    grid-template-columns: max-content max-content;
+    grid-template-rows: min-content max-content;
+    align-content: start;
+    min-height: 0;
+    overflow: auto;
+    overscroll-behavior: contain;
+    outline: none;
+    background: #ffffff;
+  }
+
+  .dpk-sheet-body:focus-visible {
+    box-shadow: inset 0 0 0 2px #a9c4ee;
+  }
+
+  .dpk-sheet-corner {
+    position: sticky;
+    top: 0;
+    left: 0;
+    z-index: 3;
+    width: var(--dpk-sheet-gutter);
+    height: var(--dpk-sheet-head);
+    border-right: 1px solid #dfe3ea;
+    border-bottom: 1px solid #dfe3ea;
+    background: #eef1f5;
+  }
+
+  .dpk-sheet-cols {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    height: var(--dpk-sheet-head);
+    border-bottom: 1px solid #dfe3ea;
+    background: #eef1f5;
+  }
+
+  .dpk-sheet-cols > span,
+  .dpk-sheet-rows > span {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #5c6475;
+    font-size: 11px;
+    font-variant-numeric: tabular-nums;
+    box-sizing: border-box;
+  }
+
+  .dpk-sheet-cols > span {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    border-right: 1px solid #e3e7ed;
+  }
+
+  .dpk-sheet-cols > span[data-active='true'],
+  .dpk-sheet-rows > span[data-active='true'] {
+    color: #134c9e;
+    font-weight: 650;
+    background: #dbe7f8;
+  }
+
+  /* A sheet the browser has not measured draws no letters: a guessed width would drift. */
+  .dpk-sheet-cols:not([data-measured]) {
+    min-width: 100%;
+  }
+
+  .dpk-sheet-rows {
+    position: sticky;
+    left: 0;
+    z-index: 2;
+    width: var(--dpk-sheet-gutter);
+    border-right: 1px solid #dfe3ea;
+    background: #eef1f5;
+  }
+
+  .dpk-sheet-rows > span {
+    position: absolute;
+    left: 0;
+    right: 0;
+    border-bottom: 1px solid #e3e7ed;
+  }
+
+  /* The first row of a frozen sheet stays under the letters, with its own number. */
+  .dpk-sheet-rows > span[data-frozen='true'] {
+    position: sticky;
+    top: var(--dpk-sheet-head);
+    z-index: 1;
+  }
+
+  .dpk-sheet-grid {
+    position: relative;
+    min-width: 0;
+  }
+
+  .dpk-sheet-selection {
+    position: absolute;
+    z-index: 1;
+    border: 2px solid #1f6feb;
+    box-sizing: border-box;
+    pointer-events: none;
+  }
+
+  /*
+   * The empty part of the sheet, past the last column and row of the author's
+   * table: grid lines to the edge of the reader's view, the way a spreadsheet
+   * keeps going. One element for all of it, drawn over the grid (it only ever
+   * runs outside the table's cells).
+   */
+  .dpk-sheet-lattice {
+    position: absolute;
+    top: 0;
+    left: 0;
+    overflow: visible;
+    pointer-events: none;
+    fill: none;
+    stroke: #e0e4eb;
+    stroke-width: 1;
+    shape-rendering: crispEdges;
+  }
+
+  /* The tabs of the workbook, the one the reader is on marked. */
+  .dpk-sheet-tabs {
+    display: flex;
+    flex: 0 0 auto;
+    align-items: flex-end;
+    gap: 2px;
+    padding: 4px 8px 0;
+    border-top: 1px solid #e1e5ec;
+    background: #f4f6f9;
+    overflow-x: auto;
+  }
+
+  .dpk-sheet-tab {
+    display: inline-flex;
+    align-items: center;
+    padding: 4px 12px;
+    border-radius: 6px 6px 0 0;
+    color: #5c6475;
+    font-size: 12px;
+    text-decoration: none;
+    white-space: nowrap;
+  }
+
+  .dpk-sheet-tab[data-current='true'] {
+    background: #ffffff;
+    box-shadow: inset 0 0 0 1px #dfe3ea;
+    color: #1f2430;
+    font-weight: 600;
+  }
+
   .frame-placeholder {
     position: absolute;
     inset: 12px;
@@ -1401,5 +1658,113 @@ export const prototypeDocumentStyles = `
     max-width: calc(100% - 32px);
     max-height: calc(100% - 32px);
     margin: auto;
+  }
+
+  /*
+   * A sheet's cells: the author writes a plain table and marks the few looks a
+   * sheet needs, with \`data-cell\` tokens and \`colspan\` / \`rowspan\`. The view
+   * stamps \`data-dpk-sheet\` on the wrapper of a \`sheet\` preview, so these
+   * rules reach no other preview's markup. The grid keeps its own light
+   * palette in a dark theme, like every mock.
+   */
+  :where([data-dpk-sheet]) :where(table) {
+    margin: 0;
+    border-collapse: collapse;
+    color: #1f2430;
+    background: #ffffff;
+    font: 12.5px/1.45 var(--dpk-body);
+  }
+
+  :where([data-dpk-sheet]) :where(td, th) {
+    min-width: 84px;
+    padding: 4px 9px;
+    border: 1px solid #e0e4eb;
+    text-align: left;
+    vertical-align: middle;
+    white-space: nowrap;
+    box-sizing: border-box;
+  }
+
+  :where([data-dpk-sheet]) :where(th) {
+    color: #3b4354;
+    font-weight: 650;
+  }
+
+  :where([data-dpk-sheet]) :where(thead th) {
+    background: #f4f6f9;
+  }
+
+  /* Numbers line up on the right, as they do in a sheet. */
+  :where([data-dpk-sheet]) [data-cell~='number'] {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+  }
+
+  :where([data-dpk-sheet]) [data-cell~='head'] {
+    background: #f4f6f9;
+    font-weight: 650;
+  }
+
+  :where([data-dpk-sheet]) [data-cell~='muted'] {
+    color: #7a8294;
+  }
+
+  /* A cell whose formula failed says so in the sheet's own red. */
+  :where([data-dpk-sheet]) [data-cell~='error'] {
+    color: #b42318;
+    background: #fdecea;
+    font-weight: 600;
+  }
+
+  :where([data-dpk-sheet]) [data-cell~='fill-accent'] {
+    background: #eaf1fb;
+  }
+
+  :where([data-dpk-sheet]) [data-cell~='fill-warn'] {
+    background: #fff5dc;
+  }
+
+  :where([data-dpk-sheet]) [data-cell~='fill-danger'] {
+    background: #fdecea;
+  }
+
+  :where([data-dpk-sheet]) [data-cell~='fill-ok'] {
+    background: #e9f6ee;
+  }
+
+  /* A comment left on a cell: the little folded corner a reader knows. */
+  :where([data-dpk-sheet]) [data-cell~='note'] {
+    position: relative;
+  }
+
+  :where([data-dpk-sheet]) [data-cell~='note']::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    right: 0;
+    width: 7px;
+    height: 7px;
+    background: #c98118;
+    clip-path: polygon(0 0, 100% 0, 100% 100%);
+  }
+
+  /*
+   * \`data-freeze\` on the table keeps its first row at the top of the grid,
+   * under the letters. The row itself is what sticks: a cell's position is
+   * held inside its own row, so a sticky cell travels away with it. The row's
+   * number sticks too (see the template's own rules), so the two stay on the
+   * same line. The cells carry the band the row is painted with, after the
+   * header rule, while a fill token still wins over it.
+   */
+  :where([data-dpk-sheet] table[data-freeze] > thead > tr:first-child),
+  :where([data-dpk-sheet] table[data-freeze]:not(:has(> thead)) > tbody > tr:first-child) {
+    position: sticky;
+    top: var(--dpk-sheet-head, 26px);
+    z-index: 1;
+  }
+
+  :where([data-dpk-sheet] table[data-freeze] > thead > tr:first-child > *),
+  :where([data-dpk-sheet] table[data-freeze]:not(:has(> thead)) > tbody > tr:first-child > *) {
+    background: #f4f6f9;
   }
 `;

@@ -4,7 +4,7 @@ import type { PanelState } from './model';
 
 import { COMMENT_ACTION } from '../../core/action';
 import { handoffFailureLabel } from '../../core/claude-handoff';
-import { commentBody } from '../../core/comment';
+import { commentBody, commentElementTag, commentQuote } from '../../core/comment';
 import { PAGE_TARGET_TYPE, type Derivation, type StaleReason } from '../../core/derive';
 import { isAnswerAction } from '../../core/grill';
 import { targetRef } from '../../core/target';
@@ -23,6 +23,8 @@ export type PanelInputs<S> = {
   readonly section?: PanelSection;
   readonly authorOf?: (id: string) => string | undefined;
   readonly canEdit?: (id: string) => boolean;
+  /** Which targets the host can move to; when left out, a card's target is only a label. */
+  readonly canShow?: (ref: string) => boolean;
 };
 
 export type PanelSection = 'all' | 'changes' | 'comments';
@@ -33,9 +35,17 @@ export type PanelItem = {
   readonly id: string;
   readonly title: string;
   readonly targetLabel: string;
+  /** The draft's target, for moving to what the card names. */
+  readonly target: string;
+  /** Whether the host can take the reader there. */
+  readonly canShow: boolean;
   readonly author: string | null;
   readonly tone: ActionTone;
   readonly text: { readonly kind: 'comment' | 'summary'; readonly body: string };
+  /** The words of the page a comment is about, under its target line; none for other entries. */
+  readonly quote: string | null;
+  /** The tag of the element an element comment was picked on, which the words alone cannot say. */
+  readonly elementTag: string | null;
   readonly code: string | null;
   readonly stale: StaleReason | null;
   readonly edit:
@@ -45,6 +55,8 @@ export type PanelItem = {
 
 export type PanelViewModel = {
   readonly body: string;
+  /** The words the comment is about, quoted above the composer's text box; none for a comment on a whole target. */
+  readonly quote: string | null;
   readonly target: { readonly ref: string; readonly label: string };
   readonly attachment:
     | { readonly kind: 'explicit' }
@@ -92,12 +104,16 @@ export const presentPanel = <S>(inputs: PanelInputs<S>, ui: PanelState): PanelVi
       id: action.id,
       title: comment ? m.comment : description.title,
       targetLabel: description.targetLabel,
+      target: targetRef(action.target),
+      canShow: inputs.canShow?.(targetRef(action.target)) === true,
       author: inputs.authorOf?.(action.id) ?? null,
       tone: comment ? 'comment' : description.tone,
       text: {
         kind: comment ? 'comment' : 'summary',
         body: comment ? commentBody(action) : (description.summary ?? ''),
       },
+      quote: comment ? commentQuote(action) : null,
+      elementTag: comment ? commentElementTag(action) : null,
       code: comment ? null : definition.serialize(action),
       stale: stale.get(action.id) ?? null,
       edit:
@@ -115,6 +131,7 @@ export const presentPanel = <S>(inputs: PanelInputs<S>, ui: PanelState): PanelVi
   });
   return {
     body: ui.body,
+    quote: ui.quote,
     target,
     attachment:
       attachment.kind === 'explicit'

@@ -72,11 +72,6 @@ export class DpkBoardDependencyGraph extends BoardCanvasElement<DependencyData> 
     return dependencyGraphMessages(this.locale).heading;
   }
 
-  protected override statsLabels(): { readonly node: string; readonly edge: string } {
-    const m = dependencyGraphMessages(this.locale);
-    return { node: m.node, edge: m.edge };
-  }
-
   protected override emptyMessage(): string {
     const m = dependencyGraphMessages(this.locale);
     return this.#cyclesOnly ? m.emptyCycles : m.emptyModules;

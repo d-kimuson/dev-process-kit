@@ -27,6 +27,8 @@ export const componentSnapshotSchema = v.object({
 export const componentCommentSubmissionSchema = v.strictObject({
   target: v.pipe(v.string(), v.regex(/^element:.+/)),
   body: v.pipe(v.string(), v.trim(), v.minLength(1)),
+  /** The words of the page the comment is about, when the reader commented on a selection. */
+  quote: v.exactOptional(v.pipe(v.string(), v.trim(), v.minLength(1))),
 });
 
 const labelOf = (target: CommentTargetOption): string =>

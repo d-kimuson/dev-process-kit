@@ -410,17 +410,6 @@ export const eventStormingStyles = css`
     animation: dpk-hud-in 220ms var(--dpk-ease) backwards;
   }
 
-  .board-hud-stat {
-    padding-right: 10px;
-    border-right: 1px solid var(--dpk-rule);
-    font-variant-numeric: tabular-nums;
-  }
-
-  .board-hud-stat:last-of-type {
-    padding-right: 0;
-    border-right: 0;
-  }
-
   .board-hint {
     overflow: hidden;
     text-overflow: ellipsis;
@@ -429,7 +418,7 @@ export const eventStormingStyles = css`
     letter-spacing: 0.02em;
   }
 
-  /* A phone has no room beside the zoom control for the stats; the counts are in the review. */
+  /* A phone has no room beside the zoom control for the hint. */
   @media (max-width: 760px) {
     .board-hud {
       display: none;

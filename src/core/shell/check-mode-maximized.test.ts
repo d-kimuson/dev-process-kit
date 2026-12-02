@@ -109,7 +109,7 @@ const maximize = async (element: DpkViewPlain): Promise<void> => {
 };
 
 const restore = async (element: DpkViewPlain): Promise<void> => {
-  panelOf(element)?.shadowRoot?.querySelector<HTMLButtonElement>('.exit-fullscreen')?.click();
+  panelOf(element)?.shadowRoot?.querySelector<HTMLButtonElement>('.maximize')?.click();
   await settle(element);
   await frames();
 };

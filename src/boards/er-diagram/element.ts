@@ -365,11 +365,6 @@ export class DpkBoardErDiagram extends BoardCanvasElement<ErData> {
     return erDiagramMessages(this.locale).heading;
   }
 
-  protected override statsLabels(): { readonly node: string; readonly edge: string } {
-    const m = erDiagramMessages(this.locale);
-    return { node: m.node, edge: m.edge };
-  }
-
   protected override emptyMessage(): string {
     return erDiagramMessages(this.locale).empty;
   }
@@ -435,9 +430,12 @@ export class DpkBoardErDiagram extends BoardCanvasElement<ErData> {
   }
 
   /**
-   * Fullscreen reshapes the canvas (wide-and-short inline, narrow-and-tall
-   * maximized, or the reverse), so the fit {@link initialView} computed for the old
-   * shape clips or shrinks the schema in the new one: re-fit on the toggle only.
+   * Entering or leaving fullscreen reshapes the canvas (wide-and-short inline,
+   * narrow-and-tall maximized, or the reverse): the fit {@link initialView}
+   * computed for the old shape routinely clips or shrinks the schema in the
+   * new one, so it is worth re-fitting on the toggle specifically — rather
+   * than on every window resize — which also restores a reader's prior zoom
+   * on request (the restore button or Escape) fittingly rather than verbatim.
    */
   protected override onMaximizeChange(): void {
     const panel = this.renderRoot.querySelector<DpkDialogPanel>('dpk-dialog-panel');

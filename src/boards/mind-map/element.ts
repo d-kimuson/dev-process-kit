@@ -82,13 +82,6 @@ export class DpkBoardMindMap extends BoardCanvasElement<MindMapData> {
     return mindMapMessages(this.locale).empty;
   }
 
-  protected override statsText(): string {
-    const m = mindMapMessages(this.locale);
-    const total = this.items().nodes.length;
-    const shown = this.filtered().nodes.length;
-    return shown === total ? `${total} ${m.topics}` : `${shown} / ${total} ${m.topics}`;
-  }
-
   protected override filtered(): MindMapData {
     const tags = this.tagFilter;
     const matches = tags.active.length === 0 ? null : (node: MindMapNode) => tagStateMatches(node.tags, tags);

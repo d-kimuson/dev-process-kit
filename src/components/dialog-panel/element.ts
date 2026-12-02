@@ -17,6 +17,54 @@ const CHROME_CONVERTER = {
   toAttribute: (value: PanelChrome): string => value,
 };
 
+/** `full` draws the title row; `none` leaves it out for a host that draws its own. */
+export type PanelHeader = 'full' | 'none';
+
+const HEADER_CONVERTER = {
+  fromAttribute: (value: string | null): PanelHeader => (value === 'none' ? 'none' : 'full'),
+  toAttribute: (value: PanelHeader): string => value,
+};
+
+/**
+ * `<dpk-dialog-panel>` — a framed box with a header and a floating control
+ * menu: the shell every diagram uses, for any content.
+ *
+ * - `heading` / `subject` (or the `heading` slot) title the header.
+ * - The `actions` slot is the header's menu: search boxes, toggles, counters.
+ * - The `toolbar` slot is a row under the header (a tag filter, say).
+ * - The default slot is the body; `flush` drops its padding (a table).
+ * - `canvas` turns the body into a pan/zoom canvas: drag, wheel, pinch and
+ *   the arrow keys move it, plus and minus scale it, 0 fits it. The `overlay`
+ *   slot stays put over it (a legend, a notice). `content-width` /
+ *   `content-height` give the content box for content that lays out
+ *   absolutely; `initial` is the opening view (`fit`, `fit-width`, `actual`
+ *   or `none`), `align` where content that fits sits (`center` or `start`),
+ *   `fit-mode` what the fit button means (`all`, or `width`).
+ * - `scrolling` makes the canvas scroll its content instead of panning or
+ *   zooming it: the content keeps the place its layout gives it, at 100%,
+ *   and the canvas scrolls no further than the content's own edges. There is
+ *   no zoom control, and the reader cannot drag the content off its position.
+ * - The control menu floats at the bottom-right: zoom (with `canvas`),
+ *   maximize (with `maximizable`; Escape restores unless something inside
+ *   handled the key), a resize grip (with `resizable`), and the `controls`
+ *   slot for buttons of the panel's own use. Maximized, it moves to the
+ *   bottom-centre instead.
+ * - `header="none"` leaves out the title row: no `heading`, `subject` or
+ *   `actions` slot, for a host that draws its own controls. The `toolbar` row
+ *   keeps its place above the body and the floating `controls` menu stays, so
+ *   a host puts its controls there (as the boards do).
+ * - `chrome="none"` drops the frame, header and control menu for a figure
+ *   embedded in the page's own flow. A canvas is then static: it takes the
+ *   height its whole content needs at a scale of at most 100% instead of
+ *   panning and zooming.
+ *
+ * Events: `dpk-maximize-change` with `{ maximized }`; with `canvas`,
+ * `dpk-canvas-change` with `{ view }` after every move and the cancelable
+ * `dpk-canvas-dismiss` on a background click or Escape (cancel it when it
+ * cleared something, and Escape stops there).
+ *
+ * The view, the height and `maximized` are reader state: never recorded in the draft.
+ */
 export class DpkDialogPanel extends LitElement {
   static override styles: CSSResultGroup = [
     tokens,
@@ -50,11 +98,7 @@ export class DpkDialogPanel extends LitElement {
        */
       .panel.is-maximized {
         position: fixed;
-        /* Not inset: 0 — the panel is a top-layer popover that paints over the page header, so the header's own height keeps it clear instead. */
-        top: var(--dpk-header-height, 0px);
-        right: 0;
-        bottom: 0;
-        left: 0;
+        inset: 0;
         z-index: 2147483000;
         width: auto !important;
         height: auto !important;
@@ -172,6 +216,17 @@ export class DpkDialogPanel extends LitElement {
         background: var(--dpk-dots), var(--dpk-paper-sunken);
       }
 
+      /*
+       * A scrolling canvas: the content stays where its layout put it and the
+       * canvas scrolls it, natively, no further than the content's own edges.
+       * Nothing here is a gesture, so the surface reads like the page it sits in.
+       */
+      :host([canvas][scrolling]) .canvas {
+        overflow: auto;
+        touch-action: auto;
+        cursor: auto;
+      }
+
       .canvas:focus-visible {
         outline: none;
         box-shadow: inset var(--dpk-focus);
@@ -208,45 +263,6 @@ export class DpkDialogPanel extends LitElement {
 
       .controls[hidden] {
         display: none;
-      }
-
-      .exit-fullscreen {
-        position: absolute;
-        top: 12px;
-        right: 12px;
-        z-index: 5;
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        width: 30px;
-        height: 30px;
-        border: 1px solid var(--dpk-rule-strong);
-        border-radius: var(--dpk-radius);
-        background: var(--dpk-glass);
-        backdrop-filter: blur(12px);
-        box-shadow: var(--dpk-bevel), var(--dpk-shadow-sm);
-        color: var(--dpk-ink-soft);
-        cursor: pointer;
-        transition:
-          background var(--dpk-dur-fast) var(--dpk-ease),
-          color var(--dpk-dur-fast) var(--dpk-ease);
-        animation: dpk-fade-in var(--dpk-dur) var(--dpk-ease-out) backwards;
-        animation-delay: calc(var(--dpk-stagger) * 2);
-      }
-
-      .exit-fullscreen svg {
-        width: 14px;
-        height: 14px;
-      }
-
-      .exit-fullscreen:hover {
-        background: var(--dpk-paper-inset);
-        color: var(--dpk-ink);
-      }
-
-      .exit-fullscreen:focus-visible {
-        outline: none;
-        box-shadow: var(--dpk-focus);
       }
 
       .panel.is-maximized .controls,
@@ -370,12 +386,14 @@ export class DpkDialogPanel extends LitElement {
     maximized: { type: Boolean, reflect: true },
     resizable: { type: Boolean, reflect: true },
     canvas: { type: Boolean, reflect: true },
+    scrolling: { type: Boolean, reflect: true },
     contentWidth: { type: Number, attribute: 'content-width' },
     contentHeight: { type: Number, attribute: 'content-height' },
     initial: { type: String },
     align: { type: String },
     fitMode: { type: String, attribute: 'fit-mode' },
     label: { type: String },
+    header: { type: String, converter: HEADER_CONVERTER },
     chrome: { type: String, reflect: true, converter: CHROME_CONVERTER },
   };
 
@@ -385,12 +403,19 @@ export class DpkDialogPanel extends LitElement {
   declare maximized: boolean;
   declare resizable: boolean;
   declare canvas: boolean;
+  /**
+   * Makes the canvas a scroller of its content rather than a surface to pan
+   * and zoom: 100%, at its own place, and no further than its own edges.
+   */
+  declare scrolling: boolean;
   declare contentWidth: number | null;
   declare contentHeight: number | null;
   declare initial: CanvasInitial;
   declare align: ViewportAlign;
   declare fitMode: 'all' | 'width';
   declare label: string | null;
+  /** `full` (default) draws the title row; `none` leaves it out. */
+  declare header: PanelHeader;
   declare chrome: PanelChrome;
 
   readonly #i18n = new LocaleController(this);
@@ -414,6 +439,7 @@ export class DpkDialogPanel extends LitElement {
       this.dispatchEvent(new CustomEvent('dpk-canvas-change', { detail: { view }, bubbles: true, composed: true }));
     },
     staticSize: () => this.chrome === 'none' && this.canvas,
+    scroll: () => this.scrolling,
   });
   readonly #height = new PanelHeightController(
     this,
@@ -436,7 +462,9 @@ export class DpkDialogPanel extends LitElement {
     this.align = 'center';
     this.fitMode = 'all';
     this.label = null;
+    this.header = HEADER_CONVERTER.fromAttribute(this.getAttribute('header'));
     this.chrome = CHROME_CONVERTER.fromAttribute(this.getAttribute('chrome'));
+    this.scrolling = this.hasAttribute('scrolling');
     this.addEventListener('keydown', this.#restoreOnEscape);
     this.addEventListener('wheel', this.#holdWheel, { passive: false });
   }
@@ -473,8 +501,14 @@ export class DpkDialogPanel extends LitElement {
     this.#canvas.open();
   }
 
+  /**
+   * Whether `resetView()` has a visible effect: a chrome-less figure has no
+   * view to reopen, and a panel that is not a canvas (a kanban's columns, a
+   * board that only scrolls) has none at all, so the context menu leaves its
+   * "Reset view" item out.
+   */
   get resetViewEnabled(): boolean {
-    return this.chrome !== 'none';
+    return this.chrome !== 'none' && this.canvas;
   }
 
   protected override willUpdate(changed: PropertyValues<this>): void {
@@ -487,6 +521,7 @@ export class DpkDialogPanel extends LitElement {
     if (changed.has('maximized')) this.#syncTopLayer();
     const rebuild =
       (changed.has('canvas') && this.canvas !== this.#canvas.attached) ||
+      (changed.has('scrolling') && this.canvas) ||
       (changed.has('chrome') && this.canvas) ||
       (changed.has('align') && changed.get('align') !== undefined && this.canvas);
     if (rebuild) {
@@ -498,10 +533,13 @@ export class DpkDialogPanel extends LitElement {
   protected override render(): unknown {
     this.#hasControls = Array.from(this.children).some((child) => child.slot === 'controls');
     const chromeless = this.chrome === 'none';
+    const headerless = this.header === 'none';
     const maximizable = this.maximizable && !chromeless;
     const resizable = this.resizable && !chromeless;
     const maximized = this.maximized && maximizable;
-    const showControls = !chromeless && (this.canvas || maximizable || resizable || this.#hasControls);
+    // A scrolling canvas has no view to control, so it alone is no reason for the menu.
+    const showControls =
+      !chromeless && ((this.canvas && !this.scrolling) || maximizable || resizable || this.#hasControls);
     const height = this.#height.height;
     return html`
       ${maximized ? html`<div class="placeholder" style="height:${this.#placeholderHeight}px"></div>` : nothing}
@@ -515,7 +553,7 @@ export class DpkDialogPanel extends LitElement {
         aria-label=${chromeless ? (this.heading ?? nothing) : nothing}
       >
         ${
-          chromeless
+          chromeless || headerless
             ? nothing
             : html`<header part="header">
                 <slot name="heading">
@@ -529,7 +567,6 @@ export class DpkDialogPanel extends LitElement {
         <div class="frame" ?data-controls=${showControls && !this.canvas}>
           ${this.canvas ? this.#renderCanvas() : html`<div class="body" part="body"><slot></slot></div>`}
           ${chromeless ? nothing : this.#renderControls(showControls)}
-          ${maximized && maximizable ? this.#renderExitFullscreen() : nothing}
         </div>
         <slot name="footer"></slot>
       </section>
@@ -546,7 +583,7 @@ export class DpkDialogPanel extends LitElement {
       class="body canvas"
       part="body canvas"
       tabindex=${tabindex}
-      aria-label=${this.label ?? this.#m.canvas}
+      aria-label=${this.label ?? (this.scrolling ? this.#m.canvasScroll : this.#m.canvas)}
     >
       <div class="world" part="world"><slot></slot></div>
       <slot name="overlay"></slot>
@@ -556,7 +593,7 @@ export class DpkDialogPanel extends LitElement {
   #renderControls(show: boolean): TemplateResult {
     const m = this.#m;
     const groups = [
-      this.canvas ? this.#renderZoom() : null,
+      this.canvas && !this.scrolling ? this.#renderZoom() : null,
       this.maximizable ? this.#renderMaximize() : null,
       this.resizable && !this.maximized ? this.#renderGrip() : null,
     ].filter((group): group is TemplateResult => group !== null);
@@ -597,19 +634,6 @@ export class DpkDialogPanel extends LitElement {
       @click=${() => this.#toggle(!this.maximized)}
     >
       ${this.maximized ? iconMinimize() : iconMaximize()}
-    </button>`;
-  }
-
-  #renderExitFullscreen(): TemplateResult {
-    const label = this.#m.restore;
-    return html`<button
-      type="button"
-      class="exit-fullscreen"
-      aria-label=${label}
-      title=${label}
-      @click=${() => this.#toggle(false)}
-    >
-      ${iconMinimize()}
     </button>`;
   }
 

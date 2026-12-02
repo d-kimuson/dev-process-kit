@@ -1,6 +1,7 @@
 import type { ReactiveController, ReactiveControllerHost } from 'lit';
 
 import {
+  createScrollCanvas,
   createViewport,
   MIN_SCALE,
   type ViewportAlign,
@@ -23,6 +24,12 @@ export type CanvasOptions = {
   readonly onDismiss: () => boolean;
   readonly onView: (view: ViewState) => void;
   readonly staticSize: () => boolean;
+  /**
+   * Whether the canvas scrolls its content instead of panning and zooming it:
+   * the content keeps its own place at 100%, and the canvas scrolls it no
+   * further than the content's edges. Ignored while `staticSize`.
+   */
+  readonly scroll: () => boolean;
 };
 
 export class PanelCanvasController implements ReactiveController {
@@ -59,15 +66,23 @@ export class PanelCanvasController implements ReactiveController {
     const elements = this.#options.elements();
     if (elements === null) return;
     const { canvas, world } = elements;
-    this.#viewport = createViewport({
-      canvas,
-      world,
-      align: this.#options.align(),
-      sizeWorld: false,
-      interactive: !this.#options.staticSize(),
-      onClearSelection: () => this.#options.onDismiss(),
-      onView: (view) => this.#options.onView(view),
-    });
+    this.#viewport = this.#options.scroll()
+      ? createScrollCanvas({
+          canvas,
+          world,
+          onClearSelection: () => this.#options.onDismiss(),
+          onView: (view) => this.#options.onView(view),
+        })
+      : createViewport({
+          canvas,
+          world,
+          align: this.#options.align(),
+          // Sized here, so content that measures itself keeps doing so.
+          sizeWorld: false,
+          interactive: !this.#options.staticSize(),
+          onClearSelection: () => this.#options.onDismiss(),
+          onView: (view) => this.#options.onView(view),
+        });
     this.#measure = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(() => this.sync());
     this.#measure?.observe(world);
     if (this.#options.staticSize() && typeof ResizeObserver !== 'undefined') {

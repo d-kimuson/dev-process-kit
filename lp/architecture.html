@@ -30,9 +30,9 @@
       loads the same files from jsDelivr instead, and so does this page on GitHub
       Pages or with `?dpk-version=<version>` (`kit.js`).
 
-      An architecture doc: dpk-view-plain brings the header and the review
-      pipeline, components.js the diagrams. The prose is ordinary markup in
-      slot="main", and each section is a comment target.
+      An architecture doc: one dpk-view-plain page in a dpk-app. boards.js draws the
+      system map, the module graph and the async sequence; the prose and the two
+      tables are ordinary markup in slot="main", and each section is a comment target.
     -->
     <script type="module">
       import { loadKit } from './kit.js';
@@ -49,172 +49,32 @@
         height: 100%;
       }
 
-      /* Everything below is author content inside slot="main". */
+      /* Layout only: the text in slot="main" is set at the kit's reading sizes. */
       .doc {
         width: 100%;
         max-width: 860px;
         margin: 0 auto 64px;
-        color: var(--dpk-ink);
-        font-size: 13.5px;
-        line-height: 1.75;
-        counter-reset: section;
       }
-      .meta {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 8px;
-        margin: 6px 0 0;
-        padding: 0 0 20px;
-        border-bottom: 1px solid var(--dpk-rule);
-      }
-      .meta span {
-        display: inline-flex;
-        align-items: center;
-        gap: 7px;
-        padding: 4px 12px 4px 6px;
-        border: 1px solid var(--dpk-rule-strong);
-        border-radius: 999px;
-        background: var(--dpk-paper-raised);
-        box-shadow: var(--dpk-bevel), var(--dpk-shadow-xs);
-        color: var(--dpk-ink-soft);
-        font-size: 11.5px;
-      }
-      .meta b {
-        padding: 2px 8px;
-        border-radius: 999px;
-        background: var(--dpk-paper-sunken);
-        color: var(--dpk-ink-faint);
-        font-family: var(--dpk-mono);
-        font-weight: 550;
-        font-size: 9.5px;
-        letter-spacing: 0.08em;
-        text-transform: uppercase;
-      }
-      .doc section {
-        margin-top: 40px;
-        counter-increment: section;
+      .doc > section {
+        margin-top: 48px;
       }
       .head {
         display: flex;
-        align-items: baseline;
-        gap: 10px;
-        margin-bottom: 10px;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px 12px;
       }
       .head h2 {
-        display: flex;
-        align-items: baseline;
-        gap: 10px;
+        flex: 1 1 auto;
         margin: 0;
-        font-size: 16px;
-      }
-      .head h2::before {
-        content: counter(section, decimal-leading-zero);
-        color: var(--dpk-ink-faint);
-        font-family: var(--dpk-mono);
-        font-size: 11.5px;
-        font-weight: 550;
-        letter-spacing: 0.02em;
-      }
-      .head button {
-        display: inline-flex;
-        align-items: center;
-        gap: 5px;
-        margin-left: auto;
-        padding: 4px 10px;
-        border: 1px solid transparent;
-        border-radius: var(--dpk-radius-sm);
-        background: transparent;
-        color: var(--dpk-ink-faint);
-        font: inherit;
-        font-size: 11px;
-        cursor: pointer;
-        opacity: 0.55;
-        transition:
-          opacity 160ms var(--dpk-ease),
-          background 160ms var(--dpk-ease),
-          color 160ms var(--dpk-ease),
-          border-color 160ms var(--dpk-ease),
-          box-shadow 160ms var(--dpk-ease);
-      }
-      .head button::before {
-        content: '';
-        display: block;
-        width: 13px;
-        height: 13px;
-        background-color: currentColor;
-        mask: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23000' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'><path d='M2 3.5h12v7H8.5L5 13v-2.5H2z'/></svg>")
-          center / contain no-repeat;
-        -webkit-mask: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23000' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'><path d='M2 3.5h12v7H8.5L5 13v-2.5H2z'/></svg>")
-          center / contain no-repeat;
-      }
-      .doc section:hover .head button,
-      .head button:hover,
-      .head button:focus-visible {
-        opacity: 1;
-      }
-      .head button:hover {
-        border-color: var(--dpk-rule-strong);
-        background: var(--dpk-paper-raised);
-        color: var(--dpk-blue);
-        box-shadow: var(--dpk-bevel), var(--dpk-shadow-xs);
-      }
-      .head button:focus-visible {
-        outline: none;
-        box-shadow: var(--dpk-focus);
       }
       .doc h3 {
-        margin: 22px 0 6px;
-        font-size: 13.5px;
-      }
-      .doc p,
-      .doc ul,
-      .doc ol {
-        margin: 0 0 10px;
-        color: var(--dpk-ink-soft);
-      }
-      .doc ul,
-      .doc ol {
-        padding-left: 20px;
+        margin-top: 28px;
       }
       .diagram {
         --diagram-height: 560px;
         margin-bottom: 8px;
-      }
-      table {
-        width: 100%;
-        border-collapse: separate;
-        border-spacing: 0;
-        border: 1px solid var(--dpk-rule-strong);
-        border-radius: var(--dpk-radius-lg);
-        overflow: hidden;
-        font-size: 12.5px;
-        line-height: 1.6;
-      }
-      thead tr {
-        background: var(--dpk-paper-sunken);
-      }
-      th,
-      td {
-        text-align: left;
-        vertical-align: top;
-        padding: 10px 14px;
-        border-bottom: 1px solid var(--dpk-rule);
-      }
-      th {
-        color: var(--dpk-ink-faint);
-        font-weight: 600;
-        font-size: 10.5px;
-        letter-spacing: 0.04em;
-        text-transform: uppercase;
-      }
-      td:first-child {
-        white-space: nowrap;
-      }
-      tbody tr:last-child td {
-        border-bottom: 0;
-      }
-      tbody tr:hover td {
-        background: var(--dpk-paper-inset);
       }
     </style>
   </head>
@@ -243,16 +103,21 @@
           </script>
 
           <div class="doc" slot="main">
-            <p class="meta">
-              <span><b>状態</b>レビュー中</span>
-              <span><b>担当</b>プラットフォームチーム</span>
-              <span><b>対象</b>注文 · 在庫 · 決済 · 配送</span>
+            <p class="dpk-cluster">
+              <span class="dpk-chip"><b>状態</b>レビュー中</span>
+              <span class="dpk-chip"><b>担当</b>プラットフォームチーム</span>
+              <span class="dpk-chip"><b>対象</b>注文 · 在庫 · 決済 · 配送</span>
             </p>
 
-            <section>
+            <section class="dpk-hover-host" data-dpk-target="section:summary">
               <div class="head">
                 <h2>概要</h2>
-                <button type="button" data-dpk-comment="section:summary">このセクションにコメント</button>
+                <button type="button" class="dpk-comment-btn" data-reveal data-dpk-comment="section:summary">
+                  <svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5">
+                    <path d="M2.5 3.2h11v7.4H7.4L4 13.3v-2.7H2.5z" />
+                  </svg>
+                  このセクションにコメント
+                </button>
               </div>
               <p>
                 注文・在庫・決済・配送を 1 つのアプリケーション（モジュラーモノリス）として動かし、データベースは 1
@@ -264,17 +129,17 @@
               </p>
             </section>
 
-            <section>
+            <section class="dpk-hover-host" data-dpk-target="section:system">
               <div class="head">
                 <h2>システム構成</h2>
-                <button type="button" data-dpk-comment="section:system">このセクションにコメント</button>
+                <button type="button" class="dpk-comment-btn" data-reveal data-dpk-comment="section:system">
+                  <svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5">
+                    <path d="M2.5 3.2h11v7.4H7.4L4 13.3v-2.7H2.5z" />
+                  </svg>
+                  このセクションにコメント
+                </button>
               </div>
-              <dpk-board-architecture-map
-                id="system-map"
-                class="diagram"
-                heading="Architecture"
-                subject="注文システムの構成"
-              >
+              <dpk-board-architecture-map id="system-map" class="diagram" heading="注文システムの構成">
                 <script type="application/json">
                   {
                     "boundaries": [
@@ -553,20 +418,20 @@
               </dpk-board-architecture-map>
             </section>
 
-            <section>
+            <section class="dpk-hover-host" data-dpk-target="section:modules">
               <div class="head">
                 <h2>モジュールの境界</h2>
-                <button type="button" data-dpk-comment="section:modules">このセクションにコメント</button>
+                <button type="button" class="dpk-comment-btn" data-reveal data-dpk-comment="section:modules">
+                  <svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5">
+                    <path d="M2.5 3.2h11v7.4H7.4L4 13.3v-2.7H2.5z" />
+                  </svg>
+                  このセクションにコメント
+                </button>
               </div>
               <p>
                 モジュール同士は公開インターフェースだけを呼び、他のモジュールのテーブルを直接読まない。依存は注文から他へ向かう一方向に揃え、逆向きの連絡はイベントで返す。
               </p>
-              <dpk-board-dependency-graph
-                id="module-deps"
-                class="diagram"
-                heading="Dependencies"
-                subject="アプリケーションのモジュール"
-              >
+              <dpk-board-dependency-graph id="module-deps" class="diagram" heading="アプリケーションのモジュール">
                 <script type="application/json">
                   {
                     "modules": [
@@ -607,10 +472,15 @@
               </dpk-board-dependency-graph>
             </section>
 
-            <section>
+            <section class="dpk-hover-host" data-dpk-target="section:async">
               <div class="head">
                 <h2>非同期処理</h2>
-                <button type="button" data-dpk-comment="section:async">このセクションにコメント</button>
+                <button type="button" class="dpk-comment-btn" data-reveal data-dpk-comment="section:async">
+                  <svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5">
+                    <path d="M2.5 3.2h11v7.4H7.4L4 13.3v-2.7H2.5z" />
+                  </svg>
+                  このセクションにコメント
+                </button>
               </div>
               <p>
                 状態の更新とイベントの記録は同じトランザクションで行い（outbox）、キューへの送信は relay
@@ -621,12 +491,7 @@
                 <li>タイムアウトした要求は、結果を照会してから再送する。再試行は指数バックオフで最大 24 時間。</li>
                 <li>上限に達したメッセージは DLQ に移し、Backoffice の要対応一覧に出す。</li>
               </ul>
-              <dpk-board-sequence-diagram
-                id="async-flow"
-                class="diagram"
-                heading="Sequence"
-                subject="支払い完了から出荷指示まで"
-              >
+              <dpk-board-sequence-diagram id="async-flow" class="diagram" heading="支払い完了から出荷指示まで">
                 <script type="application/json">
                   {
                     "participants": [
@@ -723,96 +588,115 @@
               </dpk-board-sequence-diagram>
             </section>
 
-            <section>
+            <section class="dpk-hover-host" data-dpk-target="section:infra">
               <div class="head">
                 <h2>インフラ構成</h2>
-                <button type="button" data-dpk-comment="section:infra">このセクションにコメント</button>
+                <button type="button" class="dpk-comment-btn" data-reveal data-dpk-comment="section:infra">
+                  <svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5">
+                    <path d="M2.5 3.2h11v7.4H7.4L4 13.3v-2.7H2.5z" />
+                  </svg>
+                  このセクションにコメント
+                </button>
               </div>
-              <table>
-                <thead>
-                  <tr>
-                    <th>層</th>
-                    <th>構成</th>
-                    <th>スケール</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  <tr>
-                    <td>リージョン</td>
-                    <td>東京リージョン（ap-northeast-1）、2 AZ</td>
-                    <td>大阪へは DB のスナップショットだけを複製</td>
-                  </tr>
-                  <tr>
-                    <td>App (API)</td>
-                    <td>ECS on Fargate、各 AZ に最低 2 タスク</td>
-                    <td>CPU 60% でスケールアウト、上限 20 タスク</td>
-                  </tr>
-                  <tr>
-                    <td>Worker / relay</td>
-                    <td>API と同じイメージを別の ECS サービスで起動</td>
-                    <td>キューの滞留数でスケール、relay は 1 タスク固定</td>
-                  </tr>
-                  <tr>
-                    <td>Aurora PostgreSQL</td>
-                    <td>Multi-AZ、リーダーインスタンス 1</td>
-                    <td>Backoffice の一覧と集計はリーダーから読む</td>
-                  </tr>
-                  <tr>
-                    <td>SQS</td>
-                    <td>標準キュー + DLQ</td>
-                    <td>—</td>
-                  </tr>
-                </tbody>
-              </table>
+              <div class="dpk-table-wrap">
+                <table class="dpk-table">
+                  <thead>
+                    <tr>
+                      <th>層</th>
+                      <th>構成</th>
+                      <th>スケール</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      <th scope="row">リージョン</th>
+                      <td>東京リージョン（ap-northeast-1）、2 AZ</td>
+                      <td>大阪へは DB のスナップショットだけを複製</td>
+                    </tr>
+                    <tr>
+                      <th scope="row">App (API)</th>
+                      <td>ECS on Fargate、各 AZ に最低 2 タスク</td>
+                      <td>CPU 60% でスケールアウト、上限 20 タスク</td>
+                    </tr>
+                    <tr>
+                      <th scope="row">Worker / relay</th>
+                      <td>API と同じイメージを別の ECS サービスで起動</td>
+                      <td>キューの滞留数でスケール、relay は 1 タスク固定</td>
+                    </tr>
+                    <tr>
+                      <th scope="row">Aurora PostgreSQL</th>
+                      <td>Multi-AZ、リーダーインスタンス 1</td>
+                      <td>Backoffice の一覧と集計はリーダーから読む</td>
+                    </tr>
+                    <tr>
+                      <th scope="row">SQS</th>
+                      <td>標準キュー + DLQ</td>
+                      <td>—</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
             </section>
 
-            <section>
+            <section class="dpk-hover-host" data-dpk-target="section:nfr">
               <div class="head">
                 <h2>非機能要件</h2>
-                <button type="button" data-dpk-comment="section:nfr">このセクションにコメント</button>
+                <button type="button" class="dpk-comment-btn" data-reveal data-dpk-comment="section:nfr">
+                  <svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5">
+                    <path d="M2.5 3.2h11v7.4H7.4L4 13.3v-2.7H2.5z" />
+                  </svg>
+                  このセクションにコメント
+                </button>
               </div>
-              <table>
-                <thead>
-                  <tr>
-                    <th>項目</th>
-                    <th>目標</th>
-                    <th>備考</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  <tr>
-                    <td>可用性</td>
-                    <td>注文確定 API 99.9% / 月</td>
-                    <td>決済代行の障害は含めない</td>
-                  </tr>
-                  <tr>
-                    <td>応答時間</td>
-                    <td>注文確定 p95 800ms、キャンセル受付 p95 300ms</td>
-                    <td>キャンセルは返金を待たずに 202 を返す</td>
-                  </tr>
-                  <tr>
-                    <td>ピーク</td>
-                    <td>セール時 300 注文 / 分</td>
-                    <td>在庫引当の行ロック待ちを監視する</td>
-                  </tr>
-                  <tr>
-                    <td>復旧</td>
-                    <td>RPO 5 分、RTO 1 時間</td>
-                    <td>ポイントインタイムリカバリ</td>
-                  </tr>
-                  <tr>
-                    <td>整合性</td>
-                    <td>支払済みの注文は必ず出荷指示か返金に到達する</td>
-                    <td>30 分以上どちらにも進まない注文を検知する</td>
-                  </tr>
-                </tbody>
-              </table>
+              <div class="dpk-table-wrap">
+                <table class="dpk-table">
+                  <thead>
+                    <tr>
+                      <th>項目</th>
+                      <th>目標</th>
+                      <th>備考</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      <th scope="row">可用性</th>
+                      <td>注文確定 API 99.9% / 月</td>
+                      <td>決済代行の障害は含めない</td>
+                    </tr>
+                    <tr>
+                      <th scope="row">応答時間</th>
+                      <td>注文確定 p95 800ms、キャンセル受付 p95 300ms</td>
+                      <td>キャンセルは返金を待たずに 202 を返す</td>
+                    </tr>
+                    <tr>
+                      <th scope="row">ピーク</th>
+                      <td>セール時 300 注文 / 分</td>
+                      <td>在庫引当の行ロック待ちを監視する</td>
+                    </tr>
+                    <tr>
+                      <th scope="row">復旧</th>
+                      <td>RPO 5 分、RTO 1 時間</td>
+                      <td>ポイントインタイムリカバリ</td>
+                    </tr>
+                    <tr>
+                      <th scope="row">整合性</th>
+                      <td>支払済みの注文は必ず出荷指示か返金に到達する</td>
+                      <td>30 分以上どちらにも進まない注文を検知する</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
             </section>
 
-            <section>
+            <section class="dpk-hover-host" data-dpk-target="section:observability">
               <div class="head">
                 <h2>可観測性</h2>
-                <button type="button" data-dpk-comment="section:observability">このセクションにコメント</button>
+                <button type="button" class="dpk-comment-btn" data-reveal data-dpk-comment="section:observability">
+                  <svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5">
+                    <path d="M2.5 3.2h11v7.4H7.4L4 13.3v-2.7H2.5z" />
+                  </svg>
+                  このセクションにコメント
+                </button>
               </div>
               <ul>
                 <li>リクエストとジョブに注文 ID を載せ、API からワーカー、外部呼び出しまでを 1 本のトレースで追う。</li>
@@ -821,10 +705,15 @@
               </ul>
             </section>
 
-            <section>
+            <section class="dpk-hover-host" data-dpk-target="section:open-questions">
               <div class="head">
                 <h2>未決事項</h2>
-                <button type="button" data-dpk-comment="section:open-questions">このセクションにコメント</button>
+                <button type="button" class="dpk-comment-btn" data-reveal data-dpk-comment="section:open-questions">
+                  <svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5">
+                    <path d="M2.5 3.2h11v7.4H7.4L4 13.3v-2.7H2.5z" />
+                  </svg>
+                  このセクションにコメント
+                </button>
               </div>
               <ol>
                 <li>配送業者の Webhook を API で受けるか、専用の受け口を分けるか。</li>

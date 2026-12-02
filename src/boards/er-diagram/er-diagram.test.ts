@@ -758,7 +758,6 @@ describe('dpk-board-er-diagram', () => {
     expect(element.renderRoot.querySelectorAll('.er-edge.is-added')).toHaveLength(1);
     expect(element.renderRoot.querySelectorAll('.er-edge.is-removed')).toHaveLength(1);
     expect(element.renderRoot.querySelectorAll('.er-cardinality')).toHaveLength(6);
-    expect(element.renderRoot.querySelector('.diagram-stats')?.textContent).toBe(`4 ${m.node} · 3 ${m.edge}`);
     expect(
       element.renderRoot.querySelector('[data-er-table="orders"] .er-field.is-changed del')?.textContent,
     ).toContain('varchar');
@@ -837,12 +836,6 @@ describe('dpk-board-er-diagram', () => {
     input.dispatchEvent(new Event('input', { bubbles: true }));
     await element.updateComplete;
     expect(element.renderRoot.querySelector('.diagram-empty')?.textContent).toContain(m.empty);
-  });
-
-  it('renders its stats in the element’s language', async () => {
-    const ja = erDiagramMessages('ja');
-    const element = await mount('ja');
-    expect(element.renderRoot.querySelector('.diagram-stats')?.textContent).toBe(`4 ${ja.node} · 3 ${ja.edge}`);
   });
 
   it('highlights related tables without opening comments or bottom details', async () => {
@@ -1133,7 +1126,7 @@ describe('dpk-board-er-diagram', () => {
         addSection: () => ({ name: '', update: () => undefined, withdraw: () => undefined }),
         invalidate: () => undefined,
         open: () => undefined,
-        provideSettings: () => () => undefined,
+        provideReview: () => () => undefined,
         close: () => undefined,
         isOpen: false,
         tabs: [],
@@ -1887,7 +1880,7 @@ describe('dpk-board-er-diagram', () => {
           orders: positionOf('orders'),
         };
 
-        element.tagFilter = { active: ['BC:認証'], match: 'single' };
+        element.tagFilter = { active: ['BC:認証'], match: 'all' };
         await settle(element);
 
         // Still present, dimmed rather than hidden, and no table moved.
@@ -1908,7 +1901,7 @@ describe('dpk-board-er-diagram', () => {
         expect(positionOf('customers')).toEqual(before.customers);
         expect(positionOf('orders')).toEqual(before.orders);
 
-        element.tagFilter = { active: [], match: 'single' };
+        element.tagFilter = { active: [], match: 'all' };
         await settle(element);
         expect(element.renderRoot.querySelector('[data-er-table="orders"]')?.classList.contains('is-bc-dimmed')).toBe(
           false,
@@ -1987,7 +1980,7 @@ describe('dpk-board-er-diagram', () => {
           document.body.append(element);
           await settle(element);
 
-          element.tagFilter = { active: ['BC:認証'], match: 'single' };
+          element.tagFilter = { active: ['BC:認証'], match: 'all' };
           await settle(element);
           const callsAfterFocusing = fitTo.mock.calls.length;
           expect(callsAfterFocusing).toBeGreaterThan(0); // the focus itself does pan/zoom once

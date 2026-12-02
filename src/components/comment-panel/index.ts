@@ -25,8 +25,10 @@ import { renderPanel } from './view';
 export type CommentPanelCallbacks = {
   readonly onDelete?: (id: string) => void;
   readonly onClear?: () => void;
-  readonly onComment?: (target: string, body: string) => DispatchOutcome;
+  readonly onComment?: (target: string, body: string, quote?: string) => DispatchOutcome;
   readonly onEditComment?: (id: string, body: string) => DispatchOutcome;
+  /** Moves the reader to a target a card names; without it a card's target is only a label. */
+  readonly onShowTarget?: (ref: string) => void;
 };
 
 const sectionOf = (value: string | null): PanelSection => (value === 'changes' || value === 'comments' ? value : 'all');
@@ -40,15 +42,19 @@ export class DpkCommentPanel extends LitElement {
     derivation: { attribute: false },
     issues: { attribute: false },
     pendingTarget: { attribute: false },
+    pendingQuote: { attribute: false },
     onDelete: { attribute: false },
     onClear: { attribute: false },
     onComment: { attribute: false },
     onEditComment: { attribute: false },
+    onShowTarget: { attribute: false },
+    canShowTarget: { attribute: false },
     exportBrief: { attribute: false },
     authorOf: { attribute: false },
     canEditComment: { attribute: false },
     sendToClaude: { attribute: false },
     embedded: { type: Boolean },
+    headless: { type: Boolean },
     section: { type: String },
   };
 
@@ -56,16 +62,23 @@ export class DpkCommentPanel extends LitElement {
   declare section: string | null;
 
   declare embedded: boolean;
+  /** Hides the heading alone, for a host that names the section itself. */
+  declare headless: boolean;
   declare definition: ViewDefinition<unknown> | null;
   declare state: unknown;
   declare navigation: Navigation;
   declare derivation: Derivation<unknown> | null;
   declare issues: readonly ValidationIssue[];
   declare pendingTarget: string | null;
+  /** The words of the page the pending request is about, when the reader commented on a selection. */
+  declare pendingQuote: string | null;
   declare onDelete: CommentPanelCallbacks['onDelete'];
   declare onClear: CommentPanelCallbacks['onClear'];
   declare onComment: CommentPanelCallbacks['onComment'];
   declare onEditComment: CommentPanelCallbacks['onEditComment'];
+  declare onShowTarget: CommentPanelCallbacks['onShowTarget'];
+  /** Which targets `onShowTarget` can take: a card names its target as a button only for those. */
+  declare canShowTarget: ((ref: string) => boolean) | undefined;
   declare exportBrief: (() => string) | undefined;
   declare authorOf: ((id: string) => string | undefined) | undefined;
   declare canEditComment: ((id: string) => boolean) | undefined;
@@ -78,18 +91,21 @@ export class DpkCommentPanel extends LitElement {
   constructor() {
     super();
     this.embedded = false;
+    this.headless = false;
     this.definition = null;
     this.state = undefined;
     this.navigation = {};
     this.derivation = null;
     this.issues = [];
     this.pendingTarget = null;
+    this.pendingQuote = null;
     this.section = null;
   }
 
   protected override willUpdate(changed: Map<PropertyKey, unknown>): void {
-    if (changed.has('pendingTarget') && this.pendingTarget) {
+    if ((changed.has('pendingTarget') || changed.has('pendingQuote')) && this.pendingTarget) {
       this.#ui = reducePanel(this.#ui, { kind: 'target-requested', ref: this.pendingTarget });
+      this.#ui = reducePanel(this.#ui, { kind: 'quote', quote: this.pendingQuote });
     }
   }
 
@@ -122,13 +138,17 @@ export class DpkCommentPanel extends LitElement {
       section: sectionOf(this.section),
       ...(this.authorOf === undefined ? {} : { authorOf: this.authorOf }),
       ...(this.canEditComment === undefined ? {} : { canEdit: this.canEditComment }),
+      ...(this.canShowTarget === undefined ? {} : { canShow: this.canShowTarget }),
     };
   }
 
   protected override render(): TemplateResult | typeof nothing {
     const inputs = this.#inputs();
     return inputs
-      ? renderPanel(panelMessages(this.#i18n.locale), presentPanel(inputs, this.#ui), this.#send, this.embedded)
+      ? renderPanel(panelMessages(this.#i18n.locale), presentPanel(inputs, this.#ui), this.#send, {
+          embedded: this.embedded,
+          headless: this.headless,
+        })
       : nothing;
   }
 
@@ -139,6 +159,9 @@ export class DpkCommentPanel extends LitElement {
 
   #send = (intent: PanelIntent): void => {
     switch (intent.kind) {
+      case 'show':
+        this.onShowTarget?.(intent.ref);
+        return;
       case 'delete':
         this.onDelete?.(intent.id);
         return;
@@ -174,7 +197,11 @@ export class DpkCommentPanel extends LitElement {
         if (!inputs || !this.onComment) return;
         const submission = commentSubmission(this.#ui, presentPanel(inputs, this.#ui).target.ref);
         if (!submission) return;
-        if (!this.onComment(submission.target, submission.body).ok) return;
+        const outcome =
+          submission.quote === undefined
+            ? this.onComment(submission.target, submission.body)
+            : this.onComment(submission.target, submission.body, submission.quote);
+        if (!outcome.ok) return;
         this.#update({ kind: 'submitted' });
         return;
       }

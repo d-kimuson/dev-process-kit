@@ -164,7 +164,6 @@ describe('usm members: element', () => {
     expect(root.querySelector('[role="tab"][data-tab="members"]')).toBeNull();
     el.openSettings('members');
     await settle(el);
-    expect(el.panelOpen).toBe(true);
     expect((await shownSettingsOf(el)).querySelector('.nav-item[aria-current="true"]')?.textContent?.trim()).toBe(
       m.membersSection,
     );

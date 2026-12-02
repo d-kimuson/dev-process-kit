@@ -2,7 +2,7 @@
 
 Modules and the references between them. Selecting a module answers two questions at once: what it uses, and what would be affected by changing it.
 
-Shared contract (data paths, tags, pan/zoom, comments, sizing, toolbar title and subtitle — `heading`, `subject`): `docs/boards/index.md`.
+Shared contract (data paths, tags, pan/zoom, comments, sizing, the board's name — `heading`): `docs/boards/index.md`.
 
 ```html
 <dpk-board-dependency-graph heading="注文モジュール">
@@ -28,7 +28,7 @@ Shared contract (data paths, tags, pan/zoom, comments, sizing, toolbar title and
 </dpk-board-dependency-graph>
 ```
 
-`heading` replaces the toolbar title, so name the diagram after what it shows (the model, aggregate or flow); without it the toolbar reads the diagram's kind (`Dependencies` / `依存関係グラフ`). `subject` adds a smaller subtitle beside the title.
+`heading` names the board (the page switcher and the review list use it, and it groups the board's comment targets), so name it after what it shows — the model, aggregate or flow; without it the name is the diagram's kind (`Dependencies` / `依存関係グラフ`). The board draws the name nowhere: its one row is controls only.
 
 ## Data
 

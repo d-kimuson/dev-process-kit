@@ -2,8 +2,10 @@ import { describe, expect, it } from 'vitest';
 
 import { parseAddressed, type AddressedSet } from './addressed';
 import { DraftController } from './controller';
+import { withNodeTargets } from './element-comment/targets';
 import { buildAgentBrief } from './export';
 import { answerGrill, parseGrill } from './grill';
+import { coreMessages } from './messages';
 import { tinyBase, tinyDefinition } from './testing/tiny-template';
 
 const briefOf = (controller: DraftController<ReturnType<typeof tinyBase>>, addressed?: AddressedSet): string =>
@@ -63,6 +65,50 @@ describe('buildAgentBrief', () => {
     expect(pending).not.toContain('Why is this here?');
     expect(stale).toContain('target-missing');
     expect(stale).toContain('item:gone');
+  });
+
+  it('names the words a comment is about, above what the reader said about them', () => {
+    const controller = new DraftController({
+      definition: withNodeTargets(tinyDefinition, coreMessages('en')),
+      base: tinyBase([{ id: 'a', name: 'Alpha' }]),
+      storage: null,
+    });
+    controller.dispatch({
+      type: 'comment',
+      target: { type: 'node', id: 'main > p "Pay now"' },
+      payload: { body: 'This label reads like an action, not a total', quote: 'Pay now' },
+    });
+    const brief = briefOf(controller);
+    expect(brief).toContain('- quote: “Pay now”');
+    expect(brief).toContain('> This label reads like an action, not a total');
+    // The canonical draft carries it too, so the agent can apply the comment by machine.
+    expect(brief).toContain('"quote": "Pay now"');
+  });
+
+  it('gives the agent the element an element comment was picked on, and its words', () => {
+    const controller = new DraftController({
+      definition: withNodeTargets(tinyDefinition, coreMessages('en')),
+      base: tinyBase([{ id: 'a', name: 'Alpha' }]),
+      storage: null,
+    });
+    controller.dispatch({
+      type: 'comment',
+      target: { type: 'node', id: 'main > img "Logo"' },
+      payload: { body: 'this logo is the old one', quote: 'Logo', element: { tag: 'img' } },
+    });
+    controller.dispatch({
+      type: 'comment',
+      target: { type: 'node', id: 'main > svg' },
+      payload: { body: 'this icon reads as delete', element: { tag: 'svg' } },
+    });
+    const brief = briefOf(controller);
+    expect(brief).toContain('   - element: img');
+    expect(brief).toContain('   - quote: “Logo”');
+    // An element that says nothing still reaches the agent by its tag alone.
+    expect(brief).toContain('   - element: svg');
+    expect(brief.split('   - element: svg')[1] ?? '').not.toMatch(/^\s*- quote:/);
+    // The canonical draft carries both, so the agent can apply the comment by machine.
+    expect(brief).toContain('"element": {');
   });
 
   it('keeps the whole draft in the canonical JSON', () => {

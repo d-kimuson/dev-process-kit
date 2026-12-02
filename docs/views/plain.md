@@ -7,7 +7,7 @@ dpk-view-plain
   main    slot="main" — your content
 ```
 
-The header, the floating menu, the review and the hand-off are the app's ([page.md](../page.md)), and the view brings no subject of its own: everything a reader produces is a comment. Comments can target the view as a whole, a declared section, or an element of a board placed inside.
+The title, the floating menu, the review and the hand-off are the app's ([page.md](../page.md)), and the view brings no subject of its own: everything a reader produces is a comment. Comments can target the view as a whole, a declared section, or an element of a board placed inside.
 
 ## Base data
 
@@ -58,6 +58,8 @@ Put anything in `slot="main"`. Load `components.js` alongside `views/plain.js` w
 
 Give `<dpk-app>` the page's height (`docs/index.md`, Page height): the main area scrolls inside the shell.
 
+Text in `slot="main"` is set at reading sizes: body 16px, `h1` 30px, `h2` 24px, `h3` 20px, `h4` 18px. A rule the page writes for these elements wins over them.
+
 ## Comment targets
 
 | Target                   | How the reader reaches it                                                       |
@@ -77,3 +79,36 @@ None. The view leaves the URL hash untouched; `data-dpk-navigate` on your markup
 ## Change notices
 
 [Change notices](../index.md#change-notices)'s "Show" has nothing of its own to go on, since plain renders your own markup: mark the element a change is about with `data-dpk-target="type:id"` on it (space-separated when one element stands for several targets), e.g. `<section slot="main" data-dpk-target="section:background">`. Use `navigate` instead of (or alongside) `target` for anything a hash should open.
+
+## A page of your own (`<dpk-plain>`)
+
+`<dpk-plain>` is a root of its own, used instead of `<dpk-app>` when you write the whole page yourself: a landing page, or a long document with its own table of contents and layout. It reads the same base data and has the same comment targets, navigation and change notices as `<dpk-view-plain>`. The kit adds the floating menu (with the settings, the theme, and the bell once there are change notices), the side panel and the review, and nothing else.
+
+```text
+dpk-plain
+  menu     floating: undo / redo, Check Mode, the review's toggles, the side panel's
+           sections, the bell, the gear and the theme
+  main     your children, as written
+  panel    <dpk-panel-section slot="panel">, the review comments and questions
+```
+
+```html
+<dpk-plain storage-key="checkout-notes">
+  <script type="application/json">
+    { "title": "注文フローの設計メモ", "sections": [{ "id": "decision", "title": "決めたこと" }] }
+  </script>
+
+  <nav>…</nav>
+  <article>
+    <h2>決めたこと</h2>
+    <button type="button" data-dpk-comment="section:decision">このセクションにコメント</button>
+  </article>
+</dpk-plain>
+```
+
+| Choose                              | When                                                                                 |
+| ----------------------------------- | ------------------------------------------------------------------------------------ |
+| `<dpk-plain>`                       | the page is one document whose layout and navigation you write                       |
+| `<dpk-view-plain>` in a `<dpk-app>` | the page sits among other pages, or should take the app's title and sidebar of pages |
+
+There is no title bar, sidebar, footer or `slot="header"`: every child except `slot="panel"` is the page. The base data's `title` is not drawn on screen, so write your own heading. Give `<dpk-plain>` the page's height like `<dpk-app>` (`docs/index.md`, Page height); your children scroll inside it. The floating menu publishes the room it takes on the right as `--dpk-floating-menu-clearance`, which your children inherit: pad the right edge of a full-width layout with it so the menu covers nothing. The kit sets no reading sizes on your children besides the body's 16px.

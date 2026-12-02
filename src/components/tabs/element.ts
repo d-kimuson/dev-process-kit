@@ -1,6 +1,7 @@
 import { LitElement, css, html, type CSSResultGroup, type PropertyValues } from 'lit';
 import { repeat } from 'lit/directives/repeat.js';
 
+import { REVEAL_TARGET_EVENT } from '../../core/shell/reveal';
 import { tokens } from '../../core/theme';
 import { keyTarget, selectedIndex } from './model';
 
@@ -121,13 +122,32 @@ export class DpkTabs extends LitElement {
     super.connectedCallback();
     this.#observer.observe(this, { childList: true, attributes: true, attributeFilter: ['data-name'] });
     this.#resize?.observe(this);
+    this.addEventListener(REVEAL_TARGET_EVENT, this.#onRevealTarget);
   }
 
   override disconnectedCallback(): void {
     super.disconnectedCallback();
     this.#observer.disconnect();
     this.#resize?.disconnect();
+    this.removeEventListener(REVEAL_TARGET_EVENT, this.#onRevealTarget);
   }
+
+  /**
+   * Switches to the panel a target sits in before the reveal scrolls to it
+   * (`dpk-reveal-target`): a comment on something in another panel opens that
+   * panel. The reader's pick is view state either way, and the switch leaves
+   * focus where it was.
+   */
+  readonly #onRevealTarget = (event: Event): void => {
+    const path = event.composedPath();
+    const panels = this.#panels;
+    const found = panels.findIndex((panel) => path.includes(panel));
+    const name = panels[found]?.dataset['name'];
+    const names = panels.map((panel) => panel.dataset['name'] ?? '');
+    if (name === undefined || name === names[selectedIndex(names, this.selected)]) return;
+    event.preventDefault();
+    this.#select(name);
+  };
 
   get #panels(): readonly HTMLElement[] {
     return [...this.querySelectorAll<HTMLElement>(PANEL_SELECTOR)];

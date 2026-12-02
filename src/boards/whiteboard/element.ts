@@ -148,7 +148,7 @@ export class DpkBoardWhiteboard extends BoardChromeBase<WhiteboardState, WbSelec
   }
 
   override getContextMenuItems(request: ContextMenuRequest): readonly ContextMenuGroup[] | null {
-    const group = this.ownReviewCommentGroup(request.target);
+    const group = this.ownReviewCommentGroup(request.target, request.quote ?? null);
     return group === null ? null : [group];
   }
 
@@ -163,7 +163,6 @@ export class DpkBoardWhiteboard extends BoardChromeBase<WhiteboardState, WbSelec
     this.prepareRender();
     const m = whiteboardMessages(this.locale);
     const chrome = this.chromeMessages;
-    const subject = this.subject ?? this.defaultSubject();
     const state = previewState(this.items(), this.gesture);
     const marquee = marqueeRect(this.gesture);
     const selected =
@@ -174,14 +173,14 @@ export class DpkBoardWhiteboard extends BoardChromeBase<WhiteboardState, WbSelec
       <dpk-dialog-panel
         class=${this.shellClass()}
         chrome=${this.panelChrome()}
+        header="none"
         flush
         ?maximizable=${this.frameControls}
         ?resizable=${this.frameControls}
-        heading=${this.heading ?? this.defaultHeading()}
-        subject=${subject === '' ? nothing : subject}
+        heading=${this.panelHeading()}
         @dpk-maximize-change=${() => this.closeComposer()}
       >
-        ${this.renderToolbarActionsSlot()} ${this.renderTagFilterRow()}
+        ${this.renderToolbar()}
         ${
           this.dataError !== null
             ? html`<p class="wb-notice" role="alert">${chrome.dataError}<br />${this.dataError}</p>`

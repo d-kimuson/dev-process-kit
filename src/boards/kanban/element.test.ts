@@ -17,6 +17,11 @@ const m = kanbanMessages('en');
 defineKanban();
 
 const raw = {
+  members: [
+    { id: 'kimura', name: '木村' },
+    { id: 'sato', name: '佐藤', tone: 'green' },
+    { id: 'ito', name: '伊藤', tone: 'violet' },
+  ],
   columns: [
     {
       id: 'todo',
@@ -51,12 +56,12 @@ const settle = async (element: DpkBoardKanban): Promise<void> => {
   for (let index = 0; index < 3; index++) await element.updateComplete;
 };
 
-const mount = async (lang?: string): Promise<DpkBoardKanban> => {
+const mount = async (lang?: string, data: unknown = raw): Promise<DpkBoardKanban> => {
   const element = document.createElement('dpk-board-kanban');
   if (!(element instanceof DpkBoardKanban)) throw new Error('did not upgrade');
   element.id = 'board';
   if (lang !== undefined) element.setAttribute('lang', lang);
-  element.innerHTML = `<script type="application/json">${JSON.stringify(raw)}</script>`;
+  element.innerHTML = `<script type="application/json">${JSON.stringify(data)}</script>`;
   document.body.append(element);
   await settle(element);
   return element;
@@ -141,7 +146,7 @@ const withPanel = async (
     addSection: () => ({ name: '', update: () => undefined, withdraw: () => undefined }),
     invalidate: () => undefined,
     open: () => undefined,
-    provideSettings: () => () => undefined,
+    provideReview: () => () => undefined,
     close: () => undefined,
     isOpen: false,
     tabs: [],
@@ -187,6 +192,13 @@ describe('<dpk-board-kanban>', () => {
     expect(panel()?.getAttribute('chrome')).toBe('none');
     expect(panel()?.shadowRoot?.querySelector('header')).toBeNull();
     expect(element.renderRoot.querySelector('dpk-tag-filter')).toBeNull();
+  });
+
+  it('offers no Reset view: its panel holds columns, not a canvas to reopen', async () => {
+    const element = await mount();
+    const panel = element.renderRoot.querySelector<DpkDialogPanel>('dpk-dialog-panel');
+    expect(panel?.canvas).toBe(false);
+    expect(panel?.resetViewEnabled).toBe(false);
   });
 
   it('shows a card’s links, opening them without opening the card', async () => {
@@ -238,14 +250,17 @@ describe('<dpk-board-kanban>', () => {
       editor.dispatchEvent(new CustomEvent('dpk-commit', { detail: { value }, bubbles: true, composed: true }));
     };
     commit(view.querySelector('.kanban-detail-title dpk-inline-edit'), '注文 API v2');
-    commit(view.querySelector('.kanban-detail-field dpk-inline-edit'), ' kimura ');
-    commit([...view.querySelectorAll('.kanban-detail-field dpk-inline-edit')].at(-1), '新しい説明');
+    // The assignee is a radio group of member chips now, not a text field.
+    (view.querySelector('[data-assignee="sato"]') as HTMLButtonElement | null)?.click();
+    // The description is the field's only in-place editor.
+    commit(view.querySelector('.kanban-detail-field dpk-inline-edit'), '新しい説明');
     await settle(element);
     expect(element.elementActions.map((action) => action.type)).toEqual([
       'SET_CARD_TITLE',
       'SET_CARD_ASSIGNEE',
       'SET_CARD_DESCRIPTION',
     ]);
+    expect(element.elementActions[1]?.payload).toEqual({ memberId: 'sato' });
     expect(panel.reports.at(-1)?.report).toBe('refresh');
     const refreshed = await renderDetail(panel.detail());
     expect(
@@ -314,7 +329,9 @@ describe('<dpk-board-kanban>', () => {
   it('renders the columns with their cards in order', async () => {
     const element = await mount();
     expect(layout(element)).toEqual({ todo: ['login', 'api'], doing: ['stock'], done: [] });
-    expect(card(element, 'login').textContent).toContain('kimura');
+    // The legacy assignee string matched a member by id, so the card shows that member.
+    expect(card(element, 'login').textContent).toContain('木村');
+    expect(card(element, 'login').querySelector('.dpk-avatar')?.textContent).toBe('木');
     expect(card(element, 'api').getAttribute('title')).toBe('冪等キーを受け付ける。');
     expect(card(element, 'stock').dataset['grillQuestions']).toBe('Q1');
   });
@@ -342,14 +359,14 @@ describe('<dpk-board-kanban>', () => {
 
   it('hides cards the tag filter excludes and keeps every column', async () => {
     const element = await mount();
-    element.tagFilter = { active: ['API'], match: 'single' };
+    element.tagFilter = { active: ['API'], match: 'all' };
     await settle(element);
     expect(layout(element)).toEqual({ todo: ['api'], doing: [], done: [] });
   });
 
   it('offers every column and card as a comment target, filtered or not', async () => {
     const element = await mount();
-    element.tagFilter = { active: ['API'], match: 'single' };
+    element.tagFilter = { active: ['API'], match: 'all' };
     await settle(element);
     expect(element.commentTargets.map((target) => [target.value, target.label])).toEqual([
       ['element:board/column/todo', 'ToDo'],
@@ -531,5 +548,143 @@ describe('<dpk-board-kanban>', () => {
     expect(element.renderRoot.querySelector('[data-column="todo"] [data-action="add"]')?.textContent?.trim()).toBe(
       m.addCardButton,
     );
+  });
+});
+
+describe('<dpk-board-kanban> members and dependencies', () => {
+  const withDependencies = {
+    ...raw,
+    columns: [
+      {
+        ...raw.columns[0]!,
+        cards: [...(raw.columns[0]!.cards ?? []), { id: 'later', title: 'あとで', blockedBy: ['login'] }],
+      },
+      {
+        ...raw.columns[1]!,
+        cards: [...(raw.columns[1]!.cards ?? []), { id: 'waits', title: '待つ', blockedBy: ['later'] }],
+      },
+      { ...raw.columns[2]!, done: true },
+    ],
+  };
+
+  it('shows the assignee as a member avatar and a quiet chip while a blocker is unfinished', async () => {
+    const element = await mount(undefined, withDependencies);
+    const face = card(element, 'login');
+    expect(face.querySelector('.kanban-assignee')?.textContent?.trim()).toContain('木村');
+    expect(face.querySelector('.kanban-assignee .dpk-avatar')?.textContent).toBe('木');
+    const waiting = card(element, 'later');
+    expect(waiting.querySelector('.kanban-blocked')?.textContent?.trim()).toBe('waits on 1');
+    expect(waiting.querySelector('.kanban-blocked')?.getAttribute('title')).toBe('Waiting on TASK-1');
+    // A finished blocker leaves nothing to wait for.
+    expect(card(element, 'api').querySelector('.kanban-blocked')).toBeNull();
+  });
+
+  it('picks an assignee from the member chips and opens the settings from the field', async () => {
+    const element = await mount();
+    acceptActions(element);
+    const opened = vi.spyOn(element, 'openSettings');
+    const panel = await withPanel(element);
+    card(element, 'api').click();
+    await settle(element);
+    const view = await renderDetail(panel.detail());
+    const chips = [...view.querySelectorAll<HTMLButtonElement>('[data-assignee]')];
+    expect(chips.map((chip) => [chip.dataset['assignee'], chip.getAttribute('aria-checked')])).toEqual([
+      ['', 'true'],
+      ['kimura', 'false'],
+      ['sato', 'false'],
+      ['ito', 'false'],
+    ]);
+    chips.find((chip) => chip.dataset['assignee'] === 'ito')?.click();
+    await settle(element);
+    expect(element.elementActions.at(-1)).toMatchObject({ type: 'SET_CARD_ASSIGNEE', payload: { memberId: 'ito' } });
+    (view.querySelector('.member-manage') as HTMLButtonElement).click();
+    expect(opened).toHaveBeenCalledWith('members');
+  });
+
+  it('adds and removes dependencies from the card detail', async () => {
+    const element = await mount(undefined, withDependencies);
+    acceptActions(element);
+    const panel = await withPanel(element);
+    card(element, 'later').click();
+    await settle(element);
+    const view = await renderDetail(panel.detail());
+    // It waits on login already; the dependents list holds the card that waits on it.
+    expect([...view.querySelectorAll('[data-blocker]')].map((row) => row.getAttribute('data-blocker'))).toEqual([
+      'login',
+    ]);
+    expect([...view.querySelectorAll('[data-dependent]')].map((row) => row.getAttribute('data-dependent'))).toEqual([
+      'waits',
+    ]);
+    const input = view.querySelector<HTMLInputElement>('input[data-role="add-blocker"]');
+    if (input === null) throw new Error('no blocker picker');
+    input.focus();
+    // The picker searches the card's key, title and column, like the panel's.
+    input.value = '在庫';
+    input.dispatchEvent(new Event('input', { bubbles: true, composed: true }));
+    const detail = detailElement(view);
+    for (let index = 0; index < 3; index++) await detail.updateComplete;
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    await detail.updateComplete;
+    const option = view.querySelector('[role="option"][data-item="stock"]');
+    expect(option).not.toBeNull();
+    (option as HTMLElement).click();
+    await settle(element);
+    expect(element.elementActions.at(-1)).toMatchObject({
+      type: 'ADD_CARD_BLOCKER',
+      payload: { blockerId: 'stock' },
+    });
+    (view.querySelector('[data-blocker="login"] [data-role="remove"]') as HTMLButtonElement).click();
+    await settle(element);
+    expect(element.elementActions.at(-1)).toMatchObject({
+      type: 'REMOVE_CARD_BLOCKER',
+      payload: { blockerId: 'login' },
+    });
+    // A dependent is the same edge recorded on the card that waits.
+    (view.querySelector('[data-dependent="waits"] .kanban-dep-name') as HTMLButtonElement).click();
+    await settle(element);
+    expect(element.selection).toEqual({ kind: 'card', id: 'waits' });
+  });
+
+  it('keeps the members in its settings section, recorded as element actions', async () => {
+    const element = await mount();
+    acceptActions(element);
+    expect(element.settingsSections.map((section) => section.id)).toEqual(['members']);
+    expect(element.settingsSections[0]?.label).toBe(m.membersSection);
+    const root = document.createElement('div');
+    document.body.append(root);
+    const draw = async (): Promise<ShadowRoot> => {
+      render(element.settingsSections[0]!.render(), root);
+      const section = root.querySelector('dpk-internal-kanban-settings-section');
+      if (section === null) throw new Error('no section');
+      await (section as HTMLElement & { updateComplete: Promise<boolean> }).updateComplete;
+      return (section as HTMLElement & { shadowRoot: ShadowRoot }).shadowRoot;
+    };
+    const section = await draw();
+    expect([...section.querySelectorAll('[data-member]')].map((row) => row.getAttribute('data-member'))).toEqual([
+      'kimura',
+      'sato',
+      'ito',
+    ]);
+    expect(section.querySelector('[data-member="sato"] .member-settings-share-text')?.textContent?.trim()).toBe(
+      '0 cards · 0%',
+    );
+    (section.querySelector('[data-member="sato"] [data-tone="amber"]') as HTMLButtonElement).click();
+    await settle(element);
+    expect(element.elementActions.at(-1)).toMatchObject({
+      type: 'SET_MEMBER_TONE',
+      target: { id: 'board/member/sato' },
+      payload: { tone: 'amber' },
+    });
+    (section.querySelector('[data-member="sato"] [aria-label="Move up"]') as HTMLButtonElement).click();
+    await settle(element);
+    expect(element.elementActions.at(-1)).toMatchObject({ type: 'REORDER_MEMBER' });
+    [...section.querySelectorAll('button')].find((button) => button.textContent?.trim() === m.newMemberButton)?.click();
+    await settle(element);
+    expect(element.elementActions.at(-1)).toMatchObject({ type: 'ADD_MEMBER' });
+    expect(element.settingsSections.length).toBe(1);
+    const redrawn = await draw();
+    (redrawn.querySelector('[data-member="kimura"] [data-role="delete"]') as HTMLButtonElement).click();
+    await settle(element);
+    expect(element.elementActions.at(-1)).toMatchObject({ type: 'DELETE_MEMBER' });
   });
 });

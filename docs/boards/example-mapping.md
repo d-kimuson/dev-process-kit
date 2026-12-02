@@ -2,7 +2,7 @@
 
 Example Mapping (Matt Wynne): one table per story. The story heads it, the rules sit side by side beneath it, and under each rule sit two areas: its examples on top, the questions still open about it below.
 
-Shared contract (data paths, tags, pan/zoom, comments, sizing, toolbar title and subtitle — `heading`, `subject`): `docs/boards/index.md`.
+Shared contract (data paths, tags, pan/zoom, comments, sizing, the board's name — `heading`): `docs/boards/index.md`.
 
 ```text
 story (yellow)   — one section per story, top to bottom

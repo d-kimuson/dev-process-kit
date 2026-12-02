@@ -194,11 +194,17 @@ const boxOf = (target: Element, parent: HTMLElement, measured: boolean): Box | n
 };
 
 /**
- * `z-index` sits above the content it badges (cards are not positioned) and below
- * the shell's and a board's own pinned heads, so a badge whose target scrolls
- * under a pinned header is covered by that header instead of floating over it. A
- * board whose nodes are positioned raises it with `--dpk-badge-layer-z`.
+ * How far below a mark's top its first line of text sits, centred on a badge
+ * of `badgeHeight`: past the border and padding of a boxed paragraph, and half
+ * the difference between the line and the badge.
  */
+const firstLineOffset = (target: Element, badgeHeight: number): number => {
+  const style = getComputedStyle(target);
+  const px = (value: string): number => Number.parseFloat(value) || 0;
+  const line = Number.parseFloat(style.lineHeight) || px(style.fontSize) * 1.2;
+  return target.clientTop + px(style.paddingTop) + Math.max(0, (line - badgeHeight) / 2);
+};
+
 const LAYER_CSS = (portalClass: string): string => `
   .${portalClass} {
     position: absolute;
@@ -429,6 +435,7 @@ export class BadgePortalController<B extends PortalBadgeBinding> implements Reac
   }
 
   #placePortal(portal: Portal): void {
+    const badgeHeight = Math.max(0, ...portal.records.map((record) => record.height));
     const byTarget = new Map<Element, BadgeRecord[]>();
     for (const record of portal.records) {
       const list = byTarget.get(record.target);
@@ -442,10 +449,12 @@ export class BadgePortalController<B extends PortalBadgeBinding> implements Reac
       for (const record of records) record.button.hidden = box === null;
       if (box === null) continue;
       grouped.push(records);
+      const gutter = records.some((record) => record.gutter);
       groups.push({
         target: { left: box.left, top: box.top, right: box.left + box.width, bottom: box.top + box.height },
         widths: records.map((record) => record.width),
-        gutter: records.some((record) => record.gutter),
+        gutter,
+        ...(gutter ? { lineTop: box.top + firstLineOffset(target, badgeHeight) } : {}),
       });
     }
     // A scrolling parent's own box is only the window onto its content: badge
@@ -455,7 +464,7 @@ export class BadgePortalController<B extends PortalBadgeBinding> implements Reac
     const bounds = {
       width: portal.scrolls ? portal.parent.scrollWidth : portal.parent.clientWidth,
       height: portal.scrolls ? portal.parent.scrollHeight : portal.parent.clientHeight,
-      badgeHeight: Math.max(0, ...portal.records.map((record) => record.height)),
+      badgeHeight,
     };
     // The gutter's badges may run past the bottom of a short parent, which grows
     // to its last badge rather than piling them up on its last line. A scroll

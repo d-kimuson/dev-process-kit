@@ -248,18 +248,20 @@ describe('usm template', () => {
     document.body.innerHTML = '';
   });
 
-  it('splits the page into the map, milestones and table tabs', async () => {
+  it('splits the page into the map, list, dependencies, tasks and milestones tabs', async () => {
     const el = mount();
     await settle(el);
     const root = el.shadowRoot!;
     expect(root.querySelector('.milestone-tabs')).toBeNull();
     const tabs = [...root.querySelectorAll('.page-tabs [role="tab"]')];
-    expect(tabs.map((t) => t.getAttribute('data-tab'))).toEqual(['map', 'table', 'milestones']);
+    // the tasks tab comes with the assignees feature, which this map does not turn on
+    expect(tabs.map((t) => t.getAttribute('data-tab'))).toEqual(['map', 'list', 'dependencies', 'milestones']);
     expect(root.querySelector('.page-tabs [aria-selected="true"]')?.getAttribute('data-tab')).toBe('map');
     expect(root.querySelector('[data-testid="usm-map"]')).not.toBeNull();
     expect(root.querySelector('[data-testid="usm-milestones"]')).toBeNull();
+    expect(root.querySelector('[data-testid="usm-tasks"]')).toBeNull();
 
-    expect((tabs[2] as HTMLAnchorElement).hash).toContain('tab=milestones');
+    expect((tabs[3] as HTMLAnchorElement).hash).toContain('tab=milestones');
     el.api.navigate({ tab: 'milestones' });
     await settle(el);
     expect(el.api.navigation).toMatchObject({ tab: 'milestones' });

@@ -13,7 +13,7 @@ import { presentComposer } from './present';
 import { renderComposer, type ComposerIntent } from './view';
 
 /** `true` once the target's owner accepted the comment; `false` reopens the composer with an error. */
-export type CommentPopoverSubmit = (target: string, body: string) => boolean;
+export type CommentPopoverSubmit = (target: string, body: string, quote?: string) => boolean;
 
 export class CommentPopoverController implements ReactiveController {
   readonly #host: ReactiveControllerHost;
@@ -22,6 +22,7 @@ export class CommentPopoverController implements ReactiveController {
   #previousTarget: string | null = null;
   #anchor: Element | null = null;
   #label: string | null = null;
+  #quote: string | null = null;
   #drafts: ReadonlyMap<string, string> = new Map();
   #failedTarget: string | null = null;
 
@@ -35,10 +36,15 @@ export class CommentPopoverController implements ReactiveController {
     return this.#target !== null;
   }
 
-  open(target: string, anchor: Element, label?: string): void {
+  /**
+   * Opens (or re-anchors) the composer for `target`, anchored at `anchor`.
+   * `quote` is the text the comment is about, shown above the text box.
+   */
+  open(target: string, anchor: Element, label?: string, options: { readonly quote?: string } = {}): void {
     this.#target = target;
     this.#anchor = anchor;
     this.#label = label ?? null;
+    this.#quote = options.quote ?? null;
     this.#failedTarget = null;
     this.#host.requestUpdate();
   }
@@ -47,6 +53,7 @@ export class CommentPopoverController implements ReactiveController {
     this.#target = null;
     this.#anchor = null;
     this.#label = null;
+    this.#quote = null;
     this.#host.requestUpdate();
   }
 
@@ -76,6 +83,7 @@ export class CommentPopoverController implements ReactiveController {
     if (ref === null) return nothing;
     const vm = presentComposer(this.#drafts.get(ref) ?? '', [], {
       ...(this.#label === null ? {} : { label: this.#label }),
+      ...(this.#quote === null ? {} : { quote: this.#quote }),
       key: ref,
       ...(this.#failedTarget === ref && options.errorMessage !== undefined ? { error: options.errorMessage } : {}),
     });
@@ -93,7 +101,7 @@ export class CommentPopoverController implements ReactiveController {
       return;
     }
     if (intent.kind === 'comment') {
-      const accepted = submit(ref, intent.body);
+      const accepted = this.#quote === null ? submit(ref, intent.body) : submit(ref, intent.body, this.#quote);
       if (!accepted) {
         this.#failedTarget = ref;
         this.#host.requestUpdate();
@@ -108,20 +116,35 @@ export class CommentPopoverController implements ReactiveController {
   }
 }
 
+/**
+ * The generic "Review comment" right-click item: offered whenever the
+ * resolved target (`ContextMenuRequest.target`) matches one of the host's
+ * own `commentTargets`. A pure function so it needs no base class — any
+ * duck-typed `ContextMenuProvider` (a custom component provider included)
+ * can build its own group with it. `quote` is what the reader had selected,
+ * so a comment on words keeps them above its text box.
+ */
 export const reviewCommentMenuGroup = (
   target: ActionTarget | null,
   commentTargets: readonly CommentTargetOption[],
   messages: ContextMenuMessages,
-  open: (ref: string, label: string) => void,
+  open: (ref: string, label: string, quote?: string) => void,
+  quote: string | null = null,
 ): ContextMenuGroup | null => {
   if (target === null) return null;
   const ref = targetRef(target);
   const option = commentTargets.find((candidate) => candidate.value === ref);
   if (option === undefined) return null;
+  const words = quote === null || quote.trim() === '' ? undefined : quote;
   return {
     id: 'review-comment',
     entries: [
-      { kind: 'item', id: 'review-comment', label: messages.reviewComment, run: () => open(ref, option.label) },
+      {
+        kind: 'item',
+        id: 'review-comment',
+        label: messages.reviewComment,
+        run: () => open(ref, option.label, words),
+      },
     ],
   };
 };

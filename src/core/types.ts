@@ -147,7 +147,10 @@ export type ViewDefinition<S> = {
   /** When provided, the composer offers a checkbox that attaches a note to that element; otherwise the note is page-wide. */
   currentTarget?(state: S, nav: Navigation): CommentTargetOption | null;
 
-  /** Without it (or with no items) the header has no settings button. */
+  /**
+   * The page's settings, behind the gear in the floating menu. Without it (or
+   * with no items) the floating menu has no settings button.
+   */
   settings?(state: S): ViewSettings;
 
   title(state: S): string;

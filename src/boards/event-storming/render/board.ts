@@ -252,8 +252,7 @@ export const renderEsBoard = (props: EsBoardProps): TemplateResult => {
           ${geometry.bands.map((band, index) => renderBand(props, geometry, band, index))}
         </div>
       </div>
-      ${renderGestureOverlay(props.gesture)} ${renderHud(m, state, slices)} ${renderZoomControls(props)}
-      ${renderSelectionBar(props)}
+      ${renderGestureOverlay(props.gesture)} ${renderHud(m)} ${renderZoomControls(props)} ${renderSelectionBar(props)}
     </div>
   `;
 };
@@ -466,11 +465,10 @@ const renderGestureOverlay = (gesture: EsGesture | undefined): TemplateResult | 
   return nothing;
 };
 
-const renderHud = (m: EventStormingMessages, state: EventStormingState, slices: readonly EsSlice[]): TemplateResult => {
+/* ------------------------------------------------------------ floating UI */
+
+const renderHud = (m: EventStormingMessages): TemplateResult => {
   return html`<div class="board-hud">
-    <span class="board-hud-stat">${m.noteCount(state.elements.length)}</span>
-    <span class="board-hud-stat">${m.sliceCount(slices.length)}</span>
-    <span class="board-hud-stat">${m.contextCount(state.contexts.length)}</span>
     <span class="board-hint">${m.hudHint}</span>
   </div>`;
 };

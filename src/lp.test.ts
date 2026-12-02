@@ -8,6 +8,7 @@ import { parseBpmnData } from './boards/bpmn/model';
 import { parseDependencyData } from './boards/dependency-graph/model';
 import { parseErData } from './boards/er-diagram/model';
 import { parseExampleMappingBase } from './boards/example-mapping/model';
+import { parseFormalModel } from './boards/formal-model-diagram/model';
 import { parseKanbanData } from './boards/kanban/model';
 import { parseMindMapData } from './boards/mind-map/model';
 import { parseSequenceData } from './boards/sequence-diagram/model';
@@ -157,7 +158,7 @@ describe('lp pages', () => {
 
   it('example-mapping.html maps the flow through the example-mapping diagram', () => {
     const html = lpPage('example-mapping.html');
-    expect(entriesOf(html)).toContain('components.js');
+    expect(entriesOf(html)).toContain('boards.js');
     const mapping = parseExampleMappingBase(jsonChild(html, 'dpk-board-example-mapping'));
     expect(mapping.title).not.toBe('');
     expect(mapping.stories.length).toBeGreaterThan(1);
@@ -213,7 +214,7 @@ describe('lp pages', () => {
   it('task-board.html follows a task through the task-board template', () => {
     const html = lpPage('task-board.html');
     expect(entriesOf(html)).toContain('views/task-board.js');
-    expect(entriesOf(html)).toContain('components.js');
+    expect(entriesOf(html)).toContain('boards.js');
     const board = parseTaskBoardBase(jsonChild(html, 'dpk-view-task-board'));
     expect(board.title).not.toBe('');
     expect(board.status).not.toBeNull();
@@ -257,7 +258,7 @@ describe('lp pages', () => {
 
   it('whiteboard.html lays out a brainstorm on the whiteboard diagram', () => {
     const html = lpPage('whiteboard.html');
-    expect(entriesOf(html)).toContain('components.js');
+    expect(entriesOf(html)).toContain('boards.js');
     const board = parseWhiteboardBase(jsonChild(html, 'dpk-board-whiteboard'));
     expect(board.title).not.toBe('');
     expect(new Set(board.items.map((item) => item.kind))).toEqual(new Set(['sticky', 'text', 'shape', 'frame']));
@@ -268,6 +269,23 @@ describe('lp pages', () => {
     for (const frame of frames) {
       expect(board.items.some((item) => item.kind === 'sticky' && frameOf(board, item)?.id === frame.id)).toBe(true);
     }
+  });
+
+  it('formal-model-diagram.html carries a model the formal-model board accepts', () => {
+    const html = lpPage('formal-model-diagram.html');
+    expect(entriesOf(html)).toContain('boards.js');
+    const model = parseFormalModel(jsonChild(html, 'dpk-board-formal-model-diagram'));
+    // Several Bounded Contexts, each owning more than one model.
+    expect(model.bcs.length).toBeGreaterThan(1);
+    for (const bc of model.bcs) expect(model.models.filter((entry) => entry.bc === bc.id).length).toBeGreaterThan(1);
+    expect(model.actions.some((action) => action.kind === 'init')).toBe(true);
+    expect(model.invariants.some((invariant) => invariant.scope === 'cross')).toBe(true);
+    expect(model.machines.length).toBeGreaterThan(1);
+    expect(model.code).not.toBeNull();
+    // The code names the module the data declares.
+    expect(model.code?.text).toContain(`module ${model.module}`);
+    // Every action reads or writes something, so picking it marks the cards.
+    for (const action of model.actions) expect(action.guards.length + action.writes.length).toBeGreaterThan(0);
   });
 
   it.each(['usm.html', 'whiteboard.html'])('%s announces changes about things the page has', (name) => {

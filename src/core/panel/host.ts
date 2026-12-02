@@ -1,7 +1,7 @@
 /** The owner publishes its host under `PANEL_HOST`; a board finds the nearest one walking the composed tree, and the lookup is structural so another entry's copy of the kit still answers. */
 import type { TemplateResult } from 'lit';
 
-import type { ComponentSection, DetailIntent, PanelTab } from './model';
+import type { ComponentSection, DetailIntent, PanelTab, ReviewSectionName, ReviewTab } from './model';
 
 export type PanelDetail = {
   /** The element's identity: the panel keys the detail on it, so a half-typed value never moves to another element. */
@@ -31,9 +31,14 @@ export type PanelSectionHandle = {
   withdraw(): void;
 };
 
-export type PanelSettingsSpec = {
-  readonly label: string;
-  render(): TemplateResult;
+/**
+ * The review of the draft (comments, questions), which the element that owns
+ * the page's chrome hands the panel. Its sections are read on every
+ * render, so their counts follow the draft.
+ */
+export type PanelReviewSpec = {
+  readonly sections: readonly ReviewTab[];
+  render(section: ReviewSectionName): TemplateResult;
 };
 
 /** The content re-rendered, the selection did not change. */
@@ -44,8 +49,8 @@ export type PanelHost = {
   provideDetail(source: Element): () => void;
   showDetail(source: Element, detail: PanelDetail | null, report: DetailReport): void;
   addSection(source: Element, section: PanelSectionSpec): PanelSectionHandle;
-  /** The panel lists them last until the returned function runs. */
-  provideSettings(source: Element, settings: PanelSettingsSpec): () => void;
+  /** The chrome's owner offers the review: the panel lists its sections last until the returned function runs. */
+  provideReview(source: Element, review: PanelReviewSpec): () => void;
   readonly isOpen: boolean;
   readonly section: string;
   readonly tabs: readonly PanelTab[];

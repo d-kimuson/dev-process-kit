@@ -1,7 +1,9 @@
 /**
- * `AppElement` owns when it is open, the close delay (so moving the pointer from
- * the trigger into the popover does not close it) and which view is showing;
- * this module is the pure half.
+ * The popover the page sidebar's "+" opens: a kit-styled menu of the views
+ * and boards a page can be added from (`PageContent`). `AppElement` owns when
+ * it is open and the close delay (so moving the pointer from the "+" into the
+ * popover does not close it); this module is the pure half — how the list
+ * renders for a given state, and what each row does when it is picked.
  */
 import { html, nothing, type TemplateResult } from 'lit';
 
@@ -33,51 +35,27 @@ export type SwitcherRow = {
 
 export type SwitcherMessages = {
   readonly switcher: string;
-  readonly switcherCount: (count: number) => string;
-};
-
-export type SwitcherTriggerIntents = {
-  readonly open: () => void;
-  /** A moment out, so crossing the gap to the menu does not cancel it. */
-  readonly scheduleClose: () => void;
 };
 
 export type SwitcherMenuIntents = {
   readonly cancelClose: () => void;
   readonly scheduleClose: () => void;
+  /** Keys pressed inside the popover: the arrows move between its rows. */
+  readonly keydown: (event: KeyboardEvent) => void;
 };
 
-export const renderSwitcherTrigger = (
-  icon: () => TemplateResult,
-  open: boolean,
-  boardCount: number,
-  m: SwitcherMessages,
-  on: SwitcherTriggerIntents,
-  /** The trigger's own label names the page shown, so no second label stands beside the icon. */
-  active: { readonly active: string | null } = { active: null },
-): TemplateResult => {
-  const label =
-    active.active === null ? m.switcherCount(boardCount) : `${active.active} · ${m.switcherCount(boardCount)}`;
-  return html`<button
-    class="dpk-chrome-action dpk-page-switcher-trigger"
-    type="button"
-    aria-haspopup="menu"
-    aria-controls=${SWITCHER_ID}
-    aria-expanded=${open ? 'true' : 'false'}
-    aria-label=${label}
-    data-tooltip=${label}
-    @pointerenter=${on.open}
-    @pointerleave=${on.scheduleClose}
-    @focus=${on.open}
-    @click=${on.open}
-  >
-    ${icon()}
-    ${
-      // A single page is nothing to choose between; from two on the count shows as quiet inline
-      // text, never the corner badge used elsewhere for something unread.
-      boardCount > 1 ? html`<span class="dpk-page-switcher-count" aria-hidden="true">${boardCount}</span>` : nothing
-    }
-  </button>`;
+/**
+ * The row an arrow key moves to, as an index among `count` rows: one step from
+ * `current`, wrapping at either end — the rule the right-click menu and the
+ * panel's own menu follow. `current` is `-1` when the focus is not on a row, so
+ * `ArrowDown` starts at the first and `ArrowUp` at the last. `null` for a key
+ * the popover leaves to the browser.
+ */
+export const switcherRowAfterArrow = (key: string, current: number, count: number): number | null => {
+  if (count === 0) return null;
+  if (key === 'ArrowDown') return current < 0 ? 0 : (current + 1) % count;
+  if (key === 'ArrowUp') return current < 0 ? count - 1 : (current - 1 + count) % count;
+  return null;
 };
 
 export const renderSwitcherMenu = (
@@ -87,9 +65,11 @@ export const renderSwitcherMenu = (
 ): TemplateResult => html`<div
   id=${SWITCHER_ID}
   class="dpk-settings dpk-page-switcher-menu"
+  data-dpk-pick="chrome"
   popover="manual"
   role="menu"
   aria-label=${m.switcher}
+  @keydown=${on.keydown}
   @pointerenter=${on.cancelClose}
   @pointerleave=${(event: PointerEvent) => {
     // A row that swaps the whole row set can resize the popover around a pointer that never

@@ -140,7 +140,7 @@ describe('usm features: element', () => {
   it('leaves out everything of a feature that is off', async () => {
     const el = await mount('#story=u1');
     const root = el.shadowRoot!;
-    expect(tabs(el)).toEqual(['map', 'table', 'milestones']);
+    expect(tabs(el)).toEqual(['map', 'list', 'dependencies', 'milestones']);
     expect(settingsSections(el)).toEqual(['statuses', 'labels']);
     const panel = storyDetailOf(el)!;
     expect(panel.querySelector('[data-estimate]')).toBeNull();
@@ -190,11 +190,11 @@ describe('usm features: element', () => {
       type: 'SET_FEATURE',
       payload: { feature: 'estimates', enabled: true },
     });
-    expect(tabs(el)).toEqual(['map', 'table', 'milestones', 'burndown']);
+    expect(tabs(el)).toEqual(['map', 'list', 'dependencies', 'milestones', 'burndown']);
     expect(option('estimates').getAttribute('aria-checked')).toBe('true');
     option('assignees').click();
     await settle(el);
-    expect(tabs(el)).toEqual(['map', 'table', 'milestones', 'burndown']);
+    expect(tabs(el)).toEqual(['map', 'list', 'dependencies', 'tasks', 'milestones', 'burndown']);
     expect(settingsSections(el)).toEqual(['statuses', 'labels', 'members']);
     option('estimates').click();
     await settle(el);

@@ -18,16 +18,13 @@ export type ElementActionRequest = {
   readonly payload: Readonly<Record<string, unknown>>;
 };
 
-export const toggleTag = (state: TagState, tag: string): TagState => {
-  if (state.active.includes(tag)) return { ...state, active: state.active.filter((item) => item !== tag) };
-  if (state.match === 'single') return { ...state, active: [tag] };
-  return { ...state, active: [...state.active, tag] };
-};
+export const toggleTag = (state: TagState, tag: string): TagState =>
+  state.active.includes(tag)
+    ? { ...state, active: state.active.filter((item) => item !== tag) }
+    : { ...state, active: [...state.active, tag] };
 
-export const setTagMatch = (state: TagState, match: TagMatch): TagState => ({
-  match,
-  active: match === 'single' && state.active.length > 1 ? state.active.slice(-1) : state.active,
-});
+/** The match mode, keeping the pick: every tag stays in play either way. */
+export const setTagMatch = (state: TagState, match: TagMatch): TagState => ({ ...state, match });
 
 export const clearTags = (state: TagState): TagState => ({ ...state, active: [] });
 

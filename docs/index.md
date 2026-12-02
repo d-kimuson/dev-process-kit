@@ -15,7 +15,7 @@ Document = Base Data (JSON baked into the HTML)
 ## The three tiers
 
 ```text
-dpk-app              one document: header, review, draft, storage, hash, undo/redo
+dpk-app              one document: title, floating menu, review, draft, storage, hash, undo/redo
   dpk-page           one switchable subject: its name and label
     dpk-view-*       page-only content: owns the whole page, cannot be embedded
     dpk-board-*      embeddable content: can sit inside a view, or be a page
@@ -34,6 +34,20 @@ decision weighed and which one it took.
 The page content owns meaning: what a "step", a "story" or a sticky note _is_, and which actions
 apply to it. Your HTML owns the content.
 
+## Choose a root
+
+A document has exactly one root element, directly in `body`:
+
+| Root          | Use it when                                                                                                                           |
+| ------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| `<dpk-app>`   | the page is a view or a board, or several of them as pages: the kit draws the title, the sidebar of pages and each content            |
+| `<dpk-plain>` | you write the whole page yourself, layout and navigation included: the kit adds only the floating menu, the side panel and the review |
+
+Pick `<dpk-app>` unless the page already has a layout of its own that the kit's title and sidebar
+would duplicate, such as a landing page or a long document with its own table of contents.
+`<dpk-plain>` reads the plain view's base data, and its children are the page as written
+([views/plain.md](views/plain.md#a-page-of-your-own-dpk-plain)).
+
 ## Choose a view
 
 Pick the one view whose subject is what you need to agree on with the reader.
@@ -51,23 +65,24 @@ Pick the one view whose subject is what you need to agree on with the reader.
 
 A board can be a page's content, or sit inside a view.
 
-| Agree on                                  | Board                        |
-| ----------------------------------------- | ---------------------------- |
-| Domain events, commands and causality     | `dpk-board-event-storming`   |
-| Rules of a story, with concrete examples  | `dpk-board-example-mapping`  |
-| Loose ideas to group, cluster and connect | `dpk-board-whiteboard`       |
-| Schema changes                            | `dpk-board-er-diagram`       |
-| States and transitions                    | `dpk-board-state-diagram`    |
-| Message order                             | `dpk-board-sequence-diagram` |
-| Dependencies and cycles                   | `dpk-board-dependency-graph` |
-| Services and boundaries                   | `dpk-board-architecture-map` |
-| A business process in pools and lanes     | `dpk-board-bpmn`             |
-| A topic and its subtopics                 | `dpk-board-mind-map`         |
-| Cards in columns                          | `dpk-board-kanban`           |
+| Agree on                                   | Board                            |
+| ------------------------------------------ | -------------------------------- |
+| Domain events, commands and causality      | `dpk-board-event-storming`       |
+| Rules of a story, with concrete examples   | `dpk-board-example-mapping`      |
+| Loose ideas to group, cluster and connect  | `dpk-board-whiteboard`           |
+| Schema changes                             | `dpk-board-er-diagram`           |
+| States and transitions                     | `dpk-board-state-diagram`        |
+| Message order                              | `dpk-board-sequence-diagram`     |
+| Dependencies and cycles                    | `dpk-board-dependency-graph`     |
+| Services and boundaries                    | `dpk-board-architecture-map`     |
+| A business process in pools and lanes      | `dpk-board-bpmn`                 |
+| A topic and its subtopics                  | `dpk-board-mind-map`             |
+| Cards in columns                           | `dpk-board-kanban`               |
+| A formal model: state, actions, invariants | `dpk-board-formal-model-diagram` |
 
 Every page is a `<dpk-page name="…">` inside one `<dpk-app>`. A page holds one view or board; a
 board inside a view is embedded, a board directly inside a page is the page. The app has one
-header, one review, one draft and one brief for every page, so the reader reviews and hands off
+title, one review, one draft and one brief for every page, so the reader reviews and hands off
 once, and a comment can point from one page to another: see [page.md](page.md).
 
 Decisions you still need from the reader are not a view of their own: any view or board can ask
@@ -92,14 +107,15 @@ them at.
 <script type="module" src="https://cdn.jsdelivr.net/npm/dev-process-kit@<version>/dist/views/prototype.js"></script>
 ```
 
-A view entry registers that view, `<dpk-app>`, `<dpk-page>`, the review rail and inline editing.
+A view entry registers that view, `<dpk-app>`, `<dpk-page>`, the review and inline editing;
+`views/plain.js` registers `<dpk-plain>` too.
 Add `boards.js` when the page uses a board — this is how `dpk-board-event-storming`,
 `dpk-board-example-mapping`, `dpk-board-whiteboard` and the rest are loaded, embedded in a view or
 hosted as a page's content. Add `components.js` when the page uses components the view does not
 carry. `index.js` is the union of the element entries; `sync.js` defines no element and is
 loaded on its own.
 
-The page switcher's **+** menu does not need every entry up front: it offers the views and boards
+The page sidebar's **+** menu does not need every entry up front: it offers the views and boards
 that can be a page of their own, and loads `views/<name>.js` or `boards.js` from the same version
 when the reader picks one ([page.md](page.md#load-it)).
 
@@ -126,16 +142,16 @@ when the reader picks one ([page.md](page.md#load-it)).
 </dpk-app>
 ```
 
-One HTML file holds exactly one `<dpk-app>`. The header names the document, and the switcher in it
-names the page shown when there is more than one; the switcher's **+** adds a page
+One HTML file holds exactly one root: here a `<dpk-app>`. Its sidebar of pages names the document at its top and
+lists the pages; the sidebar's **+** adds a page
 ([page.md](page.md)). What goes inside the base data, and which light DOM a view
 matches, is the view's business: each view documents its own shape under `docs/views/`.
 
 ## Page height
 
-Every view and board is a bounded shell: its header stays on top, the floating menu floats over
-it, and the sidebar, main column, side panel and review popover each scroll on their own. That
-needs the document's height on the `<dpk-app>` element, and the same `<style>` block hides the
+Every view and board is a bounded shell: the floating menu floats over it, and the sidebar, main
+column and side panel each scroll on their own. That
+needs the document's height on the root element (`dpk-app` below; the same rule for `dpk-plain`), and the same `<style>` block hides the
 element until its custom element is defined, so the light DOM inside (your markup, the base
 data's text) does not flash on screen before the kit's own chrome paints over it — `loadKit` /
 the jsDelivr `<script type="module">` runs after the document parses, so without this the page is
@@ -177,7 +193,7 @@ fills the window. Set the height anyway: the fallback assumes the element is the
 only the height you give it follows the page you actually wrote.
 
 `body > :not(:defined)` only ever matches the one root element — ordinary elements are always
-"defined" — so it works whichever root the page uses (`<dpk-app>`, a view or board on its own, or
+"defined" — so it works whichever root the page uses (`<dpk-app>`, `<dpk-plain>`, a view or board on its own, or
 a component such as `<dpk-board-er-diagram>`), with nothing to rename when you change it.
 
 ## Base data
@@ -202,7 +218,7 @@ The base data lives inside an HTML `<script>` element, so a literal `</script>` 
 
 Ids come from the HTML and are the contract between the base data and the draft actions. Never generate them randomly at runtime for content that lives in the base: if the concept changes, change the id; if it survives a regeneration, keep it.
 
-- Ids are referenced as `"<type>:<id>"` in DOM attributes and in the review rail (`step:google-auth`).
+- Ids are referenced as `"<type>:<id>"` in DOM attributes and in the review (`step:google-auth`).
 - An id has to be unique where it identifies a path element or a slot; a duplicate is a parse error. Which ids that covers, and which characters are allowed, is the content's rule — see its page.
 - Ids created _by the UI_ (for example "add step") are generated once from the name and then live inside the draft action, so they are stable from that point on.
 
@@ -224,7 +240,7 @@ A draft action is a structured change request produced by a human in the browser
 
 ### Targets
 
-A target is `{ "type": …, "id": … }`, written `type:id` in DOM attributes and in the review rail. Nested entities use a **path** as the id, because a bare name is not unique across parents:
+A target is `{ "type": …, "id": … }`, written `type:id` in DOM attributes and in the review. Nested entities use a **path** as the id, because a bare name is not unique across parents:
 
 ```text
 step:onboarding.account.landing
@@ -235,11 +251,11 @@ The path states _where_ the target lives, which is the difference between "renam
 ### Validation and staleness
 
 - **Schema validation** at `dispatch()`: unknown action types and malformed payloads are rejected with issues in the `dpk-error` event, and nothing is persisted.
-- **Applicability** is checked at derive time: an action that cannot apply is not applied. Once the page has read everything its targets live in (its base, its questions, every page of a `<dpk-app>`), an action whose target no longer exists (`target-missing`) is dropped from the draft automatically — comments included. The exception is a target inside a component (`element:<component>/…`, such as a checklist item or a formal-spec clause), which a component registers on its own schedule: that action stays as **stale**. A stale action (`target-missing`, `constraint-violated`, `unsupported-action-type`) is greyed out in the rail with its reason, and the brief lists it in a section of its own ("Not applicable to the current base"), apart from the pending comments and changes.
+- **Applicability** is checked at derive time: an action that cannot apply is not applied. Once the page has read everything its targets live in (its base, its questions, every page of a `<dpk-app>`), an action whose target no longer exists (`target-missing`) is dropped from the draft automatically — comments included. The exception is a target inside a component (`element:<component>/…`, such as a checklist item or a formal-spec clause), which a component registers on its own schedule: that action stays as **stale**. A stale action (`target-missing`, `constraint-violated`, `unsupported-action-type`) is greyed out in the review with its reason, and the brief lists it in a section of its own ("Not applicable to the current base"), apart from the pending comments and changes.
 - A no-op patch — the base already says exactly that — is dropped automatically on the next derive. That is how a draft cleans itself when the agent applies it and regenerates the HTML.
 - The draft is the **plain log** of what the reader did, in order: adding a note and deleting it again shows both steps, and so does moving a story away and back. Adjacent patches to the same target still replace one another, so editing a field twice in a row leaves one entry, not one per keystroke.
 - The reader can **undo and redo** this log — Cmd+Z/Ctrl+Z and Shift+Cmd+Z/Ctrl+Shift+Z/Ctrl+Y, or the buttons in the floating menu — ignored while focus is in a text field so native text-editing undo keeps working. Undo removes the draft's last entry (comments included) and redo replays it; the entries one `dispatchBatch()` recorded (a Kanban bulk move, say) are undone and redone together; dispatching a new action clears the redo stack. The redo stack does not survive a reload.
-- `comment` actions accumulate. They are draft actions, not a second channel, and their targets are meaning elements, not arbitrary DOM nodes.
+- `comment` actions accumulate. They are draft actions, not a second channel, and their targets are the page's meaning elements — plus, from [element comment mode](#element-comment-mode), one `node:` target per element the reader picked, named by a locator rather than by the page's own model.
 
 ## Persistence
 
@@ -247,13 +263,13 @@ Drafts live in `LocalStorage`, so a reload keeps the review in progress, unless 
 
 Text the reader has typed but not sent yet — a comment in a composer, a name in an inline edit, any text field the kit renders — is kept in `sessionStorage` (key `<storage key>:unsent-text`) for the tab's session. When a reload, a republished page or a stray `Esc` closes the field, opening the same field again puts the text back, as long as the field starts from the same text it did then. Sending the text into the draft, or pressing a Cancel button beside the field, forgets it. Your own markup (a prototype's mock form) is left alone. Under `storage="off"` / `"memory"` it is kept for this page load only.
 
-| Attribute     | Values                           | Meaning                                                                                                 |
-| ------------- | -------------------------------- | ------------------------------------------------------------------------------------------------------- |
-| `storage-key` | string                           | LocalStorage key override (recommended for anything a human will re-open)                               |
-| `storage`     | `off` \| `memory`                | persistence mode (default: `localStorage`)                                                              |
-| `hash`        | `off`                            | leaves `location.hash` alone (neither read nor written); navigation stays in memory (default: the hash) |
-| `notes`       | `on` \| `changes` \| `questions` | opens the review popover on load at the review comments, the changes or the questions (default: closed) |
-| `theme`       | `light` \| `dark`                | the default color scheme (see [Color scheme](#color-scheme))                                            |
+| Attribute     | Values                           | Meaning                                                                                                     |
+| ------------- | -------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| `storage-key` | string                           | LocalStorage key override (recommended for anything a human will re-open)                                   |
+| `storage`     | `off` \| `memory`                | persistence mode (default: `localStorage`)                                                                  |
+| `hash`        | `off`                            | leaves `location.hash` alone (neither read nor written); navigation stays in memory (default: the hash)     |
+| `notes`       | `on` \| `changes` \| `questions` | opens the side panel on load at the review comments or the questions, or the activity log (default: closed) |
+| `theme`       | `light` \| `dark`                | the default color scheme (see [Color scheme](#color-scheme))                                                |
 
 ## Navigation
 
@@ -306,7 +322,7 @@ el.api.subscribe(fn); // returns an unsubscribe function
 | `dpk-error`    | `{ issues }`     | a dispatch was rejected                                         |
 | `dpk-commit`   | `{ value }`      | from `dpk-inline-edit` (bubbles, composed)                      |
 
-All events bubble and are composed. `dpk-comment-panel` (the review rail) and `dpk-inline-edit` (the inline editor, `docs/components/inline-edit.md`) are registered by every entry; a view or a board is page content, not a component — a view owns the page, a board can be embedded or own it — and its comments and element actions go into the page's draft. `dpk-formal-spec` (verified properties restated in plain words, `docs/components/formal-spec.md`) is a component; its comments work the same way. So is `dpk-diff` (the output of `git diff`, GitHub-style, with line comments and suggested changes, `docs/components/diff.md`), and `dpk-video` (a video made of the page's own HTML and CSS on one clock, with comments on a moment, `docs/components/video.md`). `dpk-diagram` (a sketch of boxes and lines composed from `dpk-diagram-node` / `dpk-diagram-edge` / `dpk-diagram-group` children, with comments on each part, `docs/components/diagram.md`) is a component too. `dpk-comment-popover` (`docs/components/comment-popover.md`) is that same contextual composer on its own, for markup that is not one of these: wrap any trigger in it and toggle `open`. Each view and board has a page under `docs/views/` or `docs/boards/`; each component under `docs/components/`.
+All events bubble and are composed. `dpk-comment-panel` (the review) and `dpk-inline-edit` (the inline editor, `docs/components/inline-edit.md`) are registered by every entry; a view or a board is page content, not a component — a view owns the page, a board can be embedded or own it — and its comments and element actions go into the page's draft. `dpk-formal-spec` (verified properties restated in plain words, `docs/components/formal-spec.md`) is a component; its comments work the same way. So is `dpk-diff` (the output of `git diff`, GitHub-style, with line comments and suggested changes, `docs/components/diff.md`), and `dpk-video` (a video made of the page's own HTML and CSS on one clock, with comments on a moment, `docs/components/video.md`). `dpk-diagram` (a sketch of boxes and lines composed from `dpk-diagram-node` / `dpk-diagram-edge` / `dpk-diagram-group` children, with comments on each part, `docs/components/diagram.md`) is a component too. `dpk-comment-popover` (`docs/components/comment-popover.md`) is that same contextual composer on its own, for markup that is not one of these: wrap any trigger in it and toggle `open`. `dpk-tooltip` (`docs/components/tooltip.md`) is the kit's own hover card, the one a shortened diagram label is explained in: wrap a trigger in it, or point it at markup with `showFor`. Each view and board has a page under `docs/views/` or `docs/boards/`; each component under `docs/components/`.
 
 Inside `<dpk-page>`, the app fires `dpk-navigate` on the page's content element whenever that page's
 part of the navigation changes — its own `api.navigate()`, another page, or the hash — with the
@@ -317,7 +333,7 @@ spells both out.
 
 | Slot         | Notes                                                                                                                                                      |
 | ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `header`     | appended after the page title, in the screen's header row (see [Framework chrome](#framework-chrome))                                                      |
+| `header`     | appended after the page title, at the head of the main column (see [Framework chrome](#framework-chrome))                                                  |
 | `sidebar`    | appended after the view sidebar content                                                                                                                    |
 | `panel`      | a section of the side panel: `<dpk-panel-section>` children — see [dpk-panel-section](components/panel-section.md)                                         |
 | `aside`      | deprecated: a child with `slot="aside"` becomes a section of the side panel, named by its `aria-label` (or **Notes**)                                      |
@@ -332,47 +348,52 @@ Every page has the same two pieces of chrome, drawn by the element that owns the
 the view or board when it is used on its own. They hold no meaning of yours, and neither is a
 draft action.
 
-- **The header** is the fixed row across the top: the kit's mark, the page switcher whenever there is a
-  page to switch to or a content to add (the name of the page shown is in its own label, and **+**
-  adds one), the page's title as its `h1` (ellipsized, with the whole title on hover), then the
-  content's own header controls and your `slot="header"` markup, and, at the end, the language
-  select, the theme toggle, one button per section of the side panel the author wrote (each
-  `slot="panel"` section and supplement, with its label and badge) and the settings gear. A
-  section's button opens the panel on that section and closes it while it shows that section;
-  buttons with no room go into one menu button after the others. The gear opens the
-  [side panel](components/panel-section.md) on its last section, **Settings** (設定): the page's own
-  switches and any section its view renders, one at a time, with a nav between them when there is
-  more than one. Its **General** section repeats the header's language select and light/dark
-  choice and holds the [text submit key](#text-submit-key), so a page whose content has nothing to
-  configure still shows something real. The gear again, the panel's ×, or Escape closes it. The row
-  wraps rather than squeezing its
-  content, and on a phone the title takes a row of its own.
-- **The floating menu** carries the page's own controls, in one row or one column: the grip, undo and
-  redo, Check Mode and the changes bell, then the review's sections last (**Review comments**,
-  **Activity log**, and **Questions** while the page asks any), so the review opens right under
-  them. It opens in the header, as one row at the end of it after the settings gear. The reader drags it out by its grip. While it is elsewhere, the end of the
-  header holds a button (**Put the menu back in the header**) that brings it back. While it is
-  carried, that place — the room it left, or the button — turns blue as where it can go back,
-  without changing its width, and an outline shows the edge it would land on. On release it snaps back
-  into the header when let go over the header row, else to the nearest edge; its orientation follows
-  that edge, so it is one row along the top or bottom and one column along the left or right.
-  Focusing the grip and pressing an arrow key docks it to that edge (ArrowUp on the top edge puts it
-  back in the header), and Home / End send it to the start or the end of the edge it is on. A narrow
-  screen (720px or less) has no room in the header, so a menu kept there is drawn at the top of the
-  right edge. Where it was left is remembered per content (`localStorage` key
-  `dev-process-kit:menu:<content>`) and clamped into the window on restore and on resize; it is the
-  reader's own state, never part of the draft and never sent to the agent. It keeps clear of the
-  header row, so a menu docked to the top edge never covers the title or its controls.
+- **The title bar** of a view or board used on its own is the head of the main column, in the
+  page's flow: the kit's mark and the page's title as its `h1` (ellipsized, with the whole title
+  on hover), then the content's own header controls and your `slot="header"` markup. It scrolls
+  away with the page; a content that fills its column (a canvas) keeps it as a row above the
+  canvas. `<dpk-app>` draws no title bar: its title is at the top of its sidebar of pages
+  ([page.md](page.md)).
+- **The floating menu** carries the kit's controls, in one row or one column: the grip, undo and
+  redo, Check Mode, [element comment mode](#element-comment-mode) and the changes bell, the
+  review's toggles (**Review comments**, **Activity log**, and **Questions** while the page asks
+  any), the side panel's sections, the settings gear,
+  then where sharing the draft stands (while a host shares it) and the light/dark toggle. When
+  `<dpk-app>` draws its sidebar of pages, the bell, the gear and the light/dark toggle stand at the
+  bottom of that sidebar instead. The **Review comments** and **Questions** buttons open the [side panel](components/panel-section.md) on that
+  section and close it while it shows that section. **Activity log** opens in its own window beside
+  the floating menu, on the side of the menu with more room, and closes on a second press, a press
+  outside it or Escape; the side panel stays as it is. The side panel's other sections — each
+  `slot="panel"` section, supplement and section a component adds — are behind one button that
+  opens a menu of them, with their labels and badges. The gear opens the **Settings** (設定) dialog, a modal
+  over the page: a column of categories on the left and the chosen one beside it. **General** holds
+  the [language](#language), the light/dark choice and the [text submit key](#text-submit-key);
+  **Display** holds the page's own switches when it has any; a view adds its own categories (a story
+  map's statuses, members, labels). The dialog opens on the first category. Its ×, Escape or a press
+  outside it closes it and puts the focus back on the gear. Under 720px wide it fills the screen and
+  the categories are a row along its top.
+
+  The menu opens docked at the top of the right edge. The reader drags it by its grip; while it is
+  carried, an outline shows the edge it would land on, and on release it snaps to the nearest edge.
+  Its orientation follows that edge, so it is one row along the top or bottom and one column along
+  the left or right. Focusing the grip and pressing an arrow key docks it to that edge, and Home /
+  End send it to the start or the end of the edge it is on. Where it was left is remembered per
+  content (`localStorage` key `dev-process-kit:menu:<content>`) and clamped into the window on
+  restore and on resize; it is the reader's own state, never part of the draft and never sent to
+  the agent. While it is docked to the right edge, the shell publishes the room it takes as
+  `--dpk-floating-menu-clearance` (`0px` elsewhere): the title bar and the side panel keep a gutter
+  of that width on the right, and so does a filled main column on a screen wider than 720px, so
+  the menu does not cover them. Use the same property to keep your own right-hand controls clear of it.
 
 A page inside `<dpk-app>` draws neither of them: the app owns the screen. Its own header controls
-sit in a bar under the app's header instead, with no title of their own, since the header above
+sit in a bar at the top of the page instead, with no title of their own, since the app's title
 already names the document and there is one of each of these per screen.
 
 Icon buttons name themselves with a tooltip and an `aria-label`. Everything in the floating menu has
 a keyboard path: Tab reaches each button, the shortcut above it works anywhere on the page, and
-Escape closes the review first.
+Escape with the focus in the side panel closes the panel, the review included.
 
-Framework chrome (shell, sidebar, review rail, preview frames) is Shadow DOM; everything you write stays in the light DOM, so your CSS and JS work normally. The `--dpk-*` custom properties declared on `:host` are inherited into your content, so you can reuse the palette without importing anything:
+Framework chrome (shell, sidebar, review, preview frames) is Shadow DOM; everything you write stays in the light DOM, so your CSS and JS work normally. The `--dpk-*` custom properties declared on `:host` are inherited into your content, so you can reuse the palette without importing anything:
 
 ```text
 --dpk-paper --dpk-paper-raised --dpk-paper-sunken --dpk-paper-inset
@@ -389,13 +410,15 @@ Framework chrome (shell, sidebar, review rail, preview frames) is Shadow DOM; ev
 --dpk-ease --dpk-ease-spring --dpk-glass --dpk-dots
 ```
 
+Your text already inherits `--dpk-ink`, the colour for anything meant to be read: prose, list items, table cells. `--dpk-ink-soft` is for secondary text beside it (captions, meta, labels) and `--dpk-ink-faint` for hints and placeholders; neither is a body-text colour.
+
 `--dpk-bevel` is the top-edge highlight of a raised surface (combine it with a shadow: `box-shadow: var(--dpk-bevel), var(--dpk-shadow-sm)`), `--dpk-glass` a translucent background for floating chrome (pair it with `backdrop-filter`), and `--dpk-dots` a dot-grid `background` layer for canvases.
 
 Slot content reaches the page through the public API and DOM events, never through framework internals: read `state` / `base` / `actions` as immutable values, change things only with `dispatch()` / `comment()` / `navigate()`, and re-render on `dpk-change` and `dpk-navigate`.
 
 ### Color scheme
 
-Every view renders light or dark, and its header carries a sun / moon toggle for the reader. The scheme is decided in this order, strongest first:
+Every view renders light or dark, and the reader flips it with a sun / moon toggle (in the floating menu, or at the bottom of `<dpk-app>`'s sidebar of pages) or in the settings. The scheme is decided in this order, strongest first:
 
 1. the reader's toggle — remembered per browser for every page of the origin (for this page load only under `storage="off"` / `"memory"`); toggling back to the default forgets it
 2. the `theme` attribute on the content element
@@ -409,7 +432,7 @@ The app sets `color-scheme` on itself, and the color tokens switch with it, so a
 Every multi-line text field on the page — comment boxes, review replies and suggestions, speaker
 notes, UI notes, a free-text Grill answer, and a `multiline` [inline edit](components/inline-edit.md)
 such as a card description — saves on the same key. The reader picks it in the settings'
-**General** section, under **Save text with** (テキストフォームの保存):
+**General** category, under **Save text with** (テキストフォームの保存):
 
 | Choice                        | Saves on                                                           | Inserts a line break                            |
 | ----------------------------- | ------------------------------------------------------------------ | ----------------------------------------------- |
@@ -434,18 +457,22 @@ bundles read the same value.
 
 ### Language
 
-The kit's own text — the review rail, the kit's chrome, board controls and the titles of draft actions — follows the page's `lang`. Every element uses the closest `lang` attribute: its own, then its ancestors', through shadow roots. Only the primary subtag counts (`ja-JP` is `ja`). The kit ships English (`en`) and Japanese (`ja`); a missing or unsupported `lang` renders English.
+The kit's own text — the review, the kit's chrome, board controls and the titles of draft actions — follows the page's `lang`. Every element uses the closest `lang` attribute: its own, then its ancestors', through shadow roots. Only the primary subtag counts (`ja-JP` is `ja`). The kit ships English (`en`) and Japanese (`ja`); a missing or unsupported `lang` renders English.
 
 ```html
 <html lang="ja">
   …
-  <dpk-view-usm lang="ja" storage-key="checkout-usm">…</dpk-view-usm>
+  <dpk-app lang="ja">
+    <dpk-page label="Checkout">
+      <dpk-view-usm storage-key="checkout-usm">…</dpk-view-usm>
+    </dpk-page>
+  </dpk-app>
 </html>
 ```
 
-Write `lang` on `<html>`, and also on the content element when you do not control `<html>` (a Claude Artifact wraps your file in its own document). The language is read when the element connects; changing `lang` afterwards has no effect.
+Write `lang` on `<html>`, and also on the root (`<dpk-app>` or `<dpk-plain>`) for when you do not control `<html>` (a Claude Artifact wraps your file in its own document). Do not write it on a page or a content element inside the root: the closest `lang` wins, so it would outrank the reader's language pick, which the root applies to itself. The language is read when the element connects; changing `lang` afterwards has no effect.
 
-The header has a language select that starts on that language. The reader's pick switches the app and every element inside it, and is remembered per origin (`localStorage` key `dev-process-kit:locale`) unless `storage` is `off` or `memory`. Picking the page's own language forgets the pick. The app applies a pick by setting its own `lang`, so do not read that attribute back as the page's language. Your content (base data, slot markup, a board's `heading` / `subject`) is never translated. The hand-off brief keeps its headings and instructions in English for the agent; the action titles in it follow the page's language.
+The reader picks another language the kit ships in the settings' **General** category. The pick switches the app and every element inside it, and is remembered per origin (`localStorage` key `dev-process-kit:locale`) unless `storage` is `off` or `memory`. Picking the page's own language forgets the pick. The app applies a pick by setting its own `lang`, so do not read that attribute back as the page's language. Your content (base data, slot markup, a board's `heading`) is never translated. The hand-off brief keeps its headings and instructions in English for the agent; the action titles in it follow the page's language.
 
 ### Sidebar width and folding
 
@@ -485,17 +512,17 @@ Slot each piece of supporting material as its own element with a `data-name`:
 </section>
 ```
 
-Each supplement is a section of the side panel, labelled by its `data-name` (one without a name is labelled **Notes**), after **Detail** and in the order written together with the `slot="panel"` sections, and before **Settings**. The header's button for a supplement opens the panel on it (see [the header](#framework-chrome)). The panel shows one section at a time and follows supplements added later; in a [`<dpk-page>`](page.md) the page's panel shows its content's supplements after its own sections. A supplement may hold the boards (load `components.js` too). Selecting an element of a board in the supplement on show turns the panel to its **Detail**, which leads back to that supplement (`Back to <name>`, or `Esc` in the detail).
+Each supplement is a section of the side panel, labelled by its `data-name` (one without a name is labelled **Notes**), after **Detail** and in the order written together with the `slot="panel"` sections, and before the review's sections. The floating menu's panel button lists the supplement, and picking it opens the panel on it (see [Framework chrome](#framework-chrome)). The panel shows one section at a time and follows supplements added later; in a [`<dpk-page>`](page.md) the page's panel shows its content's supplements after its own sections. A supplement may hold the boards (load `components.js` too). Selecting an element of a board in the supplement on show turns the panel to its **Detail**, which leads back to that supplement (`Back to <name>`, or `Esc` in the detail).
 
 The `memo` slot is gone: content left in `slot="memo"` is not shown, and the console says so. Wrap it in a `slot="supplement"` element instead.
 
 ## Review and the hand-off
 
-The review rail's `Copy changes & comments` button puts the hand-off brief on the clipboard: readable markdown that ends with the canonical draft JSON. Once there is a draft, the same `Copy changes & comments` (and `Send to Claude`, below) also floats at the bottom right while the rail is closed, so a reader who only wants to hand the review back does not have to open it. Hand the brief to the agent: it applies the requested end state to the base HTML, keeps the ids of the concepts that survived, and drops the draft envelope from the JSON. The page never mutates its own base data, so the HTML the agent writes back is the new source of truth.
+The review's `Copy changes & comments` button puts the hand-off brief on the clipboard: readable markdown that ends with the canonical draft JSON. A comment written on a selection names the quoted words on a `quote:` line above the comment body, so the agent reads the comment against the words it is about. A comment's card names where it was left, and that name is a button while the page marks the target: pressing it takes the reader there — the same move as a change's **Show** ([Change notices](#change-notices)), including a target a pane or a tab keeps out of sight and a target of another page of an app. A comment on the whole page keeps the name as a label, since there is nowhere to go. Once there is a draft, the same `Copy changes & comments` (and `Send to Claude`, below) also floats at the bottom right while the side panel shows no part of the review, so a reader who only wants to hand the review back does not have to open it. Hand the brief to the agent: it applies the requested end state to the base HTML, keeps the ids of the concepts that survived, and drops the draft envelope from the JSON. The page never mutates its own base data, so the HTML the agent writes back is the new source of truth.
 
 The floating menu's Undo/Redo buttons (and Cmd+Z/Ctrl+Z, Shift+Cmd+Z/Ctrl+Shift+Z/Ctrl+Y) step through that log one entry at a time (one batch at a time for the entries a batch recorded); each is disabled when there is nothing to undo or redo. An app with pages shows these once, in the app's own menu: undo and redo apply to the whole app's draft, not to one page at a time.
 
-Inside a Claude Artifact published with the `comments` capability, the rail also offers **Send to Claude**: the brief is posted as a comment sent to the Claude session that published the page, pinned to the content element. A brief over the 4 KiB comment limit is stored as a document in the `reviews` collection of the artifact's database (when the page also declares `db`), and the comment points at it; the document holds `brief` (the same markdown) and `draft` (the canonical JSON). The button appears only when the viewer can send to Claude right now; a failed send says why and leaves the copy button as the way on. Elsewhere nothing changes.
+Inside a Claude Artifact published with the `comments` capability, the review also offers **Send to Claude**: the brief is posted as a comment sent to the Claude session that published the page, pinned to the content element. A brief over the 4 KiB comment limit is stored as a document in the `reviews` collection of the artifact's database (when the page also declares `db`), and the comment points at it; the document holds `brief` (the same markdown) and `draft` (the canonical JSON). The button appears only when the viewer can send to Claude right now; a failed send says why and leaves the copy button as the way on. Elsewhere nothing changes.
 
 ## Questions (grill)
 
@@ -583,11 +610,11 @@ When you revise the page with the next round of questions, move the answered rou
 
 ### Marking what a question is about
 
-Mark page content a question is about with `data-grill-questions="Q1 Q4"` (space-separated refs), either in your own light DOM markup or, inside a board's data, on a node, field or message that supports it (see `docs/boards/index.md`, `docs/boards/kanban.md`, `docs/boards/mind-map.md`, `docs/components/table.md`), or on a card a view or board renders from its base data: give the card `questions` (`"Q1 Q4"`) as its own page lists (usm, task-board, delegation-poker; event-storming, example-mapping, whiteboard). The shell lays a badge for each reference over the main column — on the right, level with the element, for your own markup; on the corner of a board node (following its pan and zoom) or of a view's card. A reference no question matches is ignored, and pressing a badge opens that question.
+Mark page content a question is about with `data-grill-questions="Q1 Q4"` (space-separated refs), either in your own light DOM markup or, inside a board's data, on a node, field or message that supports it (see `docs/boards/index.md`, `docs/boards/kanban.md`, `docs/boards/mind-map.md`, `docs/components/table.md`), or on a card a view or board renders from its base data: give the card `questions` (`"Q1 Q4"`) as its own page lists (usm, task-board, delegation-poker; event-storming, example-mapping, whiteboard). The shell lays a badge for each reference over the main column — just right of your own markup, level with its first line; on the corner of a board node (following its pan and zoom) or of a view's card. A reference no question matches is ignored, and pressing a badge opens that question.
 
 ### The questions toggle
 
-A question-mark toggle appears in the floating menu after **Review comments** and **Activity log**, but only while the page has questions; its badge reads `answered / total`. It opens the same review popover, on a **Questions** tab instead of the comments list; `notes="questions"` on the content element opens the popover there on load (alongside the existing `"on"` / `"comments"` / `"changes"`). With `history`, the tab is a round select — current questions first, then earlier rounds newest first, each read-only.
+A question-mark toggle appears in the floating menu after **Review comments** and **Activity log**, but only while the page has questions; its badge reads `answered / total`. It opens the side panel on its **Questions** section instead of the comments; `notes="questions"` on the content element opens the panel there on load (alongside the existing `"on"` / `"comments"`, and `"changes"` for the activity log). With `history`, the section is a round select — current questions first, then earlier rounds newest first, each read-only.
 
 ### Answers
 
@@ -647,7 +674,7 @@ When you regenerate a page at the reader's request, tell them what changed. Put 
 - The change log is not base data: the view never reads it, and a malformed log shows a banner without touching the page.
 - Inside an [app](page.md), the log goes **directly under `<dpk-app>`**, not on a page's view or board: a page's content draws no shell, so a log there is ignored (and reported on the console). Qualify each `target` with its page (`story:checkout.pay@scope`) and write `navigate` with the page key (`page=scope&scope.step=pay`).
 
-The floating menu gets a bell (after Check Mode), and each reader is told only what is new to them:
+The floating menu gets a bell after Check Mode (at the bottom of the sidebar of pages instead, when `<dpk-app>` draws one; its list opens to the bell's right), and each reader is told only what is new to them:
 
 - A reader who opens the page for the first time is told only this version's changes, not the whole history.
 - A returning reader is told every version since the one they left unread changes in. If that version has been dropped from the log, they are told every version kept.
@@ -659,6 +686,8 @@ The floating menu gets a bell (after Check Mode), and each reader is told only w
 - Where the reader is in the history is remembered in `localStorage` under the key `<storage key>:seen-changes`. Under `storage="off"` / `"memory"` it lasts only for this page load, so every load counts as a first visit.
 
 **Show** (on a toast or in the list) navigates to where the target is seen, brings it into view and highlights it for a few seconds. Views and boards mark the elements their targets render as; each view page lists the targets it can show. In your own markup — the plain view's sections, a prototype's slotted screens — mark the element yourself with `data-dpk-target="type:id"` (space-separated when one element stands for several targets). A change with only `navigate` just navigates; one with neither has no **Show**.
+
+A marked element may be out of sight — in a pane, a tab or a fold that is closed. Before scrolling, **Show** asks whatever hides it to show it: the target's ancestors receive a cancelable, bubbling, composed `dpk-reveal-target` event (`detail.ref` is the target), and one that shows its part calls `preventDefault()`; the reveal then waits a few frames for the draw before it scrolls and highlights. `dpk-tabs` and `dpk-board-formal-model-diagram` already answer it, and a component of your own does so with one listener ([boards](boards/index.md#custom-component-providers) step 8); a target nothing shows is left alone.
 
 ## Check Mode
 
@@ -672,9 +701,33 @@ A checked element that a later change log entry targets (its `target` matching t
 
 This state is entirely the reader's: it lives in `localStorage` under `<storage key>:check-mode`, the same way the change notices' own read history does, and it is never written into the draft or the hand-off brief — the agent never sees it. Turning Check Mode off clears every mark, so the reader is asked to confirm first, with the same prompt as `docs/components/confirm-dialog.md` — unless nothing is checked yet, in which case it turns off at once.
 
+## Element comment mode
+
+A second toggle in the floating menu, beside [Check Mode](#check-mode), lets the reader leave a review comment on any element of the page rather than only on what the page marked as a target. Pressing it (the pointer icon) turns the mode on; pressing it again, or Escape, turns it off. Only one of Check Mode and element comment mode is on at a time: turning one on turns the other off (Check Mode asks first when it has marks to clear).
+
+While the mode is on, the element under the pointer is outlined and named by a small label, and a click picks it instead of running it — a link does not navigate, a button does not fire, so a mock that does something on click can still be commented on. Picking opens the same tooltip-like composer the per-element comment buttons use, anchored at the element; the comment lands in the draft as an ordinary review comment on that element, appears in **Review comments**, and leaves with the hand-off. Comments already left this way show as numbered pins on their elements while the mode is on; a pin whose element the page no longer has stays hidden.
+
+Every element of the page's content can be picked, including inside a view's or board's Shadow DOM and inside a same-origin frame. The kit's own chrome — the floating menu, the review panel, dialogs, menus and the composer itself — is not: a click there works as usual while the mode is on. Text fields and editable regions keep the browser's own behaviour.
+
+The target is chosen so that the agent can find the element again after it rewrites the page: the nearest `data-dpk-target` / `data-dpk-comment` element wins (the same target that element's own **Review comment** uses), then an element with an `id`, and otherwise a locator built from the nearest stable ancestor plus a structural path and the element's own words:
+
+```json
+{
+  "type": "comment",
+  "target": { "type": "node", "id": "main > button.save \"Pay now\"" },
+  "payload": { "body": "…", "quote": "Pay now", "element": { "tag": "button" } }
+}
+```
+
+The locator is a `>`-chained selector, with `>>>` where it crosses into a Shadow DOM or a same-origin frame, and the words in quotes at its end, so the brief reads `page › "Pay now"` and names both the path and the words the agent must find. Inside a page of an app the stored target carries that page the way every page target does (`node:main > button.save "Pay now"@shop`), and the page's own markup, pin and card name it without the qualifier. A comment whose element is gone keeps its locator in the draft — the review still lists it — and only its pin goes away. This state is the reader's view state, like Check Mode: turning the mode on or off is never a draft action.
+
+An element comment carries what the reader picked the way a comment on a selection carries the words it is about. `payload.quote` is what the element reads as — its text, its label, a field's placeholder, an image's alt — collapsed and shortened like the composer's label, so a `p`, a `button` and a `td` that read the same stay apart by it alone; `payload.element.tag` is the element's kind, for what the words cannot say. The composer shows the words above its text box while the reader writes, the review card shows them under the target line with the kind, and the brief prints them above the comment as `- element:` and `- quote:` lines, so the agent reads the comment against the element that was picked. An element that says nothing — a bare image, an icon — carries its tag alone. Both fields are the reader's note about the element, not the way back to it: after a reload the pin still finds its element through the target's locator.
+
 ## Context menu
 
-A plain right-click anywhere on the page opens a menu instead of the browser's own, with whatever applies to what was clicked: **Copy text** (when it is one of the content's targets — the same ones `data-dpk-target`/[Targets](#targets) mark), **Give feedback** (when that target accepts comments — feedback to the agent, distinct from any comments a page keeps of its own), and **Reset view** on a board, regardless of target. A view, board or component may add its own entries (for example, "Duplicate" or "Delete" where supported); its own page says so when it does. Labels stay short — this is not where explanations live.
+A plain right-click anywhere on the page opens a menu instead of the browser's own, with whatever applies to what was clicked: **Copy text** (when it is one of the content's targets — the same ones `data-dpk-target`/[Targets](#targets) mark), **Review comment** (when that target accepts comments — feedback to the agent, distinct from any comments a page keeps of its own, and the same wording a component's own item uses), and **Reset view** on a board, regardless of target. A view, board or component may add its own entries (for example, "Duplicate" or "Delete" where supported); its own page says so when it does. Labels stay short — this is not where explanations live.
+
+With text selected on the page, a right-click inside the selection adds **Review comment** at the top: it opens the review panel's composer on the nearest comment target that contains the selection (the page when there is none), with the selected words quoted above the text box. The quote travels with the comment — `payload.quote` — so it survives a reload, shows quietly on the comment's card under its target line, and appears in the brief above the comment. Choosing a comment on a target that has its own **Review comment** entry keeps the quote there too, so either entry writes the same comment.
 
 Shift+right-click, and a plain right-click inside a text field or an editable region being edited, always get the browser's own menu (cut/paste and spellcheck need it); a read-only field gets the custom menu. Where a board says so, Shift+F10 or the ContextMenu key on a focused item opens the same menu. Inside the custom menu: arrow keys move, Enter/Space runs the highlighted entry, Escape or a click elsewhere closes it.
 
@@ -685,7 +738,7 @@ Your own markup can add entries too, without writing a component: wrap it in `<d
 | Question                          | Read                                                                                                                                                                                                                                                |
 | --------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | The view or board I am using      | `docs/views/<name>.md` (usm / prototype / plain / slides / task-board / delegation-poker) or `docs/boards/<name>.md` (ER / state / sequence / dependency / architecture / BPMN / mind map / event storming / example mapping / whiteboard / kanban) |
-| The component I am actually using | `docs/components/<name>.md` (comment-panel / diagram / inline-edit / comment-thread / formal-spec / diff / video / line-chart / code-group / table / select / alternatives / extend-right-click / …)                                                |
+| The component I am actually using | `docs/components/<name>.md` (comment-panel / diagram / inline-edit / comment-thread / formal-spec / diff / video / line-chart / code-group / table / select / alternatives / tooltip / extend-right-click / …)                                      |
 | Several pages in one app          | `docs/page.md`                                                                                                                                                                                                                                      |
 | Sharing a draft among readers     | `docs/sync.md`                                                                                                                                                                                                                                      |
 | Publishing as a Claude Artifact   | `docs/claude-artifact.md`                                                                                                                                                                                                                           |

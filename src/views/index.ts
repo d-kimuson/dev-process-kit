@@ -1,4 +1,5 @@
 import { definePageElement } from '../page/index';
+import { definePlainRootElement } from '../plain/index';
 import { defineDelegationPokerElement } from './delegation-poker';
 import { definePlainElement } from './plain';
 import { definePrototypeElement } from './prototype';
@@ -19,4 +20,5 @@ export const registerViewElements = (): void => {
   defineDelegationPokerElement();
   // A page of boards works with any of them.
   definePageElement();
+  definePlainRootElement();
 };

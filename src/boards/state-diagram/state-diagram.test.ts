@@ -227,13 +227,11 @@ describe('dpk-board-state-diagram', () => {
     expect(element.renderRoot.querySelector<HTMLElement>('[data-state="paid"]')?.style.left).toBe('372px');
     expect(element.renderRoot.querySelectorAll('.state-initial-mark')).toHaveLength(1);
     expect(element.renderRoot.querySelectorAll('[data-transition-label]')).toHaveLength(4);
-    expect(element.renderRoot.querySelector('.diagram-stats')?.textContent).toBe(`4 ${m.node} · 4 ${m.edge}`);
   });
 
-  it('renders its stats and empty message in the element’s language', async () => {
+  it('renders its empty message in the element’s language', async () => {
     const ja = stateDiagramMessages('ja');
     const element = await mount('ja');
-    expect(element.renderRoot.querySelector('.diagram-stats')?.textContent).toBe(`4 ${ja.node} · 4 ${ja.edge}`);
     element.tagFilter = { match: 'all', active: ['nothing'] };
     await element.updateComplete;
     expect(element.renderRoot.querySelector('.diagram-empty')?.textContent).toContain(ja.empty);

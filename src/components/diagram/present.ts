@@ -27,6 +27,8 @@ export type DiagramEdgeView = {
   readonly line: EdgeLine;
   readonly flow: boolean;
   readonly tone: DiagramTone;
+  /** Drawn as a highlighted path: heavier than the edges around it. */
+  readonly emphasis: boolean;
   readonly chip: Box | null;
 };
 
@@ -382,6 +384,7 @@ export const presentDiagram = (diagram: Diagram, sizes: DiagramSizes): DiagramVi
         line: edge.line,
         flow: edge.flow,
         tone: edge.tone,
+        emphasis: edge.emphasis,
         chip: chip === undefined ? null : shiftBox(chip, dx, dy),
       },
     ];

@@ -4,8 +4,6 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import {
   dockedMenuBox,
   FLOATING_MENU,
-  HEADER_SPOT,
-  type MeasuredRect,
   type MenuArea,
   type MenuBox,
   type MenuDock,
@@ -13,7 +11,8 @@ import {
 } from './floating-menu';
 import { FloatingMenuController } from './floating-menu-controller';
 
-const AREA: MenuArea = { left: 0, top: 60, width: 1_200, height: 740 };
+/** A 1200x800 viewport, which is the whole area the menu may occupy. */
+const AREA: MenuArea = { left: 0, top: 0, width: 1_200, height: 800 };
 const SIZE = { width: 44, height: 240 };
 const EMPTY = {
   left: 0,
@@ -43,13 +42,11 @@ const rectOf = (box: MenuBox, size: MenuSize): DOMRect =>
  * jsdom lays nothing out, so the test supplies the two things a browser does:
  * when the page's layout settles, and where the last render drew the menu.
  */
-const harness = (stored?: unknown, slot: MeasuredRect | null = null) => {
+const harness = (stored?: unknown) => {
   const state = { measurable: false, drawn: null as MenuBox | null, size: SIZE as MenuSize };
   const surface = document.createElement('div');
   surface.getBoundingClientRect = () =>
     state.measurable && state.drawn !== null ? rectOf(state.drawn, state.size) : EMPTY;
-  const header = document.createElement('div');
-  header.getBoundingClientRect = () => (slot === null ? EMPTY : ({ ...slot, toJSON: () => ({}) } as DOMRect));
   if (stored !== undefined) localStorage.setItem('dev-process-kit:menu:plain', JSON.stringify(stored));
   const host = {
     updates: 0,
@@ -60,7 +57,6 @@ const harness = (stored?: unknown, slot: MeasuredRect | null = null) => {
   };
   const controller = new FloatingMenuController(host as never, {
     surface: () => surface,
-    header: () => header,
     area: () => AREA,
     persistKey: () => (stored === undefined ? null : 'plain'),
   });
@@ -71,9 +67,7 @@ const harness = (stored?: unknown, slot: MeasuredRect | null = null) => {
    */
   const render = async (): Promise<void> => {
     const placement = controller.placement;
-    state.drawn =
-      placement.box ??
-      (placement.spot.kind === 'edge' ? dockedMenuBox(placement.spot.dock, SIZE, AREA) : { left: 0, top: 0 });
+    state.drawn = placement.box ?? dockedMenuBox(placement.spot.dock, SIZE, AREA);
     controller.hostUpdated();
     await Promise.resolve();
   };
@@ -139,7 +133,7 @@ describe('FloatingMenuController placement', () => {
   });
 
   it('re-clamps a remembered dock that the screen no longer has room for', async () => {
-    const { controller, host, state, render } = harness({ edge: 'bottom', offset: 5_000 });
+    const { controller, host, state, render } = harness({ kind: 'edge', dock: { edge: 'bottom', offset: 5_000 } });
     state.measurable = true;
     await render();
     expect(host.updates).toBe(1);
@@ -149,84 +143,69 @@ describe('FloatingMenuController placement', () => {
     expect(controller.placement.box).toEqual(dockedMenuBox(clamped, SIZE, AREA));
     expect(host.updates).toBe(1);
   });
+
+  // The header is gone, so a spot stored while the menu sat in it names no place
+  // this version has: the default places the menu, and the reader's next move
+  // writes over it.
+  it('opens at the top of the right edge when storage holds a header spot', async () => {
+    const { controller, state, render } = harness({ kind: 'header' });
+    expect(controller.placement.spot).toEqual(FLOATING_MENU.default);
+    state.measurable = true;
+    await render();
+    expect(controller.placement.box).toEqual({
+      left: AREA.width - SIZE.width - FLOATING_MENU.margin,
+      top: FLOATING_MENU.margin,
+    });
+  });
 });
 
-describe("FloatingMenuController in the header's slot", () => {
-  const SLOT: MeasuredRect = { left: 700, top: 14, width: 240, height: 32 };
-
+describe('FloatingMenuController drag and keys', () => {
   const down = (x: number, y: number): PointerEvent =>
     new PointerEvent('pointerdown', { pointerId: 1, button: 0, clientX: x, clientY: y });
   const at = (type: string, x: number, y: number): PointerEvent =>
     new PointerEvent(type, { pointerId: 1, clientX: x, clientY: y });
 
-  it('opens over the slot, as one row', () => {
-    const { controller } = harness(undefined, SLOT);
-    const placement = controller.placement;
-    expect(placement.spot).toEqual(HEADER_SPOT);
-    expect(placement.insets).toEqual([
-      { side: 'left', value: SLOT.left },
-      { side: 'top', value: SLOT.top },
-    ]);
-    expect(placement.slot).toEqual({ kind: 'room', drop: 'none', width: null });
-  });
-
-  it('falls back to its edge on a screen whose header has no slot for it, and keeps the choice', () => {
-    const { controller } = harness({ kind: 'header' });
-    expect(controller.placement.spot).toEqual({ kind: 'edge', dock: FLOATING_MENU.fallback });
-    expect(controller.placement.slot).toEqual({ kind: 'return', drop: 'none' });
-    expect(JSON.parse(localStorage.getItem('dev-process-kit:menu:plain') ?? 'null')).toEqual({ kind: 'header' });
-  });
-
-  it('shows where a drag would land, and snaps into the header when let go over its row', async () => {
-    const { controller, state, render } = harness({ edge: 'right', offset: 300 }, SLOT);
+  it('picks the menu up where it is drawn and drops it on the nearest edge', async () => {
+    const { controller, state, render } = harness({ kind: 'edge', dock: { edge: 'right', offset: 300 } });
     state.measurable = true;
     await render();
+    expect(controller.dragging).toBe(false);
     const from = controller.placement.box ?? { left: 0, top: 0 };
     controller.grip.pointerdown(down(from.left + 10, from.top + 10));
+    expect(controller.dragging).toBe(true);
     controller.grip.pointermove(at('pointermove', 400, 780));
     expect(controller.placement.drop).toMatchObject({ kind: 'edge', dock: { edge: 'bottom' } });
     expect(controller.placement.ghost).toMatchObject({ width: SIZE.height, height: SIZE.width });
-    expect(controller.placement.slot).toEqual({ kind: 'return', drop: 'offered' });
-    controller.grip.pointermove(at('pointermove', from.left + 10, 20));
-    expect(controller.placement.drop).toEqual(HEADER_SPOT);
-    expect(controller.placement.ghost).toBeNull();
-    expect(controller.placement.slot).toEqual({ kind: 'return', drop: 'targeted' });
-    controller.grip.pointerup(at('pointerup', from.left + 10, 20));
-    expect(controller.placement.spot).toEqual(HEADER_SPOT);
+    controller.grip.pointerup(at('pointerup', 400, 780));
+    expect(controller.dragging).toBe(false);
     expect(controller.placement.drop).toBeNull();
-    expect(JSON.parse(localStorage.getItem('dev-process-kit:menu:plain') ?? 'null')).toEqual({ kind: 'header' });
+    expect(controller.placement.spot).toMatchObject({ kind: 'edge', dock: { edge: 'bottom' } });
+    expect(JSON.parse(localStorage.getItem('dev-process-kit:menu:plain') ?? 'null')).toMatchObject({
+      kind: 'edge',
+      dock: { edge: 'bottom' },
+    });
   });
 
-  it('holds open the room the menu takes as one row, turning a column it has not measured as a row', async () => {
-    const { controller, state, render } = harness({ edge: 'right', offset: 300 }, SLOT);
+  it('docks with the arrows on the grip, and remembers the dock it lands on', async () => {
+    const { controller, state, render } = harness({ kind: 'edge', dock: { edge: 'top', offset: 300 } });
     state.measurable = true;
     await render();
-    controller.toHeader();
-    expect(controller.placement.slot).toEqual({ kind: 'room', drop: 'none', width: SIZE.height });
+    controller.grip.keydown(new KeyboardEvent('keydown', { key: 'ArrowDown' }));
+    expect(controller.placement.spot).toEqual({ kind: 'edge', dock: { edge: 'bottom', offset: 300 } });
+    expect(JSON.parse(localStorage.getItem('dev-process-kit:menu:plain') ?? 'null')).toEqual({
+      kind: 'edge',
+      dock: { edge: 'bottom', offset: 300 },
+    });
   });
 
-  // Carried out of the header the menu grows a pill's padding; the room it left
-  // keeps its width, so the header does not shift under the drag.
-  it('keeps the room it left as wide as it was while the menu is carried', async () => {
-    const { controller, state, render } = harness(undefined, SLOT);
+  // A key the menu does not use belongs to the page, and must not be taken.
+  it('leaves a key it does not dock with to the page', async () => {
+    const { controller, state, render } = harness({ kind: 'edge', dock: { edge: 'left', offset: 300 } });
     state.measurable = true;
     await render();
-    const before = controller.placement.slot;
-    controller.grip.pointerdown(down(SLOT.left + 10, SLOT.top + 10));
-    state.size = { width: SIZE.width + 14, height: SIZE.height + 14 };
-    controller.grip.pointermove(at('pointermove', 400, 400));
-    expect(controller.placement.slot).toEqual({ ...before, drop: 'offered' });
-  });
-
-  it("is brought back into the header by the slot's own button, and remembers it", async () => {
-    const { controller, host, state, render } = harness({ edge: 'left', offset: 300 }, SLOT);
-    state.measurable = true;
-    await render();
-    const updates = host.updates;
-    controller.toHeader();
-    expect(controller.placement.spot).toEqual(HEADER_SPOT);
-    expect(controller.placement.box).toEqual({ left: SLOT.left, top: SLOT.top });
-    expect(host.updates).toBe(updates + 1);
-    expect(JSON.parse(localStorage.getItem('dev-process-kit:menu:plain') ?? 'null')).toEqual({ kind: 'header' });
+    const event = new KeyboardEvent('keydown', { key: 'Enter', cancelable: true });
+    controller.grip.keydown(event);
+    expect(event.defaultPrevented).toBe(false);
+    expect(controller.placement.spot).toEqual({ kind: 'edge', dock: { edge: 'left', offset: 300 } });
   });
 });

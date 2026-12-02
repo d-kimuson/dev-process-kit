@@ -25,7 +25,7 @@ export const parseLocale = (value: unknown): Locale | null =>
   typeof value === 'string' && isLocale(value) ? value : null;
 
 export type LocaleSources = {
-  /** The reader's pick from the header, or `null` when they follow the page. */
+  /** The reader's pick from the floating menu, or `null` when they follow the page. */
   readonly preference: Locale | null;
   readonly authored: Locale;
 };

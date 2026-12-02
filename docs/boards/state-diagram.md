@@ -2,7 +2,7 @@
 
 States and the transitions between them. Selecting a state highlights what enters and leaves it; a transition's condition and effect are its tooltip.
 
-Shared contract (data paths, tags, pan/zoom, comments, sizing, toolbar title and subtitle — `heading`, `subject`): `docs/boards/index.md`.
+Shared contract (data paths, tags, pan/zoom, comments, sizing, the board's name — `heading`): `docs/boards/index.md`.
 
 ```html
 <dpk-board-state-diagram heading="注文ライフサイクル">
@@ -28,7 +28,7 @@ Shared contract (data paths, tags, pan/zoom, comments, sizing, toolbar title and
 </dpk-board-state-diagram>
 ```
 
-`heading` replaces the toolbar title, so name the diagram after what it shows (the model, aggregate or flow); without it the toolbar reads the diagram's kind (`State machine` / `ステートマシン`). `subject` adds a smaller subtitle beside the title.
+`heading` names the board (the page switcher and the review list use it, and it groups the board's comment targets), so name it after what it shows — the model, aggregate or flow; without it the name is the diagram's kind (`State machine` / `ステートマシン`). The board draws the name nowhere: its one row is controls only.
 
 ## Data
 

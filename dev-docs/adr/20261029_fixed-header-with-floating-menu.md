@@ -2,7 +2,7 @@
 
 ## Status
 
-accepted
+superseded by [ADR: No fixed header; the review comments are part of the side panel](20261202_no-fixed-header.md). The header row is removed: the review's and the draft's controls are in the floating menu, and in `<dpk-app>` the title and the page's own controls (notices, settings, theme) are in the sidebar of pages.
 
 Supersedes [ADR: The screen's chrome is a side rail, a floating menu and a page bar](20261029_side-rail-and-floating-menu.md). Its floating menu — contents, drag, edge-docking, remembered dock — stands unchanged; only where the rest of the chrome is drawn changes.
 

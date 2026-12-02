@@ -1,6 +1,8 @@
 import { LitElement, css, html, nothing, svg, type CSSResultGroup } from 'lit';
 
 import { tokens } from '../../core/theme';
+import { watchShortenedLabels } from '../../core/tooltip/watch';
+import { defineTooltip } from '../tooltip/index';
 
 const OUTLINES: Readonly<Record<string, ReturnType<typeof svg>>> = {
   diamond: svg`<polygon class="outline" points="50,0 100,50 50,100 0,50"></polygon>`,
@@ -159,10 +161,22 @@ export class DpkDiagramNode extends LitElement {
     this.shape = null;
   }
 
+  /** Releases the label tooltips this node listens for; see `watchShortenedLabels`. */
+  #stopLabels: (() => void) | null = null;
+
   override connectedCallback(): void {
     super.connectedCallback();
+    defineTooltip();
+    this.#stopLabels?.();
+    this.#stopLabels = watchShortenedLabels(this);
     if (!this.hasAttribute('tabindex')) this.tabIndex = 0;
     if (!this.hasAttribute('role')) this.setAttribute('role', 'button');
+  }
+
+  override disconnectedCallback(): void {
+    super.disconnectedCallback();
+    this.#stopLabels?.();
+    this.#stopLabels = null;
   }
 
   protected override render(): unknown {

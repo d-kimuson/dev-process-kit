@@ -15,6 +15,8 @@ export type CommentEdit = { readonly id: string; readonly body: string };
 
 export type PanelState = {
   readonly body: string;
+  /** The words of the page the comment is about, when the reader commented on a selection. */
+  readonly quote: string | null;
   readonly editing: CommentEdit | null;
   readonly attachment: Attachment;
   readonly copy: CopyStatus;
@@ -25,6 +27,7 @@ export type PanelState = {
 
 export type PanelEdit =
   | { readonly kind: 'input'; readonly body: string }
+  | { readonly kind: 'quote'; readonly quote: string | null }
   | { readonly kind: 'attach'; readonly current: boolean }
   | { readonly kind: 'clear-target' }
   | { readonly kind: 'edit-start'; readonly id: string; readonly body: string }
@@ -34,6 +37,7 @@ export type PanelEdit =
 export type PanelIntent =
   | PanelEdit
   | { readonly kind: 'submit' }
+  | { readonly kind: 'show'; readonly ref: string }
   | { readonly kind: 'edit-save' }
   | { readonly kind: 'delete'; readonly id: string }
   | { readonly kind: 'clear' }
@@ -52,6 +56,7 @@ export type PanelEvent =
 
 export const initialPanelState = (): PanelState => ({
   body: '',
+  quote: null,
   editing: null,
   attachment: { kind: 'page' },
   copy: { kind: 'idle' },
@@ -67,6 +72,9 @@ export const reducePanel = (state: PanelState, event: PanelEvent): PanelState =>
   switch (event.kind) {
     case 'input':
       return { ...state, body: event.body };
+    // The reader asked to comment on something: the words it was about come with it, or none.
+    case 'quote':
+      return { ...state, quote: event.quote };
     case 'attach':
       return { ...state, attachment: { kind: event.current ? 'current' : 'page' } };
     case 'clear-target':
@@ -91,6 +99,7 @@ export const reducePanel = (state: PanelState, event: PanelEvent): PanelState =>
       return {
         ...state,
         body: '',
+        quote: null,
         attachment: clearExplicit(state.attachment),
         copy: { kind: 'idle' },
         copyRequest: state.copyRequest + 1,
@@ -125,9 +134,11 @@ export const reducePanel = (state: PanelState, event: PanelEvent): PanelState =>
 export const commentSubmission = (
   state: PanelState,
   target: string,
-): { readonly target: string; readonly body: string } | null => {
+): { readonly target: string; readonly body: string; readonly quote?: string } | null => {
   const body = state.body.trim();
-  return body === '' ? null : { target, body };
+  if (body === '') return null;
+  const quote = state.quote?.trim() ?? '';
+  return { target, body, ...(quote === '' ? {} : { quote }) };
 };
 
 export const commentEditSubmission = (state: PanelState): CommentEdit | null => {

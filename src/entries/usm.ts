@@ -1,6 +1,7 @@
 import { defineAppElement } from '../app/index';
 import { defineCommentPanel } from '../components/comment-panel/index';
 import { defineCommentThread } from '../components/comment-thread/index';
+import { defineElementCommentOverlay } from '../components/element-comment/index';
 import { defineInlineEdit } from '../components/inline-edit';
 import { defineMatrix } from '../components/matrix/index';
 import { defineTable } from '../components/table/index';
@@ -24,6 +25,7 @@ startEntry({
   views: ['usm'],
   register: () => {
     defineCommentPanel();
+    defineElementCommentOverlay();
     defineCommentThread();
     defineInlineEdit();
     defineMatrix();

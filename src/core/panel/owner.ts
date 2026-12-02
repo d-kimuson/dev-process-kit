@@ -1,3 +1,13 @@
+/**
+ * The side panel's state, kept by the element that owns the panel (`<dpk-page>`,
+ * a standalone view or board): whether it is open, which section it shows,
+ * the selected element's detail, the sections the author and the components
+ * added, and the review the chrome's owner hands it. The frame (`<dpk-internal-layout-panel>`) only draws it.
+ *
+ * Open and section are the reader's, not the draft's: they are kept in
+ * `localStorage` under `dev-process-kit:panel:<key>`, or for the page load
+ * only when the owner keeps no storage.
+ */
 import type { ReactiveController, ReactiveControllerHost } from 'lit';
 
 import type { Locale } from '../i18n';
@@ -7,7 +17,7 @@ import type {
   PanelHost,
   PanelSectionHandle,
   PanelSectionSpec,
-  PanelSettingsSpec,
+  PanelReviewSpec,
 } from './host';
 
 import { deepActiveElement } from '../../lib/dom/focus';
@@ -82,9 +92,9 @@ export type ShownComponentSection = {
   readonly name: string;
   readonly spec: PanelSectionSpec;
 };
-type SettingsEntry = {
+type ReviewEntry = {
   readonly source: Element;
-  readonly spec: PanelSettingsSpec;
+  readonly spec: PanelReviewSpec;
 };
 export type PanelFocus = 'detail' | 'tab';
 
@@ -97,7 +107,6 @@ export class PanelOwner implements ReactiveController, PanelHost {
   #open: boolean | null = null;
   /** `null` lets the initial rule pick. */
   #section: string | null = null;
-  #maximized = false;
   #sheet: SheetLevel = 'half';
   #unread = false;
   #focus: PanelFocus | null = null;
@@ -105,7 +114,7 @@ export class PanelOwner implements ReactiveController, PanelHost {
   readonly #providers = new Set<Element>();
   #active: ActiveDetail | null = null;
   #components: readonly ComponentEntry[] = [];
-  #settings: SettingsEntry | null = null;
+  #review: ReviewEntry | null = null;
   #observer: MutationObserver | null = null;
   readonly #listeners = new Set<() => void>();
   #emitted: PanelChangeDetail | null = null;
@@ -168,7 +177,7 @@ export class PanelOwner implements ReactiveController, PanelHost {
     return this.tabs.length > 0;
   }
 
-  /** `panel="none"` leaves the panel to the settings alone. */
+  /** `panel="none"` leaves the panel to the review alone. */
   get #offersContent(): boolean {
     return this.#options.mode() !== 'none';
   }
@@ -179,10 +188,6 @@ export class PanelOwner implements ReactiveController, PanelHost {
 
   get #opened(): boolean {
     return panelOpenState(this.#open === null ? null : { open: this.#open, section: null }, this.#options.mode());
-  }
-
-  get maximized(): boolean {
-    return this.isOpen && this.#maximized;
   }
 
   get sheet(): SheetLevel {
@@ -199,7 +204,7 @@ export class PanelOwner implements ReactiveController, PanelHost {
       detail: offers && this.#providers.size > 0 ? { label: panelMessages(this.locale).detail } : null,
       components: offers ? this.#componentSpecs() : [],
       authored: offers ? this.#authoredSections() : [],
-      settings: this.#settings === null ? null : { label: this.#settings.spec.label },
+      review: this.#review?.spec.sections ?? [],
     });
   }
 
@@ -231,8 +236,8 @@ export class PanelOwner implements ReactiveController, PanelHost {
     return componentSectionNames(this.#componentSpecs(), this.#authoredSections());
   }
 
-  get settings(): PanelSettingsSpec | null {
-    return this.#settings?.spec ?? null;
+  get review(): PanelReviewSpec | null {
+    return this.#review?.spec ?? null;
   }
 
   /** As a supplement holds its board. */
@@ -286,7 +291,6 @@ export class PanelOwner implements ReactiveController, PanelHost {
     if (open && !this.isOpen) this.#returnFocus = deepActiveElement();
     this.#open = open;
     if (!open) {
-      this.#maximized = false;
       this.#sheet = 'half';
     }
     if (open && this.section === DETAIL_SECTION) this.#unread = false;
@@ -321,11 +325,6 @@ export class PanelOwner implements ReactiveController, PanelHost {
     this.#section = section;
     if (section === DETAIL_SECTION) this.#unread = false;
     this.#save();
-    this.#changed();
-  }
-
-  setMaximized(maximized: boolean): void {
-    this.#maximized = maximized;
     this.#changed();
   }
 
@@ -413,13 +412,13 @@ export class PanelOwner implements ReactiveController, PanelHost {
     };
   }
 
-  provideSettings(source: Element, spec: PanelSettingsSpec): () => void {
-    const entry: SettingsEntry = { source, spec };
-    this.#settings = entry;
+  provideReview(source: Element, spec: PanelReviewSpec): () => void {
+    const entry: ReviewEntry = { source, spec };
+    this.#review = entry;
     this.#changed();
     return () => {
-      if (this.#settings !== entry) return;
-      this.#settings = null;
+      if (this.#review !== entry) return;
+      this.#review = null;
       this.#changed();
     };
   }

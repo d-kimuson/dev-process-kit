@@ -23,7 +23,7 @@ import { flowSpec } from './markers';
 import { bpmnMessages, type BpmnMessages } from './messages';
 import { emptyBpmnData, parseBpmnData, type BpmnData, type BpmnFlow, type BpmnNode } from './model';
 import { bpmnFlowLabelPoint, bpmnNodeLabelBox, withBpmnRoutes } from './route';
-import { externalLabel } from './shapes';
+import { externalLabel, linesAreShortened } from './shapes';
 import { bpmnStyles } from './styles';
 import { bpmnNodeShape } from './view';
 
@@ -54,11 +54,6 @@ export class DpkBoardBpmn extends BoardCanvasElement<BpmnData> {
 
   protected override defaultHeading(): string {
     return bpmnMessages(this.locale).heading;
-  }
-
-  protected override statsLabels(): { readonly node: string; readonly edge: string } {
-    const m = bpmnMessages(this.locale);
-    return { node: m.node, edge: m.edge };
   }
 
   protected override emptyMessage(): string {
@@ -358,7 +353,11 @@ export class DpkBoardBpmn extends BoardCanvasElement<BpmnData> {
           node.kind === 'task' || node.kind === 'subprocess'
             ? html`<span class="bpmn-task-label">${node.name}</span>`
             : node.kind === 'annotation'
-              ? html`<span class="bpmn-annotation-text">${node.lines.map((line) => html`<span>${line}</span>`)}</span>`
+              ? html`<span
+                  class="bpmn-annotation-text"
+                  data-dpk-full-text=${linesAreShortened(node.lines) ? node.text : nothing}
+                  >${node.lines.map((line) => html`<span>${line}</span>`)}</span
+                >`
               : nothing
         }
       </button>
@@ -375,6 +374,7 @@ export class DpkBoardBpmn extends BoardCanvasElement<BpmnData> {
         class=${this.elementClass(state, 'bpmn-node-label')}
         style="left:${box.x}px; top:${box.y}px; width:${box.width}px; height:${box.height}px"
         data-node-label=${node.id}
+        data-dpk-full-text=${label.shortened ? node.name : nothing}
         title=${node.name ?? ''}
         @click=${() => this.openSelection({ kind: 'node', id: node.id })}
       >

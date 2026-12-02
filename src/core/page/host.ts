@@ -1,12 +1,20 @@
+import type { Locale } from '../i18n';
+import type {
+  ActionInput,
+  ActionTarget,
+  BatchDispatchOutcome,
+  DispatchOutcome,
+  Navigation,
+  NavigationPatch,
+} from '../types';
+
 /**
  * A page holds one view or board as its content and leaves the draft, the hash
  * and the review to the app: everything the content would have done to its own
  * shell goes through this host, with targets already in the app's terms.
  */
-import type { Locale } from '../i18n';
-import type { ActionInput, BatchDispatchOutcome, DispatchOutcome, Navigation, NavigationPatch } from '../types';
-
-import { PAGE_NAME_PATTERN } from './page-target';
+import { composedParent } from '../../lib/dom/deep';
+import { PAGE_NAME_PATTERN, resolvePageTarget } from './page-target';
 
 export const PAGE_TAG = 'dpk-page';
 export const APP_TAG = 'dpk-app';
@@ -36,7 +44,7 @@ export type PageHost = {
   clearActions(): void;
   navigate(patch: NavigationPatch, options?: { replace?: boolean }): void;
   hashFor(patch: NavigationPatch): string;
-  requestComment(target: string): void;
+  requestComment(target: string, options?: { readonly quote?: string }): void;
 };
 
 const readName = (element: Element): string | null => {
@@ -66,6 +74,21 @@ export const pageNameOf = (element: Element): string | null => {
 export const appPageNameOf = (element: Element): string | null =>
   element.parentElement?.localName === APP_TAG ? readName(element) : null;
 
+/**
+ * The page an element of a page's content belongs to, wherever in the content's
+ * shadow roots it sits: the nearest page above it, and that page's host.
+ */
+export const pageAround = (
+  element: Element,
+): { readonly name: string | null; readonly host: PageHost | null } | null => {
+  for (let node: Node | null = element; node !== null; node = composedParent(node)) {
+    if (node instanceof Element && node.localName === PAGE_TAG) {
+      return { name: readName(node), host: publishedHost(node) };
+    }
+  }
+  return null;
+};
+
 export const pageHostOf = (element: Element): PageHost | null => {
   const page = element.parentElement;
   if (page === null || page.localName !== PAGE_TAG) return null;
@@ -92,3 +115,16 @@ export const appHostOf = (element: Element): PageHost | null => {
 
 const isPageHost = (value: unknown): value is PageHost =>
   typeof value === 'object' && value !== null && 'dispatch' in value && 'navigation' in value;
+
+/**
+ * `target` as the page that holds `element` names it: inside a page of an app a
+ * target is stored with the page appended (`section:summary@design-doc`), which
+ * is what the app's own definitions answer for. A target outside a page, or one
+ * that already names one, comes back unchanged.
+ */
+export const pageScopedTarget = (target: ActionTarget | null, element: Element | null): ActionTarget | null => {
+  if (target === null || element === null) return target;
+  const page = pageAround(element);
+  if (page === null || page.name === null || page.host === null) return target;
+  return resolvePageTarget(target, page.name, page.host.pageNames());
+};

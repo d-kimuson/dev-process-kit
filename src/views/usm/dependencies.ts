@@ -1,4 +1,4 @@
-import { waitsOn } from './dependency-graph';
+import { blockerOptions as blockerOptionsIn, dependentOptions as dependentOptionsIn } from '../../core/dependencies';
 import { isFinishedStatus } from './done-status';
 import { findStory, type UserStory, type UsmState } from './model';
 
@@ -26,16 +26,10 @@ export const dependencyOf = (state: UsmState, storyId: string): StoryDependency 
   };
 };
 
-export const blockerOptions = (state: UsmState, storyId: string): readonly UserStory[] => {
-  const current = new Set(findStory(state, storyId)?.blockedBy ?? []);
-  return state.stories.filter(
-    (story) => story.id !== storyId && !current.has(story.id) && !waitsOn(state.stories, story.id, storyId),
-  );
-};
+/** The stories `storyId` could wait on next: not itself, not one already, and none that would close a cycle. */
+export const blockerOptions = (state: UsmState, storyId: string): readonly UserStory[] =>
+  blockerOptionsIn(state.stories, storyId);
 
-export const dependentOptions = (state: UsmState, storyId: string): readonly UserStory[] => {
-  return state.stories.filter(
-    (story) =>
-      story.id !== storyId && !story.blockedBy?.includes(storyId) && !waitsOn(state.stories, storyId, story.id),
-  );
-};
+/** The stories that could wait on `storyId` next, by the same rules seen from the other end. */
+export const dependentOptions = (state: UsmState, storyId: string): readonly UserStory[] =>
+  dependentOptionsIn(state.stories, storyId);

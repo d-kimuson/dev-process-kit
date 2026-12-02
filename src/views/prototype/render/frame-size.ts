@@ -18,7 +18,8 @@ export type FrameWindow =
   | { readonly kind: 'device'; readonly width: number; readonly height: number; readonly zoom: number }
   | { readonly kind: 'fill' };
 
-export const DEVICE_BEZEL: Record<PreviewKind, number> = { browser: 0, native: 22, mail: 0, plain: 0 };
+/** What a frame draws around a device's screen, both sides together: a phone app's bezel. */
+export const DEVICE_BEZEL: Record<PreviewKind, number> = { browser: 0, native: 22, mail: 0, sheet: 0, plain: 0 };
 
 export const frameStyle = (kind: PreviewKind, viewport: PreviewViewport, frame: FrameWindow | null): string => {
   const base = `--frame-width:${VIEWPORT_WIDTH[viewport]};--frame-min-height:${VIEWPORT_MIN_HEIGHT[viewport]}`;

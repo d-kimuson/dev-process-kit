@@ -4,6 +4,12 @@ import { edgeStyles } from '../../components/diagram/edge/styles';
 import { controls, popoverSurface, tokens } from '../../core/theme';
 import { chromelessCanvasStyles } from './chrome-styles';
 
+/**
+ * Chrome every element with this shell shares, canvas or not: the toolbar
+ * rows and the contextual comment trigger. A document-flow
+ * component (the kanban) uses this on its own; `canvasStyles` below adds what
+ * only a pan/zoom canvas needs.
+ */
 export const chromeStyles = [
   tokens,
   controls,
@@ -41,25 +47,57 @@ export const chromeStyles = [
       animation: dpk-fade-in var(--dpk-dur) var(--dpk-ease-out);
     }
 
+    /*
+     * The board's one control row: the tag chips take the left, the board's own
+     * controls sit at the right end. The chips keep a preferred
+     * width of their own, so a narrow screen moves the right group to a second
+     * line instead of squeezing the chips out of the row.
+     */
+    .diagram-toolbar {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px 10px;
+      /* The row keeps a button's height even when it carries only the counts,
+         so a board without tag chips does not draw a thinner bar than its
+         neighbours. */
+      min-height: 40px;
+      padding: 6px 12px;
+      border-bottom: 1px solid var(--dpk-rule);
+      background: linear-gradient(180deg, var(--dpk-paper-raised), var(--dpk-paper));
+    }
+
+    .diagram-toolbar dpk-tag-filter {
+      flex: 1 1 16rem;
+      min-width: 0;
+    }
+
     .diagram-toolbar-actions {
       display: flex;
       align-items: center;
       gap: 6px;
       flex-wrap: wrap;
+      margin-left: auto;
+      justify-content: flex-end;
     }
 
-    .diagram-stats {
-      font-family: var(--dpk-mono);
-      font-size: 11px;
-      font-weight: 550;
-      padding: 3px 9px;
-      border: 1px solid var(--dpk-rule);
-      border-radius: 999px;
-      background: var(--dpk-paper-sunken);
-      color: var(--dpk-ink-soft);
-      font-variant-numeric: tabular-nums;
-      white-space: nowrap;
-      animation: dpk-pop var(--dpk-dur) var(--dpk-ease-spring);
+    /*
+     * On a narrow screen the floating menu sits over the screen's top-right
+     * corner, where a board's own controls end. Only a board that fills the
+     * page is at that corner: an embedded one sits somewhere down the page,
+     * where reserving the menu's room would only take width from its row.
+     */
+    @media (max-width: 720px) {
+      :host([data-dpk-page-content]) .diagram-toolbar {
+        padding-right: calc(12px + var(--dpk-floating-menu-clearance, 0px));
+      }
+    }
+
+    /* On a narrow screen the chips take a line of their own, which scrolls sideways (see dpk-tag-filter). */
+    @media (max-width: 720px) {
+      .diagram-toolbar dpk-tag-filter {
+        flex-basis: 100%;
+      }
     }
 
     .diagram-comment-trigger {
@@ -337,4 +375,10 @@ export const canvasStyles = [
   `,
 ];
 
+/**
+ * Shared diagram chrome on top of the panel (a canvas) and tag filter elements:
+ * the world, legend, empty state and the contextual comment trigger and
+ * composer. Components add their own node/edge styling on top and only
+ * use the `.is-*` state classes defined here.
+ */
 export const diagramStyles = [...chromeStyles, ...canvasStyles, chromelessCanvasStyles];

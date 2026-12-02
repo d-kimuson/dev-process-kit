@@ -42,19 +42,30 @@ describe('layoutBadges', () => {
     expect(placed[0]).toEqual({ x: 0, y: 0 });
   });
 
-  it('puts the badges of the author’s own markup in the right-hand gutter, beside the line they mark', () => {
+  it('puts the badges of the author’s own markup in a gutter just right of the text, beside the line they mark', () => {
     const [placed] = layoutBadges([group({ gutter: true, widths: [30, 36] })], layer);
     expect(placed).toEqual([
-      { x: 600 - 30, y: 100 },
-      { x: 600 - 36, y: 100 + 22 + 4 },
+      { x: 300 + 12, y: 100 },
+      { x: 300 + 12, y: 100 + 22 + 4 },
     ]);
+  });
+
+  it('lines the gutter up in one column beside the widest mark, and each badge with its mark’s first line', () => {
+    const narrow = group({ gutter: true, target: { left: 0, top: 100, right: 200, bottom: 160 }, lineTop: 112 });
+    const wide = group({ gutter: true, target: { left: 0, top: 200, right: 400, bottom: 240 } });
+    expect(layoutBadges([narrow, wide], layer)).toEqual([[{ x: 412, y: 112 }], [{ x: 412, y: 200 }]]);
+  });
+
+  it('keeps the gutter inside the layer when the text runs to its edge', () => {
+    const full = group({ gutter: true, target: { left: 0, top: 100, right: 600, bottom: 140 } });
+    expect(layoutBadges([full], layer)).toEqual([[{ x: 570, y: 100 }]]);
   });
 
   it('pushes a gutter badge below the ones of a target above it rather than overlapping them', () => {
     const first = group({ gutter: true, widths: [30, 30, 30], target: { left: 0, top: 100, right: 500, bottom: 120 } });
     const second = group({ gutter: true, widths: [30], target: { left: 0, top: 120, right: 500, bottom: 140 } });
     const [placed] = layoutBadges([second, first], layer);
-    expect(placed).toEqual([{ x: 570, y: 100 + 3 * 26 }]);
+    expect(placed).toEqual([{ x: 512, y: 100 + 3 * 26 }]);
   });
 
   it('lets a long gutter column run below a short stage instead of piling its badges up at the bottom', () => {

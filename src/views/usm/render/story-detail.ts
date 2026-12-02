@@ -6,11 +6,18 @@ import type { ViewRenderContext } from '../../../core/shell/contracts';
 import type { UsmMessages } from '../messages';
 
 import { linkIcon } from '../../../components/atoms/link';
+import {
+  renderDependencyPicker,
+  type DependencyChoiceView,
+  type DependencyPicker,
+} from '../../../components/dependencies/picker';
+import { renderAssigneeField } from '../../../components/members/field';
 import { iconCheck, iconClose, iconCopy, iconTrash, lucide } from '../../../core/icons';
 import { createEntityId } from '../../../core/target';
 import { onCommit } from '../../../lib/dom/events';
 import { describeLink } from '../../../lib/link-label';
 import { dependencyOf, isFinished } from '../dependencies';
+import { dependencyChoices } from '../dependency-choices';
 import {
   allUsmIds,
   findMilestone,
@@ -24,8 +31,6 @@ import {
 import { statusViews } from '../status-view';
 import { storyIdTitle, storyInfoMarkdown } from '../story-copy';
 import { storyKey } from '../story-key';
-import { initialOf } from './avatar';
-import { renderDependencyPicker, type DependencyPicker } from './dependency-picker';
 import { statusIcon, statusToneStyle } from './tone';
 
 const iconIdTitle = lucide(Tag);
@@ -88,7 +93,7 @@ export const renderStoryDetail = (
     </div>
     ${state.statuses.length === 0 ? nothing : renderStatusField(m, context, story)}
     ${hasFeature(state, 'estimates') ? renderEstimateField(m, context, story) : nothing}
-    ${hasFeature(state, 'assignees') ? renderAssigneeField(m, context, story, manage) : nothing}
+    ${hasFeature(state, 'assignees') ? renderStoryAssigneeField(m, context, story, manage) : nothing}
     ${renderLabelsField(m, context, story, manage)} ${renderDependenciesField(m, context, story, picker)}
     <section class="sp-field">
       <h3>${m.storyDescriptionLabel}</h3>
@@ -231,51 +236,34 @@ const renderEstimateField = (
   </section>`;
 };
 
-const renderAssigneeField = (
+/** Who the story is assigned to, one member or no one; the members are kept in the settings. */
+const renderStoryAssigneeField = (
   m: UsmMessages,
   context: ViewRenderContext<UsmState>,
   story: UserStory,
   manage: StoryManage,
 ): TemplateResult => {
   const current = story.assigneeId ?? null;
-  const pick = (memberId: string | null) => (): void => {
-    if (memberId === current) return;
-    context.dispatch({ type: 'SET_STORY_ASSIGNEE', target: { type: 'story', id: story.id }, payload: { memberId } });
-  };
   return html`<section class="sp-field">
-    <h3 id="sp-assignee-label" class="sp-field-head">
-      <span>${m.storyAssigneeLabel}</span>
-      <button class="sp-manage" type="button" @click=${() => manage.open('members')}>${m.manageMembers}</button>
-    </h3>
-    ${
-      context.state.members.length === 0
-        ? html`<p class="sp-empty">${m.storyNoMembers}</p>`
-        : html`<div class="sp-assignees" role="radiogroup" aria-labelledby="sp-assignee-label">
-            <button
-              class="sp-assignee"
-              type="button"
-              role="radio"
-              data-assignee=""
-              aria-checked=${String(current === null)}
-              @click=${pick(null)}
-            >
-              ${m.noAssignee}
-            </button>
-            ${context.state.members.map(
-              (member) => html`<button
-                class="sp-assignee"
-                type="button"
-                role="radio"
-                data-assignee=${member.id}
-                aria-checked=${String(member.id === current)}
-                style=${statusToneStyle(member.tone)}
-                @click=${pick(member.id)}
-              >
-                <span class="sp-avatar" aria-hidden="true">${initialOf(member.name)}</span>${member.name}
-              </button>`,
-            )}
-          </div>`
-    }
+    ${renderAssigneeField({
+      messages: {
+        label: m.storyAssigneeLabel,
+        manage: m.manageMembers,
+        none: m.noAssignee,
+        empty: m.storyNoMembers,
+      },
+      members: context.state.members,
+      selectedId: current,
+      pick: (memberId) => {
+        if (memberId === current) return;
+        context.dispatch({
+          type: 'SET_STORY_ASSIGNEE',
+          target: { type: 'story', id: story.id },
+          payload: { memberId },
+        });
+      },
+      manage: () => manage.open('members'),
+    })}
   </section>`;
 };
 
@@ -330,6 +318,20 @@ const renderDependenciesField = (
   const dependency = dependencyOf(state, story.id);
   const edge = (type: 'ADD_STORY_BLOCKER' | 'REMOVE_STORY_BLOCKER', storyId: string, blockerId: string) =>
     context.dispatch({ type, target: { type: 'story', id: storyId }, payload: { blockerId } });
+  // The choices carry the status they would show, as they did before the picker was shared.
+  const pickerChoices =
+    (side: 'blocker' | 'dependent') =>
+    (query: string): readonly DependencyChoiceView[] =>
+      dependencyChoices(state, story.id, side, query).map((choice) => {
+        const status = statusViews(state).find((view) => view.id === choice.story.statusId);
+        return {
+          id: choice.story.id,
+          label: choice.story.name,
+          place: choice.place,
+          leading: status ? statusIcon(status) : nothing,
+          ...(status ? { toneStyle: statusToneStyle(status.tone) } : {}),
+        };
+      });
   const row = (
     attribute: 'data-blocker' | 'data-dependent',
     id: string,
@@ -371,9 +373,14 @@ const renderDependenciesField = (
               )}
             </ul>`
       }
-      ${renderDependencyPicker(m, context, story.id, 'blocker', picker, (id) =>
-        edge('ADD_STORY_BLOCKER', story.id, id),
-      )}
+      ${renderDependencyPicker({
+        side: 'blocker',
+        label: m.addBlockerPlaceholder,
+        noMatch: m.noDependencyMatch,
+        choicesFor: pickerChoices('blocker'),
+        state: picker,
+        pick: (id) => edge('ADD_STORY_BLOCKER', story.id, id),
+      })}
     </div>
     <div class="sp-dep-side">
       <h4>${m.storyDependentsLabel}</h4>
@@ -386,9 +393,14 @@ const renderDependenciesField = (
               )}
             </ul>`
       }
-      ${renderDependencyPicker(m, context, story.id, 'dependent', picker, (id) =>
-        edge('ADD_STORY_BLOCKER', id, story.id),
-      )}
+      ${renderDependencyPicker({
+        side: 'dependent',
+        label: m.addDependentPlaceholder,
+        noMatch: m.noDependencyMatch,
+        choicesFor: pickerChoices('dependent'),
+        state: picker,
+        pick: (id) => edge('ADD_STORY_BLOCKER', id, story.id),
+      })}
     </div>
   </section>`;
 };
@@ -660,55 +672,6 @@ export const storyDetailStyles = css`
     border-color: var(--dpk-ink);
     background: var(--dpk-ink);
     color: var(--dpk-paper-raised);
-  }
-  .sp-assignees {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 4px;
-  }
-  .sp-assignee {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    padding: 3px 10px 3px 4px;
-    border: 1px solid var(--dpk-rule-strong);
-    border-radius: 999px;
-    background: var(--dpk-paper-raised);
-    color: var(--dpk-ink-soft);
-    font: inherit;
-    font-size: 12px;
-    font-weight: 600;
-    cursor: pointer;
-    transition:
-      background 140ms var(--dpk-ease),
-      border-color 140ms var(--dpk-ease);
-  }
-  .sp-assignee[data-assignee=''] {
-    padding-left: 10px;
-  }
-  .sp-assignee:hover {
-    border-color: var(--dpk-rule-hover);
-  }
-  .sp-assignee:focus-visible {
-    outline: none;
-    box-shadow: var(--dpk-focus);
-  }
-  .sp-assignee[aria-checked='true'] {
-    border-color: var(--usm-tone, var(--dpk-ink));
-    background: color-mix(in oklab, var(--usm-tone, var(--dpk-ink)) 12%, var(--dpk-paper-raised));
-    color: var(--dpk-ink);
-  }
-  .sp-avatar {
-    display: inline-grid;
-    place-items: center;
-    width: 18px;
-    height: 18px;
-    border-radius: 50%;
-    background: var(--usm-tone);
-    color: var(--dpk-paper-raised);
-    font-size: 10px;
-    font-weight: 700;
-    line-height: 1;
   }
   .sp-field-head {
     display: flex;

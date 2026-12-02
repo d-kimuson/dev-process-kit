@@ -2,7 +2,7 @@
 
 ## Status
 
-accepted
+superseded by [ADR: No fixed header; the review comments are part of the side panel](20261202_no-fixed-header.md). The rail and the wide column became one sidebar of pages, folded or expanded, and the header switcher is gone.
 
 Adds to [ADR: The screen's chrome is a fixed header row and a floating menu](20261029_fixed-header-with-floating-menu.md) and [ADR: Switch boards from the header, not a rail](20261023_header-board-switcher.md); neither is superseded. The header row and its switcher stay the base form of every document; the rail stands in for the switcher only in a document that asks for it.
 

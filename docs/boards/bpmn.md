@@ -2,7 +2,7 @@
 
 A business process in BPMN notation: pools and lanes, events, tasks, gateways, data objects, annotations and the sequence, message and association flows between them. The layout is automatic; the data says who does what, not where it is drawn.
 
-Shared contract (data paths, tags, selection, comments, sizing — `heading`, `subject`): `docs/boards/index.md`.
+Shared contract (data paths, tags, selection, comments, sizing, the board's name — `heading`): `docs/boards/index.md`.
 
 ```html
 <dpk-board-bpmn heading="注文処理">
@@ -39,7 +39,7 @@ Shared contract (data paths, tags, selection, comments, sizing — `heading`, `s
 </dpk-board-bpmn>
 ```
 
-`heading` names the process in the toolbar; without it the board reads `Business process` / `業務プロセス`.
+`heading` names the process (the page switcher, the review list and its comment groups); without it the board reads `Business process` / `業務プロセス`.
 
 ## Data
 

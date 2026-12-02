@@ -1,4 +1,10 @@
-/** Which palette a template renders with, strongest first: the reader's toggle, the author's `theme` attribute, then the page's `<html data-theme>` and the OS preference. */
+/**
+ * Which palette a template renders with.
+ *
+ * Three sources decide it, strongest first: the reader's own choice from the
+ * menu toggle (persisted per browser), the author's `theme` attribute, and the
+ * environment (the page's `<html data-theme>`, then the OS preference).
+ */
 export type ColorScheme = 'light' | 'dark';
 
 export type ColorSchemeSources = {

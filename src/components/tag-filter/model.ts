@@ -4,7 +4,7 @@ import { BC_TAG_PREFIX, type TagMatch } from '../../core/board-model';
 
 export type TagFilterOption = string | { readonly tag: string; readonly count?: number };
 
-const MATCHES = ['single', 'all', 'any'] as const satisfies readonly TagMatch[];
+const MATCHES = ['all', 'any'] as const satisfies readonly TagMatch[];
 
 export const isTagMatch = (value: unknown): value is TagMatch => MATCHES.some((match) => match === value);
 

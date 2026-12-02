@@ -116,6 +116,53 @@ describe('dpk-dialog-panel control menu', () => {
   });
 });
 
+describe('dpk-dialog-panel header="none"', () => {
+  const mountHeaderless = async (attributes = ''): Promise<DpkDialogPanel> => {
+    document.body.innerHTML = `<dpk-dialog-panel heading="Orders" subject="lifecycle" header="none" ${attributes}>
+      <button slot="actions" id="action">Search</button>
+      <div slot="toolbar" id="toolbar">Filter</div>
+      <button slot="controls" id="extra">Reset</button>
+      <p id="body">Body</p>
+    </dpk-dialog-panel>`;
+    const panel = document.querySelector('dpk-dialog-panel') as DpkDialogPanel;
+    await panel.updateComplete;
+    return panel;
+  };
+
+  const assigned = (panel: DpkDialogPanel, selector: string): (string | undefined)[] =>
+    panel.shadowRoot
+      ?.querySelector<HTMLSlotElement>(selector)
+      ?.assignedElements()
+      .map((element) => element.id) ?? [];
+
+  it('leaves out the title row, and the actions slot with it', async () => {
+    const panel = await mountHeaderless();
+    expect(panel.shadowRoot?.querySelector('header')).toBeNull();
+    expect(panel.shadowRoot?.querySelector('[part="header"]')).toBeNull();
+    expect(panel.shadowRoot?.querySelector('.title')).toBeNull();
+    expect(panel.shadowRoot?.querySelector('.subject')).toBeNull();
+    expect(panel.shadowRoot?.querySelector('slot[name="actions"]')).toBeNull();
+    expect(assigned(panel, 'slot[name="actions"]')).toEqual([]);
+  });
+
+  it('keeps the toolbar row, the body and the floating control menu', async () => {
+    const panel = await mountHeaderless('maximizable');
+    expect(assigned(panel, 'slot[name="toolbar"]')).toEqual(['toolbar']);
+    expect(assigned(panel, 'slot[name="controls"]')).toEqual(['extra']);
+    expect(assigned(panel, 'slot:not([name])')).toEqual(['body']);
+    expect(panel.shadowRoot?.querySelector<HTMLElement>('[part="controls"]')?.hidden).toBe(false);
+    expect(maximizeButton(panel)).not.toBeNull();
+  });
+
+  it('answers to the property as well as the attribute', async () => {
+    const panel = await mount();
+    expect(panel.shadowRoot?.querySelector('header')).not.toBeNull();
+    panel.header = 'none';
+    await panel.updateComplete;
+    expect(panel.shadowRoot?.querySelector('header')).toBeNull();
+  });
+});
+
 describe('dpk-dialog-panel chrome="none"', () => {
   const mountChrome = async (attributes = ''): Promise<DpkDialogPanel> => {
     document.body.innerHTML = `<dpk-dialog-panel heading="Orders" chrome="none" ${attributes}>
@@ -153,8 +200,11 @@ describe('dpk-dialog-panel chrome="none"', () => {
   });
 
   it('says its Reset view would do nothing, so the context menu can leave it out', async () => {
-    expect((await mount()).resetViewEnabled).toBe(true);
+    // Only a canvas has a view to reopen: a panel holding columns or rows has none.
+    expect((await mount()).resetViewEnabled).toBe(false);
+    expect((await mount('canvas')).resetViewEnabled).toBe(true);
     expect((await mountChrome()).resetViewEnabled).toBe(false);
+    expect((await mountChrome('canvas')).resetViewEnabled).toBe(false);
   });
 
   it('sizes a static canvas to its whole content and makes it no keyboard stop', async () => {
@@ -190,6 +240,18 @@ describe('dpk-dialog-panel canvas', () => {
     const world = panel.shadowRoot?.querySelector<HTMLElement>('.world');
     expect(world?.style.width).toBe('800px');
     expect(world?.style.height).toBe('400px');
+  });
+
+  it('offers no zoom on a scrolling canvas, and no menu when nothing else is left to control', async () => {
+    const panel = await mountCanvas('scrolling');
+    expect(panel.shadowRoot?.querySelector('.zoom-value')).toBeNull();
+    expect(panel.shadowRoot?.querySelector<HTMLElement>('[part="controls"]')?.hidden).toBe(true);
+  });
+
+  it('keeps the menu of a scrolling canvas for what else it controls', async () => {
+    const panel = await mountCanvas('scrolling maximizable');
+    expect(panel.shadowRoot?.querySelector<HTMLElement>('[part="controls"]')?.hidden).toBe(false);
+    expect(panel.shadowRoot?.querySelector('[part="controls"] .maximize')).not.toBeNull();
   });
 
   it('zooms from the control menu and reports the view', async () => {

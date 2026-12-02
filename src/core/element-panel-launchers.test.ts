@@ -20,7 +20,7 @@ const mount = (sections: string): DpkViewPlain => {
 };
 
 const launchers = (element: DpkViewPlain): Updating => {
-  const found = element.shadowRoot?.querySelector<Updating>('.dpk-header dpk-internal-layout-panel-launchers');
+  const found = element.shadowRoot?.querySelector<Updating>('.dpk-floating-menu dpk-internal-layout-panel-launchers');
   if (!found) throw new Error('no launchers');
   return found;
 };
@@ -41,14 +41,22 @@ const settle = async (element: DpkViewPlain): Promise<void> => {
   }
 };
 
-const buttons = (element: DpkViewPlain): HTMLButtonElement[] =>
-  Array.from(launchers(element).shadowRoot?.querySelectorAll<HTMLButtonElement>('.launcher[data-section]') ?? []);
-
-const button = (element: DpkViewPlain, label: string): HTMLButtonElement => {
-  const found = buttons(element).find((candidate) => candidate.textContent?.trim().startsWith(label));
-  if (!found) throw new Error(`no button ${label}`);
+const more = (element: DpkViewPlain): HTMLButtonElement => {
+  const found = launchers(element).shadowRoot?.querySelector<HTMLButtonElement>('.more');
+  if (!found) throw new Error('no panel button');
   return found;
 };
+
+const items = (element: DpkViewPlain): HTMLButtonElement[] =>
+  Array.from(launchers(element).shadowRoot?.querySelectorAll<HTMLButtonElement>('.item[data-section]') ?? []);
+
+const item = (element: DpkViewPlain, label: string): HTMLButtonElement => {
+  const found = items(element).find((candidate) => candidate.textContent?.trim().startsWith(label));
+  if (!found) throw new Error(`no item ${label}`);
+  return found;
+};
+
+const text = (node: Element): string => node.textContent?.replace(/\s+/g, ' ').trim() ?? '';
 
 const SECTIONS = `
   <dpk-panel-section slot="panel" name="issues" label="Issues" badge="2">points</dpk-panel-section>
@@ -60,55 +68,53 @@ afterEach(() => {
   localStorage.clear();
 });
 
-describe("the header's section buttons", () => {
-  it('start with the panel closed and offer one button per shown section, with its badge', async () => {
+describe("the floating menu's section launchers", () => {
+  it('start with the panel closed and list every shown section behind one button, with its badge', async () => {
     const element = mount(SECTIONS);
     await settle(element);
     expect(element.panelOpen).toBe(false);
-    expect(buttons(element).map((candidate) => candidate.textContent?.replace(/\s+/g, ' ').trim())).toEqual([
-      'Issues 2',
-      'ERD',
-    ]);
-    expect(button(element, 'Issues').getAttribute('aria-label')).toBe('Issues, 2');
-    expect(buttons(element).map((candidate) => candidate.getAttribute('aria-pressed'))).toEqual(['false', 'false']);
+    expect(launchers(element).hasAttribute('compact')).toBe(true);
+    expect(launchers(element).shadowRoot?.querySelectorAll('.launcher[data-section]')).toHaveLength(0);
+    expect(more(element).getAttribute('aria-expanded')).toBe('false');
+    expect(items(element).map(text)).toEqual(['Issues 2', 'ERD']);
+    expect(items(element).map((candidate) => candidate.getAttribute('aria-checked'))).toEqual(['false', 'false']);
   });
 
-  it('open the panel on their section, and close it while it shows that section', async () => {
+  it('open the panel on the section picked, and close it when that section is picked again', async () => {
     const element = mount(SECTIONS);
     await settle(element);
-    button(element, 'ERD').click();
+    more(element).click();
+    await settle(element);
+    expect(more(element).getAttribute('aria-expanded')).toBe('true');
+    item(element, 'ERD').click();
     await settle(element);
     expect(element.panelOpen).toBe(true);
     expect(element.panelSection).toBe('section-3');
-    expect(button(element, 'ERD').getAttribute('aria-pressed')).toBe('true');
+    expect(item(element, 'ERD').getAttribute('aria-checked')).toBe('true');
 
-    button(element, 'Issues').click();
+    item(element, 'Issues').click();
     await settle(element);
     expect(element.panelOpen).toBe(true);
     expect(element.panelSection).toBe('issues');
-    expect(buttons(element).map((candidate) => candidate.getAttribute('aria-pressed'))).toEqual(['true', 'false']);
+    expect(items(element).map((candidate) => candidate.getAttribute('aria-checked'))).toEqual(['true', 'false']);
 
-    button(element, 'Issues').click();
+    item(element, 'Issues').click();
     await settle(element);
     expect(element.panelOpen).toBe(false);
-    expect(button(element, 'Issues').getAttribute('aria-pressed')).toBe('false');
+    expect(item(element, 'Issues').getAttribute('aria-checked')).toBe('false');
   });
 
-  it('give the focus back to the button pressed when Escape closes the panel', async () => {
+  it('give the focus back to the panel button when Escape closes the panel', async () => {
     const element = mount(SECTIONS);
     await settle(element);
-    button(element, 'ERD').focus();
-    button(element, 'ERD').click();
-    await settle(element);
-    button(element, 'Issues').focus();
-    button(element, 'Issues').click();
+    item(element, 'Issues').click();
     await settle(element);
     const tab = frame(element).shadowRoot?.querySelector<HTMLElement>('[role="tab"][aria-selected="true"]');
     expect(tab?.dataset['section']).toBe('issues');
     tab?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, composed: true }));
     await settle(element);
     expect(element.panelOpen).toBe(false);
-    expect(launchers(element).shadowRoot?.activeElement).toBe(button(element, 'Issues'));
+    expect(launchers(element).shadowRoot?.activeElement).toBe(more(element));
   });
 
   it('follow a badge the author changes', async () => {
@@ -116,13 +122,13 @@ describe("the header's section buttons", () => {
     await settle(element);
     element.querySelector('[name="issues"]')?.setAttribute('badge', '5');
     await settle(element);
-    expect(button(element, 'Issues').textContent?.replace(/\s+/g, ' ').trim()).toBe('Issues 5');
+    expect(text(item(element, 'Issues'))).toBe('Issues 5');
   });
 
   it('take no room on a page without sections', async () => {
     const element = mount('');
     await settle(element);
-    expect(buttons(element)).toEqual([]);
+    expect(items(element)).toEqual([]);
     expect(launchers(element).hasAttribute('data-empty')).toBe(true);
   });
 });

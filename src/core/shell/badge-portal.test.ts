@@ -214,11 +214,11 @@ describe('BadgePortalController', () => {
     expect(badge?.style.top).toBe('49px');
   });
 
-  it('lays the author’s own markup in the parent’s right-hand gutter, and says so', async () => {
+  it('lays the author’s own markup in a gutter just right of the mark, and says so', async () => {
     const { parent, badges } = mount({ gutter: true });
     await frames();
     expect(parent.hasAttribute(BADGE_GUTTER_ATTRIBUTE)).toBe(true);
-    expect(badges()[0]?.style.left).toBe('370px');
+    expect(badges()[0]?.style.left).toBe('192px');
     // A parent shorter than its gutter badges grows to the last one instead of
     // piling them up on its bottom edge.
     expect(parent.style.minHeight).toBe('82px');

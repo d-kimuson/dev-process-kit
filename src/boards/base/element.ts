@@ -2,7 +2,7 @@ import { LitElement, html, nothing, type CSSResultGroup, type TemplateResult } f
 
 import type { ContextMenuGroup, ContextMenuRequest } from '../../core/context-menu/types';
 import type { DetailIntent } from '../../core/panel/model';
-import type { ViewApi } from '../../core/shell/contracts';
+import type { BoundSettingsSection, ViewApi } from '../../core/shell/contracts';
 import type {
   ActionInput,
   ActionTarget,
@@ -17,10 +17,13 @@ import type { ViewportAlign, ViewportBox, ViewportController, ViewState } from '
 import { CommentPopoverController, reviewCommentMenuGroup } from '../../components/comment-composer/controller';
 import { defineDialogPanel, type DpkDialogPanel } from '../../components/dialog-panel/index';
 import { defineTagFilter } from '../../components/tag-filter/index';
+import { defineTooltip } from '../../components/tooltip/index';
 import { COMMENT_ACTION } from '../../core/action';
+import { toTagMatch } from '../../core/board-model';
 import { contextMenuMessages } from '../../core/context-menu/messages';
 import { DraftController } from '../../core/controller';
 import { diagramBoardDefinition, type DiagramBoardState } from '../../core/diagram-board';
+import { settingsRootOf } from '../../core/element';
 import { elementActionsFor, type ComponentSnapshot, type ElementActionResult } from '../../core/element-actions';
 import { type Locale } from '../../core/i18n';
 import { inSidePanel } from '../../core/layouts/panel/index';
@@ -38,6 +41,7 @@ import { defaultStorageKey } from '../../core/persistence';
 import { createViewApi, snapshotOf, type ViewFacadeSource } from '../../core/shell/api';
 import { requestDraftSync } from '../../core/sync/request';
 import { toTarget } from '../../core/target';
+import { watchShortenedLabels } from '../../core/tooltip/watch';
 import { observeJsonChild } from '../../lib/dom/base-data';
 import {
   applyPositionOverrides,
@@ -72,7 +76,6 @@ import {
   type TagState,
 } from './model';
 import { PositionController } from './position-controller';
-import { presentStats } from './present';
 import { chromeStyles, diagramStyles } from './styles';
 
 export type DiagramViewport = Pick<
@@ -101,15 +104,17 @@ export abstract class BoardChromeBase<D, S extends SelectionRef = GraphSelection
     data: { attribute: false },
     id: { type: String, reflect: true },
     heading: { type: String },
-    subject: { type: String },
     chrome: { type: String, reflect: true, converter: CHROME_CONVERTER },
   };
 
   /** Set as a property; the JSON child is the HTML-side path. */
   declare data: D | null;
+  /**
+   * The board's name: the page switcher and the review list read it, and it is
+   * the accessible name of a chromeless figure. The board draws no title of
+   * its own, so nothing here appears in its control row.
+   */
   declare heading: string | null;
-  declare subject: string | null;
-  /** `none` strips the frame, header, tag filter and control menu; ignored while this board is a page's content. */
   declare chrome: BoardChrome;
 
   #authored: D | null = null;
@@ -123,6 +128,8 @@ export abstract class BoardChromeBase<D, S extends SelectionRef = GraphSelection
   #withdrawDetail: (() => void) | null = null;
   readonly #sections = new Map<string, PanelSectionHandle>();
   #stopJsonChild: (() => void) | null = null;
+  /** Releases the label tooltips this board listens for; see `watchShortenedLabels`. */
+  #stopLabels: (() => void) | null = null;
   #targetSignature = '';
   readonly #commentPopover = new CommentPopoverController(this);
   readonly #i18n = new LocaleController(this, () => {
@@ -137,7 +144,6 @@ export abstract class BoardChromeBase<D, S extends SelectionRef = GraphSelection
     this.id = this.getAttribute('id') ?? '';
     this.data = null;
     this.heading = null;
-    this.subject = null;
     this.chrome = CHROME_CONVERTER.fromAttribute(this.getAttribute('chrome'));
   }
 
@@ -145,8 +151,11 @@ export abstract class BoardChromeBase<D, S extends SelectionRef = GraphSelection
     // The shell is made of these; a page that registers only this element still gets them.
     defineDialogPanel();
     defineTagFilter();
+    defineTooltip();
     super.connectedCallback();
     this.#targetSignature = '';
+    this.#stopLabels?.();
+    this.#stopLabels = watchShortenedLabels(this);
     this.requestUpdate();
     this.#stopJsonChild = observeJsonChild(
       this,
@@ -164,6 +173,8 @@ export abstract class BoardChromeBase<D, S extends SelectionRef = GraphSelection
 
   override disconnectedCallback(): void {
     super.disconnectedCallback();
+    this.#stopLabels?.();
+    this.#stopLabels = null;
     this.#stopJsonChild?.();
     this.#stopJsonChild = null;
     this.#withdrawDetail?.();
@@ -237,7 +248,9 @@ export abstract class BoardChromeBase<D, S extends SelectionRef = GraphSelection
   /** Full-data targets: filtering or folding the view never makes a comment stale. */
   get commentTargets(): readonly CommentTargetOption[] {
     if (!this.id || this.#dataError !== null) return [];
-    const group = `${this.subject ?? this.heading ?? this.defaultHeading()} · ${this.id}`;
+    // A board the author named is told apart by that name; only an unnamed one
+    // needs its id beside the kind of board it is.
+    const group = this.heading ?? `${this.defaultHeading()} · ${this.id}`;
     return this.commentItems().map((item) => ({ ...item, group }));
   }
 
@@ -476,7 +489,30 @@ export abstract class BoardChromeBase<D, S extends SelectionRef = GraphSelection
     return [];
   }
 
-  /** A closed panel stays closed, so the board does not move under the reader. */
+  /**
+   * The settings sections this board adds to the page's settings, bound to the
+   * board's current data. `<dpk-app>` reads them structurally from its page's
+   * content, the same way it reads a template's; a board has no separate
+   * render context, so a section closes over this board's own state.
+   */
+  get settingsSections(): readonly BoundSettingsSection[] {
+    return this.renderSettingsSections();
+  }
+
+  /** The sections of {@link settingsSections}; a subclass returns its own, in reading order. */
+  protected renderSettingsSections(): readonly BoundSettingsSection[] {
+    return [];
+  }
+
+  /**
+   * Opens the page's settings on one of this board's sections (or the kit's
+   * first section). A board has no chrome of its own: the element that owns
+   * the page — the `<dpk-app>`, or the page root it renders in — shows them.
+   */
+  openSettings(sectionId?: string): void {
+    settingsRootOf(this)?.openSettings(sectionId);
+  }
+
   protected showPanelSection(name: string): void {
     const section = this.#sections.get(name);
     if (section !== undefined && this.#panelHost?.isOpen === true) this.#panelHost.open(section.name);
@@ -487,7 +523,7 @@ export abstract class BoardChromeBase<D, S extends SelectionRef = GraphSelection
   }
 
   set tagFilter(state: TagState) {
-    this.#tags = state;
+    this.#tags = { active: state.active, match: toTagMatch(state.match) };
     this.requestUpdate();
   }
 
@@ -526,7 +562,7 @@ export abstract class BoardChromeBase<D, S extends SelectionRef = GraphSelection
     return this.#commentPopover.render({
       locale: this.#i18n.locale,
       errorMessage: this.chromeMessages.sendFailed,
-      submit: (target, body) => this.#submitComment(target, body),
+      submit: (target, body, quote) => this.#submitComment(target, body, quote),
     });
   }
 
@@ -536,32 +572,38 @@ export abstract class BoardChromeBase<D, S extends SelectionRef = GraphSelection
       request.target,
       this.commentTargets,
       contextMenuMessages(this.locale),
-      (ref, label) => this.#openCommentPopover(ref, label),
+      (ref, label, quote) => this.#openCommentPopover(ref, label, quote),
+      request.quote ?? null,
     );
     return group === null ? null : [group];
   }
 
-  /** Works for a page-content board too: `commentTargets` is empty there, yet its composer submits. */
-  protected ownReviewCommentGroup(target: ActionTarget | null): ContextMenuGroup | null {
-    return reviewCommentMenuGroup(target, this.commentItems(), contextMenuMessages(this.locale), (ref, label) =>
-      this.#openCommentPopover(ref, label),
+  /**
+   * "Review comment" for any target this board lists in `commentItems()`,
+   * with or without an `id`: a board that is a page's content has none, so
+   * `commentTargets` is empty, yet its composer submits through the page.
+   */
+  protected ownReviewCommentGroup(target: ActionTarget | null, quote: string | null = null): ContextMenuGroup | null {
+    return reviewCommentMenuGroup(
+      target,
+      this.commentItems(),
+      contextMenuMessages(this.locale),
+      (ref, label, words) => this.#openCommentPopover(ref, label, words),
+      quote,
     );
   }
 
-  #openCommentPopover(ref: string, label: string): void {
+  /** Anchors the composer on the rendered element that carries `ref`; see {@link openComment}. */
+  #openCommentPopover(ref: string, label: string, quote?: string): void {
     const anchor = this.renderRoot.querySelector<Element>(`[data-dpk-target="${CSS.escape(ref)}"]`);
     if (anchor === null) return;
-    this.#commentPopover.open(ref, anchor, label);
+    this.#commentPopover.open(ref, anchor, label, quote === undefined ? {} : { quote });
   }
 
   /** The shell's grill reaches into this shadow root to place a badge per `data-grill-questions` reference. */
   protected questionsOf(item: { readonly questions?: string | null }): string | typeof nothing {
     const value = item.questions?.trim();
     return value === undefined || value === '' ? nothing : value;
-  }
-
-  protected statsText(): string {
-    return '';
   }
 
   protected tagItems(): readonly (readonly string[])[] {
@@ -602,14 +644,11 @@ export abstract class BoardChromeBase<D, S extends SelectionRef = GraphSelection
     return '';
   }
 
-  protected defaultSubject(): string {
-    return '';
-  }
-
   protected emptyMessage(): string {
     return this.chromeMessages.noMatches;
   }
 
+  /** Component-specific toolbar controls, at the row's right end. */
   protected renderToolbarActions(): TemplateResult | typeof nothing {
     return nothing;
   }
@@ -622,36 +661,50 @@ export abstract class BoardChromeBase<D, S extends SelectionRef = GraphSelection
     return this.#authored ?? this.emptyData();
   }
 
-  protected renderToolbarActionsSlot(): TemplateResult | typeof nothing {
-    if (this.chromeless) return nothing;
-    return html`<div slot="actions" class="diagram-toolbar-actions">
-      ${this.renderToolbarActions()}
-      <span class="diagram-stats">${this.statsText()}</span>
+  /**
+   * `<div slot="toolbar">`: the board's one control row — the tag chips on the
+   * left, its own controls at the right — followed by `below`,
+   * anything a canvas element draws above its body entirely (the sequence
+   * diagram's participant rail, which has to line up with the canvas).
+   *
+   * A board draws no title row: the reader sees which diagram it is, and the
+   * board's `heading` names it where a name is needed (the page switcher, the
+   * review list, a figure's accessible name). A row with nothing in it is not
+   * drawn at all.
+   */
+  protected renderToolbar(below: TemplateResult | typeof nothing = nothing): TemplateResult | typeof nothing {
+    const row = this.chromeless ? nothing : this.#renderToolbarRow();
+    if (row === nothing && below === nothing) return nothing;
+    return html`<div slot="toolbar" class="diagram-toolbar-rows">${row}${below}</div>`;
+  }
+
+  #renderToolbarRow(): TemplateResult | typeof nothing {
+    const tags = tagCounts(this.tagItems());
+    const actions = this.renderToolbarActions();
+    if (tags.length === 0 && actions === nothing) return nothing;
+    return html`<div class="diagram-toolbar">
+      ${
+        tags.length === 0
+          ? nothing
+          : html`<dpk-tag-filter
+              bare
+              .tags=${tags}
+              .active=${this.#tags.active}
+              .match=${this.#tags.match}
+              @dpk-tag-filter-change=${(event: CustomEvent<TagState>) => {
+                event.stopPropagation();
+                this.#tags = { active: event.detail.active, match: event.detail.match };
+                this.requestUpdate();
+              }}
+            ></dpk-tag-filter>`
+      }
+      <div class="diagram-toolbar-actions">${actions}</div>
     </div>`;
   }
 
-  /**
-   * The tag filter, plus anything a canvas element renders above its body.
-   * Without chrome the filter is gone, but that rail still has to line up with
-   * the canvas below it, so it keeps its row.
-   */
-  protected renderTagFilterRow(extra: TemplateResult | typeof nothing = nothing): TemplateResult | typeof nothing {
-    if (this.chromeless) {
-      return extra === nothing ? nothing : html`<div slot="toolbar" class="diagram-toolbar-rows">${extra}</div>`;
-    }
-    return html`<div slot="toolbar" class="diagram-toolbar-rows">
-      <dpk-tag-filter
-        .tags=${tagCounts(this.tagItems())}
-        .active=${this.#tags.active}
-        .match=${this.#tags.match}
-        @dpk-tag-filter-change=${(event: CustomEvent<TagState>) => {
-          event.stopPropagation();
-          this.#tags = { active: event.detail.active, match: event.detail.match };
-          this.requestUpdate();
-        }}
-      ></dpk-tag-filter>
-      ${extra}
-    </div>`;
+  /** What the panel is labelled by: only a figure keeps its name drawn; a board draws no title. */
+  protected panelHeading(): string | typeof nothing {
+    return this.chromeless ? this.boardLabel() : nothing;
   }
 
   protected panelChrome(): BoardChrome | typeof nothing {
@@ -693,12 +746,16 @@ export abstract class BoardChromeBase<D, S extends SelectionRef = GraphSelection
    * A board owns its draft; an embedded diagram asks its enclosing template,
    * which cancels the event once it has saved. `true` once accepted.
    */
-  #submitComment(target: string, body: string): boolean {
+  #submitComment(target: string, body: string, quote?: string): boolean {
     return this.board !== null
-      ? this.#dispatchBoard({ type: COMMENT_ACTION, target, payload: { body } }).ok
+      ? this.#dispatchBoard({
+          type: COMMENT_ACTION,
+          target,
+          payload: quote === undefined ? { body } : { body, quote },
+        }).ok
       : !this.dispatchEvent(
           new CustomEvent('dpk-comment-submit', {
-            detail: { target, body },
+            detail: quote === undefined ? { target, body } : { target, body, quote },
             bubbles: true,
             composed: true,
             cancelable: true,
@@ -849,6 +906,17 @@ export abstract class BoardCanvasChromeElement<D, S extends SelectionRef = Graph
     return 0;
   }
 
+  /**
+   * Whether the canvas scrolls its content instead of panning and zooming it:
+   * a diagram read as a document figure, at 100% and at its own place, rather
+   * than a surface the reader moves around. A chrome-less figure scales its
+   * whole content into the page's flow instead, so this only applies to a
+   * board's own shell. Other boards still pan and zoom.
+   */
+  protected get scrollCanvas(): boolean {
+    return false;
+  }
+
   protected fitViewport(): void {
     if (this.chromeless) {
       this.viewport?.fit();
@@ -936,23 +1004,23 @@ export abstract class BoardCanvasChromeElement<D, S extends SelectionRef = Graph
   protected override render(): TemplateResult {
     this.prepareRender();
     const m = this.chromeMessages;
-    const subject = this.subject ?? this.defaultSubject();
     const controls = this.renderControls();
     const legend = this.renderLegend();
     return html`
       <dpk-dialog-panel
         class=${classNames('diagram', this.shellClass())}
         chrome=${this.panelChrome()}
+        header="none"
         flush
         ?maximizable=${this.frameControls}
         ?resizable=${this.frameControls}
         canvas
+        ?scrolling=${this.scrollCanvas && !this.chromeless}
         initial="none"
         fit-mode=${this.fitMode()}
         align=${this.viewAlign()}
-        label=${m.canvas}
-        heading=${this.heading ?? this.defaultHeading()}
-        subject=${subject === '' ? nothing : subject}
+        label=${this.scrollCanvas && !this.chromeless ? m.canvasScroll : m.canvas}
+        heading=${this.panelHeading()}
         @dpk-maximize-change=${(event: CustomEvent<{ readonly maximized: boolean }>) => {
           this.closeComposer();
           this.onMaximizeChange(event.detail.maximized);
@@ -970,7 +1038,7 @@ export abstract class BoardCanvasChromeElement<D, S extends SelectionRef = Graph
           this.select(null);
         }}
       >
-        ${this.renderToolbarActionsSlot()} ${this.renderTagFilterRow(this.renderAboveCanvas())}
+        ${this.renderToolbar(this.renderAboveCanvas())}
         <div class="diagram-world">${this.renderCanvas()}</div>
         ${this.chromeless || controls === nothing ? nothing : html`<div slot="controls">${controls}</div>`}
         <div slot="overlay" class="diagram-overlay">
@@ -1060,15 +1128,6 @@ export abstract class BoardCanvasElement<D extends DiagramData> extends BoardCan
   /** Changes that affect layout but not the visible id set. */
   protected layoutSignature(): string {
     return '';
-  }
-
-  protected statsLabels(): { readonly node: string; readonly edge: string } {
-    return { node: this.chromeMessages.nodes, edge: this.chromeMessages.edges };
-  }
-
-  protected override statsText(): string {
-    const visible = this.filtered();
-    return presentStats(visible.nodes.length, visible.edges.length, this.statsLabels());
   }
 
   protected override tagItems(): readonly (readonly string[])[] {

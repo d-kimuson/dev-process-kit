@@ -8,7 +8,7 @@ A **design doc** states the intent and groups the tasks under it: one doc, many 
 dpk-view-task-board
   bar   the overall status; slot="header" for your own controls
   side  (left)  Outputs     one tight row each: open a URL, copy a URL or
-                            file path — clear of the review's right-hand rail
+                            file path — clear of the right-hand side panel
   main  tabs, one shown at a time (Design Docs is shown first):
         Design Docs  a list of titles on the left; the open doc on the right as
                      Markdown, with its diagrams (slot="design:<id>": ER,
@@ -23,7 +23,7 @@ dpk-view-task-board
                      the add-a-todo form at the foot of the Todo column
 ```
 
-The title in the header, the floating menu, the review and the hand-off are the page's ([page.md](../page.md)); the bar above the board is the view's own strip, under it. The outputs rail is on the **left**: the review floats over the page's right-hand edge, so a rail there would be covered by it. The main area and the left-hand rail scroll separately, so the outputs stay in view while the person reads a tab, and the tab bar stays at the top of the main area. On a narrow screen the rail folds into a drawer over the board — the board keeps the whole width, and its own button slides the outputs out — and the page scrolls as one.
+The title, the floating menu, the review and the hand-off are the page's ([page.md](../page.md)); the bar above the board is the view's own strip. The outputs rail is on the **left**: the side panel, where the review shows, and the floating menu take the page's right-hand edge, so a rail there would be covered by them. The main area and the left-hand rail scroll separately, so the outputs stay in view while the person reads a tab, and the tab bar stays at the top of the main area. On a narrow screen the rail folds into a drawer over the board — the board keeps the whole width, and its own button slides the outputs out — and the page scrolls as one.
 
 ## One design doc, many tasks
 
@@ -114,7 +114,7 @@ It is the view's own board, not a `<dpk-board-kanban>` element: the cards are th
 | Field                                                               | Required | Meaning                                                                                                                                                                                    |
 | ------------------------------------------------------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `title`                                                             | no       | The board. Defaults to `Task Context Board`.                                                                                                                                               |
-| `status`                                                            | no       | The work as a whole: `working`, `waiting` (on the person), `blocked` or `done`. Shown in the header.                                                                                       |
+| `status`                                                            | no       | The work as a whole: `working`, `waiting` (on the person), `blocked` or `done`. Shown in the bar above the board.                                                                          |
 | `designs[]`                                                         | no       | The design docs, in the agent's order.                                                                                                                                                     |
 | `designs[].id` / `.title`                                           | yes      | Stable id (what `todos[].design` refers to) and the doc's title.                                                                                                                           |
 | `designs[].body`                                                    | no       | The doc itself, in Markdown. Raw HTML is shown as text; links open in a new tab.                                                                                                           |

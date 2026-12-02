@@ -76,7 +76,7 @@ Groups follow the order in which their claims first appear. Claims without a `ta
 | ------------- | -------- | ----------------------------------------------------------------------------------------------------------- |
 | `id`          | yes      | Stable id, unique among claims. Comment target `element:<id>/claim/<claim-id>`.                             |
 | `target`      | no       | The id of the target the claim is about.                                                                    |
-| `statement`   | yes      | The whole claim in one sentence. It is what the folded card shows and what the review rail names it by.     |
+| `statement`   | yes      | The whole claim in one sentence. It is what the folded card shows and what the review names it by.          |
 | `subjects`    | no       | Clauses: what the claim quantifies over ("any list of integers", "every order").                            |
 | `premises`    | no       | Clauses: what must hold for the conclusion. Empty is shown as "none — holds unconditionally", never hidden. |
 | `conclusions` | yes      | Clauses, at least one: what the claim asserts.                                                              |
@@ -147,6 +147,6 @@ With an `id`, right-click a target heading, a claim or a clause and choose "Revi
 | `element:<id>/claim/<claim-id>`              | A whole claim                                                 |
 | `element:<id>/clause/<claim-id>/<clause-id>` | One subject, premise, conclusion, example or not-claimed line |
 
-The review rail labels a claim by the start of its statement, and a clause by that label followed by the clause. A clause's "Review comment" is only offered once its claim is unfolded. A term's definition has no target of its own: comment on the claim or the clause that uses it.
+The review labels a claim by the start of its statement, and a clause by that label followed by the clause. A clause's "Review comment" is only offered once its claim is unfolded. A term's definition has no target of its own: comment on the claim or the clause that uses it.
 
 A comment whose target, claim or clause disappears in a revision stays in the draft as stale; keep ids stable. Without an `id` there is no "Review comment" item, and outside a view a submission keeps its text and says why it was not saved.

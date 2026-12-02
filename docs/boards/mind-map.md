@@ -2,7 +2,7 @@
 
 A central topic and a tree of subtopics, fanned out to the left and the right. Selecting a topic lights its path to the centre and everything beneath it; a topic with subtopics folds down to a count.
 
-Shared contract (data paths, tags, pan/zoom, comments, element actions, sizing, toolbar title and subtitle — `heading`, `subject`): `docs/boards/index.md`.
+Shared contract (data paths, tags, pan/zoom, comments, element actions, sizing, the board's name — `heading`): `docs/boards/index.md`.
 
 ```html
 <dpk-board-mind-map id="checkout-mind-map" heading="注文フロー刷新の論点">
@@ -29,7 +29,7 @@ Shared contract (data paths, tags, pan/zoom, comments, element actions, sizing, 
 </dpk-board-mind-map>
 ```
 
-`heading` replaces the toolbar title, so name the diagram after what it shows (the model, aggregate or flow); without it the toolbar reads the diagram's kind (`Mind map` / `マインドマップ`). `subject` adds a smaller subtitle beside the title.
+`heading` names the board (the page switcher and the review list use it, and it groups the board's comment targets), so name it after what it shows — the model, aggregate or flow; without it the name is the diagram's kind (`Mind map` / `マインドマップ`). The board draws the name nowhere: its one row is controls only.
 
 ## Data
 
@@ -81,7 +81,7 @@ Branches are not selectable and are not comment targets: comment on the topic in
 
 The action bar under a selected topic offers **+ Subtopic** and **Comment** (the latter needs a board `id`). Type a label and press `Enter` to add a subtopic; `Escape` cancels. The new topic is drawn with a dashed border, its parent unfolds, and the new topic is selected.
 
-An added topic is not written into the JSON child. It is recorded as an element action in the enclosing view's draft — or the page's, when the board is its content — next to its actions and comments, and appears in that draft's review rail. The map replays these actions over the authored data, so they survive a reload and reach the agent in the brief. Outside a view or a page, or without a board `id`, there is nothing to record into: the bar shows an error and keeps the input.
+An added topic is not written into the JSON child. It is recorded as an element action in the enclosing view's draft — or the page's, when the board is its content — next to its actions and comments, and appears in that draft's review. The map replays these actions over the authored data, so they survive a reload and reach the agent in the brief. Outside a view or a page, or without a board `id`, there is nothing to record into: the bar shows an error and keeps the input.
 
 | Action      | Target                                | Payload                             | Result                                                                   |
 | ----------- | ------------------------------------- | ----------------------------------- | ------------------------------------------------------------------------ |

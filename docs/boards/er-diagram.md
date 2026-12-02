@@ -2,7 +2,7 @@
 
 Tables, fields and foreign keys — with an **always-on diff** between two schema snapshots: added is green, removed is red and struck through, changed shows the previous value struck through next to the new one.
 
-Shared contract (data paths, tags, pan/zoom, comments, sizing, toolbar title and subtitle — `heading`, `subject`): `docs/boards/index.md`.
+Shared contract (data paths, tags, pan/zoom, comments, sizing, the board's name — `heading`): `docs/boards/index.md`.
 
 ```html
 <dpk-board-er-diagram heading="注文スキーマ">
@@ -46,7 +46,7 @@ Shared contract (data paths, tags, pan/zoom, comments, sizing, toolbar title and
 </dpk-board-er-diagram>
 ```
 
-`heading` replaces the toolbar title, so name the diagram after what it shows (the model, aggregate or flow); without it the toolbar reads the diagram's kind (`ERD` / `ER図`). `subject` adds a smaller subtitle beside the title.
+`heading` names the board (the page switcher and the review list use it, and it groups the board's comment targets), so name it after what it shows — the model, aggregate or flow; without it the name is the diagram's kind (`ERD` / `ER図`). The board draws the name nowhere: its one row is controls only.
 
 ## Data
 
@@ -57,7 +57,7 @@ Two snapshots of the same shape: `{ tables: [{ id, name, tags?, boundedContext?,
 | `tables[].id`             | yes      | Stable id; `ref` and the diff match on it.                                                                                                                                                                   |
 | `tables[].name`           | yes      | Human label next to the id.                                                                                                                                                                                  |
 | `tables[].tags`           | no       | The tag filter applies to tables.                                                                                                                                                                            |
-| `tables[].boundedContext` | no       | Separate from `tags`, but folded into them as `BC:<name>` so it filters with the same Single/AND/OR semantics, in the same row; its chip sits ahead of plain tags.                                           |
+| `tables[].boundedContext` | no       | Separate from `tags`, but folded into them as `BC:<name>` so it filters with the same AND/OR semantics, in the same row; its chip sits ahead of plain tags.                                                  |
 | `tables[].aggregate`      | no       | Purely visual: tables sharing one are grouped with a labeled dashed boundary on the canvas.                                                                                                                  |
 | `tables[].pattern`        | no       | One of `immutable`, `mutable`, `sti`, `cti`, `value-object` — shown as a small badge on the card. Not a filter.                                                                                              |
 | `tables[].constraints`    | no       | Composite, table-level constraints spanning more than one column — see [Table-level constraints](#table-level-constraints).                                                                                  |

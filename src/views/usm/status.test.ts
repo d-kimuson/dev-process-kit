@@ -336,7 +336,6 @@ describe('usm statuses: element', () => {
     expect(root.querySelector('[role="tab"][data-tab="statuses"]')).toBeNull();
     el.openSettings('statuses');
     await settle(el);
-    expect(el.panelOpen).toBe(true);
     expect((await shownSettingsOf(el)).querySelector('.nav-item[aria-current="true"]')?.textContent?.trim()).toBe(
       m.statusesSection,
     );
@@ -369,9 +368,13 @@ describe('usm statuses: element', () => {
     await el.updateComplete;
     expect(el.api.state.statuses.find((status) => status.id === 'ready')?.icon).toBe('play');
     expect(host.shadowRoot!.querySelector('#icon-menu')).toBeNull();
+    await shownSettingsOf(el);
+    // the pick redrew the overview, and the dialog still shows the settings the reader was in
     expect(section.querySelector('[data-status="ready"] [data-icon-trigger]')?.getAttribute('title')).toBe(
       m.iconName('play'),
     );
-    expect(el.panelOpen).toBe(true);
+    expect((await shownSettingsOf(el)).querySelector('.nav-item[aria-current="true"]')?.textContent?.trim()).toBe(
+      m.statusesSection,
+    );
   });
 });

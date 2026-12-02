@@ -43,8 +43,7 @@
       page.setAttribute('label', '業務プロセス');
       const board = document.createElement('dpk-board-bpmn');
       board.id = `chaos-${name}`;
-      board.setAttribute('heading', 'BPMN');
-      board.setAttribute('subject', name);
+      board.setAttribute('heading', `BPMN — ${name}`);
       board.append(json(data));
       page.append(board);
       app.append(json({ title: `BPMN — ${name}` }), page);

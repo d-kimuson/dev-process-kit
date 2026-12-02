@@ -6,33 +6,7 @@
     <link rel="icon" href="favicon.ico" sizes="any" />
     <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png" />
     <link rel="apple-touch-icon" href="apple-touch-icon.png" />
-    <!--
-      Hides the root element until it upgrades, so the content inside does not flash
-      before the kit paints its chrome (docs/index.md#page-height). The animation is a
-      safety net: if the script fails to load, the content still shows after 2s.
-    -->
-    <style>
-      body > :not(:defined) {
-        visibility: hidden;
-        animation: dpk-reveal 0s 2s forwards;
-      }
-      @keyframes dpk-reveal {
-        to {
-          visibility: visible;
-        }
-      }
-    </style>
     <title>Example Mapping — Order cancellation | dev-process-kit</title>
-    <!--
-      The English counterpart of `example-mapping.html`: the same template with
-      `lang="en"`, so the kit's own UI renders in English. The framework is served
-      from `dist/` by the dev asset server (`pnpm dev`), cross-origin on purpose;
-      GitHub Pages and `?dpk-version=<version>` load it from jsDelivr (`kit.js`).
-    -->
-    <script type="module">
-      import { loadKit } from './kit.js';
-      loadKit(['components.js', 'boards.js']);
-    </script>
     <style>
       html,
       body {
@@ -43,16 +17,31 @@
         display: block;
         height: 100%;
       }
+
+      /* Hide the root until the kit upgrades it, so its light DOM never flashes before the first paint. */
+      body > :not(:defined) {
+        visibility: hidden;
+        animation: dpk-reveal 0s 2s forwards;
+      }
+      @keyframes dpk-reveal {
+        to {
+          visibility: visible;
+        }
+      }
     </style>
+    <script type="module">
+      import { loadKit } from './kit.js';
+      loadKit(['boards.js']);
+    </script>
   </head>
   <body>
-    <dpk-app storage-key="sample-example-mapping-cancel-en">
+    <dpk-app storage-key="sample-example-mapping-cancel-en" lang="en">
       <script type="application/json">
         { "title": "Sora Market — Order cancellation" }
       </script>
 
-      <dpk-page name="example-mapping"
-        ><dpk-board-example-mapping>
+      <dpk-page name="example-mapping" label="Example Mapping">
+        <dpk-board-example-mapping id="cancel-mapping" heading="Example Mapping">
           <script type="application/json">
             {
               "title": "Sora Market — Order cancellation",
@@ -122,8 +111,8 @@
               ]
             }
           </script>
-        </dpk-board-example-mapping></dpk-page
-      >
+        </dpk-board-example-mapping>
+      </dpk-page>
     </dpk-app>
   </body>
 </html>

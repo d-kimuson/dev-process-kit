@@ -31,7 +31,7 @@ A generic table of typed columns — text, number, tag, status, person. Reviewer
 </dpk-table>
 ```
 
-`heading` replaces the title shown above the toolbar; without it the title reads the kit's own name (`Table` / `テーブル`). Unlike the boards, the table takes no `subject` and is not a diagram: no maximize, no pan/zoom, no tag filter — it sits in the page's normal flow at the height its rows need. A host view can also drive it reactively by setting its `.data` property instead of authoring a JSON child (see the boards' own `.data`, `docs/boards/index.md`).
+`heading` replaces the title shown above the toolbar; without it the title reads the kit's own name (`Table` / `テーブル`), and an explicitly empty `heading` draws no title at all — the row count stays, for a host that already names the table around it. Unlike the boards, the table is not a diagram: no maximize, no pan/zoom, no tag filter — it sits in the page's normal flow at the height its rows need. A host view can also drive it reactively by setting its `.data` property instead of authoring a JSON child (see the boards' own `.data`, `docs/boards/index.md`).
 
 ## Data
 
@@ -78,13 +78,13 @@ Click a row, or focus it and press `Enter` / `Space`, to select it; the element 
 
 ## Comments
 
-Every row is a comment target (`element:<table-id>/row/<id>`), listed under `commentTargets` grouped by the table's heading and id. Its comment button dispatches `dpk-comment-request` with `{ target: <row-target> }`.
+Every row is a comment target (`element:<table-id>/row/<id>`), listed under `commentTargets` grouped by the table's heading and id. Right-clicking a row offers **Review comment**, which dispatches `dpk-comment-request` with `{ target: <row-target> }`.
 
 ## Adding, editing, deleting and reordering rows
 
 **+ Row** at the end of the toolbar adds an empty row (every cell empty) and selects it. Double-click a `text` or `number` cell to edit it inline; `Enter` or blurring the input commits, `Escape` cancels. Drag a row by its handle and drop it before another row, or past the last one; a marker shows where it will land. The handle, and reordering, are only offered while the rows are in their authored order (no sort and no group-by active).
 
-None of this touches the JSON child directly. Every change is recorded as an element action in the enclosing view's draft, next to its actions and comments, and appears in its review rail. The table replays these actions over the authored data, so they survive a reload and reach the agent in the brief. Outside a view, or without a table `id`, there is nothing to record into: the table stays as it is and shows an error (**+ Row** leaves the row count unchanged).
+None of this touches the JSON child directly. Every change is recorded as an element action in the enclosing view's draft, next to its actions and comments, and appears in its review. The table replays these actions over the authored data, so they survive a reload and reach the agent in the brief. Outside a view, or without a table `id`, there is nothing to record into: the table stays as it is and shows an error (**+ Row** leaves the row count unchanged).
 
 | Action        | Target                          | Payload                                            | Result                                                                       |
 | ------------- | ------------------------------- | -------------------------------------------------- | ---------------------------------------------------------------------------- |
@@ -104,4 +104,4 @@ To apply them to the JSON child, in draft order:
 
 ## Read-only
 
-The `readonly` attribute (boolean) hides **+ Row**, each row's delete button, cell editing and the drag handle. The comment button stays: commenting does not depend on `readonly`, only on the table having an `id`.
+The `readonly` attribute (boolean) hides **+ Row**, each row's delete button, cell editing and the drag handle. The right-click comment stays: commenting does not depend on `readonly`, only on the table having an `id`.

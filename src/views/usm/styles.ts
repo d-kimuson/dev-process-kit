@@ -625,9 +625,276 @@ export const usmStyles = css`
     width: 100%;
   }
 
+  /* ------------------------------------------------------------ list tab */
+
+  /* The flat view of every story: dpk-table supplies its own
+     chrome, this just gives it the page's margins. */
+  /* The tab names the list, so the table starts where the other tabs' content does. */
   .story-table {
     display: block;
     max-width: 1200px;
-    padding: 28px 0 40px;
+    padding: 12px 0 40px;
+  }
+  .story-table dpk-table {
+    margin-block: 0;
+  }
+
+  /* ------------------------------------------------- dependencies tab */
+
+  /*
+   * The figure is the kit's diagram: it fits the column and scrolls sideways
+   * when it cannot, so the tab takes the height it needs instead of a canvas.
+   */
+  .usm-dependencies {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 12px 0 40px;
+  }
+  /* The head says how big the figure is and offers the map's own highlight:
+     the counts, then the toggle at the end of the row. */
+  .dep-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 14px;
+    min-width: 0;
+  }
+  .dep-summary {
+    color: var(--dpk-ink-soft);
+    font-family: var(--dpk-mono);
+    font-size: 11.5px;
+  }
+  .dep-unrelated {
+    color: var(--dpk-ink-faint);
+    font-size: 12px;
+  }
+  .dep-legend {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px;
+    color: var(--dpk-ink-soft);
+    font-size: 11.5px;
+  }
+  .dep-legend-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+  }
+  .dep-legend-item::before {
+    content: '';
+    width: 8px;
+    height: 8px;
+    border-radius: 999px;
+    background: var(--dpk-blue);
+  }
+  .dep-figure {
+    min-width: 0;
+    /* Wide enough for a story's name and its key, narrow enough to keep a
+       chain from running off the column. The lines keep the diagram's own
+       paint: a neutral line is the faint ink, and a marked one reads its tone
+       (the critical path's accent), so setting the line colour here would
+       flatten every tone into one grey. */
+    --dpk-diagram-node-max: 248px;
+  }
+  /* The box's own face: the status, the story's name, then its key and place.
+     The diagram centers a label; a story reads from the left. */
+  .dep-figure dpk-diagram-node {
+    place-items: stretch;
+    padding: 9px 12px;
+    text-align: left;
+  }
+  /* A finished story no longer holds anyone up: it reads as background. */
+  .dep-figure dpk-diagram-node[data-finished='true'] {
+    opacity: 0.5;
+  }
+  .dep-figure dpk-diagram-node[data-finished='true']:hover,
+  .dep-figure dpk-diagram-node[data-finished='true']:focus-visible {
+    opacity: 0.9;
+  }
+  /* On the critical path: the same accent the map's own highlight uses. */
+  .dep-figure dpk-diagram-node[data-critical='true'] {
+    outline: 2px solid color-mix(in srgb, var(--dpk-blue) 70%, transparent);
+    outline-offset: 2px;
+  }
+  .dep-node {
+    position: relative;
+    display: grid;
+    gap: 3px;
+    min-width: 0;
+  }
+  .dep-node-head {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+  }
+  .dep-node-name {
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1.3;
+    overflow-wrap: anywhere;
+  }
+  .dep-node-meta {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+    color: var(--dpk-ink-soft);
+    font-family: var(--dpk-mono);
+    font-size: 11px;
+  }
+  .dep-node-key {
+    flex: none;
+  }
+  .dep-node-place {
+    overflow: hidden;
+    font-family: var(--dpk-body);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  /* The critical-path mark: one dot where the arrow leaves the box. */
+  .dep-node-mark {
+    position: absolute;
+    top: 0;
+    right: 0;
+    width: 6px;
+    height: 6px;
+    border-radius: 999px;
+    background: var(--dpk-blue);
+  }
+  /* The legend under the figure names what the dimming means. */
+  .dep-finished-note {
+    margin: 0;
+    color: var(--dpk-ink-faint);
+    font-size: 11.5px;
+  }
+  .dep-finished-note::before {
+    content: '';
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+    margin-right: 5px;
+    border-radius: 999px;
+    background: var(--dpk-ink-faint);
+    opacity: 0.45;
+  }
+
+  /* -------------------------------------------------------- tasks tab */
+
+  /*
+   * A swimlane matrix: the members down the side, the statuses across, and a
+   * card in the cell of the pair it stands in. It takes the height left under
+   * the tabs and scrolls itself, so both heads stay in view while the reader
+   * moves through the work — the way the map's own matrix does.
+   */
+  .dpk-main-body:has(> .usm-tasks) {
+    flex: 1 1 0;
+    min-height: 0;
+    grid-template-rows: auto minmax(0, 1fr);
+    padding-bottom: 16px;
+  }
+  .usm-tasks {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    padding-top: 12px;
+  }
+  .usm-tasks .empty {
+    margin-top: 4px;
+  }
+  .tasks-grid {
+    display: grid;
+    grid-template-columns: var(--tasks-head-width, 176px) repeat(var(--tasks-columns), minmax(224px, 1fr));
+    /* Each row is as tall as its fullest cell: no row may squeeze its cards. */
+    grid-auto-rows: min-content;
+    align-content: start;
+    max-width: 100%;
+    max-height: 100%;
+    overflow: auto;
+    overscroll-behavior: contain;
+    border: 1px solid var(--dpk-rule);
+    border-radius: var(--dpk-radius-lg);
+    background: var(--dpk-paper-raised);
+  }
+  /* Both heads stay put: a cell is read against the member and the status it is in. */
+  .tasks-corner,
+  .tasks-col-head,
+  .tasks-row-head {
+    position: sticky;
+    z-index: 2;
+    background: var(--dpk-paper-sunken);
+  }
+  .tasks-corner {
+    top: 0;
+    left: 0;
+    z-index: 3;
+    border-right: 1px solid var(--dpk-rule);
+    border-bottom: 1px solid var(--dpk-rule);
+  }
+  .tasks-col-head {
+    top: 0;
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    min-width: 0;
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--dpk-rule);
+    border-left: 1px solid var(--dpk-rule);
+  }
+  .tasks-row-head {
+    left: 0;
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    min-width: 0;
+    padding: 10px 12px;
+    border-right: 1px solid var(--dpk-rule);
+    border-bottom: 1px solid var(--dpk-rule);
+  }
+  /* The corner and the first column carry no left rule; the last row none under it. */
+  .tasks-head-name {
+    overflow: hidden;
+    color: var(--dpk-ink);
+    font-size: 12.5px;
+    font-weight: 650;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .tasks-avatar {
+    --tone: var(--usm-tone);
+  }
+  .tasks-head-count {
+    flex: none;
+    margin-left: auto;
+    padding: 1px 7px;
+    border-radius: 999px;
+    background: var(--dpk-paper-raised);
+    color: var(--dpk-ink-soft);
+    font-family: var(--dpk-mono);
+    font-size: 11px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    box-shadow: var(--dpk-bevel), var(--dpk-shadow-xs);
+  }
+  .tasks-cell {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-width: 0;
+    min-height: 72px;
+    padding: 8px;
+    border-bottom: 1px solid var(--dpk-rule);
+    border-left: 1px solid var(--dpk-rule);
+    background: var(--dpk-paper-raised);
+    transition:
+      background 120ms var(--dpk-ease),
+      box-shadow 120ms var(--dpk-ease);
+  }
+  /* The cell a card is over says so before it is dropped. */
+  .tasks-cell[data-drop='true'] {
+    background: color-mix(in srgb, var(--dpk-blue) 8%, var(--dpk-paper-raised));
+    box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--dpk-blue) 45%, transparent);
   }
 `;

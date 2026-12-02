@@ -53,14 +53,14 @@ The JSON child, or the `data` property with the parsed shape (`parseAlternatives
 | --------- | -------- | ------------------------------------------------------------- |
 | `options` | yes      | The options, in reading order; `[]` renders the empty message |
 
-| Option field | Required | Meaning                                                                                       |
-| ------------ | -------- | --------------------------------------------------------------------------------------------- |
-| `id`         | yes      | Stable id, unique in the list (`[A-Za-z0-9_-]`); shown as the card's key when `label` differs |
-| `status`     | yes      | `adopted` \| `rejected` \| `considered` (below)                                               |
-| `label`      | no       | What the reader calls the option; defaults to the `id`                                        |
-| `summary`    | no       | What the option is, in a sentence                                                             |
-| `reason`     | no       | Why it was taken, or why it was dropped                                                       |
-| `tradeoffs`  | no       | What taking it costs, one line each                                                           |
+| Option field | Required | Meaning                                                                                                       |
+| ------------ | -------- | ------------------------------------------------------------------------------------------------------------- |
+| `id`         | yes      | Stable id, unique in the list (`[A-Za-z0-9_-]`); shown as the card's key unless `label` already leads with it |
+| `status`     | yes      | `adopted` \| `rejected` \| `considered` (below)                                                               |
+| `label`      | no       | What the reader calls the option; defaults to the `id`                                                        |
+| `summary`    | no       | What the option is, in a sentence                                                                             |
+| `reason`     | no       | Why it was taken, or why it was dropped                                                                       |
+| `tradeoffs`  | no       | What taking it costs, one line each                                                                           |
 
 | `status`     | Chip  | Card                                                                 |
 | ------------ | ----- | -------------------------------------------------------------------- |

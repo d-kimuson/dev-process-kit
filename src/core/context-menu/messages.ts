@@ -4,7 +4,7 @@ export const contextMenuMessages = defineMessages({
   en: {
     menu: 'Context menu',
     copyText: 'Copy text',
-    feedback: 'Give feedback',
+    feedback: 'Review comment',
     reviewComment: 'Review comment',
     resetView: 'Reset view',
     resetPositions: 'Reset positions',
@@ -14,7 +14,7 @@ export const contextMenuMessages = defineMessages({
   ja: {
     menu: 'コンテキストメニュー',
     copyText: 'テキストをコピー',
-    feedback: 'フィードバックする',
+    feedback: 'レビューコメント',
     reviewComment: 'レビューコメント',
     resetView: '表示をリセット',
     resetPositions: '位置をリセット',

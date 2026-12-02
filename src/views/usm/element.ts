@@ -5,14 +5,19 @@ import type {
   MatrixReorderRowDetail,
   MatrixReorderSubColumnDetail,
 } from '../../components/matrix';
+import type { ContextMenuGroup, ContextMenuRequest } from '../../core/context-menu/types';
 import type { Locale } from '../../core/i18n';
 import type { PanelDetail } from '../../core/panel/host';
 import type { DetailIntent } from '../../core/panel/model';
 import type { ShellRegions, SettingsSection, ViewRenderContext } from '../../core/shell/contracts';
 import type { ActionTarget } from '../../core/types';
 
+import { cardAtom } from '../../components/atoms/card';
 import { controlAtom } from '../../components/atoms/controls';
 import { linkStyles } from '../../components/atoms/link';
+import { defineDiagramEdge } from '../../components/diagram-edge/index';
+import { defineDiagramNode } from '../../components/diagram-node/index';
+import { defineDiagram } from '../../components/diagram/index';
 import { ViewElement } from '../../core/element';
 import { PopoverController } from '../../core/popover-controller';
 import { SelectController } from '../../core/select/controller';
@@ -30,12 +35,14 @@ import { defineInternalUsmStoryDetail } from './components/story-detail';
 import { defineUsmWeightBar } from './components/weight-bar';
 import { highlightedStoriesOf, highlightOf } from './critical-path';
 import { usmDefinitionFor } from './definition';
+import { presentDependencyGraph } from './dependency-graph';
 import { resolveCellDrop, resolveGroupDrop, resolvePickedStepMove, type CellRef } from './drop';
 import { usmMessages, type UsmMessages } from './messages';
 import { presentMilestoneOverview } from './milestone-overview';
 import { findStory, flatSteps, hasFeature, stepRefOf, type UsmState } from './model';
 import { renderBoard, type UsmDragType } from './render/board';
 import { burndownStyles, renderBurndown } from './render/burndown';
+import { renderDependencyGraph } from './render/dependencies';
 import { highlightStyles } from './render/highlight';
 import { mapFilterStyles } from './render/map-filter';
 import { mapToolbarStyles, renderMapToolbar } from './render/map-toolbar';
@@ -52,9 +59,13 @@ import {
 import { renderSettingsSection } from './render/settings-section';
 import { selectedStoryOf, type StoryManage } from './render/story-detail';
 import { renderStoryTable } from './render/story-table';
+import { renderTaskBoard, type TaskDrop } from './render/tasks';
 import { statusStyles } from './render/tone';
 import { storyKey } from './story-key';
+import { storyMenuGroup } from './story-menu';
+import { storyOfRowTarget } from './story-table';
 import { usmStyles } from './styles';
+import { presentTaskBoard } from './tasks';
 import { IDLE_MODE, type UsmUiMode } from './ui-mode';
 
 const MOVE_DIALOG_SIZE = { width: 300, height: 240 };
@@ -80,6 +91,7 @@ export class DpkViewUsm extends ViewElement<UsmState> {
   static override styles = [
     ViewElement.styles,
     controlAtom,
+    cardAtom,
     usmStyles,
     statusStyles,
     linkStyles,
@@ -270,8 +282,22 @@ export class DpkViewUsm extends ViewElement<UsmState> {
 
   #renderTab(m: UsmMessages, context: ViewRenderContext<UsmState>, tab: UsmTab): TemplateResult {
     switch (tab) {
-      case 'table':
+      case 'list':
         return renderStoryTable(m, context, (storyId) => this.#onSelectStory(storyId));
+      case 'dependencies': {
+        const storyId = context.navigation['story'];
+        const graph = presentDependencyGraph(context.state, {
+          critical: highlightOf(context.navigation) === 'critical-path',
+        });
+        // Only a story the figure draws can be focused in it.
+        const selection = storyId !== undefined && graph.nodes.some((node) => node.id === storyId) ? storyId : null;
+        return renderDependencyGraph(m, context, graph, selection, (id) => this.#onSelectStory(id));
+      }
+      case 'tasks':
+        return renderTaskBoard(m, context, presentTaskBoard(context.state), this.#drag, {
+          open: (storyId) => this.#onSelectStory(storyId),
+          dropOnCell: (drop) => this.#onTaskDrop(drop),
+        });
       case 'milestones':
         return renderMilestoneOverview(m, context, presentMilestoneOverview(context.state));
       case 'burndown':
@@ -304,6 +330,18 @@ export class DpkViewUsm extends ViewElement<UsmState> {
     if (!story) return;
     context.navigate({ step: story.stepId, story: story.id });
     this.openPanelDetail();
+  }
+
+  /**
+   * The story's own items on a row of the list tab, the same three the story's
+   * card offers on the map. A row's comment target belongs to `dpk-table`, which
+   * contributes the kit's comment item itself; this adds nothing for a card,
+   * whose own element already offers these items.
+   */
+  getContextMenuItems(request: ContextMenuRequest): readonly ContextMenuGroup[] | null {
+    const state = this.derivation.state;
+    const story = storyOfRowTarget(state, request.target);
+    return story === undefined ? null : [storyMenuGroup(usmMessages(this.locale), state, story)];
   }
 
   protected override get providesPanelDetail(): boolean {
@@ -366,6 +404,24 @@ export class DpkViewUsm extends ViewElement<UsmState> {
     if (input) context.dispatch(input);
   }
 
+  /**
+   * A card dropped on another cell of the tasks board: its assignee, its
+   * status, or both. Each is a change of its own, so the activity log says
+   * which moved; only what the story does not already say is recorded.
+   */
+  #onTaskDrop(drop: TaskDrop): void {
+    const context = this.context();
+    const story = findStory(context.state, drop.storyId);
+    if (!story) return;
+    const target = { type: 'story', id: story.id };
+    if ((story.assigneeId ?? null) !== drop.memberId) {
+      context.dispatch({ type: 'SET_STORY_ASSIGNEE', target, payload: { memberId: drop.memberId } });
+    }
+    if (drop.statusId !== null && story.statusId !== drop.statusId) {
+      context.dispatch({ type: 'SET_STORY_STATUS', target, payload: { statusId: drop.statusId } });
+    }
+  }
+
   #onReorderMilestone(detail: MatrixReorderRowDetail): void {
     this.context().dispatch({
       type: 'REORDER_MILESTONE',
@@ -405,6 +461,10 @@ export class DpkViewUsm extends ViewElement<UsmState> {
 }
 
 export const defineUsmElement = (): void => {
+  // The dependencies tab is drawn by the kit's diagram, so the view carries it.
+  defineDiagram();
+  defineDiagramNode();
+  defineDiagramEdge();
   defineUsmStoryCard();
   defineInternalUsmStoryDetail();
   defineInternalUsmSettingsSection();

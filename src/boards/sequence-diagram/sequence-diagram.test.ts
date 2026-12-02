@@ -8,7 +8,14 @@ import { parseTargetRef } from '../../core/target';
 import { DpkBoardSequenceDiagram } from './element';
 import { defineSequenceDiagram } from './index';
 import { sequenceDiagramMessages } from './messages';
-import { flattenMessages, layoutSequence, messageNumbers, parseSequenceData, pruneItems } from './model';
+import {
+  estimateLabelLines,
+  flattenMessages,
+  layoutSequence,
+  messageNumbers,
+  parseSequenceData,
+  pruneItems,
+} from './model';
 
 defineSequenceDiagram();
 
@@ -132,7 +139,7 @@ describe('sequence comment targets', () => {
     const prefix = `element:${encodeURIComponent(element.id)}`;
     expect(element.commentTargets.map((target) => target.value)).toContain(`${prefix}/message/m6`);
     const targets = element.commentTargets;
-    element.tagFilter = { match: 'single', active: ['absent'] };
+    element.tagFilter = { match: 'all', active: ['absent'] };
     await settle(element);
     expect(element.commentTargets).toEqual(targets);
   });
@@ -228,6 +235,39 @@ describe('sequence diagram data', () => {
       expect(label.x + label.width).toBeLessThanOrEqual((frame?.x ?? 0) + (frame?.width ?? 0));
     }
   });
+
+  it('insets a folded fragment’s branch labels like an open one’s', () => {
+    const layout = layoutSequence(parseSequenceData(raw), () => true);
+    for (const fold of layout.folds) {
+      const frame = layout.frames.find((box) => box.fragment === fold.fragment);
+      expect(fold.x).toBe((frame?.x ?? 0) + 12);
+    }
+  });
+
+  it('gives a long title more lines, and its row the height they need', () => {
+    expect(estimateLabelLines('POST /login', 212)).toBe(1);
+    expect(estimateLabelLines('対象ユーザーを失効リストに登録し、既存セッションも破棄する', 212)).toBe(3);
+    const data = parseSequenceData({
+      participants: [
+        { id: 'a', name: 'A' },
+        { id: 'b', name: 'B' },
+      ],
+      items: [
+        {
+          kind: 'message',
+          id: 'long',
+          from: 'a',
+          to: 'b',
+          title: '対象ユーザーを失効リストに登録し、既存セッションも破棄する',
+        },
+        { kind: 'message', id: 'short', from: 'b', to: 'a', title: '200' },
+      ],
+    });
+    const [long, short] = layoutSequence(data, () => true).rows;
+    expect(long?.lines).toBe(3);
+    expect((short?.y ?? 0) - (long?.y ?? 0)).toBe(64);
+    expect(long?.y).toBe(25 + 29 + 2 * 17);
+  });
 });
 
 describe('sequence diagram drawn messages', () => {
@@ -282,6 +322,25 @@ describe('sequence diagram drawn messages', () => {
     `);
   });
 
+  it('marks a toned message in its tone and steps the others back', async () => {
+    const element = new DpkBoardSequenceDiagram();
+    element.data = parseSequenceData({
+      ...sample,
+      items: sample.items.map((item) => (item.id === 'res' ? { ...item, tone: 'danger' } : item)),
+    });
+    document.body.append(element);
+    await settle(element);
+    const label = (id: string) =>
+      element.renderRoot.querySelector<HTMLElement>(`.sequence-label[data-message-label="${id}"]`);
+    const row = (id: string) => element.renderRoot.querySelector<SVGGElement>(`g[data-message="${id}"]`);
+    expect(label('res')?.classList.contains('is-toned')).toBe(true);
+    expect(label('res')?.style.getPropertyValue('--sequence-tone')).toBe('var(--dpk-danger)');
+    expect(row('res')?.classList.contains('is-toned')).toBe(true);
+    expect(label('req')?.classList.contains('is-quiet')).toBe(true);
+    expect(row('req')?.classList.contains('is-quiet')).toBe(true);
+    expect(() => parseSequenceData({ ...sample, items: [{ ...sample.items[0], tone: 'pink' }] })).toThrow();
+  });
+
   it('draws each arrowhead inline, with no <marker> left in the canvas', async () => {
     const element = new DpkBoardSequenceDiagram();
     element.data = parseSequenceData(sample);
@@ -324,7 +383,6 @@ describe('dpk-board-sequence-diagram', () => {
       '04',
       '05',
     ]);
-    expect(element.renderRoot.querySelector('.diagram-stats')?.textContent).toBe(m.stats(5, 6));
     expect(element.renderRoot.querySelector('[data-fragment="duplicate"]')?.getAttribute('aria-expanded')).toBe(
       'false',
     );
@@ -402,40 +460,57 @@ describe('dpk-board-sequence-diagram', () => {
         (node) => node.dataset['participant'],
       ),
     ).toEqual(['api', 'payment']);
-    expect(element.renderRoot.querySelector('.diagram-stats')?.textContent).toBe(m.stats(1, 6));
 
     element.tagFilter = { match: 'all', active: ['nothing'] };
     await element.updateComplete;
     expect(element.renderRoot.querySelector('.diagram-empty')?.textContent).toContain(m.empty);
   });
 
-  it('fits the width on first render and keeps the rail aligned', async () => {
+  it('reads as a document figure: a canvas that scrolls its rows at 100%, with no zoom', async () => {
     const element = await mount();
-    expect(
-      element.renderRoot.querySelector('dpk-dialog-panel')?.shadowRoot?.querySelector('.zoom-value')?.textContent,
-    ).toMatch(/^\d+%$/);
+    const panel = element.renderRoot.querySelector('dpk-dialog-panel');
+    expect(panel?.hasAttribute('canvas')).toBe(true);
+    expect(panel?.hasAttribute('scrolling')).toBe(true);
+    // There is nothing to zoom, so the control menu offers no zoom buttons.
+    expect(panel?.shadowRoot?.querySelector('.zoom-value')).toBeNull();
     const rail = element.renderRoot.querySelector<HTMLElement>('.sequence-rail-world');
-    expect(rail?.style.transform).toContain('translateX');
-    element.resetView();
-    expect(
-      element.renderRoot.querySelector('dpk-dialog-panel')?.shadowRoot?.querySelector('.zoom-value')?.textContent,
-    ).toMatch(/^\d+%$/);
+    expect(rail?.style.transform).toBe('translateX(0px)');
+    expect(rail?.style.getPropertyValue('--sequence-scale')).toBe('1');
   });
 
-  it('follows the zoom with the rail cards’ places, not their size, so a zoomed-in card is not cut off', async () => {
+  it('keeps the rail cards under their lifelines as the canvas scrolls sideways', async () => {
     const element = await mount();
-    element.renderRoot
+    const canvas = element.renderRoot
       .querySelector('dpk-dialog-panel')
-      ?.dispatchEvent(new CustomEvent('dpk-canvas-change', { detail: { view: { x: 30, y: 0, scale: 2 } } }));
-    const rail = element.renderRoot.querySelector<HTMLElement>('.sequence-rail-world');
-    expect(rail?.style.transform).toBe('translateX(30px)');
-    expect(rail?.style.getPropertyValue('--sequence-scale')).toBe('2');
+      ?.shadowRoot?.querySelector<HTMLElement>('.canvas');
+    if (canvas === null || canvas === undefined) throw new Error('no canvas');
+    canvas.scrollLeft = 120;
+    canvas.dispatchEvent(new Event('scroll'));
+    await element.updateComplete;
+    // The rail follows where the cards sit, not their size: a scaled card
+    // would grow past the rail's height and be cut off.
+    expect(element.renderRoot.querySelector<HTMLElement>('.sequence-rail-world')?.style.transform).toBe(
+      'translateX(-120px)',
+    );
+  });
+
+  it('goes back to the diagram’s own start for a reset view', async () => {
+    const element = await mount();
+    const canvas = element.renderRoot
+      .querySelector('dpk-dialog-panel')
+      ?.shadowRoot?.querySelector<HTMLElement>('.canvas');
+    if (canvas === null || canvas === undefined) throw new Error('no canvas');
+    canvas.scrollLeft = 300;
+    element.resetView();
+    expect(canvas.scrollLeft).toBe(0);
+    expect(element.renderRoot.querySelector<HTMLElement>('.sequence-rail-world')?.style.transform).toBe(
+      'translateX(0px)',
+    );
   });
 
   it('renders its kit text in the element’s language', async () => {
     const ja = sequenceDiagramMessages('ja');
     const element = await mount('ja');
-    expect(element.renderRoot.querySelector('.diagram-stats')?.textContent).toBe(ja.stats(5, 6));
     expect(element.renderRoot.querySelector('.sequence-rail')?.getAttribute('aria-label')).toBe(ja.participants);
     expect(element.renderRoot.querySelector('[data-fragment="duplicate"]')?.getAttribute('aria-label')).toBe(
       ja.frameHeaderLabel('loop', '通知の重複排除', true),

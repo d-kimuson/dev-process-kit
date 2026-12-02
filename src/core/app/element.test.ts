@@ -8,8 +8,11 @@ import type { DraftAction } from '../types';
 
 import { DpkInlineEdit } from '../../components/inline-edit';
 import { queryAllDeep } from '../../lib/dom/deep';
+import { deepActiveElement } from '../../lib/dom/focus';
 import { DpkViewPlain } from '../../views/plain';
+import { DpkViewUsm } from '../../views/usm';
 import { contextMenuStyles } from '../context-menu/styles';
+import { shownCommentPanelOf } from '../layouts/review/element.testing';
 import { shownSettingsOf } from '../layouts/settings/element.testing';
 import { coreMessages } from '../messages';
 import { floatingMenuStyles } from '../shell/floating-menu-view';
@@ -181,9 +184,11 @@ describe('<dpk-page>', () => {
     const { page } = await mount();
     page.notesOpen = true;
     await page.updateComplete;
-    const panel = page.renderRoot.querySelector('dpk-comment-panel');
-    const area = panel?.shadowRoot?.querySelector('textarea');
-    if (!(panel instanceof HTMLElement) || !area) throw new Error('missing composer');
+    // The review shows in the side panel of the page shown.
+    const shown = page.querySelector('dpk-page[name="before"]');
+    if (shown === null) throw new Error('no page');
+    const area = (await shownCommentPanelOf(shown)).querySelector('textarea');
+    if (!area) throw new Error('missing composer');
     area.value = 'about the whole thing';
     area.dispatchEvent(new Event('input', { bubbles: true }));
     await page.updateComplete;
@@ -200,6 +205,217 @@ describe('<dpk-page>', () => {
     page.api.navigate({ page: 'after' });
     await page.updateComplete;
     expect([pageOf('before').hidden, pageOf('after').hidden]).toEqual([true, false]);
+  });
+
+  it('moves a comment card to a target its page marks, though the draft qualifiers it with @page', async () => {
+    const page = await mountMarkup(`
+      <script type="application/json">{"title":"Doc"}</script>
+      <dpk-page name="first" label="First">
+        <dpk-view-plain><script type="application/json">{"title":"First","sections":[]}</script></dpk-view-plain>
+      </dpk-page>
+      <dpk-page name="second" label="Second">
+        <dpk-view-plain><script type="application/json">{"title":"Second","sections":[{"id":"goal","title":"Goal"}]}</script>
+          <section slot="main" data-dpk-target="section:goal"><h2>Goal</h2></section>
+        </dpk-view-plain>
+      </dpk-page>`);
+    const target = page.querySelector('dpk-page[name="second"] [data-dpk-target="section:goal"]');
+    if (!(target instanceof HTMLElement)) throw new Error('no target');
+    expect(page.api.comment('section:goal@second', 'say it once').ok).toBe(true);
+    const animate = vi.fn();
+    target.animate = animate;
+    vi.spyOn(target, 'getClientRects').mockReturnValue([new DOMRect(0, 0, 40, 20)] as unknown as DOMRectList);
+
+    page.notesOpen = true;
+    await page.updateComplete;
+    const shown = page.querySelector('dpk-page[name="first"]');
+    if (shown === null) throw new Error('no page shown');
+    const panel = await shownCommentPanelOf(shown);
+    const label = panel.querySelector<HTMLButtonElement>('.item-target--link');
+    if (!(label instanceof HTMLButtonElement)) throw new Error('the target is not a button');
+
+    label.click();
+    await vi.waitFor(() => expect(animate).toHaveBeenCalledTimes(1));
+    expect(page.api.navigation).toMatchObject({ page: 'second' });
+  });
+
+  it('names a page’s target with its page, so the menu can offer a review comment on it', async () => {
+    const app = await mountMarkup(`
+      <script type="application/json">{"title":"Doc"}</script>
+      <dpk-page name="doc" label="Doc">
+        <dpk-view-plain><script type="application/json">{"title":"Doc","sections":[{"id":"goal","title":"Goal"}]}</script>
+          <section slot="main" id="goal" data-dpk-target="section:goal"><h2>Goal</h2><p>Body</p></section>
+        </dpk-view-plain>
+      </dpk-page>`);
+    const goal = app.querySelector('#goal');
+    if (!(goal instanceof HTMLElement)) throw new Error('no target');
+    const menu = (): readonly HTMLButtonElement[] => [
+      ...(app.shadowRoot?.querySelectorAll<HTMLButtonElement>('#dpk-context-menu button[role="menuitem"]') ?? []),
+    ];
+    const request = new MouseEvent('contextmenu', {
+      bubbles: true,
+      composed: true,
+      cancelable: true,
+      clientX: 20,
+      clientY: 20,
+    });
+    goal.dispatchEvent(request);
+    await app.updateComplete;
+    const labels = menu().map((button) => button.textContent?.trim() ?? '');
+    // The app answers for a page's targets only when they name their page.
+    expect(labels).toContain('Review comment');
+
+    menu()
+      .find((button) => button.textContent?.trim() === 'Review comment')
+      ?.click();
+    await app.updateComplete;
+    expect(app.notesOpen).toBe(true);
+    const shown = app.querySelector('dpk-page[name="doc"]');
+    if (shown === null) throw new Error('no page shown');
+    const panel = await shownCommentPanelOf(shown);
+    expect(panel.querySelector('.composer .chip, .dpk-composer .chip')?.textContent?.trim() ?? '').not.toBe('');
+  });
+
+  it('finds a page’s marked element from a page-qualified change target, and points at it', async () => {
+    const app = await mountMarkup(`
+      <script type="application/json">{"title":"Doc"}</script>
+      <dpk-page name="doc" label="Doc">
+        <dpk-view-plain><script type="application/json">{"title":"Doc","sections":[{"id":"goal","title":"Goal"}]}</script>
+          <section slot="main" id="goal" data-dpk-target="section:goal"><h2>Goal</h2></section>
+        </dpk-view-plain>
+      </dpk-page>`);
+    const log = document.createElement('script');
+    log.type = 'application/json';
+    log.setAttribute('data-dpk-changes', '');
+    log.textContent = JSON.stringify({
+      revision: 'r2',
+      changes: [{ id: 'goal', title: 'Goal rewritten', target: 'section:goal@doc' }],
+    });
+    app.append(log);
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    await app.updateComplete;
+    const goal = app.querySelector('#goal');
+    if (!(goal instanceof HTMLElement)) throw new Error('no target');
+    const animate = vi.fn();
+    goal.animate = animate;
+    vi.spyOn(goal, 'getClientRects').mockReturnValue([new DOMRect(0, 0, 40, 20)] as unknown as DOMRectList);
+
+    app.shadowRoot?.querySelector<HTMLButtonElement>('.dpk-toast[data-key="goal"] .dpk-notice-show')?.click();
+    await vi.waitFor(() => expect(animate).toHaveBeenCalledTimes(1));
+  });
+
+  it('leaves the review panel to itself while the element comment mode is on', async () => {
+    const app = await mountMarkup(`
+      <script type="application/json">{"title":"Doc"}</script>
+      <dpk-page name="doc" label="Doc">
+        <dpk-view-plain><script type="application/json">{"title":"Doc","sections":[{"id":"goal","title":"Goal"}]}</script>
+          <section slot="main" id="goal" data-dpk-target="section:goal"><p>Goal</p></section>
+        </dpk-view-plain>
+      </dpk-page>`);
+    expect(app.api.comment('section:goal@doc', 'say it once').ok).toBe(true);
+    const log = document.createElement('script');
+    log.type = 'application/json';
+    log.setAttribute('data-dpk-changes', '');
+    log.textContent = JSON.stringify({
+      revision: 'r2',
+      changes: [{ id: 'goal', title: 'Goal rewritten', target: 'section:goal@doc' }],
+    });
+    app.append(log);
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    await app.updateComplete;
+    const goal = app.querySelector('#goal');
+    if (!(goal instanceof HTMLElement)) throw new Error('no target');
+    const animate = vi.fn();
+    goal.animate = animate;
+    vi.spyOn(goal, 'getClientRects').mockReturnValue([new DOMRect(0, 0, 40, 20)] as unknown as DOMRectList);
+
+    app.notesOpen = true;
+    await app.updateComplete;
+    app.shadowRoot?.querySelector<HTMLButtonElement>('.dpk-element-comment-toggle')?.click();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    await app.updateComplete;
+    const overlay = app.shadowRoot?.querySelector<HTMLElement>('dpk-internal-element-comment-overlay');
+    expect(overlay).not.toBeNull();
+
+    const page = app.querySelector('dpk-page[name="doc"]');
+    if (!(page instanceof HTMLElement)) throw new Error('no page');
+    const panel = await shownCommentPanelOf(page);
+    const label = panel.querySelector<HTMLButtonElement>('.item-target--link');
+    if (!(label instanceof HTMLButtonElement)) throw new Error('the target is not a button');
+    // The click is on the kit's chrome, which is drawn inside the page's area: it must
+    // reach the card, not become a pick of the page underneath it.
+    const click = new MouseEvent('click', { bubbles: true, composed: true, cancelable: true });
+    label.dispatchEvent(click);
+    await vi.waitFor(() => expect(animate).toHaveBeenCalledTimes(1));
+    expect(click.defaultPrevented).toBe(false);
+    expect(overlay?.shadowRoot?.querySelector('.comment-pop')).toBeNull();
+  });
+
+  it('keeps an element comment of a page across a reload: its pin, its name and the move to it', async () => {
+    const markup = `
+      <script type="application/json">{"title":"Doc"}</script>
+      <dpk-page name="first" label="First">
+        <dpk-view-plain><script type="application/json">{"title":"First","sections":[]}</script></dpk-view-plain>
+      </dpk-page>
+      <dpk-page name="second" label="Second">
+        <dpk-view-plain><script type="application/json">{"title":"Second","sections":[]}</script>
+          <section slot="main" id="second-main"><p>Body</p></section>
+        </dpk-view-plain>
+      </dpk-page>`;
+    const mountApp = async (): Promise<AppElement> => {
+      const app = document.createElement('dpk-app');
+      if (!(app instanceof AppElement)) throw new Error('not upgraded');
+      app.setAttribute('storage-key', 'element-comment-reload');
+      const parsed = new DOMParser().parseFromString(markup, 'text/html');
+      app.append(...Array.from(parsed.body.childNodes, (node) => node.cloneNode(true)));
+      document.body.append(app);
+      await app.api.ready;
+      await app.updateComplete;
+      app.api.navigate({ page: 'second' });
+      await app.updateComplete;
+      return app;
+    };
+
+    try {
+      const first = await mountApp();
+      // An element picked inside a page is stored with that page appended.
+      expect(first.api.comment('node:#second-main > p "Body"@second', 'say what it does').ok).toBe(true);
+      expect(first.api.actions.map((action) => action.target)).toEqual([
+        { type: 'node', id: '#second-main > p "Body"@second' },
+      ]);
+
+      document.body.replaceChildren();
+      const reloaded = await mountApp();
+      expect(reloaded.api.comments).toHaveLength(1);
+      const second = reloaded.querySelector('dpk-page[name="second"]');
+      if (!(second instanceof HTMLElement)) throw new Error('no page');
+      const paragraph = second.querySelector('#second-main > p');
+      if (!(paragraph instanceof HTMLElement)) throw new Error('no element to pin');
+      const animate = vi.fn();
+      paragraph.animate = animate;
+      vi.spyOn(paragraph, 'getClientRects').mockReturnValue([new DOMRect(0, 0, 40, 20)] as unknown as DOMRectList);
+      vi.spyOn(paragraph, 'getBoundingClientRect').mockReturnValue(new DOMRect(10, 10, 40, 20));
+
+      // The pin comes back on the element it was left on (the app owns the mode for its pages).
+      reloaded.shadowRoot?.querySelector<HTMLButtonElement>('.dpk-element-comment-toggle')?.click();
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      await reloaded.updateComplete;
+      const overlay = reloaded.shadowRoot?.querySelector<HTMLElement>('dpk-internal-element-comment-overlay');
+      const pin = overlay?.shadowRoot?.querySelector<HTMLElement>('.dpk-pick-pin');
+      expect(pin?.hidden).toBe(false);
+      expect(pin?.textContent).toBe('1');
+
+      // The card names the element, and moves to it.
+      reloaded.notesOpen = true;
+      await reloaded.updateComplete;
+      const panel = await shownCommentPanelOf(second);
+      expect(panel.querySelector('.item-target')?.textContent?.trim()).toBe('page › "Body"');
+      const label = panel.querySelector<HTMLButtonElement>('.item-target--link');
+      if (!(label instanceof HTMLButtonElement)) throw new Error('the target is not a button');
+      label.click();
+      await vi.waitFor(() => expect(animate).toHaveBeenCalledTimes(1));
+    } finally {
+      localStorage.clear();
+    }
   });
 
   it('fires dpk-navigate on the board whose own navigation changed (#17)', async () => {
@@ -250,42 +466,34 @@ describe('<dpk-page>', () => {
     expect(page.api.stale).toEqual([]);
     expect(page.api.comments).toEqual([]);
   });
-
-  const trigger = (page: AppElement): HTMLElement => {
-    const element = page.renderRoot.querySelector('.dpk-page-switcher-trigger');
-    if (!(element instanceof HTMLElement)) throw new Error('no switcher trigger');
+  /** The sidebar's "+", which opens the popover of what a page can be added from. */
+  const addButton = (page: AppElement): HTMLElement => {
+    const element = page.renderRoot.querySelector('.dpk-page-add');
+    if (!(element instanceof HTMLElement)) throw new Error('no "+" in the page sidebar');
     return element;
   };
-  const rowLabel = (row: Element): string => {
-    const edit = row.querySelector('dpk-inline-edit');
-    if (edit) return edit.shadowRoot?.querySelector<HTMLTextAreaElement>('.field')?.value.trim() ?? '';
-    return row.textContent?.trim() ?? '';
-  };
-  const rowLabels = (page: AppElement): string[] =>
-    Array.from(page.renderRoot.querySelectorAll('.dpk-page-switcher-option'), (row) => rowLabel(row));
-  const currentRow = (page: AppElement): Element => {
-    const element = page.renderRoot.querySelector('.dpk-page-switcher-option[data-current]');
-    if (!element) throw new Error('no current page row');
-    return element;
-  };
+  const pageTabs = (page: AppElement): HTMLElement[] =>
+    Array.from(page.renderRoot.querySelectorAll<HTMLElement>('.dpk-page-tab'));
+  /** Each page's name, as its tab carries it whether the sidebar is folded or expanded. */
+  const tabLabels = (page: AppElement): string[] => pageTabs(page).map((tab) => tab.getAttribute('title') ?? '');
   const popover = (page: AppElement): Element | null => page.renderRoot.querySelector(`#${SWITCHER_ID}`);
   const removeButton = (page: AppElement, label: string): HTMLElement => {
-    const element = Array.from(page.renderRoot.querySelectorAll<HTMLElement>('.dpk-page-switcher-remove')).find(
+    const element = Array.from(page.renderRoot.querySelectorAll<HTMLElement>('.dpk-page-tab-remove')).find(
       (candidate) => candidate.getAttribute('aria-label') === label,
     );
     if (!element) throw new Error(`no remove button for ${label}`);
     return element;
   };
+  /** The page shown now, as its selected tab in the sidebar names it. */
   const shownPage = (page: AppElement): string => {
-    const label = trigger(page).getAttribute('aria-label') ?? '';
-    return label.split(' · ')[0] ?? '';
+    const selected = pageTabs(page).filter((tab) => tab.getAttribute('aria-selected') === 'true');
+    if (selected.length !== 1) throw new Error(`${selected.length} selected tabs`);
+    return selected[0]?.getAttribute('title') ?? '';
   };
 
-  it('adds a board from the switcher as a change of the draft', async () => {
+  it('adds a board from the "+" of the page sidebar as a change of the draft', async () => {
     const { page, pageOf, board, settle } = await mount();
-    trigger(page).click();
-    await page.updateComplete;
-    page.renderRoot.querySelector<HTMLElement>('[data-key="add"]')?.click();
+    addButton(page).click();
     await page.updateComplete;
     page.renderRoot.querySelector<HTMLElement>('[data-key="content:view:usm"]')?.click();
     await settle();
@@ -299,11 +507,70 @@ describe('<dpk-page>', () => {
     expect(shownPage(page)).toBe('Page 3');
   });
 
+  it('hands the focus back to the “+” when the add popover closes from inside', async () => {
+    const { page, settle } = await mount();
+    const add = addButton(page);
+    add.click();
+    await page.updateComplete;
+    const rows = Array.from(
+      page.renderRoot.querySelectorAll<HTMLElement>(`#${SWITCHER_ID} button.dpk-page-switcher-option`),
+    );
+    expect(deepActiveElement()).toBe(rows[0]);
+    // Escape closes it, and the keyboard reader stays on the button they opened.
+    rows[0]?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
+    await page.updateComplete;
+    expect(popover(page)).toBeNull();
+    expect(deepActiveElement()).toBe(add);
+    // Picking a row does the same, and adds the page the row names.
+    add.click();
+    await page.updateComplete;
+    page.renderRoot.querySelector<HTMLElement>('[data-key="content:view:usm"]')?.click();
+    await settle();
+    expect(deepActiveElement()).toBe(add);
+    expect(page.api.state.layout.map((entry) => entry.content)).toContain('usm');
+    // A press outside is the reader moving on: it takes the focus where they went.
+    add.click();
+    await page.updateComplete;
+    const elsewhere = page.querySelector<HTMLElement>('dpk-page');
+    elsewhere?.focus();
+    document.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
+    await page.updateComplete;
+    expect(popover(page)).toBeNull();
+    expect(deepActiveElement()).not.toBe(add);
+  });
+
+  it('moves between the add popover’s rows with the arrow keys, wrapping at either end', async () => {
+    const { page } = await mount();
+    addButton(page).click();
+    await page.updateComplete;
+    const rows = Array.from(
+      page.renderRoot.querySelectorAll<HTMLElement>(`#${SWITCHER_ID} button.dpk-page-switcher-option`),
+    );
+    expect(rows.length).toBeGreaterThan(1);
+    const focused = (): number => rows.indexOf(deepActiveElement() ?? document.body);
+    // The popover opens on its first row.
+    expect(focused()).toBe(0);
+    const press = (key: string): KeyboardEvent => {
+      const event = new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true });
+      (deepActiveElement() ?? document.body).dispatchEvent(event);
+      return event;
+    };
+    press('ArrowDown');
+    expect(focused()).toBe(1);
+    press('ArrowUp');
+    expect(focused()).toBe(0);
+    // The ends wrap, as they do in the right-click menu, and the key is ours.
+    expect(press('ArrowUp').defaultPrevented).toBe(true);
+    expect(focused()).toBe(rows.length - 1);
+    press('ArrowDown');
+    expect(focused()).toBe(0);
+    // A key the popover leaves alone still reaches the browser.
+    expect(press('Tab').defaultPrevented).toBe(false);
+  });
+
   it('offers the boards that stand on their own, and adds the picked board as a page', async () => {
     const { page, board, settle } = await mount();
-    trigger(page).click();
-    await page.updateComplete;
-    page.renderRoot.querySelector<HTMLElement>('[data-key="add"]')?.click();
+    addButton(page).click();
     await page.updateComplete;
     for (const name of ['whiteboard', 'example-mapping', 'event-storming', 'kanban']) {
       expect(page.renderRoot.querySelector(`[data-key="content:board:${name}"]`)).not.toBeNull();
@@ -322,9 +589,7 @@ describe('<dpk-page>', () => {
   it('adds each hand-authorable board as a page of the app', async () => {
     const { page, board, settle } = await mount();
     for (const name of ['whiteboard', 'example-mapping', 'event-storming', 'kanban']) {
-      trigger(page).click();
-      await page.updateComplete;
-      page.renderRoot.querySelector<HTMLElement>('[data-key="add"]')?.click();
+      addButton(page).click();
       await page.updateComplete;
       page.renderRoot.querySelector<HTMLElement>(`[data-key="content:board:${name}"]`)?.click();
       await settle();
@@ -351,42 +616,36 @@ describe('<dpk-page>', () => {
     document.body.append(page);
     await page.api.ready;
     await page.updateComplete;
-    trigger(page).click();
-    await page.updateComplete;
-    page.renderRoot.querySelector<HTMLElement>('[data-key="add"]')?.click();
+    addButton(page).click();
     await page.updateComplete;
     // Its entry is a sibling of the running one, so the menu offers it.
     expect(page.renderRoot.querySelector('[data-key="content:board:unloaded-board"]')).not.toBeNull();
   });
 
-  it('keeps the add view open when the clicked "+" row loses focus as it is replaced (#86)', async () => {
+  it('keeps the add popover open when focus leaves a row for nowhere and comes back inside (#86)', async () => {
     const { page } = await mount();
-    trigger(page).click();
+    addButton(page).click();
+    await new Promise((resolve) => setTimeout(resolve, 0));
     await page.updateComplete;
-    // A browser fires `focusout` with no `relatedTarget` as the clicked row is removed; jsdom
-    // does not reproduce that removal-driven blur, so the test sends the same signal at the same
-    // point in the sequence.
-    const addRow = page.renderRoot.querySelector<HTMLElement>('[data-key="add"]');
-    addRow?.focus();
-    addRow?.click();
-    const menu = page.renderRoot.querySelector(`#${SWITCHER_ID}`);
+    // A row removed under the focus makes the browser fire `focusout` with no `relatedTarget`;
+    // the focus the app then moves back into the popover must cancel the close it scheduled.
+    const menu = popover(page);
+    const row = page.renderRoot.querySelector<HTMLElement>('[data-key="content:view:usm"]');
     menu?.dispatchEvent(new FocusEvent('focusout', { relatedTarget: null, bubbles: true }));
-    await page.updateComplete;
-    expect(page.renderRoot.querySelector('[data-key="content:view:usm"]')).not.toBeNull();
+    row?.dispatchEvent(new FocusEvent('focusin', { bubbles: true }));
     await new Promise((resolve) => setTimeout(resolve, 250));
     await page.updateComplete;
     expect(popover(page)).not.toBeNull();
     expect(page.renderRoot.querySelector('[data-key="content:view:usm"]')).not.toBeNull();
   });
 
-  it('does not close the add view when the pointer leaves it while focus stays inside (#86)', async () => {
+  it('does not close the add popover when the pointer leaves it while focus stays inside (#86)', async () => {
     const { page } = await mount();
-    trigger(page).click();
-    await page.updateComplete;
-    page.renderRoot.querySelector<HTMLElement>('[data-key="add"]')?.click();
-    // The popover shrinks away from under the stationary cursor, so the browser fires
-    // `pointerleave` even though the pointer never moved. Flushing a macrotask lets the pending
-    // render and the focus-after-update microtask settle first.
+    addButton(page).click();
+    // `#focusFirstSwitcherRowAfterUpdate` moves focus onto the popover's first row once it
+    // renders. A `pointerleave` while that focus is still inside must not read as the pointer
+    // truly leaving the menu. Flushing a macrotask here lets both the pending render and the
+    // focus-after-update microtask settle before this is simulated.
     await new Promise((resolve) => setTimeout(resolve, 0));
     await page.updateComplete;
     const focused = page.renderRoot.querySelector('[data-key="content:view:usm"]');
@@ -401,9 +660,7 @@ describe('<dpk-page>', () => {
 
   it('starts a page the draft added from its empty base, without a base data error', async () => {
     const { page, board, settle } = await mount();
-    trigger(page).click();
-    await page.updateComplete;
-    page.renderRoot.querySelector<HTMLElement>('[data-key="add"]')?.click();
+    addButton(page).click();
     await page.updateComplete;
     page.renderRoot.querySelector<HTMLElement>('[data-key="content:view:usm"]')?.click();
     await settle();
@@ -442,14 +699,38 @@ describe('<dpk-page>', () => {
     expect(late.shadowRoot?.querySelector('.dpk-page-notice')?.textContent).toContain(
       coreMessages('en').pageUnavailableHint(tag),
     );
+    // The page takes its place, but its content has no base until its entry loads:
+    // its state is left out rather than stood in for, so no definition reads a
+    // blank object as one of its own.
     expect(page.api.state.layout.map((entry) => entry.id)).toEqual(['late', 'ok']);
-    expect(page.api.state.pages['late']).toEqual({});
+    expect(page.api.state.pages['late']).toBeUndefined();
     customElements.define(tag, class extends DpkViewPlain {});
     await new Promise((resolve) => setTimeout(resolve, 0));
     await page.updateComplete;
     expect(late.contentState).toEqual({ status: 'ready' });
     expect(late.shadowRoot?.querySelector('.dpk-page-notice')).toBeNull();
     expect(page.api.state.pages['late']).toEqual({ title: 'Late', sections: [] });
+  });
+
+  it('keeps the page shown and its navigation when a page’s content arrives after the app starts', async () => {
+    const tag = 'dpk-view-late-usm';
+    const page = await mountMarkup(`<script type="application/json">{"title":"Doc"}</script>
+      <dpk-page name="scope" label="Scope"><dpk-view-late-usm><script type="application/json">{"title":"Map","activities":[{"id":"cancel","name":"Cancel","steps":[]}]}</script></dpk-view-late-usm></dpk-page>`);
+    // Nothing has read the page yet, so it has no state at all: a story map's
+    // navigation must not be handed a blank one while its content is on its way.
+    expect(page.api.state.pages['scope']).toBeUndefined();
+    expect(() => page.api.navigation).not.toThrow();
+    expect(page.api.navigation).toMatchObject({ page: 'scope' });
+    // The definition lands before the page has read its base: navigation is
+    // resolved by that definition from here on, and the page shown stays the same.
+    customElements.define(tag, class extends DpkViewUsm {});
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(() => page.api.navigation).not.toThrow();
+    expect(page.api.navigation).toMatchObject({ page: 'scope' });
+    expect(() => page.api.snapshot()).not.toThrow();
+    await page.updateComplete;
+    expect(page.api.state.pages['scope']).toMatchObject({ activities: [{ id: 'cancel' }] });
+    expect(() => page.api.snapshot()).not.toThrow();
   });
 
   it('opens the settings with the language and theme when a page has no settings of its own', async () => {
@@ -459,8 +740,9 @@ describe('<dpk-page>', () => {
     await page.updateComplete;
     const board = page.querySelector('dpk-page[name="board"]');
     if (board === null) throw new Error('no page');
+    // One category, General.
     const settings = await shownSettingsOf(board);
-    expect(settings.querySelector('.nav')).toBeNull();
+    expect(settings.querySelectorAll('.nav-item')).toHaveLength(1);
     expect(settings.querySelectorAll('.dpk-settings-row')).toHaveLength(3);
     expect(settings.querySelector('.dpk-settings-row .dpk-lang-select')).not.toBeNull();
     const dark = settings.querySelector('[data-theme-choice="dark"]');
@@ -474,15 +756,11 @@ describe('<dpk-page>', () => {
 
   it('takes an added board back with everything the draft says about it', async () => {
     const { page, board, settle } = await mount();
-    trigger(page).click();
-    await page.updateComplete;
-    page.renderRoot.querySelector<HTMLElement>('[data-key="add"]')?.click();
+    addButton(page).click();
     await page.updateComplete;
     page.renderRoot.querySelector<HTMLElement>('[data-key="content:view:usm"]')?.click();
     await settle();
     board('usm').api.comment('page:usm', 'scope first');
-    await page.updateComplete;
-    trigger(page).click();
     await page.updateComplete;
     removeButton(page, 'Remove page "Page 3"').click();
     await answerRemoval(page, 'confirm');
@@ -494,8 +772,6 @@ describe('<dpk-page>', () => {
 
   it('removes a board of the page as a change of the draft', async () => {
     const { page, pageOf, settle } = await mount();
-    trigger(page).click();
-    await page.updateComplete;
     removeButton(page, 'Remove page "After"').click();
     await page.updateComplete;
     expect(page.renderRoot.querySelector('dialog.dpk-confirm-dialog')?.textContent).toContain('Remove page "After"?');
@@ -506,15 +782,13 @@ describe('<dpk-page>', () => {
       ['REMOVE_PAGE', { page: 'after' }],
     ]);
     expect(pageOf('after').hidden).toBe(true);
-    trigger(page).click();
-    await page.updateComplete;
-    expect(rowLabels(page)).toEqual(['Before', 'Add a page']);
+    // The addable templates still offer a "+", even down to one board.
+    expect(tabLabels(page)).toEqual(['Before']);
+    expect(addButton(page)).not.toBeNull();
   });
 
   it('keeps the page when the reader cancels the removal', async () => {
     const { page, settle } = await mount();
-    trigger(page).click();
-    await page.updateComplete;
     removeButton(page, 'Remove page "After"').click();
     await answerRemoval(page, 'cancel');
     await settle();
@@ -522,20 +796,16 @@ describe('<dpk-page>', () => {
     expect(page.api.state.layout.map((entry) => entry.id)).toEqual(['before', 'after']);
   });
 
-  it("names the page it shows in the header's switcher, and marks it in the list", async () => {
+  it('marks the page it shows on its tab in the sidebar, while the title at the top of the sidebar names the document', async () => {
     const { page } = await mount();
     expect(shownPage(page)).toBe('Before');
-    expect(page.renderRoot.querySelector('.dpk-header .dpk-page-switcher-trigger')).not.toBeNull();
-    trigger(page).click();
-    await page.updateComplete;
-    expect(rowLabel(currentRow(page))).toBe('Before');
+    expect(page.renderRoot.querySelector('.dpk-page-nav-head h1.dpk-page-nav-title')?.textContent).toBe('Checkout');
     page.api.navigate({ page: 'after' });
     await page.updateComplete;
     expect(shownPage(page)).toBe('After');
-    expect(rowLabel(currentRow(page))).toBe('After');
   });
 
-  it('reads as the template alone with one board: the switcher still shows, with no count', async () => {
+  it('reads as the template alone with one board: the sidebar still shows its tab, with no "×" or count', async () => {
     const page = document.createElement('dpk-app');
     if (!(page instanceof AppElement)) throw new Error('not upgraded');
     page.storage = 'memory';
@@ -544,11 +814,11 @@ describe('<dpk-page>', () => {
     document.body.append(page);
     await page.api.ready;
     await page.updateComplete;
-    expect(page.renderRoot.querySelector('.dpk-page-switcher-trigger')).not.toBeNull();
-    expect(page.renderRoot.querySelector('.dpk-page-switcher-count')).toBeNull();
-    trigger(page).click();
-    await page.updateComplete;
-    page.renderRoot.querySelector<HTMLElement>('[data-key="add"]')?.click();
+    expect(tabLabels(page)).toEqual(['Only']);
+    // One page is nothing to remove, and nothing to pick between.
+    expect(page.renderRoot.querySelector('.dpk-page-tab-remove')).toBeNull();
+    expect(page.renderRoot.querySelector('.dpk-page-tab-count')).toBeNull();
+    addButton(page).click();
     await page.updateComplete;
     page.renderRoot.querySelector<HTMLElement>('[data-key="content:view:usm"]')?.click();
     await new Promise((resolve) => setTimeout(resolve, 0));
@@ -556,11 +826,12 @@ describe('<dpk-page>', () => {
     expect(page.api.navigation).toMatchObject({ page: 'usm' });
   });
 
-  it("draws the screen's one header and one floating menu, its page content keeping only its own bar", async () => {
+  it("draws no title bar and the screen's one floating menu, the sidebar naming the document and holding the bell, the gear and the theme, its page content keeping only its own bar", async () => {
     const page = document.createElement('dpk-app');
     if (!(page instanceof AppElement)) throw new Error('not upgraded');
     page.storage = 'memory';
     page.innerHTML = `<script type="application/json">{"title":"Checkout"}</script>
+      <script type="application/json" data-dpk-changes>{"revision":"v1","changes":[{"title":"Changed"}]}</script>
       <dpk-page name="only" label="Only"><dpk-view-plain>
         <script type="application/json">{"title":"Only"}</script>
         <p slot="header" id="own-controls">own</p>
@@ -570,14 +841,32 @@ describe('<dpk-page>', () => {
     await page.updateComplete;
     await new Promise((resolve) => setTimeout(resolve, 0));
     await page.updateComplete;
-    expect(page.renderRoot.querySelectorAll('.dpk-header')).toHaveLength(1);
+    // The app draws one floating menu and no title bar; the page content inside it draws neither.
+    expect(page.renderRoot.querySelector('.dpk-header')).toBeNull();
+    expect(page.renderRoot.querySelector<HTMLElement>('.dpk-title-bar')?.hidden).toBe(true);
     expect(page.renderRoot.querySelectorAll('.dpk-floating-menu')).toHaveLength(1);
-    expect(page.renderRoot.querySelector('.dpk-header .dpk-page-switcher-trigger')).not.toBeNull();
-    expect(page.renderRoot.querySelector('.dpk-header h1')?.textContent).toBe('Checkout');
+    expect(page.renderRoot.querySelector('.dpk-page-nav')).not.toBeNull();
+    // The document's one title stands at the top of the sidebar.
+    expect([...page.renderRoot.querySelectorAll('h1')].map((h1) => [h1.className, h1.textContent])).toEqual([
+      ['dpk-page-nav-title', 'Checkout'],
+    ]);
+    expect(page.renderRoot.querySelector('.dpk-page-nav-head .dpk-page-nav-title')).not.toBeNull();
+    // The sidebar holds the bell, the gear and the theme at its foot; the floating menu keeps none of them.
+    const controls = page.renderRoot.querySelector('.dpk-page-nav .dpk-page-nav-controls');
+    expect(controls?.querySelector('.dpk-bell')).not.toBeNull();
+    expect(controls?.querySelector('.dpk-settings-trigger')).not.toBeNull();
+    expect(controls?.querySelector('.dpk-theme-toggle')).not.toBeNull();
+    const menu = page.renderRoot.querySelector('.dpk-floating-menu');
+    expect(menu?.querySelector('.dpk-bell')).toBeNull();
+    expect(menu?.querySelector('.dpk-settings-trigger')).toBeNull();
+    expect(menu?.querySelector('.dpk-theme-toggle')).toBeNull();
+    expect(page.renderRoot.querySelectorAll('.dpk-settings-trigger')).toHaveLength(1);
+    expect(page.renderRoot.querySelectorAll('.dpk-theme-toggle')).toHaveLength(1);
+    expect(page.renderRoot.querySelector('.dpk-lang-toggle')).toBeNull();
 
     const content = page.querySelector('dpk-page[name="only"] dpk-view-plain');
     const shadow = (content as HTMLElement).shadowRoot;
-    expect(shadow?.querySelector('.dpk-header')).toBeNull();
+    expect(shadow?.querySelector('.dpk-title-bar')).toBeNull();
     expect(shadow?.querySelector('.dpk-floating-menu')).toBeNull();
     const bar = shadow?.querySelector('.dpk-board-bar');
     expect(bar?.hasAttribute('hidden')).toBe(false);
@@ -587,7 +876,7 @@ describe('<dpk-page>', () => {
     ]);
   });
 
-  it('carries a direct child with slot="header" (not a page) into the header', async () => {
+  it('carries a direct child with slot="header" (not a page) into the title bar', async () => {
     const page = document.createElement('dpk-app');
     if (!(page instanceof AppElement)) throw new Error('not upgraded');
     page.storage = 'memory';
@@ -599,92 +888,49 @@ describe('<dpk-page>', () => {
     await page.updateComplete;
     const link = page.querySelector('#repo-link');
     expect(link).not.toBeNull();
-    const slot = page.renderRoot.querySelector<HTMLSlotElement>('.dpk-header-slot slot[name="header"]');
+    const slot = page.renderRoot.querySelector<HTMLSlotElement>('.dpk-title-bar .dpk-header-slot slot[name="header"]');
     expect(slot).not.toBeNull();
     expect(slot?.assignedElements()).toEqual([link]);
-    // The page's only board is still the template, so the link is never offered in
-    // the switcher nor counted in its layout.
+    // Not read as a board: the page's only board is still the template, and the
+    // link is never offered in the sidebar or counted in its layout.
     expect(page.api.state.layout.map((entry) => entry.id)).toEqual(['only']);
   });
 
-  describe("header switcher (the page's default board nav)", () => {
-    const mountHeaderNav = async (markup: string, pageNav?: string): Promise<AppElement> => {
-      const page = document.createElement('dpk-app');
-      if (!(page instanceof AppElement)) throw new Error('not upgraded');
-      page.storage = 'memory';
-      if (pageNav !== undefined) page.pageNav = pageNav;
-      page.innerHTML = markup;
-      document.body.append(page);
-      await page.api.ready;
-      await page.updateComplete;
-      return page;
-    };
-
-    it("opens a popover of the page's boards on hover, with no page-nav attribute needed", async () => {
-      const page = await mountHeaderNav(
-        `<script type="application/json">{"title":"Checkout"}</script>
-        <dpk-page name="only"><dpk-view-prototype>${BASE}</dpk-view-prototype></dpk-page>`,
-      );
-      expect(page.renderRoot.querySelector('.dpk-page-switcher-count')).toBeNull();
-      expect(popover(page)).toBeNull();
-      trigger(page).dispatchEvent(new Event('pointerenter'));
-      await page.updateComplete;
-      expect(popover(page)).not.toBeNull();
-      expect(rowLabels(page)).toEqual(['Checkout', 'Add a page']);
-      // One board is nothing to switch between, so no count shows next to the icon.
-      expect(trigger(page).querySelector('.dpk-page-switcher-count')).toBeNull();
-      expect(trigger(page).getAttribute('aria-label')).toBe('Checkout · Switch page (1 available)');
-      trigger(page).dispatchEvent(new Event('pointerleave'));
-      await new Promise((resolve) => setTimeout(resolve, 250));
-      await page.updateComplete;
-      expect(popover(page)).toBeNull();
-    });
-
-    it('also opens on click and keyboard focus; its "+" row adds a board and the active one\'s name then shows', async () => {
-      const page = await mountHeaderNav(
-        `<script type="application/json">{"title":"Checkout"}</script>
-        <dpk-page name="only"><dpk-view-prototype>${BASE}</dpk-view-prototype></dpk-page>`,
-      );
-      trigger(page).click();
-      await page.updateComplete;
-      expect(popover(page)).not.toBeNull();
-      page.renderRoot.querySelector<HTMLElement>('[data-key="add"]')?.click();
-      await page.updateComplete;
-      expect(page.renderRoot.querySelector('[data-key="content:view:task-board"]')).toBeNull();
-      page.renderRoot.querySelector<HTMLElement>('[data-key="content:view:usm"]')?.click();
-      await new Promise((resolve) => setTimeout(resolve, 0));
-      await page.updateComplete;
-      expect(page.api.navigation).toMatchObject({ page: 'usm' });
-      expect(popover(page)).toBeNull();
-
-      trigger(page).dispatchEvent(new Event('focus'));
-      await page.updateComplete;
-      expect(popover(page)).not.toBeNull();
-      expect(shownPage(page)).toContain('Page 2');
-      expect(rowLabels(page)).toEqual(['Checkout', 'Page 2', 'Add a page']);
-      expect(trigger(page).querySelector('.dpk-icon-badge')).toBeNull();
-      expect(trigger(page).querySelector('.dpk-page-switcher-count')?.textContent?.trim()).toBe('2');
-    });
-
-    it('still works the same with page-nav="header" set explicitly (a harmless, now-redundant value)', async () => {
-      const page = await mountHeaderNav(
-        `<script type="application/json">{"title":"Checkout"}</script>
-        <dpk-page name="only"><dpk-view-prototype>${BASE}</dpk-view-prototype></dpk-page>`,
-        'header',
-      );
-      trigger(page).click();
-      await page.updateComplete;
-      expect(popover(page)).not.toBeNull();
-    });
+  it('names a page without a label after the document, an added one by its ordinal, and never offers an excluded template', async () => {
+    const page = document.createElement('dpk-app');
+    if (!(page instanceof AppElement)) throw new Error('not upgraded');
+    page.storage = 'memory';
+    page.innerHTML = `<script type="application/json">{"title":"Checkout"}</script>
+      <dpk-page name="only"><dpk-view-prototype>${BASE}</dpk-view-prototype></dpk-page>`;
+    document.body.append(page);
+    await page.api.ready;
+    await page.updateComplete;
+    expect(tabLabels(page)).toEqual(['Checkout']);
+    expect(popover(page)).toBeNull();
+    addButton(page).click();
+    await page.updateComplete;
+    expect(popover(page)).not.toBeNull();
+    expect(addButton(page).getAttribute('aria-expanded')).toBe('true');
+    expect(page.renderRoot.querySelector('[data-key="content:view:task-board"]')).toBeNull();
+    page.renderRoot.querySelector<HTMLElement>('[data-key="content:view:usm"]')?.click();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    await page.updateComplete;
+    expect(page.api.navigation).toMatchObject({ page: 'usm' });
+    expect(popover(page)).toBeNull();
+    expect(tabLabels(page)).toEqual(['Checkout', 'Page 2']);
+    expect(shownPage(page)).toBe('Page 2');
   });
 
-  describe('rename the page in place from the switcher', () => {
-    const openSwitcher = async (page: AppElement): Promise<void> => {
-      trigger(page).click();
+  describe('rename the page in place from its tab', () => {
+    /** The page shown now is renamed on its tab, which shows its name only while the sidebar is expanded. */
+    const expandSidebar = async (page: AppElement): Promise<void> => {
+      const toggle = page.renderRoot.querySelector<HTMLElement>('.dpk-page-nav-toggle');
+      if (!toggle) throw new Error('no sidebar toggle');
+      if (toggle.getAttribute('aria-expanded') === 'false') toggle.click();
       await page.updateComplete;
     };
     const pageEdit = (page: AppElement): Element => {
-      const element = currentRow(page).querySelector('dpk-inline-edit');
+      const element = page.renderRoot.querySelector('.dpk-page-tab-item[data-selected] dpk-inline-edit');
       if (!element) throw new Error('no page inline edit');
       return element;
     };
@@ -704,13 +950,11 @@ describe('<dpk-page>', () => {
 
     it('keeps a board added just before: renaming it must not drop its ADD_PAGE', async () => {
       const { page, pageOf, settle } = await mount();
-      trigger(page).click();
-      await page.updateComplete;
-      page.renderRoot.querySelector<HTMLElement>('[data-key="add"]')?.click();
+      addButton(page).click();
       await page.updateComplete;
       page.renderRoot.querySelector<HTMLElement>('[data-key="content:view:usm"]')?.click();
       await settle();
-      await openSwitcher(page);
+      await expandSidebar(page);
       startEditing(page);
       await page.updateComplete;
       const input = field(page);
@@ -724,13 +968,11 @@ describe('<dpk-page>', () => {
 
     it('takes the rename back with the page it renamed', async () => {
       const { page, settle } = await mount();
-      trigger(page).click();
-      await page.updateComplete;
-      page.renderRoot.querySelector<HTMLElement>('[data-key="add"]')?.click();
+      addButton(page).click();
       await page.updateComplete;
       page.renderRoot.querySelector<HTMLElement>('[data-key="content:view:usm"]')?.click();
       await settle();
-      await openSwitcher(page);
+      await expandSidebar(page);
       startEditing(page);
       await page.updateComplete;
       const input = field(page);
@@ -739,7 +981,7 @@ describe('<dpk-page>', () => {
       input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
       await settle();
       expect(page.api.actions.map((action) => action.type)).toEqual(['ADD_PAGE', 'RENAME_PAGE']);
-      await openSwitcher(page);
+      await expandSidebar(page);
       removeButton(page, 'Remove page "Roadmap"').click();
       await answerRemoval(page, 'confirm');
       await settle();
@@ -750,7 +992,7 @@ describe('<dpk-page>', () => {
 
     it('commits a rename on Enter, recorded in the draft and undoable', async () => {
       const { page } = await mount();
-      await openSwitcher(page);
+      await expandSidebar(page);
       startEditing(page);
       await page.updateComplete;
       const input = field(page);
@@ -769,7 +1011,7 @@ describe('<dpk-page>', () => {
 
     it('commits a rename on blur', async () => {
       const { page } = await mount();
-      await openSwitcher(page);
+      await expandSidebar(page);
       startEditing(page);
       await page.updateComplete;
       const input = field(page);
@@ -784,7 +1026,7 @@ describe('<dpk-page>', () => {
 
     it('cancels on Escape, leaving the draft untouched', async () => {
       const { page } = await mount();
-      await openSwitcher(page);
+      await expandSidebar(page);
       startEditing(page);
       await page.updateComplete;
       const input = field(page);
@@ -819,6 +1061,7 @@ describe('<dpk-page>', () => {
       if (!(view instanceof HTMLElement)) throw new Error('no usm');
       const map = page.querySelector('dpk-page[name="map"]');
       if (map === null) throw new Error('no page');
+      /** The element the statuses section renders itself into, inside the settings dialog. */
       const sectionHost = async (): Promise<HTMLElement> => {
         await page.updateComplete;
         const found = (await shownSettingsOf(map)).querySelector('dpk-internal-usm-settings-section');
@@ -847,14 +1090,18 @@ describe('<dpk-page>', () => {
       if (add === undefined) throw new Error('no add button');
       add.click();
       expect(page.api.actions.map((action) => action.type)).toEqual(['ADD_STATUS']);
+      // No reopen: the same dialog, the same category, one more row.
       await page.updateComplete;
       expect(rows(await section())).toHaveLength(3);
-      expect((map as HTMLElement & { panelOpen: boolean }).panelOpen).toBe(true);
+      expect(
+        (await shownSettingsOf(map)).querySelector('.nav-item[aria-current="true"]')?.getAttribute('data-section'),
+      ).toBe('statuses');
     });
 
-    // The panel's shadow root has none of the view's styles, so the section is put
-    // in an element that owns its shadow root and its CSS.
-    it('puts the section markup in its own element, not in the panel root', async () => {
+    // The section's markup is rendered by the view but drawn in the dialog's
+    // shadow root, which has none of the view's styles: it is put in an element
+    // that owns its shadow root and its CSS.
+    it('puts the section markup in its own element, not in the dialog root', async () => {
       const { page, map, view, sectionHost } = await mountUsm();
       view.openSettings('statuses');
       await page.updateComplete;
@@ -863,7 +1110,7 @@ describe('<dpk-page>', () => {
       expect(host.shadowRoot?.querySelector('[data-testid="usm-statuses"]')).not.toBeNull();
     });
 
-    it("opens a status's icon menu in the page's panel", async () => {
+    it("opens a status's icon menu in the settings dialog", async () => {
       const { page, view, section, sectionHost } = await mountUsm();
       view.openSettings('statuses');
       await page.updateComplete;
@@ -896,32 +1143,41 @@ describe('<dpk-page>', () => {
   });
 
   describe('page-nav="none"', () => {
-    it('draws no switcher or "+", keeping the page\'s own title bar', async () => {
+    it('draws no sidebar, "+" or title, and keeps the bell, the gear and the theme in the floating menu', async () => {
       const page = document.createElement('dpk-app');
       if (!(page instanceof AppElement)) throw new Error('not upgraded');
       page.storage = 'memory';
       page.pageNav = 'none';
       page.innerHTML = `<script type="application/json">{"title":"Catalog"}</script>
+        <script type="application/json" data-dpk-changes>{"revision":"v1","changes":[{"title":"Changed"}]}</script>
         <dpk-page name="catalog"><dpk-view-plain><script type="application/json">{"title":"Catalog"}</script></dpk-view-plain></dpk-page>`;
       document.body.append(page);
       await page.api.ready;
       await page.updateComplete;
-      expect(page.renderRoot.querySelector('.dpk-page-switcher-trigger')).toBeNull();
+      expect(page.renderRoot.querySelector('.dpk-page-nav')).toBeNull();
       expect(page.renderRoot.querySelector('.dpk-page-add')).toBeNull();
-      expect(page.renderRoot.querySelector('.dpk-header')).not.toBeNull();
-      expect(page.renderRoot.querySelector('.dpk-header h1')?.textContent).toBe('Catalog');
+      expect(page.renderRoot.querySelector('.dpk-page-list-resizer')).toBeNull();
+      // With no sidebar the app names the document nowhere: it draws no title bar either.
+      expect(page.renderRoot.querySelector('h1')).toBeNull();
+      expect(page.renderRoot.querySelector<HTMLElement>('.dpk-title-bar')?.hidden).toBe(true);
+      const menu = page.renderRoot.querySelector('.dpk-floating-menu');
+      expect(menu?.querySelector('.dpk-bell')).not.toBeNull();
+      expect(menu?.querySelector('.dpk-settings-trigger')).not.toBeNull();
+      expect(menu?.querySelector('.dpk-theme-toggle')).not.toBeNull();
+      expect(page.renderRoot.querySelector('.dpk-page-nav-controls')).toBeNull();
     });
   });
 
-  describe('page-nav="sidebar"', () => {
+  describe('the folded page sidebar (page-nav absent or "sidebar")', () => {
     const TWO_PAGES = `<script type="application/json">{"title":"Checkout"}</script>
       <dpk-page name="before" label="Before"><dpk-view-prototype>${BASE}</dpk-view-prototype></dpk-page>
       <dpk-page name="after" label="After"><dpk-view-prototype>${BASE}</dpk-view-prototype></dpk-page>`;
 
-    const mountNav = async (pageNav?: string): Promise<AppElement> => {
+    const mountNav = async (pageNav?: string, storageKey?: string): Promise<AppElement> => {
       const page = document.createElement('dpk-app');
       if (!(page instanceof AppElement)) throw new Error('not upgraded');
-      page.storage = 'memory';
+      if (storageKey === undefined) page.storage = 'memory';
+      else page.setAttribute('storage-key', storageKey);
       page.hash = 'off';
       if (pageNav !== undefined) page.pageNav = pageNav;
       page.innerHTML = TWO_PAGES;
@@ -931,42 +1187,44 @@ describe('<dpk-page>', () => {
       return page;
     };
     const tabs = (page: AppElement): HTMLElement[] =>
-      Array.from(page.renderRoot.querySelectorAll<HTMLElement>('.dpk-page-rail [role="tab"]'));
+      Array.from(page.renderRoot.querySelectorAll<HTMLElement>('#dpk-page-list [role="tab"]'));
     const selected = (page: AppElement): (string | undefined)[] =>
       tabs(page)
         .filter((tab) => tab.getAttribute('aria-selected') === 'true')
         .map((tab) => tab.dataset['page']);
-
-    it('draws no rail unless the author asks for one', async () => {
-      const page = await mountNav();
-      expect(page.renderRoot.querySelector('.dpk-page-rail')).toBeNull();
-    });
-
-    const labels = (page: AppElement): (string | undefined)[] =>
-      Array.from(page.renderRoot.querySelectorAll<HTMLElement>('.dpk-page-rail .dpk-page-tab-label'), (label) =>
-        label instanceof DpkInlineEdit ? label.value : label.textContent?.trim(),
-      );
-    const railEdit = (page: AppElement): DpkInlineEdit => {
-      const edit = page.renderRoot.querySelector('.dpk-page-rail dpk-inline-edit');
-      if (!(edit instanceof DpkInlineEdit)) throw new Error('no rail edit');
-      return edit;
+    const nav = (page: AppElement): HTMLElement | null => page.renderRoot.querySelector<HTMLElement>('.dpk-page-nav');
+    const toggle = (page: AppElement): HTMLElement => {
+      const element = page.renderRoot.querySelector<HTMLElement>('.dpk-page-nav-toggle');
+      if (!element) throw new Error('no sidebar toggle');
+      return element;
     };
+    const labels = (page: AppElement): (string | undefined)[] =>
+      Array.from(
+        page.renderRoot.querySelectorAll<HTMLElement>('#dpk-page-list .dpk-page-tab-item .dpk-page-tab-label'),
+        (label) => (label instanceof DpkInlineEdit ? label.value : label.textContent?.trim()),
+      );
 
-    it('keeps the switcher of a document without a rail in the header at every width', async () => {
-      const page = await mountNav();
-      const trigger = page.renderRoot.querySelector('.dpk-header .dpk-page-switcher-trigger');
-      expect(trigger).not.toBeNull();
-      expect(trigger?.closest('.dpk-page-switcher-narrow')).toBeNull();
+    afterEach(() => localStorage.clear());
+
+    it.each([undefined, 'sidebar', 'header'])('draws the sidebar folded under page-nav=%s', async (pageNav) => {
+      const page = await mountNav(pageNav);
+      expect(nav(page)).not.toBeNull();
+      expect(nav(page)?.hasAttribute('data-expanded')).toBe(false);
+      expect(page.renderRoot.querySelector('.dpk-page-nav-frame')?.hasAttribute('data-expanded')).toBe(false);
+      expect(toggle(page).getAttribute('aria-expanded')).toBe('false');
+      expect(toggle(page).getAttribute('aria-label')).toBe('Expand the page list');
+      expect(page.renderRoot.querySelector('.dpk-page-list-resizer')).toBeNull();
+      // Folded, each tab still names its page, for the tooltip and assistive technology.
+      expect(tabs(page).map((tab) => tab.getAttribute('title'))).toEqual(['Before', 'After']);
+      // Folded, no name is edited in place.
+      expect(page.renderRoot.querySelector('#dpk-page-list dpk-inline-edit')).toBeNull();
     });
 
-    it('lists the pages in a rail beside them and switches on a click, in place of the switcher', async () => {
+    it('switches on a click', async () => {
       const page = await mountNav('sidebar');
-      expect(labels(page)).toEqual(['Before', 'After']);
       expect(selected(page)).toEqual(['before']);
-      expect(page.renderRoot.querySelector('.dpk-header h1')?.textContent).toBe('Checkout');
-      const trigger = page.renderRoot.querySelector('.dpk-header .dpk-page-switcher-trigger');
-      expect(trigger?.closest('.dpk-page-switcher-narrow')).not.toBeNull();
-
+      // Folded, the title is hidden from sight but stays the page's h1.
+      expect(nav(page)?.querySelector('.dpk-page-nav-head h1.dpk-page-nav-title')?.textContent).toBe('Checkout');
       tabs(page)[1]?.click();
       await page.updateComplete;
       expect(page.api.navigation).toMatchObject({ page: 'after' });
@@ -1002,16 +1260,42 @@ describe('<dpk-page>', () => {
       expect(count('before')).toBeUndefined();
     });
 
-    it('adds a page from the "+" under the tabs', async () => {
+    it('keeps the renamed-in-place name of a page short of its count', async () => {
       const page = await mountNav('sidebar');
-      page.renderRoot.querySelector<HTMLElement>('.dpk-page-rail .dpk-page-add')?.click();
+      const digits = (name: string): string | undefined =>
+        page.renderRoot
+          .querySelector(`[data-page="${name}"]`)
+          ?.closest<HTMLElement>('.dpk-page-tab-item')
+          ?.style.getPropertyValue('--dpk-page-tab-count-digits') || undefined;
+      expect(digits('after')).toBeUndefined();
+      const content = page.querySelector('dpk-page[name="after"] > dpk-view-prototype');
+      if (!isBoard(content)) throw new Error('no page content');
+      for (let index = 0; index < 10; index += 1) content.api.comment('page:prototype', `Note ${index}`);
       await page.updateComplete;
+      expect(digits('after')).toBe('2');
+      expect(digits('before')).toBeUndefined();
+    });
+
+    it('adds a page from the "+" under the tabs, its popover taking the focus', async () => {
+      const page = await mountNav('sidebar');
+      const add = page.renderRoot.querySelector<HTMLElement>('#dpk-page-list .dpk-page-add');
+      expect(add?.getAttribute('aria-controls')).toBe(SWITCHER_ID);
+      add?.click();
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      await page.updateComplete;
+      const rows = Array.from(
+        page.renderRoot.querySelectorAll<HTMLElement>(`#${SWITCHER_ID} .dpk-page-switcher-option`),
+      );
+      expect(rows.length).toBeGreaterThan(0);
+      expect(rows.every((row) => row.getAttribute('role') === 'menuitem')).toBe(true);
+      expect(rows.every((row) => row.dataset['key']?.startsWith('content:'))).toBe(true);
+      expect((page.renderRoot as ShadowRoot).activeElement).toBe(rows[0]);
       page.renderRoot.querySelector<HTMLElement>('[data-key="content:view:usm"]')?.click();
       await new Promise((resolve) => setTimeout(resolve, 0));
       await page.updateComplete;
       expect(page.api.actions.map((action) => action.type)).toEqual(['ADD_PAGE']);
       expect(selected(page)).toEqual(['usm']);
-      expect(page.renderRoot.querySelector('#dpk-page-switcher-menu')).toBeNull();
+      expect(page.renderRoot.querySelector(`#${SWITCHER_ID}`)).toBeNull();
     });
 
     it('removes a page from the "×" of its tab, once the reader confirms', async () => {
@@ -1032,9 +1316,17 @@ describe('<dpk-page>', () => {
       expect(page.renderRoot.querySelector('.dpk-page-tab-remove')).toBeNull();
     });
 
-    it('renames the page shown in place, on its tab', async () => {
+    it('expands with its toggle, renames the page shown in place there, and folds back', async () => {
       const page = await mountNav('sidebar');
-      const edit = railEdit(page);
+      toggle(page).click();
+      await page.updateComplete;
+      expect(nav(page)?.hasAttribute('data-expanded')).toBe(true);
+      expect(toggle(page).getAttribute('aria-expanded')).toBe('true');
+      expect(toggle(page).getAttribute('aria-label')).toBe('Collapse the page list');
+      expect(page.renderRoot.querySelector('.dpk-page-list-resizer')).not.toBeNull();
+
+      const edit = page.renderRoot.querySelector('#dpk-page-list dpk-inline-edit');
+      if (!(edit instanceof DpkInlineEdit)) throw new Error('no tab edit');
       edit.startEditing();
       await edit.updateComplete;
       const input = edit.shadowRoot?.querySelector<HTMLTextAreaElement>('.field');
@@ -1047,11 +1339,23 @@ describe('<dpk-page>', () => {
         ['RENAME_PAGE', { page: 'before', label: 'Checkout flow' }],
       ]);
       expect(labels(page)).toEqual(['Checkout flow', 'After']);
+
+      toggle(page).click();
+      await page.updateComplete;
+      expect(nav(page)?.hasAttribute('data-expanded')).toBe(false);
+      expect(page.renderRoot.querySelector('.dpk-page-list-resizer')).toBeNull();
     });
 
-    it('draws no rail under page-nav="none"', async () => {
-      const page = await mountNav('none');
-      expect(page.renderRoot.querySelector('.dpk-page-rail')).toBeNull();
+    it("remembers the reader's fold for the same document", async () => {
+      const first = await mountNav('sidebar', 'nav-fold');
+      toggle(first).click();
+      await first.updateComplete;
+      expect(Object.keys(localStorage).filter((key) => key.endsWith('nav-fold:page-nav-expanded'))).toHaveLength(1);
+      first.remove();
+
+      const second = await mountNav('sidebar', 'nav-fold');
+      expect(toggle(second).getAttribute('aria-expanded')).toBe('true');
+      expect(nav(second)?.hasAttribute('data-expanded')).toBe(true);
     });
   });
 
@@ -1085,14 +1389,15 @@ describe('<dpk-page>', () => {
       return page;
     };
     const rows = (page: AppElement): HTMLElement[] =>
-      Array.from(page.renderRoot.querySelectorAll<HTMLElement>('.dpk-page-list [role="tab"]'));
+      Array.from(page.renderRoot.querySelectorAll<HTMLElement>('#dpk-page-list [role="tab"]'));
     const selected = (page: AppElement): (string | undefined)[] =>
       rows(page)
         .filter((row) => row.getAttribute('aria-selected') === 'true')
         .map((row) => row.dataset['page']);
     const labels = (page: AppElement): (string | undefined)[] =>
-      Array.from(page.renderRoot.querySelectorAll<HTMLElement>('.dpk-page-list .dpk-page-tab-label'), (label) =>
-        label instanceof DpkInlineEdit ? label.value : label.textContent?.trim(),
+      Array.from(
+        page.renderRoot.querySelectorAll<HTMLElement>('#dpk-page-list .dpk-page-tab-item .dpk-page-tab-label'),
+        (label) => (label instanceof DpkInlineEdit ? label.value : label.textContent?.trim()),
       );
     const resizer = (page: AppElement): HTMLElement => {
       const edge = page.renderRoot.querySelector<HTMLElement>('.dpk-page-list-resizer');
@@ -1120,14 +1425,13 @@ describe('<dpk-page>', () => {
       }
     });
 
-    it('lists the pages one per row in place of the switcher, and switches on a click', async () => {
+    it('starts the sidebar expanded, one row per page, and switches on a click', async () => {
       const page = await mountWide();
-      expect(page.renderRoot.querySelector('.dpk-page-rail')).toBeNull();
+      expect(page.renderRoot.querySelector('.dpk-page-nav-frame')?.hasAttribute('data-expanded')).toBe(true);
+      expect(page.renderRoot.querySelector('.dpk-page-nav-toggle')?.getAttribute('aria-expanded')).toBe('true');
       expect(labels(page)).toEqual(['Before', 'After', LONG]);
       expect(selected(page)).toEqual(['before']);
-      expect(page.renderRoot.querySelector('.dpk-header h1')?.textContent).toBe('Checkout');
-      const trigger = page.renderRoot.querySelector('.dpk-header .dpk-page-switcher-trigger');
-      expect(trigger?.closest('.dpk-page-switcher-narrow')).not.toBeNull();
+      expect(page.renderRoot.querySelector('.dpk-page-nav-head h1.dpk-page-nav-title')?.textContent).toBe('Checkout');
 
       rows(page)[1]?.click();
       await page.updateComplete;
@@ -1154,7 +1458,7 @@ describe('<dpk-page>', () => {
     it("counts each page's pending changes on its row", async () => {
       const page = await mountWide();
       const count = (name: string): string | undefined =>
-        page.renderRoot.querySelector(`.dpk-page-list [data-page="${name}"] .dpk-page-tab-count`)?.textContent?.trim();
+        page.renderRoot.querySelector(`#dpk-page-list [data-page="${name}"] .dpk-page-tab-count`)?.textContent?.trim();
       expect(count('after')).toBeUndefined();
       const content = page.querySelector('dpk-page[name="after"] > dpk-view-prototype');
       if (!isBoard(content)) throw new Error('no page content');
@@ -1166,8 +1470,8 @@ describe('<dpk-page>', () => {
 
     it('adds a page from the "+", which names what it does in the column', async () => {
       const page = await mountWide();
-      const add = page.renderRoot.querySelector<HTMLElement>('.dpk-page-list .dpk-page-add');
-      expect(add?.querySelector('.dpk-page-add-label')?.textContent).toBe('Add a page');
+      const add = page.renderRoot.querySelector<HTMLElement>('#dpk-page-list .dpk-page-add');
+      expect(add?.querySelector('.dpk-page-tab-label')?.textContent).toBe('Add a page');
       add?.click();
       await page.updateComplete;
       page.renderRoot.querySelector<HTMLElement>('[data-key="content:view:usm"]')?.click();
@@ -1180,7 +1484,7 @@ describe('<dpk-page>', () => {
 
     it('removes a page from the "×" of its row, once the reader confirms', async () => {
       const page = await mountWide();
-      page.renderRoot.querySelector<HTMLElement>('.dpk-page-list .dpk-page-tab-remove[data-page="after"]')?.click();
+      page.renderRoot.querySelector<HTMLElement>('#dpk-page-list .dpk-page-tab-remove[data-page="after"]')?.click();
       await answerRemoval(page, 'confirm');
       expect(page.api.actions.map((action) => [action.type, action.payload])).toEqual([
         ['REMOVE_PAGE', { page: 'after' }],
@@ -1190,7 +1494,7 @@ describe('<dpk-page>', () => {
 
     it('renames the page shown in place, on its row', async () => {
       const page = await mountWide();
-      const edit = page.renderRoot.querySelector('.dpk-page-list dpk-inline-edit');
+      const edit = page.renderRoot.querySelector('#dpk-page-list dpk-inline-edit');
       if (!(edit instanceof DpkInlineEdit)) throw new Error('no row edit');
       edit.startEditing();
       await edit.updateComplete;
@@ -1211,22 +1515,20 @@ describe('<dpk-page>', () => {
       expect(rows(page)[2]?.getAttribute('title')).toBe(LONG);
       rows(page)[2]?.click();
       await page.updateComplete;
-      const shown = page.renderRoot.querySelector('.dpk-page-list dpk-inline-edit');
+      const shown = page.renderRoot.querySelector('#dpk-page-list dpk-inline-edit');
       expect(shown?.getAttribute('title')).toBe(LONG);
     });
 
     it('draws no column under page-nav="none"', async () => {
       const page = await mountWide('none');
-      expect(page.renderRoot.querySelector('.dpk-page-list')).toBeNull();
+      expect(page.renderRoot.querySelector('#dpk-page-list')).toBeNull();
       expect(page.renderRoot.querySelector('.dpk-page-list-resizer')).toBeNull();
     });
 
-    it('leaves the rail of page-nav="sidebar" without a resizable edge', async () => {
+    it('leaves the folded sidebar of page-nav="sidebar" without a resizable edge', async () => {
       const page = await mountWide('sidebar');
-      expect(page.renderRoot.querySelector('.dpk-page-rail')).not.toBeNull();
-      expect(page.renderRoot.querySelector('.dpk-page-list')).toBeNull();
+      expect(page.renderRoot.querySelector('#dpk-page-list')?.hasAttribute('data-expanded')).toBe(false);
       expect(page.renderRoot.querySelector('.dpk-page-list-resizer')).toBeNull();
-      expect(body(page).hasAttribute('style')).toBe(false);
     });
 
     it('lists a document of one page as one row, with no "×" to remove it', async () => {
@@ -1238,7 +1540,7 @@ describe('<dpk-page>', () => {
          <script type="application/json">{"title":"One page"}</script>`,
       );
       expect(rows(page)).toHaveLength(1);
-      expect(page.renderRoot.querySelector('.dpk-page-list .dpk-page-tab-remove')).toBeNull();
+      expect(page.renderRoot.querySelector('#dpk-page-list .dpk-page-tab-remove')).toBeNull();
     });
 
     describe('the width of the column', () => {
@@ -1252,7 +1554,7 @@ describe('<dpk-page>', () => {
         expect(edge.getAttribute('aria-valuenow')).toBe('220');
         expect(edge.getAttribute('aria-label')).toBe('Resize the page list');
         const column = page.renderRoot.querySelector(`#${edge.getAttribute('aria-controls') ?? ''}`);
-        expect(column?.classList.contains('dpk-page-list')).toBe(true);
+        expect(column?.classList.contains('dpk-page-nav')).toBe(true);
         expect(width(page)).toBe('220px');
       });
 
@@ -1598,10 +1900,24 @@ describe('AppElement styles', () => {
     },
   );
 
-  // The app owns the header row on every page, so it needs the chrome's sheet.
-  it('adopts the chrome styles, which the header row it owns is drawn with', () => {
+  // A card that hangs off the window's edge is unreadable, and a column menu
+  // always sits against one: its cards go to the page's side, and the nudge the
+  // controller measures rides the translate the card is drawn with.
+  it('puts a hover card on the page side of a menu docked to an edge, with room for the nudge', () => {
+    const menu = (floatingMenuStyles as unknown as { cssText: string }).cssText;
+    expect(menu).toContain(".dpk-floating-menu[data-edge='right'] .dpk-chrome-action[data-tooltip]::after {");
+    expect(menu).toContain(".dpk-floating-menu[data-edge='left'] .dpk-chrome-action[data-tooltip]::after {");
+    const chrome = flatten(chromeStyles)
+      .map((sheet) => (sheet as { cssText?: string }).cssText ?? '')
+      .join('');
+    expect(chrome).toContain('translate: var(--dpk-tip-shift-x, 0px) var(--dpk-tip-shift-y, 0px);');
+  });
+
+  // The title bar is the shell's, and the app owns it on every page: without the
+  // chrome styles' own sheet it draws unstyled next to the page content.
+  it('adopts the chrome styles, which the title bar it owns is drawn with', () => {
     const cssText = (styles: unknown): string => (styles as { cssText?: string }).cssText ?? '';
-    const shellSheet = flatten(chromeStyles).find((sheet) => cssText(sheet).includes('.dpk-header {'));
+    const shellSheet = flatten(chromeStyles).find((sheet) => cssText(sheet).includes('.dpk-title-bar {'));
     expect(shellSheet).toBeDefined();
     expect(flatten(AppElement.styles)).toContain(shellSheet);
   });

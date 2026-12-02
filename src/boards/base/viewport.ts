@@ -1,5 +1,21 @@
 import { clamp } from 'es-toolkit/math';
 
+/**
+ * Where a diagram canvas's content sits, in either of two ways. `createViewport`
+ * pans and zooms a world element that the reader moves around. `createScrollCanvas`
+ * instead leaves the content where its layout put it and scrolls the canvas
+ * itself, natively, as far as the content's own edges: a figure read as part
+ * of the page rather than a surface explored with a pointer.
+ *
+ * A panned world is transformed imperatively (a Lit re-render must not fight
+ * the gesture). Panning past the content — whether an axis overflows the
+ * canvas or fits inside it — is allowed up to `PAN_SLACK_FRACTION` of the
+ * viewport in every direction from where that axis rests, so the diagram is
+ * generous to pan around but never dragged entirely out of sight. `fit` and
+ * `reset` still land exactly on the resting position: the slack is room to
+ * move away from it, not a new place to rest.
+ */
+
 export type ViewState = { readonly x: number; readonly y: number; readonly scale: number };
 
 export type ViewportBounds = {
@@ -443,6 +459,97 @@ export const createViewport = (options: ViewportOptions): ViewportController => 
       canvas.removeEventListener('click', onClickCapture, true);
       canvas.removeEventListener('keydown', onKeyDown);
       canvas.removeEventListener('focusin', onFocusIn);
+    },
+  };
+};
+
+export type ScrollCanvasOptions = {
+  readonly canvas: HTMLElement;
+  readonly world: HTMLElement;
+  readonly onClearSelection: () => boolean | void;
+  readonly onView?: (view: ViewState) => void;
+};
+
+/**
+ * A canvas nobody pans or zooms: its content keeps the place its layout gives
+ * it, at 100%, and the canvas scrolls it natively — never past the content's
+ * own edges, which is how far an ordinary scrollbox goes. The view it reports
+ * is that scroll offset, so component chrome drawn outside the canvas (the
+ * sequence diagram's participant rail) can follow it, in the same `x` a panned
+ * world would carry.
+ *
+ * `fit` and `reset` can only mean the content's own start here: without a
+ * zoom there is nothing to fit, and the reader is meant to land on the
+ * diagram's natural position, not on a recomputed one.
+ */
+export const createScrollCanvas = (options: ScrollCanvasOptions): ViewportController => {
+  const { canvas, world, onClearSelection, onView } = options;
+
+  // `0 -` rather than a unary minus, so a canvas parked at its start reports
+  // plain zero rather than negative zero.
+  const view = (): ViewState => ({ x: 0 - canvas.scrollLeft, y: 0 - canvas.scrollTop, scale: 1 });
+
+  const report = (): void => onView?.(view());
+
+  /**
+   * The world is not transformed here — the canvas is what moves — so whatever
+   * a panned or fitted view left on it (this canvas can take over from one
+   * when the panel's chrome changes) goes, with the zoom factors that content
+   * counter-scales itself by.
+   */
+  const apply = (): void => {
+    world.style.transform = '';
+    world.style.setProperty('--dpk-zoom-inverse', '1');
+    world.style.setProperty('--dpk-zoom-scale', '1');
+    report();
+  };
+
+  /** Back to the content's start, or to a box's own start: the least this canvas can do without a zoom. */
+  const start = (at?: ViewportPoint): void => {
+    canvas.scrollLeft = at?.x ?? 0;
+    canvas.scrollTop = at?.y ?? 0;
+    report();
+  };
+
+  const onScroll = (): void => report();
+
+  const onClick = (event: MouseEvent): void => {
+    if (!(event.target instanceof Element) || onPath(event, canvas, INTERACTIVE) !== null) return;
+    onClearSelection();
+  };
+
+  const onKeyDown = (event: KeyboardEvent): void => {
+    if (event.target !== canvas || event.key !== 'Escape') return;
+    if (onClearSelection() === false) return;
+    event.preventDefault();
+  };
+
+  canvas.addEventListener('scroll', onScroll);
+  canvas.addEventListener('click', onClick, true);
+  canvas.addEventListener('keydown', onKeyDown);
+  // A canvas that is resized shows more or less of the same content: the
+  // offset it reports is unchanged, but the room around it is not.
+  const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(() => report());
+  observer?.observe(canvas);
+
+  return {
+    setContent() {
+      // The canvas is sized by its own layout (the panel writes the content's
+      // box onto the world), so there is no world box to derive a view from.
+      apply();
+    },
+    apply,
+    fit: () => start(),
+    fitWidth: () => start(),
+    fitTo: (box) => start(box),
+    reset: (corner) => start(corner),
+    zoom: () => undefined,
+    view,
+    destroy() {
+      observer?.disconnect();
+      canvas.removeEventListener('scroll', onScroll);
+      canvas.removeEventListener('click', onClick, true);
+      canvas.removeEventListener('keydown', onKeyDown);
     },
   };
 };

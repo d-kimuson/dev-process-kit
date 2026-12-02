@@ -8,13 +8,14 @@ import type { ViewRenderContext } from '../../../core/shell/contracts';
 import type { UsmState } from '../model';
 
 import { controlAtom } from '../../../components/atoms/controls';
+import { memberSettingsStyles, renderMemberSettings } from '../../../components/members/settings';
 import { PopoverController } from '../../../core/popover-controller';
-import { popoverSurface, tokens } from '../../../core/theme';
+import { controls, popoverSurface, tokens } from '../../../core/theme';
+import { addMember } from '../commands';
 import { presentLabelOverview } from '../label-overview';
 import { presentMemberOverview } from '../member-overview';
 import { usmMessages } from '../messages';
 import { renderLabelOverview } from '../render/label-overview';
-import { renderMemberOverview } from '../render/member-overview';
 import { renderStatusOverview, type IconMenu } from '../render/status-overview';
 import { statusStyles } from '../render/tone';
 import { presentStatusOverview } from '../status-overview';
@@ -259,7 +260,15 @@ export const settingsSectionStyles = css`
  * `context` is re-pointed on every render of the host, so the element grows no state of its own about the map.
  */
 export class DpkInternalUsmSettingsSection extends LitElement {
-  static override styles: CSSResultGroup = [tokens, controlAtom, statusStyles, popoverSurface, settingsSectionStyles];
+  static override styles: CSSResultGroup = [
+    tokens,
+    controls,
+    controlAtom,
+    statusStyles,
+    memberSettingsStyles,
+    popoverSurface,
+    settingsSectionStyles,
+  ];
 
   static override properties: PropertyDeclarations = {
     kind: { type: String },
@@ -279,7 +288,40 @@ export class DpkInternalUsmSettingsSection extends LitElement {
     const m = usmMessages(this.locale ?? 'ja');
     const state = context.state;
     if (this.kind === 'labels') return renderLabelOverview(m, context, presentLabelOverview(state));
-    if (this.kind === 'members') return renderMemberOverview(m, context, presentMemberOverview(state));
+    if (this.kind === 'members') {
+      const target = (id: string) => ({ type: 'member', id });
+      return renderMemberSettings({
+        testId: 'usm-members',
+        rows: presentMemberOverview(state).rows.map((row) => ({ ...row, count: row.storyCount })),
+        messages: {
+          nameLabel: m.memberNameLabel,
+          newButton: m.newMemberButton,
+          emptyTitle: m.noMembersTitle,
+          emptyBody: m.noMembersBody,
+          share: m.statusShare,
+          toneLabel: m.statusToneLabel,
+          toneName: m.toneName,
+          moveUpAria: m.moveUpAria,
+          moveDownAria: m.moveDownAria,
+          deleteAria: m.deleteMemberAria,
+        },
+        actions: {
+          add: () => addMember(m, context),
+          rename: (id, name) => {
+            context.dispatch({ type: 'SET_MEMBER_NAME', target: target(id), payload: { name } });
+          },
+          setTone: (id, tone) => {
+            context.dispatch({ type: 'SET_MEMBER_TONE', target: target(id), payload: { tone } });
+          },
+          reorder: (id, after) => {
+            context.dispatch({ type: 'REORDER_MEMBER', target: target(id), payload: { after } });
+          },
+          remove: (id) => {
+            context.dispatch({ type: 'DELETE_MEMBER', target: target(id), payload: {} });
+          },
+        },
+      });
+    }
     const iconMenu: IconMenu = {
       openFor: this.#openIcon,
       toggle: (statusId) => {

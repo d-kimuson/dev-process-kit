@@ -29,9 +29,10 @@ export type {
   TagMatch,
   TagState,
 } from './model';
-export { changeSummary, presentStats } from './present';
-export { constrainView, createViewport, expandedBounds, MAX_SCALE, MIN_SCALE } from './viewport';
+export { changeSummary } from './present';
+export { constrainView, createScrollCanvas, createViewport, expandedBounds, MAX_SCALE, MIN_SCALE } from './viewport';
 export type {
+  ScrollCanvasOptions,
   ViewState,
   ViewportAlign,
   ViewportBounds,
