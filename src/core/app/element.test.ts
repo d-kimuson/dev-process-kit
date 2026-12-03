@@ -946,6 +946,8 @@ describe('<dpk-page>', () => {
     const slot = page.renderRoot.querySelector<HTMLSlotElement>('.dpk-title-bar .dpk-header-slot slot[name="header"]');
     expect(slot).not.toBeNull();
     expect(slot?.assignedElements()).toEqual([link]);
+    // Placed in the pages column beside the sidebar, not above the sidebar.
+    expect(page.renderRoot.querySelector('.dpk-app-column > .dpk-title-bar')).not.toBeNull();
     // Not read as a board: the page's only board is still the template, and the
     // link is never offered in the sidebar or counted in its layout.
     expect(page.api.state.layout.map((entry) => entry.id)).toEqual(['only']);

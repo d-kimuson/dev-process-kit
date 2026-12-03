@@ -245,6 +245,7 @@ const pageStyles = css`
     display: flex;
     min-width: 0;
     min-height: 0;
+    overflow: hidden;
   }
 
   /*
@@ -647,7 +648,7 @@ const pageStyles = css`
     user-select: none;
   }
 
-  .dpk-app-body[data-resizing] > .dpk-app-pages {
+  .dpk-app-body[data-resizing] > .dpk-app-column {
     pointer-events: none;
   }
 
@@ -667,6 +668,26 @@ const pageStyles = css`
     .dpk-page-list-resizer {
       display: none;
     }
+  }
+
+  .dpk-app-column {
+    flex: 1 1 0%;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  .dpk-app-column > .dpk-title-bar {
+    flex: none;
+    padding: 6px calc(16px + var(--dpk-floating-menu-clearance, 0px)) 6px 16px;
+    border-bottom: 1px solid var(--dpk-rule);
+    background: var(--dpk-glass);
+  }
+
+  .dpk-app-column > .dpk-title-bar > .dpk-header-slot {
+    flex: 1 1 auto;
   }
 
   .dpk-app-pages {
@@ -1205,6 +1226,10 @@ export class AppElement extends ViewElement<AppState> {
     return this.#nav() !== 'none' && (this.api.state.layout.length > 0 || addable.length > 0);
   }
 
+  protected override get hasTitleBar(): boolean {
+    return false;
+  }
+
   protected override renderSurface(context: ViewRenderContext<AppState>): ViewRenderContext<AppState> {
     return context;
   }
@@ -1212,13 +1237,23 @@ export class AppElement extends ViewElement<AppState> {
   protected override renderRegions(context: ViewRenderContext<AppState>): ShellRegions {
     // The pages themselves and, unless the author asked for none, the sidebar of them.
     const expanded = this.#expanded();
+    const slotted = this.querySelector(':scope > [slot="header"]') !== null;
     const main = html`<div
       class="dpk-app-body"
       ?data-resizing=${expanded && this.#pageListWidth.dragging}
       style=${`--dpk-page-list-width: ${this.#pageListWidth.width}px`}
     >
       ${this.#renderPageColumn(context, expanded)}
-      <div class="dpk-app-pages" data-dpk-pick="content"><slot @slotchange=${() => this.#onPagesChange()}></slot></div>
+      <div class="dpk-app-column">
+        <div class="dpk-title-bar" data-dpk-pick="content" ?hidden=${!slotted}>
+          <div class="dpk-header-slot">
+            <slot name="header"></slot>
+          </div>
+        </div>
+        <div class="dpk-app-pages" data-dpk-pick="content">
+          <slot @slotchange=${() => this.#onPagesChange()}></slot>
+        </div>
+      </div>
     </div>`;
     return { main };
   }
