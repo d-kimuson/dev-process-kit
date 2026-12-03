@@ -208,7 +208,7 @@ describe('a view whose draft a host shares', () => {
     await settle(a);
 
     [...(await panel(a)).querySelectorAll('button')]
-      .find((button) => button.textContent?.trim() === 'Clear all')
+      .find((button) => button.textContent?.trim() === 'Clear comments')
       ?.click();
     await settle(a);
     const dialog = root(a).querySelector('dialog.dpk-confirm-dialog');

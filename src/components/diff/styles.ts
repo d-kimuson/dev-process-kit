@@ -106,13 +106,16 @@ export const diffStyles = [
     }
 
     .file {
-      overflow: hidden;
+      overflow: clip;
       border: 1px solid var(--dpk-rule);
       border-radius: var(--dpk-radius);
       background: var(--dpk-paper-raised);
     }
 
     .file-head {
+      position: sticky;
+      top: 0;
+      z-index: 2;
       display: flex;
       align-items: center;
       gap: 8px;

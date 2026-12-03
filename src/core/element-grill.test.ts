@@ -104,6 +104,7 @@ describe('questions on any template', () => {
     expect(element.notesOpen).toBe(true);
     expect(element.panelSection).toBe('questions');
     expect(review?.querySelector('.dpk-grill')).not.toBeNull();
+    expect(review?.querySelector('.dpk-grill-head')).toBeNull();
     expect(frameOf(element)?.shadowRoot?.querySelector('dpk-comment-panel')).toBeNull();
     expect(toggle(element, 'questions')?.getAttribute('aria-pressed')).toBe('true');
     expect(review?.querySelector('[data-question="retry"] .dpk-grill-heading')?.getAttribute('aria-expanded')).toBe(
@@ -270,5 +271,43 @@ describe('questions on any template', () => {
     expect(banner?.textContent).toContain(messages.grillError);
     expect(root(element).querySelector('.dpk-title-bar h1')?.textContent).toBe('Cancel orders');
     expect(toggle(element, 'questions')).toBeNull();
+  });
+
+  it('resets question answers and clears review comments independently within their own scopes', async () => {
+    const element = mount();
+    await settle(element);
+    expect(element.api.comment('page:plain', 'Keep this comment').ok).toBe(true);
+    toggle(element, 'questions')?.click();
+    await settle(element);
+    const resetBtn = () => questions(element)?.querySelector<HTMLButtonElement>('.dpk-grill-reset');
+    expect(resetBtn()?.disabled).toBe(true);
+    // Answer Q1.
+    questions(element)?.querySelector<HTMLInputElement>('[data-question="retry"] input[type="radio"]')?.click();
+    await settle(element);
+    expect(resetBtn()?.disabled).toBe(false);
+    expect(element.api.actions).toHaveLength(2);
+
+    // Resetting questions removes only the answer and leaves the review comment.
+    resetBtn()?.click();
+    await settle(element);
+    root(element).querySelector<HTMLButtonElement>('dialog.dpk-confirm-dialog button[value="confirm"]')?.click();
+    await settle(element);
+    expect(element.api.actions.map((action) => action.type)).toEqual(['comment']);
+    expect(resetBtn()?.disabled).toBe(true);
+
+    // Answer Q2, then clear comments from the review tab: the answer must remain.
+    questions(element)?.querySelector<HTMLInputElement>('[data-question="notify"] input[type="radio"]')?.click();
+    await settle(element);
+    expect(element.api.actions).toHaveLength(2);
+    toggle(element, 'comments')?.click();
+    await settle(element);
+    const panel = await shownCommentPanelOf(element);
+    const clearBtn = panel.querySelector<HTMLButtonElement>('footer .footer-actions button.dpk-btn--ghost');
+    expect(clearBtn?.disabled).toBe(false);
+    clearBtn?.click();
+    await settle(element);
+    root(element).querySelector<HTMLButtonElement>('dialog.dpk-confirm-dialog button[value="confirm"]')?.click();
+    await settle(element);
+    expect(element.api.actions.map((action) => action.type)).toEqual(['answer']);
   });
 });

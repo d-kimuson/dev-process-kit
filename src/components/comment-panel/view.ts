@@ -75,10 +75,10 @@ export const renderPanel = (
       <button
         class="dpk-btn dpk-btn--ghost"
         type="button"
-        ?disabled=${!vm.hasDraft}
+        ?disabled=${!vm.canClear}
         @click=${() => send({ kind: 'clear' })}
       >
-        ${m.clear}
+        ${vm.clearLabel}
       </button>
     </div>
     ${vm.flash ? html`<span class="flash" role="status">${vm.flash}</span>` : nothing}

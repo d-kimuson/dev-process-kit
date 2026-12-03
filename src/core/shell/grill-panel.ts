@@ -73,6 +73,7 @@ export type GrillRoundChoice = {
 
 export type GrillPanelViewModel = {
   readonly progress: string;
+  readonly hasAnswers: boolean;
   /** Empty without history: there is nothing to choose between. */
   readonly rounds: readonly GrillRoundChoice[];
   readonly view:
@@ -127,6 +128,7 @@ export const presentGrillPanel = (
   if (past !== undefined) {
     return {
       progress,
+      hasAnswers: counts.answered > 0,
       rounds,
       view: {
         kind: 'past',
@@ -151,6 +153,7 @@ export const presentGrillPanel = (
   const open = openQuestionOf(grill, state.open);
   return {
     progress,
+    hasAnswers: counts.answered > 0,
     rounds,
     view: {
       kind: 'current',
@@ -192,10 +195,6 @@ export const renderGrillPanel = (
   submitKey: string,
 ): TemplateResult => html`
   <div class="dpk-grill">
-    <header class="dpk-grill-head">
-      <h2>${m.grill}</h2>
-      <span class="dpk-grill-progress">${vm.progress}</span>
-    </header>
     ${
       vm.rounds.length === 0
         ? nothing

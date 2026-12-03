@@ -189,7 +189,7 @@ describe('<dpk-view-plain>', () => {
     expect(panel.querySelector('.item-target--link')).toBeNull();
   });
 
-  it('asks before clearing the whole draft, and clears only once the reader agrees', async () => {
+  it('asks before clearing review comments, and clears only once the reader agrees', async () => {
     const element = mount(base, diagram, 'en');
     await settle(element);
     element.api.comment('section:decision', '残る');
@@ -198,14 +198,14 @@ describe('<dpk-view-plain>', () => {
     const panel = await shownCommentPanelOf(element);
     const clickClear = async (): Promise<HTMLDialogElement | null> => {
       [...panel.querySelectorAll('button')]
-        .find((button) => button.textContent?.trim() === panelMessages('en').clear)
+        .find((button) => button.textContent?.trim() === panelMessages('en').clearComments)
         ?.click();
       await settle(element);
       return element.renderRoot.querySelector<HTMLDialogElement>('dialog.dpk-confirm-dialog');
     };
 
     const cancelled = await clickClear();
-    expect(cancelled?.textContent).toContain(coreMessages('en').clearBody);
+    expect(cancelled?.textContent).toContain(coreMessages('en').clearCommentsBody);
     cancelled?.querySelector<HTMLButtonElement>('button[value="cancel"]')?.click();
     await settle(element);
     expect(element.api.actions).toHaveLength(1);

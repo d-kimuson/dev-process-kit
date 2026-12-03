@@ -363,6 +363,12 @@ export class DraftController<S> {
     if (next.length !== this.#actions.length) this.#commit(next, { reach: 'any' });
   }
 
+  removeActions(ids: ReadonlySet<string>): void {
+    if (ids.size === 0) return;
+    const next = this.#actions.filter((action) => !ids.has(action.id));
+    if (next.length !== this.#actions.length) this.#commit(next, { reach: 'any' });
+  }
+
   clearActions(): void {
     this.prepareClear()();
   }
