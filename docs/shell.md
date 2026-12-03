@@ -17,6 +17,8 @@ A page inside `<dpk-app>` draws neither of them: the app owns the screen. Its ow
 
 Icon buttons name themselves with a tooltip and an `aria-label`. Everything in the floating menu has a keyboard path: Tab reaches each button, the shortcut above it works anywhere on the page, and Escape with the focus in the side panel closes the panel, the review included.
 
+Inactive panes, collapsed regions, and empty shell slots stay in the DOM with `hidden`; when inspecting a rendered page via DOM dumps or `textContent`, filter elements with `el.checkVisibility()` so hidden strings are not mistaken for visible copy.
+
 ## Sidebar width and folding
 
 The reader can resize the content sidebar by dragging the edge that faces the main column, or by focusing that edge and pressing the arrow keys (they move the edge; Shift for larger steps, Home / End for the narrowest and widest). Double-clicking the edge restores the content's default width. The width stays between 180px and 560px and is remembered per content for the whole app (`localStorage` key `dev-process-kit:sidebar-width:<content>`) unless `storage` is `off` or `memory`. A side with nothing in it has no edge and no button.
