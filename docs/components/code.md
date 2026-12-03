@@ -12,9 +12,9 @@ A syntax-highlighted code block with a filename bar and a copy button. Load `com
 
 ## Input and indentation
 
-Put the source inside a `<script type="text/plain">` child so HTML tags and `<` do not need escaping (the element observes mutations to it). If there is no `script[type="text/plain"]` child, the element reads its light-DOM text content; if that is empty or whitespace-only, it falls back to the `code` property/attribute.
+Put the source inside a `<script type="text/plain">` child so HTML tags and `<` do not need escaping (the element observes mutations to it). Without a `script[type="text/plain"]` child the element reads its own text. If the source (the script, or else the text) is empty or whitespace-only, it falls back to the `code` property/attribute.
 
-Before rendering and copying, the block removes one leading blank line, one trailing blank line, and the smallest indentation (spaces or tabs) shared by all non-empty lines. You can indent `<script type="text/plain">` to match the surrounding HTML without adding extra leading spaces to the rendered code.
+Before rendering and copying, the block removes all leading and trailing blank lines and the smallest indentation (spaces or tabs) shared by all non-empty lines. You can indent `<script type="text/plain">` to match the surrounding HTML without adding extra leading spaces to the rendered code.
 
 ## Attributes and properties
 

@@ -70,7 +70,7 @@ Text in `slot="main"` is set at reading sizes: body 16px, `h1` 30px, `h2` 24px, 
 
 Inside a page the app qualifies each of these with the page's name (`section:decision@notes`); write the bare form in the view's own markup.
 
-`sections[]` in the base data and `data-dpk-comment` in the DOM play different roles: `sections[]` **registers** each `section:<id>` as a valid comment target (listed in Review and checked for staleness), while `data-dpk-comment="section:<id>"` is only a click trigger that opens the composer for an already-declared section. Put `data-dpk-comment` on a dedicated trigger such as a `<button>` rather than on a container `<section>` (otherwise any click inside the section opens the composer); to mark a `<section>` itself for **Show**, Check Mode, or right-click comments without intercepting clicks, use `data-dpk-target="section:<id>"` — or wrap arbitrary prose in [`<dpk-commentable>`](../components/commentable.md) with `data-dpk-item` when you want right-click targets without listing them in `sections[]`.
+`sections[]` in the base data registers each `section:<id>` as a comment target, listed in Review and checked for staleness. `data-dpk-comment="section:<id>"` is only a click trigger that opens the composer, so put it on a `<button>`, not on the `<section>` (any click inside would open the composer). To mark the `<section>` itself for **Show**, Check Mode and right-click comments, use `data-dpk-target="section:<id>"`.
 
 A comment on a section that disappears from the base data, or on a board element that no longer exists, stays in the draft as **stale** instead of being dropped. Keep section and board ids stable across revisions so existing comments keep their targets.
 
