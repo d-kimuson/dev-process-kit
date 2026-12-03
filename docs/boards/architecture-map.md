@@ -66,6 +66,7 @@ Vendor icon sets come with attribution and trademark terms that belong to the pa
 
 ## Reading it
 
+- **Opening view** — embedded with chrome, the map opens at 100% positioned on the top-left corner of the topmost visible services/boundaries so an outlier far down the left never opens on empty space. As a page's content, `<dpk-page>` fits the whole map on open.
 - **Boundaries** toggles the boundary rectangles (they are decoration; the cards are the diagram).
 - Selecting a service highlights everything it links to, in either direction.
 - The boundary rectangle is recomputed from its members after every filter, so filtering to one boundary's tags shrinks the rectangle with it.
