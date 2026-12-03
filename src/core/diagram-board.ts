@@ -11,6 +11,8 @@ const EMPTY_STATE: DiagramBoardState = {};
 export type DiagramBoardSource = {
   readonly name: string;
   readonly label: string;
+  /** What the board is called when its author writes no `heading`; see `ViewDefinition.defaultLabel`. */
+  readonly defaultLabel?: string;
   /** Whether the app's add-page menu offers an empty page of this board. */
   readonly addable?: boolean;
   /** The diagram's own live comment targets, read fresh on every call. */
@@ -24,6 +26,7 @@ export const diagramBoardDefinition = (source: DiagramBoardSource): ViewDefiniti
     kind: 'board',
     name: source.name,
     label: source.label,
+    ...(source.defaultLabel === undefined ? {} : { defaultLabel: source.defaultLabel }),
     addable: source.addable ?? false,
     parseBase: () => EMPTY_STATE,
     emptyBase: () => EMPTY_STATE,

@@ -1489,13 +1489,31 @@ export class AppElement extends ViewElement<AppState> {
   /**
    * The fallback is never the content's name — the app's title for the first
    * page, an ordinal for the rest, since only the first can stand for the
-   * document.
+   * document. A page is named when its author named it: the `label` attribute,
+   * a board's `heading` (the content names itself), or the draft, which adds
+   * and renames a page by name.
    */
   #switcherLabel(entry: PageEntry, index: number, title: string): string {
-    const definition = this.#definitionOf(entry);
-    const isContentName = definition !== undefined && entry.label === definition.label;
-    if (!isContentName) return entry.label;
+    if (this.#namedByAuthor(entry)) return entry.label;
     return index === 0 ? title : appMessages(this.locale).pageFallback(index + 1);
+  }
+
+  /**
+   * Read from presence, not from a name compared against the content's: a board
+   * whose `heading` is written with the same string its page's `label` carries
+   * is named all the same.
+   */
+  #namedByAuthor(entry: PageEntry): boolean {
+    const page = this.#pageOf(entry.id);
+    // The draft added this page and named it; the app makes its element with that name.
+    if (page === undefined) return true;
+    // The reader renamed it: the page element still carries the name its markup gave it.
+    if (entry.label !== this.#labelOf(page)) return true;
+    if (page.getAttribute('label') !== null) return true;
+    // A board names itself through its `heading`, which the author writes on the
+    // content rather than on the page.
+    const definition = page.definition;
+    return definition.defaultLabel !== undefined && definition.label !== definition.defaultLabel;
   }
 
   /** A new page is a change of the draft; the switcher shows it at once. */

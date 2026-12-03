@@ -346,6 +346,7 @@ export abstract class BoardChromeBase<D, S extends SelectionRef = GraphSelection
     return diagramBoardDefinition({
       name: this.boardName(),
       label: this.boardLabel(),
+      defaultLabel: this.defaultHeading(),
       addable: this.boardAddable(),
       commentTargets: () => this.commentTargets,
       elementActionResults: () => this.elementActionResults,

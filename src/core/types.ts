@@ -96,6 +96,13 @@ export type ViewDefinition<S> = {
   /** Machine name, also exposed as `element.dataset.view`. */
   readonly name: string;
   readonly label: string;
+  /**
+   * The name the content falls back to when its author names none of its own
+   * (a board's `defaultHeading`). Unset when the content's name is not the
+   * author's to write; a page whose label is this name is unnamed to the app's
+   * sidebar, which draws the document's title or an ordinal instead.
+   */
+  readonly defaultLabel?: string;
 
   /** Defaults to `true`; set `false` when the page only makes sense pre-filled by an agent. The author can still write its HTML themselves. */
   readonly addable?: boolean;

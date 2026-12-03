@@ -37,8 +37,10 @@ const mountMarkup = async (markup: string): Promise<AppElement> => {
   const page = document.createElement('dpk-app');
   if (!(page instanceof AppElement)) throw new Error('not upgraded');
   page.storage = 'memory';
-  const parsed = new DOMParser().parseFromString(markup, 'text/html');
-  page.append(...Array.from(parsed.body.childNodes, (node) => node.cloneNode(true)));
+  // A fragment parsed in the app's context, not a document: a document beginning
+  // with a `<script>` puts it in `head`, and the app would miss its own base data.
+  const fragment = document.createRange().createContextualFragment(markup);
+  page.append(...Array.from(fragment.childNodes));
   document.body.append(page);
   await page.api.ready;
   await page.updateComplete;
@@ -555,7 +557,8 @@ describe('<dpk-page>', () => {
     const added = board('usm');
     expect(added.localName).toBe('dpk-view-usm');
     expect(pageOf('usm').hidden).toBe(false);
-    expect(shownPage(page)).toBe('Page 3');
+    // The draft named the page after the content it added, so the tab and the removal ask use that name.
+    expect(shownPage(page)).toBe('User Story Mapping');
   });
 
   it('hands the focus back to the “+” when the add popover closes from inside', async () => {
@@ -813,7 +816,7 @@ describe('<dpk-page>', () => {
     await settle();
     board('usm').api.comment('page:usm', 'scope first');
     await page.updateComplete;
-    removeButton(page, 'Remove page "Page 3"').click();
+    removeButton(page, 'Remove page "User Story Mapping"').click();
     await answerRemoval(page, 'confirm');
     await settle();
     expect(page.api.actions).toEqual([]);
@@ -947,7 +950,7 @@ describe('<dpk-page>', () => {
     expect(page.api.state.layout.map((entry) => entry.id)).toEqual(['only']);
   });
 
-  it('names a page without a label after the document, an added one by its ordinal, and never offers an excluded template', async () => {
+  it('names a page after the document or its ordinal until its author names it, and never offers an excluded template', async () => {
     const page = document.createElement('dpk-app');
     if (!(page instanceof AppElement)) throw new Error('not upgraded');
     page.storage = 'memory';
@@ -968,8 +971,42 @@ describe('<dpk-page>', () => {
     await page.updateComplete;
     expect(page.api.navigation).toMatchObject({ page: 'usm' });
     expect(popover(page)).toBeNull();
-    expect(tabLabels(page)).toEqual(['Checkout', 'Page 2']);
-    expect(shownPage(page)).toBe('Page 2');
+    // A page the draft added is named; the author named it when they picked its content.
+    expect(tabLabels(page)).toEqual(['Checkout', 'User Story Mapping']);
+    expect(shownPage(page)).toBe('User Story Mapping');
+  });
+
+  describe('names the pages of the sidebar', () => {
+    /** The document's title, the label a page was given, or the ordinal a nameless one falls back to. */
+    it('keeps a label that happens to be the content’s own name', async () => {
+      const page = await mountMarkup(`<script type="application/json">{"title":"Checkout"}</script>
+        <dpk-page name="only" label="Plain"><dpk-view-plain><script type="application/json">{"title":"Plain"}</script></dpk-view-plain></dpk-page>`);
+      expect(tabLabels(page)).toEqual(['Plain']);
+    });
+
+    it('falls back to the document title for a first page whose author named none', async () => {
+      const page = await mountMarkup(`<script type="application/json">{"title":"Checkout"}</script>
+        <dpk-page name="only"><dpk-view-plain><script type="application/json">{"title":"Plain"}</script></dpk-view-plain></dpk-page>`);
+      expect(tabLabels(page)).toEqual(['Checkout']);
+    });
+
+    it.each([
+      ['both, the same string', 'label="Process"', 'heading="Process"', 'Process'],
+      ['only the label', 'label="Process"', '', 'Process'],
+      ['only the heading', '', 'heading="Process"', 'Process'],
+    ])('names a board page after %s', async (_, pageAttributes, boardAttributes, expected) => {
+      const page = await mountMarkup(`<script type="application/json">{"title":"Doc"}</script>
+        <dpk-page name="first" label="First"><dpk-view-plain><script type="application/json">{"title":"First"}</script></dpk-view-plain></dpk-page>
+        <dpk-page name="board" ${pageAttributes}><dpk-board-example-mapping ${boardAttributes}></dpk-board-example-mapping></dpk-page>`);
+      expect(tabLabels(page)).toEqual(['First', expected]);
+    });
+
+    it('falls back to the ordinal for a page past the first whose author named none', async () => {
+      const page = await mountMarkup(`<script type="application/json">{"title":"Doc"}</script>
+        <dpk-page name="first" label="First"><dpk-view-plain><script type="application/json">{"title":"First"}</script></dpk-view-plain></dpk-page>
+        <dpk-page name="board"><dpk-board-example-mapping></dpk-board-example-mapping></dpk-page>`);
+      expect(tabLabels(page)).toEqual(['First', 'Page 2']);
+    });
   });
 
   describe('rename the page in place from its row', () => {
@@ -1022,6 +1059,23 @@ describe('<dpk-page>', () => {
       expect(page.renderRoot.querySelector('#dpk-page-list dpk-inline-edit')).toBeNull();
       // The focus stays on the row it renamed, not on the page body.
       expect(deepActiveElement()?.getAttribute('data-page')).toBe('after');
+    });
+
+    it('names the tab of a page whose markup named none after the reader renames it', async () => {
+      const page = await mountMarkup(`<script type="application/json">{"title":"Doc"}</script>
+        <dpk-page name="first" label="First"><dpk-view-plain><script type="application/json">{"title":"First"}</script></dpk-view-plain></dpk-page>
+        <dpk-page name="second"><dpk-view-plain><script type="application/json">{"title":"Second"}</script></dpk-view-plain></dpk-page>`);
+      expect(tabLabels(page)).toEqual(['First', 'Page 2']);
+      await expandSidebar(page);
+      await openRowMenu(page, 'second');
+      await chooseMenuItem(page, 'Rename');
+      const input = rowField(page, 'second');
+      input.value = 'Later';
+      input.dispatchEvent(new Event('input'));
+      input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, composed: true }));
+      await page.updateComplete;
+      // The page element still carries no `label` of its own: the draft's name is what the tab reads.
+      expect(tabLabels(page)).toEqual(['First', 'Later']);
     });
 
     it('opens the sidebar for a rename asked from the folded one', async () => {
