@@ -25,7 +25,7 @@ question (red)   — under its rule, in a separate area below the examples
 
 | Field                     | Required | Notes                                                                                                                                                                               |
 | ------------------------- | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `title`                   | no       | ページのヘッダーに表示される。既定は `Example Mapping`                                                                                                                              |
+| `title`                   | no       | 画面には描かれない（単体でも出ない）。レビューと brief でのマップ名（`page:example-mapping`）に使われる。既定は `Example Mapping`                                                   |
 | `stories[].id` / `name`   | yes      | 列の見出し。id は `[A-Za-z0-9_-]+` で全体一意                                                                                                                                       |
 | `rules[].id` / `name`     | yes      | `storyId` が必須（存在するストーリーを指すこと）                                                                                                                                    |
 | `examples[].id` / `name`  | yes      | `ruleId` が必須（存在するルールを指すこと）                                                                                                                                         |

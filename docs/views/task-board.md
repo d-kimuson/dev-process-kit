@@ -113,7 +113,7 @@ It is the view's own board, not a `<dpk-board-kanban>` element: the cards are th
 
 | Field                                                               | Required | Meaning                                                                                                                                                                     |
 | ------------------------------------------------------------------- | -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `title`                                                             | no       | The board. Defaults to `Task Context Board`.                                                                                                                                |
+| `title`                                                             | no       | Board title shown in the title bar outside `<dpk-app>` (not drawn inside an app). Defaults to `Task Context Board`.                                                         |
 | `status`                                                            | no       | The work as a whole: `working`, `waiting` (on the person), `blocked` or `done`. Shown in the bar above the board.                                                           |
 | `designs[]`                                                         | no       | The design docs, in the agent's order.                                                                                                                                      |
 | `designs[].id` / `.title`                                           | yes      | Stable id (what `todos[].design` refers to) and the doc's title.                                                                                                            |
@@ -176,7 +176,7 @@ Each doc is the kit's own card, titled in its head; its body uses the prose atom
 
 ## Questions never stop the work
 
-Ask a question with the assumption the agent goes ahead on. The person either approves it or writes what they expect instead; the agent then corrects course. Only a question the agent truly cannot get past is `blocking`: the view lists those first, as blockers. A blocker can still carry a recommendation to approve; without one, the person writes the answer.
+Ask a question with the assumption the agent goes ahead on. The person either approves it or writes what they expect instead; the agent then corrects course. Only a question the agent truly cannot get past is `blocking`: the view lists those first, as blockers. A blocker can still carry a recommendation to approve; without one, the person writes the answer. Use this view's `questions[]` for work-in-progress blockers and assumption approvals; use [`data-dpk-grill`](../questions.md) instead when you need multiple-choice options, `history` rounds, `Q` badges on cards, or questions shared across an app's pages.
 
 ## Action vocabulary
 

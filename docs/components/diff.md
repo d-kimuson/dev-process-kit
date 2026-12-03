@@ -33,7 +33,7 @@ Paste the output of `git diff` (or `git diff --staged`, `git show`, `git format-
 - Added, deleted, renamed and copied files, mode changes, binary files (`Binary files … differ`, `GIT binary patch`), quoted paths (`"a/\346\227\245.md"`) and `\ No newline at end of file` are understood. A binary file shows a note instead of lines.
 - A combined diff of a merge (`diff --cc`) is not supported. Text without any file diff, an unreadable hunk header, or a path that appears twice renders the reason instead of the files (`dataError`).
 
-Syntax colors are picked from the file extension, with the grammars of `dpk-code` (`docs/components/code-group.md`): JavaScript / TypeScript (`js`, `ts`, `tsx`, `mjs`, …), HTML / XML / SVG / Vue, CSS, JSON, shell (`sh`, `bash`, `zsh`) and Quint (`qnt`). Other files are shown uncolored.
+Syntax colors are picked from the file extension using the grammars of [`dpk-code`](code.md#languages). Other files are shown uncolored.
 
 ## Attributes and properties
 
@@ -89,7 +89,7 @@ Both cancelable events follow the acceptance protocol of every component: the ne
 
 ## Styling
 
-The element sits in the page's flow and grows with the diff; long lines wrap. Additions and deletions use `--dpk-green` and `--dpk-danger`, syntax colors the `--dpk-code-*` properties of `dpk-code`.
+The element sits in the page's flow and grows with the diff; long lines wrap. Additions and deletions use `--dpk-green` and `--dpk-danger`, syntax colors the `--dpk-code-*` properties of [`dpk-code`](code.md#styling).
 
 ## Slots
 

@@ -38,7 +38,7 @@ Any view can ask the reader questions — decisions you still need from them —
 
 Leave the block out until there is a question to ask. A malformed block renders an error banner; the base data keeps working regardless.
 
-On an [app with pages](page.md#questions), each page keeps its questions in a block of its own, and the app asks them all in one panel.
+On an [app with pages](page.md#questions), each page keeps its questions in a block of its own, and the app asks them all in one panel. On [`dpk-view-task-board`](views/task-board.md#questions-never-stop-the-work), use the view's own `questions[]` for work-in-progress blockers and assumption approvals, and use `data-dpk-grill` when you need multiple-choice options, `history` rounds, `Q` badges on items, or questions shared across pages.
 
 | Field         | Required | Meaning                                          |
 | ------------- | -------- | ------------------------------------------------ |

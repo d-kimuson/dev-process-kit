@@ -128,6 +128,16 @@ sidebar of pages follows document order.
 Give `dpk-app` the document's height as you would a view ([index.md](index.md#page-height)). The
 root element is `<dpk-app>`, not a view.
 
+### Titles and labels
+
+| Source                       | Where it appears                                                                                                                                       |
+| ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `<dpk-app>` base `title`     | Top of the expanded sidebar of pages (visually hidden `h1` while folded; omitted with `page-nav="none"`), and the document heading in the brief.       |
+| `<dpk-page label>`           | The page's row in the sidebar of pages, and the page list in the brief.                                                                                |
+| `<dpk-board-* heading>`      | Not drawn on the board; used as the page's default name in the sidebar, the target group in the review, and the accessible name under `chrome="none"`. |
+| `<dpk-view-*>` base `title`  | Not drawn inside `<dpk-app>`; drawn in the main column's title bar only when the view is used standalone outside `<dpk-app>` (never on `<dpk-plain>`). |
+| `<dpk-board-*>` base `title` | Never drawn on screen (even standalone); names the board's `page:<board>` target in the review and brief (only boards whose schema includes `title`).  |
+
 ## Targets
 
 Inside an app every target names its page after an `@`: `story:checkout.pay@scope`,
@@ -161,7 +171,7 @@ The hash names the page shown and keeps each page's position under its name:
 #page=domain&scope.activity=signup&domain.note=paid
 ```
 
-Any position of any page can be deep-linked.
+Any position of any page can be deep-linked, and `<a href="#page=x&x.screen=y">` or `data-dpk-navigate` links to another page or screen ([api.md](api.md#hash-links)).
 
 ## Draft actions
 

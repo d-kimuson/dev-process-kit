@@ -4,7 +4,7 @@ A formal model read three ways, from one JSON: the Bounded Contexts and the mode
 
 The Model pane is the port of a hand-built "Quint model" page: one column of model cards per BC on a pan/zoom canvas, the cross-model invariants in a band under them, and the actions in a drawer docked on the right. Hovering an action previews what it touches; clicking it locks that view. The source of truth stays the formal text the author slots into **Code**; the other two panes are the reader's view of it, and can only show what the JSON declares.
 
-It is a board: it carries a meaning model of its own and its own comment targets, it can be a page's content or sit inside a view, and its State-diagram pane draws another board (`dpk-board-state-diagram`, by tag). The Model pane is a canvas, so pan/zoom, `resetView()` and `--diagram-height` (default `640px`) apply there; the State-diagram and Code panes read as documents in the panel. The shared contract (data paths, `id` / `heading`, tags, comments, sizing): `docs/boards/index.md`.
+It is a board: it carries a meaning model of its own and its own comment targets, it can be a page's content or sit inside a view, and its State-diagram pane draws another board (`dpk-board-state-diagram`, by tag). The Model pane is a canvas, so pan/zoom and `--diagram-height` (default `640px`) apply there; the State-diagram and Code panes read as documents in the panel. The shared contract (data paths, `id` / `heading`, tags, comments, sizing): `docs/boards/index.md`.
 
 ```html
 <dpk-page name="lending" label="Lending model">
@@ -97,9 +97,9 @@ Each machine renders through `dpk-board-state-diagram` with `chrome="none"`. Its
 
 ### Code
 
-The pane is a slot, and the board draws nothing into it: put a child with `slot="code"` beside the JSON child and that is the Code pane. What to put there is the author's choice, and so is what the element means for the review.
+The pane is a slot, and the board draws nothing into it: put one or more children with `slot="code"` beside the JSON child and they become the Code pane, stacked vertically in DOM order. What to put there is the author's choice — for example, a `dpk-code` for the current source followed by a `dpk-diff` for a revision under review — and so is what each element means for the review.
 
-A source file, in `dpk-code` (it takes its text from a `script[type="text/plain"]` child or the `code` property):
+A source file, in [`dpk-code`](../components/code.md):
 
 ```html
 <dpk-code slot="code" language="quint" filename="lending.qnt">
@@ -127,7 +127,7 @@ A revision, in `dpk-diff` (`docs/components/diff.md`): its lines take comments a
 </dpk-diff>
 ```
 
-Load the entry that defines what you slot in (`components.js` for both of these). The whole pane stays one comment target.
+`boards.js` (and `index.js`) already registers `dpk-code` and `dpk-diff`; load the defining entry for any other custom element you slot in. The whole pane stays one comment target.
 
 If the board is a page's content, its slotted elements are still reported to the page from this board — their comment targets, their line comments and their suggested changes — because the page reads only the board's snapshot. Inside a view, the view's own scan finds them.
 

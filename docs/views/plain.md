@@ -21,16 +21,16 @@ The title, the floating menu, the review and the hand-off are the app's ([page.m
 }
 ```
 
-| Field        | Required | Meaning                                                   |
-| ------------ | -------- | --------------------------------------------------------- |
-| `title`      | no       | Title of the view. Defaults to `Plain`.                   |
-| `sections[]` | no       | `{ id, title }` — parts of your prose that take comments. |
+| Field        | Required | Meaning                                                                                                        |
+| ------------ | -------- | -------------------------------------------------------------------------------------------------------------- |
+| `title`      | no       | Shown in the title bar outside `<dpk-app>` (not drawn inside an app or on `<dpk-plain>`). Defaults to `Plain`. |
+| `sections[]` | no       | `{ id, title }` — parts of your prose that take comments.                                                      |
 
 Section ids follow the common id rule (letters, digits, `_`, `-`); a duplicate id or an unknown key is an error. A minimal document is `{}`.
 
 ## Main area
 
-Put anything in `slot="main"`. Load `components.js` alongside `views/plain.js` when it contains components or an embedded board (or use the all-in-one `index.js`):
+Put anything in `slot="main"`. Load `components.js` alongside `views/plain.js` when it contains components, or `boards.js` when it embeds a board (or use the all-in-one `index.js`):
 
 ```html
 <script type="module" src="https://cdn.jsdelivr.net/npm/dev-process-kit@<version>/dist/views/plain.js"></script>
@@ -69,6 +69,8 @@ Text in `slot="main"` is set at reading sizes: body 16px, `h1` 30px, `h2` 24px, 
 | `element:<board-id>/...` | A board's element comment icon (see `docs/boards/index.md`); needs a board `id` |
 
 Inside a page the app qualifies each of these with the page's name (`section:decision@notes`); write the bare form in the view's own markup.
+
+`sections[]` in the base data registers each `section:<id>` as a comment target, listed in Review and checked for staleness. `data-dpk-comment="section:<id>"` is only a click trigger that opens the composer, so put it on a `<button>`, not on the `<section>` (any click inside would open the composer). To mark the `<section>` itself for **Show**, Check Mode and right-click comments, use `data-dpk-target="section:<id>"`.
 
 A comment on a section that disappears from the base data, or on a board element that no longer exists, stays in the draft as **stale** instead of being dropped. Keep section and board ids stable across revisions so existing comments keep their targets.
 

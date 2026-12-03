@@ -34,16 +34,16 @@ A reader produces two kinds of thing here, and the review keeps them apart. Thei
 }
 ```
 
-| Field               | Required | Meaning                                                                              |
-| ------------------- | -------- | ------------------------------------------------------------------------------------ |
-| `title`             | no       | Deck title in the view. Defaults to `Slides`.                                        |
-| `slides[]`          | no       | The deck, in order.                                                                  |
-| `slides[].id`       | yes      | Stable id: comments, the URL hash and the slide body refer to it.                    |
-| `slides[].layout`   | no       | `title` (opens the deck), `section` (a chapter divider) or `content` (default).      |
-| `slides[].title`    | yes      | The slide heading; also its label in the outline and the review (`3. 仕組み`).       |
-| `slides[].subtitle` | no       | One line under the heading.                                                          |
-| `slides[].points`   | no       | Bullet points, as plain text.                                                        |
-| `slides[].notes`    | no       | What the presenter says over this slide. Never drawn on the slide; defaults to `''`. |
+| Field               | Required | Meaning                                                                                                |
+| ------------------- | -------- | ------------------------------------------------------------------------------------------------------ |
+| `title`             | no       | Deck title shown in the title bar outside `<dpk-app>` (not drawn inside an app). Defaults to `Slides`. |
+| `slides[]`          | no       | The deck, in order.                                                                                    |
+| `slides[].id`       | yes      | Stable id: comments, the URL hash and the slide body refer to it.                                      |
+| `slides[].layout`   | no       | `title` (opens the deck), `section` (a chapter divider) or `content` (default).                        |
+| `slides[].title`    | yes      | The slide heading; also its label in the outline and the review (`3. 仕組み`).                         |
+| `slides[].subtitle` | no       | One line under the heading.                                                                            |
+| `slides[].points`   | no       | Bullet points, as plain text.                                                                          |
+| `slides[].notes`    | no       | What the presenter says over this slide. Never drawn on the slide; defaults to `''`.                   |
 
 Slide ids follow the common id rule (letters, digits, `_`, `-`); a duplicate id, an unknown layout or an unknown key is an error. A minimal document is `{}`, which shows an empty deck. A deck written before `notes` existed parses exactly as it did: the field is optional and only ever adds text.
 
