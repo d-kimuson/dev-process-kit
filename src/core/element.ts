@@ -1409,7 +1409,11 @@ export abstract class ViewElement<S, Surface = ViewRenderContext<S>> extends Lit
           ${regions.main ?? nothing}
           <slot name="main"></slot>
           <section class="dpk-orphans" ?hidden=${this.#previewRouter.orphans === 0}>
-            <p class="dpk-label">previews without metadata</p>
+            ${
+              this.#previewRouter.orphans === 0
+                ? nothing
+                : html`<p class="dpk-label">${messages.previewsWithoutMetadata}</p>`
+            }
             <slot name="preview"></slot>
           </section>
         </div>
