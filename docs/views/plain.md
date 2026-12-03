@@ -30,7 +30,7 @@ Section ids follow the common id rule (letters, digits, `_`, `-`); a duplicate i
 
 ## Main area
 
-Put anything in `slot="main"`. Load `components.js` alongside `views/plain.js` when it contains components or an embedded board (or use the all-in-one `index.js`):
+Put anything in `slot="main"`. Load `components.js` alongside `views/plain.js` when it contains components, or `boards.js` when it embeds a board (or use the all-in-one `index.js`):
 
 ```html
 <script type="module" src="https://cdn.jsdelivr.net/npm/dev-process-kit@<version>/dist/views/plain.js"></script>
@@ -69,6 +69,8 @@ Text in `slot="main"` is set at reading sizes: body 16px, `h1` 30px, `h2` 24px, 
 | `element:<board-id>/...` | A board's element comment icon (see `docs/boards/index.md`); needs a board `id` |
 
 Inside a page the app qualifies each of these with the page's name (`section:decision@notes`); write the bare form in the view's own markup.
+
+`sections[]` in the base data and `data-dpk-comment` in the DOM play different roles: `sections[]` **registers** each `section:<id>` as a valid comment target (listed in Review and checked for staleness), while `data-dpk-comment="section:<id>"` is only a click trigger that opens the composer for an already-declared section. Put `data-dpk-comment` on a dedicated trigger such as a `<button>` rather than on a container `<section>` (otherwise any click inside the section opens the composer); to mark a `<section>` itself for **Show**, Check Mode, or right-click comments without intercepting clicks, use `data-dpk-target="section:<id>"` — or wrap arbitrary prose in [`<dpk-commentable>`](../components/commentable.md) with `data-dpk-item` when you want right-click targets without listing them in `sections[]`.
 
 A comment on a section that disappears from the base data, or on a board element that no longer exists, stays in the draft as **stale** instead of being dropped. Keep section and board ids stable across revisions so existing comments keep their targets.
 
