@@ -25,6 +25,17 @@ Navigation is the URL hash and is completely separate from draft actions: select
 - Inside a Claude Artifact all of this works within the page; only a deep link from outside does not reach it ([claude-artifact.md](claude-artifact.md)).
 - `data-dpk-navigate="step=next"` on any element inside the content element navigates on click; `data-dpk-comment="step:google-auth"` focuses the review composer for that target.
 
+### Hash links
+
+An `<a href="#...">` whose fragment contains `=` is followed as navigation (including under `hash="off"`, where the root handles plain left-clicks in memory; fragments without `=` such as `#heading` stay normal DOM anchors). Unlike `data-dpk-navigate`, an `<a href>` replaces the whole navigation rather than patching it, and the key shape depends on whether the view sits inside `<dpk-app>`:
+
+| Context                          | `<a href>` form                                             | `data-dpk-navigate` form                                                      |
+| -------------------------------- | ----------------------------------------------------------- | ----------------------------------------------------------------------------- |
+| Standalone view (no `<dpk-app>`) | `#view=app&screen=cart`, `#step=google-auth`, `#tab=list`   | `view=app&screen=cart`, `step=google-auth`                                    |
+| Inside `<dpk-app>`               | `#page=flow&flow.view=app&flow.screen=cart`, `#page=domain` | `view=app&screen=cart` (same page), `page=flow&flow.screen=cart` (cross-page) |
+
+Inside `<dpk-app>`, `<a href>` must carry `page=<name>` and prefix each page's own keys with `<name>.` (an unprefixed `#screen=cart` does not match a page's navigation). `data-dpk-navigate` inside a page automatically prefixes unprefixed keys with its own page and passes `page=` and `<other>.<key>=` through unchanged. From JavaScript, `el.api.hashFor(patch)` builds a canonical `#…` link preserving other keys.
+
 ## Element API
 
 Reach the facade with `element.api`, and wait for `element.api.ready` before the first read. A page's content answers it once the app has handed that page its part of the draft and the navigation it shows, so `comments`, `actions` and `navigation` are already the page's own (see [page.md](page.md#events)):

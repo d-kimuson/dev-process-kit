@@ -171,7 +171,7 @@ The hash names the page shown and keeps each page's position under its name:
 #page=domain&scope.activity=signup&domain.note=paid
 ```
 
-Any position of any page can be deep-linked.
+Any position of any page can be deep-linked, and `<a href="#page=x&x.screen=y">` or `data-dpk-navigate` links to another page or screen ([api.md](api.md#hash-links)).
 
 ## Draft actions
 
