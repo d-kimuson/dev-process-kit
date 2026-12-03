@@ -24,7 +24,7 @@ import type {
   ViewSnapshot,
 } from '../shell/contracts';
 import type { SettingsSwitches } from '../shell/settings-panel';
-import type { DraftAction, Navigation, ViewDefinition } from '../types';
+import type { ActionTarget, DraftAction, Navigation, ViewDefinition } from '../types';
 
 import { announcedEntryUrl } from '../../lib/announce';
 import { DismissController } from '../../lib/dom/dismiss';
@@ -44,7 +44,7 @@ import {
   pageOfMark,
   type PageHost,
 } from '../page/dom/host';
-import { PAGE_STATE_EVENT, isPageContentState, type PageContentState } from '../page/element';
+import { PAGE_STATE_EVENT, isPageContentState, type PageContentElement, type PageContentState } from '../page/element';
 import { pageGrill, refCandidates } from '../page/grill';
 import { PAGE_KEY, pageNavigation } from '../page/navigation';
 import { APP_WIDE_TARGET, isAppWide, splitPage } from '../page/page-target';
@@ -90,7 +90,7 @@ export type PageContent = {
  * this module's classes.
  */
 type PageElementLike = HTMLElement & {
-  readonly content: HTMLElement | null;
+  readonly content: PageContentElement | null;
   /** What the rail's element comment toggle drives for this page's content, if it has a mode of its own. */
   readonly elementCommentSurface?: ElementCommentSurface | null;
   readonly definition: AnyDefinition;
@@ -1478,6 +1478,18 @@ export class AppElement extends ViewElement<AppState> {
 
   #pageOf(id: string): PageElementLike | undefined {
     return this.#pages().find((element) => this.#nameOf(element) === id);
+  }
+
+  /**
+   * A page's content hides parts of its own (a tab, a settings section) and may
+   * not draw a target at all until it opens it, so the reveal cannot reach the
+   * target's element. The page shows it here first, the way a view on its own
+   * answers Show.
+   */
+  override showTarget(target: ActionTarget): void {
+    const scoped = splitPage(target);
+    if (scoped === null) return;
+    this.#pageOf(scoped.page)?.content?.showTarget?.(scoped.target);
   }
 
   #settingsContent(context: ViewRenderContext<AppState>): SettingsContent | null {

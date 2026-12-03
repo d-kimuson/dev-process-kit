@@ -1713,8 +1713,13 @@ export abstract class ViewElement<S, Surface = ViewRenderContext<S>> extends Lit
     }
   }
 
-  /** Runs after the template's `navigationFor` patch is applied, before the element is looked for. */
-  protected showTarget(_target: ActionTarget): void {}
+  /**
+   * Shows what the content hides of a target: a tab, a pane, a settings section.
+   * Runs after the template's `navigationFor` patch is applied and before the
+   * element is looked for, and the app calls it on the page's content, since a
+   * part the content does not draw has no element for the reveal to ask.
+   */
+  showTarget(_target: ActionTarget): void {}
 
   #renderHandoffDock(draftCount: number): TemplateResult | typeof nothing {
     const vm = this.#presentDock(draftCount, this.notesOpen || this.logOpen);

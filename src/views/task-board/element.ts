@@ -75,7 +75,7 @@ export class DpkViewTaskBoard extends ViewElement<TaskBoardState, TaskBoardSurfa
   }
 
   /** The board has no navigation: a change's target is brought forward by its tab, or by the todo filter. */
-  protected override showTarget(target: ActionTarget): void {
+  override showTarget(target: ActionTarget): void {
     switch (target.type) {
       case 'design':
         this.tab = 'designs';

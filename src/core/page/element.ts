@@ -14,7 +14,7 @@ import type { AnyDefinition } from '../app/definition';
 import type { ComponentSnapshot } from '../element-actions';
 import type { ElementCommentSurface } from '../element-comment/surface';
 import type { ViewApi } from '../shell/contracts';
-import type { ViewDefinition } from '../types';
+import type { ActionTarget, ViewDefinition } from '../types';
 
 import { hasRole, roleOf } from '../element-role';
 import { PAGE_STATE_EVENT } from '../events';
@@ -40,6 +40,8 @@ export type PageContentElement = HTMLElement & {
   readonly componentSnapshot?: ComponentSnapshot | null;
   readonly ready?: Promise<void>;
   readonly resetView?: () => void;
+  /** Shows what the content hides of a target (a tab, a pane, a settings section) before the reveal looks for it. */
+  showTarget?(target: ActionTarget): void;
   /** Absent until Lit upgrades the content. */
   requestUpdate?(): void;
 };
