@@ -97,9 +97,9 @@ Each machine renders through `dpk-board-state-diagram` with `chrome="none"`. Its
 
 ### Code
 
-The pane is a slot, and the board draws nothing into it: put a child with `slot="code"` beside the JSON child and that is the Code pane. What to put there is the author's choice, and so is what the element means for the review.
+The pane is a slot, and the board draws nothing into it: put one or more children with `slot="code"` beside the JSON child and they become the Code pane, stacked vertically in DOM order (`display: grid; gap: 10px`). What to put there is the author's choice — for example, a `dpk-code` for the current source followed by a `dpk-diff` for a revision under review — and so is what each element means for the review.
 
-A source file, in `dpk-code` (it takes its text from a `script[type="text/plain"]` child or the `code` property):
+A source file, in [`dpk-code`](../components/code.md):
 
 ```html
 <dpk-code slot="code" language="quint" filename="lending.qnt">
@@ -127,7 +127,7 @@ A revision, in `dpk-diff` (`docs/components/diff.md`): its lines take comments a
 </dpk-diff>
 ```
 
-Load the entry that defines what you slot in (`components.js` for both of these). The whole pane stays one comment target.
+`boards.js` (and `index.js`) already registers `dpk-code` and `dpk-diff`; load the defining entry for any other custom element you slot in. The whole pane stays one comment target.
 
 If the board is a page's content, its slotted elements are still reported to the page from this board — their comment targets, their line comments and their suggested changes — because the page reads only the board's snapshot. Inside a view, the view's own scan finds them.
 
