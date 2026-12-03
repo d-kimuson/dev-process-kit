@@ -22,13 +22,13 @@ Pass one object as the `data` property, or put it in a `script[type="application
 </dpk-code-group>
 ```
 
-| Field                 | Required | Meaning                                                                              |
-| --------------------- | -------- | ------------------------------------------------------------------------------------ |
-| `label`               | no       | The name in the block header. Defaults to a generic code label.                      |
-| `variants[]`          | yes      | One tab per variant. At least one.                                                   |
-| `variants[].label     | yes      | The tab label: `npm`, `Claude Code`, `お試し`. Unique within the group.              |
-| `variants[].language` | no       | `ts`, `html`, `css`, `json`, `sh`, `quint` or an alias; unknown languages are plain. |
-| `variants[].code`     | yes      | The code itself.                                                                     |
+| Field                 | Required | Meaning                                                                                |
+| --------------------- | -------- | -------------------------------------------------------------------------------------- |
+| `label`               | no       | The name in the block header. Defaults to a generic code label.                        |
+| `variants[]`          | yes      | One tab per variant. At least one.                                                     |
+| `variants[].label`    | yes      | The tab label: `npm`, `Claude Code`, `お試し`. Unique within the group.                |
+| `variants[].language` | no       | Any language accepted by [`dpk-code`](code.md#languages); unknown languages are plain. |
+| `variants[].code`     | yes      | The code itself.                                                                       |
 
 Unknown keys, a duplicate tab label and an empty `variants` list are errors: the element shows
 the message instead of a block.
@@ -36,8 +36,7 @@ the message instead of a block.
 ## Element API
 
 `dpk-code-group.data` is the parsed data object; set it to redraw. A
-`script[type="application/json"]` child is read when the element connects. The frame and token
-colours are the `dpk-code` styles; the active panel is `pre[role="tabpanel"]`, the tabs are
-`[role="tab"]`, and `--dpk-code-max-height` caps the block height. Token colours can be
-overridden per kind with `--dpk-code-<kind>` (comment / string / number / keyword / function /
-tag / attr / property / punct).
+`script[type="application/json"]` child is read when the element connects. The frame, height cap
+(`--dpk-code-max-height`), and token colours (`--dpk-code-<kind>`) are shared with
+[`dpk-code`](code.md#styling); the active panel is `pre[role="tabpanel"]` and the tabs are
+`[role="tab"]`.
