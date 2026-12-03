@@ -972,22 +972,23 @@ export abstract class ViewElement<S, Surface = ViewRenderContext<S>> extends Lit
     );
     if (ids.size === 0) return;
     const messages = coreMessages(this.locale);
+    const shared = this.controller.sync !== null;
     const dialog =
       section === 'comments'
         ? {
             title: messages.clearCommentsTitle,
-            body: messages.clearCommentsBody,
+            body: shared ? messages.clearSharedBody : messages.clearCommentsBody,
             confirmLabel: messages.clearCommentsOk,
           }
         : section === 'questions'
           ? {
               title: messages.clearQuestionsTitle,
-              body: messages.clearQuestionsBody,
+              body: shared ? messages.clearSharedBody : messages.clearQuestionsBody,
               confirmLabel: messages.clearQuestionsOk,
             }
           : {
               title: messages.clearChangesTitle,
-              body: messages.clearChangesBody,
+              body: shared ? messages.clearSharedBody : messages.clearChangesBody,
               confirmLabel: messages.clearChangesOk,
             };
     const confirmed = await this.#confirmDialog.ask({
