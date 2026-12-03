@@ -111,7 +111,8 @@ export const exampleMappingStyles = css`
     content: '';
     position: sticky;
     right: -4px;
-    flex: 0 0 36px;
+    /* The room after the last rule keeps the floating menu off it at the end of the scroll. */
+    flex: 0 0 calc(36px + var(--dpk-floating-menu-clearance, 0px));
     align-self: stretch;
     margin-left: -14px;
     background: linear-gradient(90deg, transparent, var(--dpk-paper-raised));

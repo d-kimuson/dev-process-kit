@@ -41,6 +41,14 @@ export const matrixStyles = css`
     display: grid;
     grid-template-columns: var(--dpk-matrix-row-head-width) repeat(var(--matrix-cols), var(--dpk-matrix-column-width));
   }
+  /*
+   * The floating menu floats over the page's right edge, so the grid scrolls its
+   * last column clear of it: a margin on the row's last cell widens the row, and
+   * the margin is room the scroll reaches rather than padding it drops.
+   */
+  .matrix-row > :last-child {
+    margin-inline-end: var(--dpk-floating-menu-clearance, 0px);
+  }
   .matrix-row + .matrix-row {
     border-top: 1px solid var(--dpk-rule);
   }

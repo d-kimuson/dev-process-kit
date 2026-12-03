@@ -8,8 +8,9 @@
  *
  * Drives the repo's `agent-browser` devDependency (headless, shared agent profile
  * per the browser-ops skill) and fails when a sample reports a page error,
- * renders the template error banner, or a navigation link it presses does not
- * take effect.
+ * renders the template error banner, a navigation link it presses does not
+ * take effect, or a surface that scrolls sideways cannot bring its last content
+ * out from under the floating menu.
  */
 import { execFileSync } from 'node:child_process';
 import * as v from 'valibot';
@@ -234,6 +235,89 @@ const pageOpenSchema = v.object({ opened: v.boolean() });
 
 type NavigationCheck = { readonly state: 'pass' | 'skip' | 'fail'; readonly detail: string };
 
+/** One surface that scrolls sideways, and where its last content ends at the end of that scroll. */
+type SurfaceCheck = {
+  readonly el: string;
+  readonly last: string;
+  /** Pixels between the last content's right edge and the menu's left edge: negative when covered. */
+  readonly room: number;
+};
+
+const clearanceSchema = v.union([
+  v.object({ skipped: v.literal(true) }),
+  v.object({
+    skipped: v.literal(false),
+    surfaces: v.array(v.object({ el: v.string(), last: v.string(), room: v.number() })),
+  }),
+]);
+
+/**
+ * The surfaces a sample scrolls sideways, each scrolled to its right end, with
+ * the room its last content keeps from the floating menu.
+ *
+ * A surface is any box the page gives `overflow-x: auto | scroll` that actually
+ * overflows, except a canvas viewport (`part="body canvas"`): a canvas is panned
+ * and zoomed rather than read to its end, and the panel around it draws its own
+ * room. A sample whose menu is docked anywhere but the right edge is skipped,
+ * since nothing there is covered in the first place.
+ */
+const MENU_CLEARANCE = `(() => { ${DEEP_ALL}
+  const host = document.querySelector('dpk-app, dpk-plain, dpk-page');
+  const clearance = host ? parseFloat(getComputedStyle(host).getPropertyValue('--dpk-floating-menu-clearance')) : 0;
+  const menu = deepAll('.dpk-floating-menu')[0];
+  if (!(clearance > 0) || menu === undefined) return JSON.stringify({ skipped: true });
+  const menuLeft = menu.getBoundingClientRect().left;
+  const name = (node) => String(node.className || node.localName).split(' ')[0];
+  const lastContent = (surface) => {
+    let last = null;
+    const walk = (node) => {
+      const rect = node === surface ? null : node.getBoundingClientRect();
+      if (rect && rect.width > 0 && rect.height > 0) last = node;
+      for (const child of node.children) walk(child);
+    };
+    walk(surface);
+    return last;
+  };
+  const surfaces = deepAll('*')
+    .filter((el) => {
+      if (!/^(auto|scroll)$/.test(getComputedStyle(el).overflowX)) return false;
+      if ((el.getAttribute('part') ?? '').split(/\\s+/).includes('canvas')) return false;
+      return el.scrollWidth > el.clientWidth + 2;
+    })
+    .map((el) => {
+      const from = el.scrollLeft;
+      el.scrollLeft = el.scrollWidth;
+      const last = lastContent(el);
+      const room = last === null ? Number.POSITIVE_INFINITY : menuLeft - last.getBoundingClientRect().right;
+      const surface = { el: name(el), last: last === null ? '' : name(last), room: Math.round(room) };
+      el.scrollLeft = from;
+      return surface;
+    });
+  return JSON.stringify({ skipped: false, surfaces });
+})()`;
+
+/**
+ * Checks that every surface the sample scrolls sideways can bring its last
+ * content clear of the floating menu at the width the samples are read at.
+ */
+const checkMenuClearance = (): NavigationCheck => {
+  const measured = evalJson(MENU_CLEARANCE, clearanceSchema);
+  if (measured === null) return { state: 'fail', detail: 'the scroll surfaces could not be read' };
+  if (measured.skipped) return { state: 'skip', detail: 'no menu on the right edge' };
+  const surfaces: readonly SurfaceCheck[] = measured.surfaces;
+  if (surfaces.length === 0) return { state: 'skip', detail: 'no surface scrolls sideways' };
+  const covered = surfaces.filter((surface) => surface.room < 8);
+  if (covered.length > 0) {
+    return {
+      state: 'fail',
+      detail: covered
+        .map((surface) => `${surface.el}: ${surface.last} ends ${surface.room}px from the menu`)
+        .join(', '),
+    };
+  }
+  return { state: 'pass', detail: surfaces.map((surface) => `${surface.el} ${surface.room}px`).join(', ') };
+};
+
 /**
  * Presses the first navigation link that is not the current one, and checks that
  * it became the current one.
@@ -300,6 +384,8 @@ for (const [sample, template, shape, list, open] of SAMPLES) {
     // A sample may carry its query, so one page can be checked in more than one state.
     const [file, query] = sample.split('?');
     ab('open', `${base}/${file}.html${query === undefined ? '' : `?${query}`}`);
+    // The width the samples are read at, and wide enough that a laptop's surfaces fit the menu far less.
+    ab('set', 'viewport', '1280', '800');
     errors = ab('errors').trim();
   } catch (error) {
     errors = String(error);
@@ -308,6 +394,11 @@ for (const [sample, template, shape, list, open] of SAMPLES) {
   const ok = state !== null && errors === '' && healthy(state, shape) && (list !== true || state.list);
   if (!ok) failed += 1;
   console.log(`${ok ? 'PASS' : 'FAIL'} ${sample}: errors=${JSON.stringify(errors)} state=${JSON.stringify(state)}`);
+  // Before the navigation check, which leaves the page on another tab.
+  const clearance = checkMenuClearance();
+  const clear = clearance.state !== 'fail';
+  if (!clear) failed += 1;
+  console.log(`${clear ? 'PASS' : 'FAIL'} ${sample} menu clearance (${clearance.state}): ${clearance.detail}`);
   const navigation = checkNavigation(open);
   const navigated = navigation.state !== 'fail';
   if (!navigated) failed += 1;
