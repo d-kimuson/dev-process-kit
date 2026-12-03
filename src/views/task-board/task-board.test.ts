@@ -905,6 +905,72 @@ describe('<dpk-view-task-board>', () => {
   });
 });
 
+describe('task-board reveal', () => {
+  const reveal = (element: DpkViewTaskBoard, ref: string): CustomEvent => {
+    const marked = query<HTMLElement>(element, `[data-dpk-target="${ref}"]`);
+    const request = new CustomEvent('dpk-reveal-target', {
+      bubbles: true,
+      composed: true,
+      cancelable: true,
+      detail: { ref },
+    });
+    marked.dispatchEvent(request);
+    return request;
+  };
+  const shownTab = (element: DpkViewTaskBoard): string | null =>
+    query(element, '[role="tab"][aria-selected="true"]').getAttribute('data-tab');
+
+  it('opens the Design Docs tab the revealed doc is drawn in, from another tab', async () => {
+    const element = mount();
+    await settle(element);
+    query<HTMLButtonElement>(element, '[data-tab="tasks"]').click();
+    await settle(element);
+    const request = reveal(element, 'design:paging');
+    await settle(element);
+    expect(request.defaultPrevented).toBe(true);
+    expect(shownTab(element)).toBe('designs');
+  });
+
+  it('opens the Questions tab on the question a reveal names', async () => {
+    const element = mount();
+    await settle(element);
+    const request = reveal(element, 'question:deadline');
+    await settle(element);
+    expect(request.defaultPrevented).toBe(true);
+    expect(shownTab(element)).toBe('questions');
+  });
+
+  it('opens the task board on the todo a reveal names, clearing the filter that hides it', async () => {
+    const element = mount();
+    await settle(element);
+    query<HTMLButtonElement>(element, '[data-filter="human"]').click();
+    await settle(element);
+    const request = reveal(element, 'todo:review');
+    await settle(element);
+    expect(request.defaultPrevented).toBe(true);
+    expect(shownTab(element)).toBe('tasks');
+    expect(query(element, '[data-filter="all"]').getAttribute('aria-pressed')).toBe('true');
+  });
+
+  it('leaves a target of its own page alone, for the page to show', async () => {
+    const element = mount();
+    await settle(element);
+    const marked = document.createElement('span');
+    marked.setAttribute('data-dpk-target', 'story:checkout');
+    query(element, '#board-panel-designs').append(marked);
+    const request = new CustomEvent('dpk-reveal-target', {
+      bubbles: true,
+      composed: true,
+      cancelable: true,
+      detail: { ref: 'story:checkout' },
+    });
+    marked.dispatchEvent(request);
+    await settle(element);
+    expect(request.defaultPrevented).toBe(false);
+    expect(shownTab(element)).toBe('designs');
+  });
+});
+
 describe('task-board change notices', () => {
   afterEach(() => {
     document.body.replaceChildren();
