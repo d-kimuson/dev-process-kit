@@ -189,21 +189,24 @@ const composerTargetOf = <S>(
 export const presentPanel = <S>(inputs: PanelInputs<S>, ui: PanelState): PanelViewModel => {
   const { definition, state, navigation, derivation } = inputs;
   const m = panelMessages(inputs.locale);
-  const current = definition.currentTarget?.(state, navigation) ?? null;
+  const section = inputs.section ?? 'all';
+  const composer = section !== 'changes';
   const attachment = ui.attachment;
-  const options = definition.commentTargets(state, navigation);
-  const pageWhole = pageTargetOf(definition, state, navigation, m);
-  const wholeTarget = definition.wholeTarget;
+  const pageWhole = composer ? pageTargetOf(definition, state, navigation, m) : { ref: '', label: '' };
+  const current = composer ? (definition.currentTarget?.(state, navigation) ?? null) : null;
+  const options = composer ? definition.commentTargets(state, navigation) : [];
+  const wholeTarget = composer ? definition.wholeTarget : undefined;
   const whole =
     wholeTarget === undefined ? null : (options.find((target) => target.value === targetRef(wholeTarget)) ?? null);
   const wholeResolved = whole === null ? null : { ref: whole.value, label: labelOf(whole) };
-  const toggle = toggleOf(wholeResolved, pageWhole, current, m);
-  const target = composerTargetOf({ definition, state, options, pageWhole }, attachment, {
-    whole: wholeResolved,
-    current,
-  });
+  const toggle = composer ? toggleOf(wholeResolved, pageWhole, current, m) : null;
+  const target = composer
+    ? composerTargetOf({ definition, state, options, pageWhole }, attachment, {
+        whole: wholeResolved,
+        current,
+      })
+    : pageWhole;
   const stale = new Map(derivation.stale.map((entry) => [entry.action.id, entry.reason]));
-  const section = inputs.section ?? 'all';
   const listed = derivation.actions.filter((action) => !isAnswerAction(action) || stale.has(action.id));
   const items = listed.map((action): PanelItem & { readonly kind: PanelGroup['kind'] } => {
     const description = definition.describe(action, state, derivation.base);

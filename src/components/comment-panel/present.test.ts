@@ -248,9 +248,18 @@ describe('panel presentation', () => {
       expect(vm.composer).toBe(true);
     });
     it('shows only the changes, without a composer, in the changes section', () => {
-      const vm = presentPanel({ ...withDraft, section: 'changes' }, initialPanelState());
+      let targetCalls = 0;
+      const instrumented = {
+        ...definition,
+        commentTargets: (...args: Parameters<typeof definition.commentTargets>) => {
+          targetCalls += 1;
+          return definition.commentTargets(...args);
+        },
+      };
+      const vm = presentPanel({ ...withDraft, definition: instrumented, section: 'changes' }, initialPanelState());
       expect(ids(vm)).toEqual([['changes', ['r']]]);
       expect(vm.composer).toBe(false);
+      expect(targetCalls).toBe(0);
     });
     it('shows only the review comments and the composer in the comments section', () => {
       const vm = presentPanel({ ...withDraft, section: 'comments' }, initialPanelState());
