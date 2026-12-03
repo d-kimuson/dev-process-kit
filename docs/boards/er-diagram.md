@@ -86,7 +86,7 @@ A constraint spanning more than one column together — a composite `UNIQUE` or 
 ]
 ```
 
-`kind` is `unique` \| `primary-key` \| `check` \| `exclude`. `unique` and `primary-key` take `columns` (at least one); `check` takes `expression`; `exclude` takes `elements` (each already reading `column WITH operator`) and an optional `using` (the index method, e.g. `gist`; omitted for the default `btree`). They render as a compact, monospace list under the column rows — `UNIQUE (tenant_id, email)`, `CHECK (amount > 0)`, `EXCLUDE USING gist (room WITH =, during WITH &&)` — and are reviewed through the table's own comment target, like `name`. They are read-only: there is no on-page editor for them yet.
+`kind` is `unique` \| `primary-key` \| `check` \| `exclude`. `unique` and `primary-key` take `columns` (at least one); `check` takes `expression`; `exclude` takes `elements` (each already reading `column WITH operator`) and an optional `using` (the index method, e.g. `gist`; omitted for the default `btree`). They render as a compact, monospace list under the column rows — `UNIQUE (tenant_id, email)`, `CHECK (amount > 0)`, `EXCLUDE USING gist (room WITH =, during WITH &&)` — and are reviewed through the table's own comment target, like `name`. They are read-only: there is no on-page editor for them yet. `exclude` has no `where` / predicate field (unknown keys are rejected); to note a partial-exclusion condition such as `WHERE (status = 'active')`, record the condition in a `check` constraint or in a relevant column's `description`.
 
 ## Annotating for questions (grill)
 
