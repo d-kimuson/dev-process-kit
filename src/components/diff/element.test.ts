@@ -9,6 +9,7 @@ import { parseTargetRef } from '../../core/target';
 import { DpkDiff } from './element';
 import { defineDiff } from './index';
 import { diffMessages } from './messages';
+import { diffStyles } from './styles';
 
 const m = diffMessages('en');
 
@@ -329,5 +330,11 @@ describe('dpk-diff', () => {
     await new Promise((resolve) => setTimeout(resolve, 0));
     await settle(element);
     expect(element.files.map((file) => file.path)).toEqual(['y']);
+  });
+
+  it('keeps each file header sticky while its body stays in view', () => {
+    const css = diffStyles.map((sheet) => sheet.cssText).join('\n');
+    expect(css).toMatch(/\.file\s*\{[^}]*overflow:\s*clip/);
+    expect(css).toMatch(/\.file-head\s*\{[^}]*position:\s*sticky[^}]*top:\s*0/);
   });
 });
