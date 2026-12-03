@@ -192,10 +192,6 @@ export const renderGrillPanel = (
   submitKey: string,
 ): TemplateResult => html`
   <div class="dpk-grill">
-    <header class="dpk-grill-head">
-      <h2>${m.grill}</h2>
-      <span class="dpk-grill-progress">${vm.progress}</span>
-    </header>
     ${
       vm.rounds.length === 0
         ? nothing

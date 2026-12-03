@@ -897,32 +897,6 @@ export const chromeStyles = [
       min-height: 0;
     }
 
-    .dpk-grill-head {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      padding: 14px 16px 12px;
-      border-bottom: 1px solid var(--dpk-rule);
-      background: var(--dpk-glass);
-      backdrop-filter: blur(12px);
-      box-shadow: 0 1px 0 var(--dpk-highlight) inset;
-    }
-
-    .dpk-grill-head h2 {
-      margin: 0;
-      font-size: 13.5px;
-      font-weight: 660;
-      letter-spacing: -0.015em;
-    }
-
-    .dpk-grill-progress {
-      font-family: var(--dpk-mono);
-      font-size: 11px;
-      font-variant-numeric: tabular-nums;
-      color: var(--dpk-ink-faint);
-    }
-
     .dpk-grill-rounds {
       flex-shrink: 0;
       padding: 10px 10px 0;

@@ -104,6 +104,7 @@ describe('questions on any template', () => {
     expect(element.notesOpen).toBe(true);
     expect(element.panelSection).toBe('questions');
     expect(review?.querySelector('.dpk-grill')).not.toBeNull();
+    expect(review?.querySelector('.dpk-grill-head')).toBeNull();
     expect(frameOf(element)?.shadowRoot?.querySelector('dpk-comment-panel')).toBeNull();
     expect(toggle(element, 'questions')?.getAttribute('aria-pressed')).toBe('true');
     expect(review?.querySelector('[data-question="retry"] .dpk-grill-heading')?.getAttribute('aria-expanded')).toBe(
