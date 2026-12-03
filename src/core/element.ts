@@ -449,6 +449,13 @@ export abstract class ViewElement<S, Surface = ViewRenderContext<S>> extends Lit
     return this.#draftHost.draft;
   }
   #navigation: Navigation = EMPTY_NAVIGATION;
+  #resolvedNav: {
+    readonly definition: ViewDefinition<S>;
+    readonly state: S;
+    readonly raw: Navigation;
+    readonly value: Navigation;
+  } | null = null;
+  protected isSyncingReview = false;
   /** The comment the review rail's composer is writing, and the words it is about. */
   #pendingComment: { readonly target: string; readonly quote: string | null } | null = null;
   readonly #listeners = new Set<(snapshot: ViewSnapshot<S>) => void>();
@@ -647,7 +654,14 @@ export abstract class ViewElement<S, Surface = ViewRenderContext<S>> extends Lit
     if (host === null) return;
     if (this.#reviewOpenPending) {
       this.#reviewOpenPending = false;
-      host.open(this.#reviewSection);
+      const section = this.#reviewSection;
+      if (this.#review !== null) this.#review.seen = `true:${section}`;
+      this.isSyncingReview = true;
+      try {
+        host.open(section);
+      } finally {
+        this.isSyncingReview = false;
+      }
     } else if (this.notesOpen) host.invalidate(this);
   }
 
@@ -680,7 +694,7 @@ export abstract class ViewElement<S, Surface = ViewRenderContext<S>> extends Lit
   /** The review's sections the panel lists: the comments, and the questions while the page asks any. */
   #reviewTabs(): readonly ReviewTab[] {
     const messages = coreMessages(this.locale);
-    const { commentCount } = this.reviewCounts(this.#renderContext());
+    const { commentCount } = this.#countReview(this.controller.actions);
     const counts = answerCounts(this.#grill, this.derivation.answers);
     return [
       { name: 'comments', label: messages.reviewComments, badge: countOf(commentCount) },
@@ -1522,11 +1536,15 @@ export abstract class ViewElement<S, Surface = ViewRenderContext<S>> extends Lit
 
   /** Changes, answers and comments all share one draft, so the menu tells them apart here. */
   protected reviewCounts(context: ViewRenderContext<S>): { changeCount: number; commentCount: number } {
-    const draftCount = context.actions.length;
-    const commentCount = context.actions.filter((action) => action.type === COMMENT_ACTION).length;
+    return this.#countReview(context.actions);
+  }
+
+  #countReview(actions: ViewRenderContext<S>['actions']): { changeCount: number; commentCount: number } {
+    const draftCount = actions.length;
+    const commentCount = actions.filter((action) => action.type === COMMENT_ACTION).length;
     // An answer is shown with its question, unless it no longer fits one.
     const stale = new Set(this.derivation.stale.map((entry) => entry.action.id));
-    const answerCount = context.actions.filter((action) => isAnswerAction(action) && !stale.has(action.id)).length;
+    const answerCount = actions.filter((action) => isAnswerAction(action) && !stale.has(action.id)).length;
     return { changeCount: draftCount - commentCount - answerCount, commentCount };
   }
 
@@ -1721,12 +1739,12 @@ export abstract class ViewElement<S, Surface = ViewRenderContext<S>> extends Lit
    * to go.
    */
   #canShowTarget(): (ref: string) => boolean {
-    const marked = markedTargetRefs(this);
+    let marked: ReadonlySet<string> | null = null;
     return (ref: string) => {
       const target = this.#canonicalTarget(ref);
-      return target.type === NODE_TARGET_TYPE
-        ? this.#elementOf(target, this.#markedRef(target)) !== null
-        : marked.has(this.#markedRef(target));
+      if (target.type === NODE_TARGET_TYPE) return this.#elementOf(target, this.#markedRef(target)) !== null;
+      marked ??= markedTargetRefs(this);
+      return marked.has(this.#markedRef(target));
     };
   }
 
@@ -2179,7 +2197,15 @@ export abstract class ViewElement<S, Surface = ViewRenderContext<S>> extends Lit
       this.#boardId === null ? this.#navigation : pageNavigation(host?.navigation() ?? EMPTY_NAVIGATION, this.#boardId);
     // A board may render once before its draft starts, as a template on its own does.
     if (!this.#controller) return raw;
-    return this.definition.resolveNavigation(this.derivation.state, raw);
+    const definition = this.definition;
+    const state = this.derivation.state;
+    const cached = this.#resolvedNav;
+    if (cached !== null && cached.definition === definition && cached.state === state && cached.raw === raw) {
+      return cached.value;
+    }
+    const value = definition.resolveNavigation(state, raw);
+    this.#resolvedNav = { definition, state, raw, value };
+    return value;
   }
 
   #initialize(): void {

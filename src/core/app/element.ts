@@ -744,6 +744,8 @@ export class AppElement extends ViewElement<AppState> {
   #askingIds = '';
   /** A render that changed nothing gives a page nothing. */
   #mirrored = new WeakMap<PageElementLike, readonly DraftAction[]>();
+  /** The host values last handed to each page, so unrelated app renders (such as toggling the side panel) do not re-render every page. */
+  readonly #pageSyncKey = new WeakMap<PageElementLike, string>();
   /** A page is given its part of the draft only after it has read its base. */
   readonly #ready = new WeakMap<PageElementLike, boolean>();
   readonly #catalogs = new Map<Locale, readonly AnyDefinition[]>();
@@ -778,6 +780,7 @@ export class AppElement extends ViewElement<AppState> {
     super(() => this.#pageRoot);
     // A page's panel opening or closing redraws the floating menu's gear.
     this.addEventListener(PANEL_CHANGE_EVENT, (event) => {
+      if (this.isSyncingReview) return;
       if (event.target instanceof Element && event.target.parentElement === this) this.requestUpdate();
     });
     new DismissController(this, {
@@ -1644,17 +1647,25 @@ export class AppElement extends ViewElement<AppState> {
     }
     const actions = this.controller.actions;
     const active = this.navigation[PAGE_KEY];
+    const sharedKey = `${this.dataset['theme'] ?? ''}|${this.locale}|${JSON.stringify(this.navigation)}`;
     let handed = false;
     for (const page of this.#pages()) {
       const id = this.#nameOf(page);
-      page.hidden = id !== active || !inLayout.has(id);
+      const hidden = id !== active || !inLayout.has(id);
+      page.hidden = hidden;
       if (!this.#isReady(page)) continue;
+      let changed = false;
       if (this.#mirrored.get(page) !== actions) {
         this.#mirrored.set(page, actions);
         page.controller.replaceActions(sliceOf(actions, id));
         handed = true;
+        changed = true;
       }
-      page.refreshContent();
+      const key = `${hidden ? '0' : '1'}|${sharedKey}`;
+      if (changed || this.#pageSyncKey.get(page) !== key) {
+        this.#pageSyncKey.set(page, key);
+        page.refreshContent();
+      }
       page.deliver();
     }
     // The settings read the page's state, which the page only takes in here,
