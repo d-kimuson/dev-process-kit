@@ -76,6 +76,8 @@ export type PanelViewModel = {
   readonly composer: boolean;
   readonly groups: readonly PanelGroup[];
   readonly hasDraft: boolean;
+  readonly canClear: boolean;
+  readonly clearLabel: string;
   readonly issues: readonly string[];
   readonly send: 'hidden' | 'disabled' | 'ready';
   readonly flash: string;
@@ -237,6 +239,11 @@ export const presentPanel = <S>(inputs: PanelInputs<S>, ui: PanelState): PanelVi
             : { kind: 'available' },
     };
   });
+  const groups = (['comments', 'changes'] as const)
+    .filter((kind) => section === 'all' || section === kind)
+    .map((kind) => ({ kind, items: items.filter((item) => item.kind === kind) }));
+  const canClear = section === 'all' ? derivation.actions.length > 0 : groups.some((group) => group.items.length > 0);
+  const clearLabel = section === 'comments' ? m.clearComments : section === 'changes' ? m.clearChanges : m.clear;
   return {
     body: ui.body,
     quote: ui.quote,
@@ -255,10 +262,10 @@ export const presentPanel = <S>(inputs: PanelInputs<S>, ui: PanelState): PanelVi
     canSubmit: ui.body.trim().length > 0,
     section,
     composer: section !== 'changes',
-    groups: (['comments', 'changes'] as const)
-      .filter((kind) => section === 'all' || section === kind)
-      .map((kind) => ({ kind, items: items.filter((item) => item.kind === kind) })),
+    groups,
     hasDraft: derivation.actions.length > 0,
+    canClear,
+    clearLabel,
     issues: inputs.issues.map((issue) => `${issue.path ? `${issue.path}: ` : ''}${issue.message}`),
     send:
       inputs.sendable !== true

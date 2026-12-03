@@ -955,24 +955,53 @@ export abstract class ViewElement<S, Surface = ViewRenderContext<S>> extends Lit
   }
 
   /**
-   * The review's Clear: everything the draft holds goes at once, and its
-   * history with it, so the reader is asked first. A shared draft loses other
-   * readers' changes too, and says so.
+   * Clears only the actions that belong to the section the reader asked to
+   * clear — review comments, recorded changes, or answers to the questions —
+   * after asking first.
    */
-  async #clearFromReview(): Promise<void> {
-    const clear = this.#boardId === null ? this.controller.prepareClear() : null;
+  async #clearSection(section: 'comments' | 'changes' | 'questions'): Promise<void> {
+    const stale = new Set(this.derivation.stale.map((entry) => entry.action.id));
+    const ids = new Set(
+      this.controller.actions
+        .filter((action) => {
+          if (section === 'comments') return action.type === COMMENT_ACTION;
+          if (section === 'questions') return isAnswerAction(action) && !stale.has(action.id);
+          return action.type !== COMMENT_ACTION && (!isAnswerAction(action) || stale.has(action.id));
+        })
+        .map((action) => action.id),
+    );
+    if (ids.size === 0) return;
     const messages = coreMessages(this.locale);
-    const shared = this.controller.sync !== null;
+    const dialog =
+      section === 'comments'
+        ? {
+            title: messages.clearCommentsTitle,
+            body: messages.clearCommentsBody,
+            confirmLabel: messages.clearCommentsOk,
+          }
+        : section === 'questions'
+          ? {
+              title: messages.clearQuestionsTitle,
+              body: messages.clearQuestionsBody,
+              confirmLabel: messages.clearQuestionsOk,
+            }
+          : {
+              title: messages.clearChangesTitle,
+              body: messages.clearChangesBody,
+              confirmLabel: messages.clearChangesOk,
+            };
     const confirmed = await this.#confirmDialog.ask({
-      title: shared ? messages.clearSharedTitle : messages.clearTitle,
-      body: shared ? messages.clearSharedBody : messages.clearBody,
-      confirmLabel: shared ? messages.clearSharedOk : messages.clearOk,
-      cancelLabel: shared ? messages.clearSharedCancel : messages.clearCancel,
+      ...dialog,
+      cancelLabel: messages.clearCancel,
       tone: 'danger',
     });
     if (!confirmed) return;
-    if (clear === null) this.clearActions();
-    else clear();
+    if (this.#boardId === null) {
+      this.controller.removeActions(ids);
+      return;
+    }
+    const host = this.#boardHost();
+    for (const id of ids) host?.removeAction(id);
   }
 
   /** On a board, clears the board's own part of the page's draft. */
@@ -1177,7 +1206,7 @@ export abstract class ViewElement<S, Surface = ViewRenderContext<S>> extends Lit
       .section=${section}
       .onDelete=${(id: string) => this.removeAction(id)}
       .onEditComment=${(id: string, body: string) => this.editComment(id, body)}
-      .onClear=${() => void this.#clearFromReview()}
+      .onClear=${() => void this.#clearSection(section)}
       .canShowTarget=${this.#canShowTarget()}
       .onShowTarget=${(ref: string) => void this.#showDraftTarget(ref)}
       .authorOf=${this.controller.sync === null ? undefined : (id: string) => this.controller.authorOf(id)?.name}
@@ -1529,14 +1558,24 @@ export abstract class ViewElement<S, Surface = ViewRenderContext<S>> extends Lit
       round: this.#grillRound,
     });
     const dock = this.#presentDock(draftCount, false);
-    return renderGrillPanel(
-      messages,
-      vm,
-      this.#grillPanelIntents,
-      dock ? html`<footer class="dpk-grill-footer">${this.#renderHandoffActions(dock)}</footer>` : nothing,
-      this.#roundSelect,
-      this.#textSubmit.label,
-    );
+    const resetButton =
+      vm.view.kind === 'current'
+        ? html`<button
+            class="dpk-btn dpk-btn--ghost dpk-grill-reset"
+            type="button"
+            ?disabled=${!vm.hasAnswers}
+            @click=${() => void this.#clearSection('questions')}
+          >
+            ${messages.grillReset}
+          </button>`
+        : nothing;
+    const footer =
+      dock || resetButton !== nothing
+        ? html`<footer class="dpk-grill-footer">
+            ${dock ? this.#renderHandoffActions(dock) : nothing} ${resetButton}
+          </footer>`
+        : nothing;
+    return renderGrillPanel(messages, vm, this.#grillPanelIntents, footer, this.#roundSelect, this.#textSubmit.label);
   }
 
   #openQuestion(questionId: string): void {
