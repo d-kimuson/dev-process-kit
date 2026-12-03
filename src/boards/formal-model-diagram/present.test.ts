@@ -442,3 +442,149 @@ describe('the toolbar and the other panes', () => {
     expect(presentStates({ ...data, machines: [] }, 'model', new Map())).toBeNull();
   });
 });
+
+describe('diff presentation', () => {
+  const before = {
+    module: 'lending',
+    bcs: [{ id: 'collection', label: '蔵書' }],
+    models: [
+      {
+        id: 'books',
+        bc: 'collection',
+        signature: 'BookId -> Book',
+        fields: [
+          { name: 'id', type: 'BookId', key: true },
+          { name: 'status', type: 'str' },
+        ],
+      },
+      {
+        id: 'legacy',
+        bc: 'collection',
+        signature: 'LegacyId -> Legacy',
+        fields: [{ name: 'id', type: 'LegacyId', key: true }],
+      },
+    ],
+    actions: [
+      {
+        id: 'lend',
+        summary: '古い貸出',
+        guards: [{ key: 'ok', field: 'books', at: 'books.status', label: '利用可能', expr: 'status == "ok"' }],
+        writes: [
+          { key: 'set', field: 'books', at: 'books.status', label: '貸出中にする' },
+          { key: 'legacyWrite', field: 'legacy', label: '旧記録' },
+        ],
+      },
+      {
+        id: 'drop',
+        summary: '廃止された操作',
+        writes: [{ key: 'rm', field: 'legacy', label: '消す' }],
+      },
+    ],
+    invariants: [
+      {
+        id: 'one-status',
+        scope: 'local' as const,
+        model: 'books',
+        title: '状態は 1 つ',
+        status: 'planned',
+        refs: ['books.status'],
+      },
+    ],
+  };
+
+  const after = {
+    module: 'lending',
+    bcs: [{ id: 'collection', label: '蔵書' }],
+    models: [
+      {
+        id: 'books',
+        bc: 'collection',
+        signature: 'BookId -> CatalogBook',
+        fields: [
+          { name: 'id', type: 'BookId', key: true },
+          { name: 'status', type: 'BookStatus' },
+          { name: 'isbn', type: 'str' },
+        ],
+      },
+    ],
+    actions: [
+      {
+        id: 'lend',
+        summary: '新しい貸出',
+        guards: [{ key: 'ok', field: 'books', at: 'books.status', label: '貸出可能', expr: 'status == Available' }],
+        writes: [{ key: 'set', field: 'books', at: 'books.status', label: '貸出中にする' }],
+      },
+    ],
+    invariants: [
+      {
+        id: 'one-status',
+        scope: 'local' as const,
+        model: 'books',
+        title: '本の状態は 1 つ',
+        status: 'verified',
+        refs: ['books.status'],
+      },
+    ],
+  };
+
+  const diffData = parseFormalModel({ before, after });
+
+  it('derives diff classes, symbols and previous values on cards, fields and invariants', () => {
+    const world = presentWorld(diffData, null, {
+      query: '',
+      tagFilter: { active: [], match: 'all' },
+      action: null,
+      erd: null,
+      locked: null,
+    });
+    const books = world.cards.find((card) => card.id === 'books');
+    expect(books).toMatchObject({
+      diff: 'changed',
+      hasDiff: true,
+      symbol: '~',
+      beforeSignature: 'BookId -> Book',
+    });
+    expect(books?.className).toContain('is-changed');
+    expect(books?.className).toContain('has-diff');
+    expect(books?.fields.map((field) => [field.name, field.diff, field.symbol, field.beforeType])).toEqual([
+      ['id', 'same', '', null],
+      ['status', 'changed', '~', 'str'],
+      ['isbn', 'added', '+', null],
+    ]);
+    expect(books?.invariants[0]).toMatchObject({
+      diff: 'changed',
+      symbol: '~',
+      beforeTitle: '状態は 1 つ',
+      beforeStatus: 'planned',
+    });
+
+    const legacy = world.cards.find((card) => card.id === 'legacy');
+    expect(legacy).toMatchObject({ diff: 'removed', hasDiff: true, symbol: '−' });
+    expect(legacy?.className).toContain('is-removed');
+  });
+
+  it('ignores removed steps when deriving a changed action, and keeps them for a removed action', () => {
+    const lend = diffData.actions.find((action) => action.id === 'lend')!;
+    const drop = diffData.actions.find((action) => action.id === 'drop')!;
+
+    expect(deriveAction(diffData, lend).access.map((entry) => entry.id)).toEqual(['books']);
+    expect(deriveAction(diffData, drop).access.map((entry) => entry.id)).toEqual(['legacy']);
+
+    const detail = presentActionDetail(deriveAction(diffData, lend), formalModelMessages('en'));
+    expect(detail).toMatchObject({ diff: 'changed', symbol: '~', beforeSummary: '古い貸出' });
+    expect(detail?.sections[0]?.steps[0]).toMatchObject({
+      diff: 'changed',
+      symbol: '~',
+      beforeLabel: '利用可能',
+      beforeExpr: 'status == "ok"',
+    });
+    expect(detail?.sections[1]?.steps.map((step) => [step.key, step.diff, step.symbol])).toEqual([
+      ['set', 'same', ''],
+      ['legacyWrite', 'removed', '−'],
+    ]);
+  });
+
+  it('excludes removed models from statelessModels', () => {
+    expect(statelessModels(diffData).map((model) => model.id)).toEqual(['books']);
+  });
+});

@@ -1,19 +1,31 @@
 export { DpkBoardFormalModelDiagram } from './element';
 export { formalModelMessages } from './messages';
 export type { FormalModelMessages } from './messages';
-export { EMPTY_FORMAL_MODEL, formalModelSchema, parseFormalModel } from './model';
+export {
+  EMPTY_FORMAL_MODEL,
+  formalModelDiffSchema,
+  formalModelSchema,
+  formalModelSnapshotSchema,
+  parseFormalModel,
+} from './model';
 export type {
   Action,
+  ActionBefore,
   Bc,
+  DiffStatus,
   Field,
+  FieldCore,
   FormalModelData,
   FormalModelSelection,
   Invariant,
+  InvariantCore,
   Machine,
   MachineState,
   MachineTransition,
   Model,
+  ModelBefore,
   Step,
+  StepCore,
   TypeDef,
 } from './model';
 export {

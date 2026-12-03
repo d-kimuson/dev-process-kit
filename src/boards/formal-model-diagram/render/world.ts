@@ -45,9 +45,15 @@ export const renderWorld = (
 >
   <div class="qc-bc-layer" ?hidden=${!props.frames}>
     ${view.frames.map(
-      (frame) => html`<div class="qc-bc" data-bc=${frame.id} style=${frame.style}>
+      (frame) => html`<div class=${frame.className} data-bc=${frame.id} data-status=${frame.diff} style=${frame.style}>
         <span class="qc-bc-label" data-dpk-target=${handlers.ref('bc', frame.id)}
-          ><b>BC:${frame.id}</b><span>${frame.label}</span></span
+          ><b>BC:${frame.id}</b><span>${frame.label}</span>${
+            frame.diff === 'same'
+              ? nothing
+              : html`<span class="qc-diff-badge is-${frame.diff}"
+                  ><span aria-hidden="true">${frame.symbol}</span>${m.diffLabel(frame.diff)}</span
+                >`
+          }</span
         >
       </div>`,
     )}
@@ -61,7 +67,7 @@ export const renderWorld = (
   </div>
   <div class="qc-cross-band" style=${view.bandStyle}>
     <span class="qc-cross-label">${m.crossInvariants(view.cross.length)}</span>
-    <div class="qc-cross-grid">${view.cross.map((invariant) => renderCross(invariant, handlers.ref))}</div>
+    <div class="qc-cross-grid">${view.cross.map((invariant) => renderCross(invariant, m, handlers.ref))}</div>
   </div>
 </div>`;
 
@@ -72,6 +78,7 @@ const renderCard = (card: CardView, m: FormalModelMessages, ref: CommentRef): Te
   data-erd="model:${card.id}"
   data-model=${card.id}
   data-bc=${card.bc}
+  data-status=${card.diff}
   data-dpk-target=${ref('model', card.id)}
   aria-pressed=${card.pressed ? 'true' : nothing}
   style=${card.style}
@@ -81,12 +88,25 @@ const renderCard = (card: CardView, m: FormalModelMessages, ref: CommentRef): Te
       ${modelIcon}
       <span class="qc-model-name" title=${card.id}>${card.name}</span>
       <span class="qc-model-jp">${card.label}</span>
+      ${
+        card.diff === 'same'
+          ? nothing
+          : html`<span class="qc-diff-badge is-${card.diff}"
+              ><span aria-hidden="true">${card.symbol}</span>${m.diffLabel(card.diff)}</span
+            >`
+      }
       <span class=${`qc-gw qc-head-gw${card.head ? ` is-${card.head}` : ''}`} data-gw=${card.id} aria-hidden="true"
         >${card.head ? accessLabel(card.head) : ''}</span
       >
     </div>
     <div class="qc-head-sub">
-      <span class="qc-sig" title=${card.signature}>${card.signature}</span>
+      <span class="qc-sig" title=${card.signature}
+        >${
+          card.beforeSignature === null
+            ? card.signature
+            : html`<del>${card.beforeSignature}</del> <ins>${card.signature}</ins>`
+        }</span
+      >
       ${
         card.variants === null
           ? nothing
@@ -140,17 +160,21 @@ const renderField = (field: FieldView, m: FormalModelMessages, ref: CommentRef):
       tabindex="0"
       data-erd="field:${field.id}"
       data-field-row=${field.id}
+      data-status=${field.diff}
       data-dpk-target=${ref('field', field.model, field.name)}
       aria-pressed=${field.pressed ? 'true' : nothing}
       title=${field.title}
     >
+      <span class="qc-field-mark" aria-hidden="true">${field.symbol}</span>
       <span class="qc-field-main"
         ><span class="qc-field-name">${field.name}</span
         >${field.key ? html`<span class="qc-tag qc-tag--key">${m.key}</span>` : nothing}${
           field.ref ? html`<span class="qc-tag qc-tag--ref" title="→ ${field.ref}">${m.refTag}</span>` : nothing
         }</span
       >
-      <span class="qc-field-type">${field.type}</span>
+      <span class="qc-field-type"
+        >${field.beforeType === null ? field.type : html`<del>${field.beforeType}</del> <ins>${field.type}</ins>`}</span
+      >
       <span class=${`qc-gw${field.mark ? ` is-${field.mark}` : ''}`} data-gw=${field.id} aria-hidden="true"
         >${field.mark ? accessLabel(field.mark) : ''}</span
       >
@@ -198,8 +222,22 @@ const renderSum = (sum: SumView): TemplateResult =>
 
 const renderStatus = (invariant: InvariantView): TemplateResult =>
   html`<span class="qc-status qc-status--${invariant.status}" title=${invariant.bound ?? nothing}
-    >${invariant.status}</span
+    >${
+      invariant.beforeStatus === null
+        ? invariant.status
+        : html`<del>${invariant.beforeStatus}</del> ${invariant.status}`
+    }</span
   >`;
+
+const renderInvTitle = (invariant: InvariantView): TemplateResult | string =>
+  invariant.beforeTitle === null
+    ? invariant.title
+    : html`<del>${invariant.beforeTitle}</del> <ins>${invariant.title}</ins>`;
+
+const renderInvExpr = (invariant: InvariantView): TemplateResult | string =>
+  invariant.beforeExpr === null
+    ? invariant.expr
+    : html`<del>${invariant.beforeExpr}</del> → <ins>${invariant.expr}</ins>`;
 
 const renderInvariant = (invariant: InvariantView, ref: CommentRef): TemplateResult => html`<div
   class=${invariant.className}
@@ -207,25 +245,41 @@ const renderInvariant = (invariant: InvariantView, ref: CommentRef): TemplateRes
   tabindex="0"
   data-erd="inv:${invariant.id}"
   data-inv=${invariant.id}
+  data-status=${invariant.diff}
   data-dpk-target=${ref('invariant', invariant.id)}
   aria-pressed=${invariant.pressed ? 'true' : nothing}
 >
-  <div class="qc-inv-top"><span class="qc-inv-title">${invariant.title}</span>${renderStatus(invariant)}</div>
-  <code class="qc-inv-expr qc-expr">${invariant.expr}</code>
+  <div class="qc-inv-top">
+    ${
+      invariant.diff === 'same'
+        ? nothing
+        : html`<span class="qc-diff-mark is-${invariant.diff}" aria-hidden="true">${invariant.symbol}</span>`
+    }<span class="qc-inv-title">${renderInvTitle(invariant)}</span>${renderStatus(invariant)}
+  </div>
+  <code class="qc-inv-expr qc-expr">${renderInvExpr(invariant)}</code>
 </div>`;
 
-const renderCross = (invariant: CrossView, ref: CommentRef): TemplateResult => html`<div
+const renderCross = (invariant: CrossView, m: FormalModelMessages, ref: CommentRef): TemplateResult => html`<div
   class=${invariant.className}
   role="button"
   tabindex="0"
   data-erd="inv:${invariant.id}"
   data-inv=${invariant.id}
+  data-status=${invariant.diff}
   data-dpk-target=${ref('invariant', invariant.id)}
   aria-pressed=${invariant.pressed ? 'true' : nothing}
   style=${invariant.style}
 >
-  <div class="qc-cross-id">${invIcon}<span>${invariant.id}</span>${renderStatus(invariant)}</div>
-  <div class="qc-cross-title">${invariant.title}</div>
-  <code class="qc-inv-expr qc-expr">${invariant.expr}</code>
+  <div class="qc-cross-id">
+    ${invIcon}<span>${invariant.id}</span>${
+      invariant.diff === 'same'
+        ? nothing
+        : html`<span class="qc-diff-badge is-${invariant.diff}"
+            ><span aria-hidden="true">${invariant.symbol}</span>${m.diffLabel(invariant.diff)}</span
+          >`
+    }${renderStatus(invariant)}
+  </div>
+  <div class="qc-cross-title">${renderInvTitle(invariant)}</div>
+  <code class="qc-inv-expr qc-expr">${renderInvExpr(invariant)}</code>
   <div class="qc-cross-refs">${invariant.refs.map((name) => html`<span class="qc-cross-ref">${name}</span>`)}</div>
 </div>`;

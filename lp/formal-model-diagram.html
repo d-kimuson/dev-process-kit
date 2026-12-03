@@ -838,6 +838,315 @@
           </dpk-diff>
         </dpk-board-formal-model-diagram>
       </dpk-page>
+
+      <dpk-page name="formal-model-diagram-diff" label="差分表示（改訂レビュー）">
+        <dpk-board-formal-model-diagram id="lending-model-diff" heading="貸出モデルの改訂差分">
+          <script type="application/json">
+            {
+              "before": {
+                "module": "lending",
+                "source": "models/lending.qnt",
+                "bcs": [
+                  { "id": "collection", "label": "蔵書と会員" },
+                  { "id": "circulation", "label": "貸出と予約" }
+                ],
+                "types": [
+                  { "name": "BookStatus", "variants": ["Available", "OnLoan", "Lost"] },
+                  { "name": "Fine", "variants": ["Unpaid({ amount: int, loanId: LoanId })", "Waived"] }
+                ],
+                "models": [
+                  {
+                    "id": "books",
+                    "bc": "collection",
+                    "label": "蔵書",
+                    "signature": "BookId -> Book",
+                    "tags": ["蔵書"],
+                    "fields": [
+                      { "name": "id", "type": "BookId", "key": true },
+                      { "name": "status", "type": "str" },
+                      { "name": "legacyCode", "type": "str" }
+                    ]
+                  },
+                  {
+                    "id": "members",
+                    "bc": "collection",
+                    "label": "会員",
+                    "signature": "MemberId -> Member",
+                    "tags": ["蔵書"],
+                    "fields": [
+                      { "name": "id", "type": "MemberId", "key": true },
+                      { "name": "activeLoans", "type": "Set[LoanId]" }
+                    ]
+                  },
+                  {
+                    "id": "loans",
+                    "bc": "circulation",
+                    "label": "貸出",
+                    "signature": "LoanId -> Loan",
+                    "tags": ["貸出"],
+                    "fields": [
+                      { "name": "id", "type": "LoanId", "key": true },
+                      { "name": "bookId", "type": "BookId", "ref": "books.id" },
+                      { "name": "memberId", "type": "MemberId", "ref": "members.id" },
+                      { "name": "dueOn", "type": "int" }
+                    ]
+                  },
+                  {
+                    "id": "paperSlips",
+                    "bc": "circulation",
+                    "label": "紙の貸出票（廃止）",
+                    "signature": "SlipId -> PaperSlip",
+                    "tags": ["貸出"],
+                    "fields": [
+                      { "name": "id", "type": "SlipId", "key": true },
+                      { "name": "loanId", "type": "LoanId", "ref": "loans.id" }
+                    ]
+                  }
+                ],
+                "invariants": [
+                  {
+                    "id": "one-status",
+                    "scope": "local",
+                    "model": "books",
+                    "title": "蔵書の状態は 1 つ",
+                    "status": "planned",
+                    "expr": "books.keys().forall(b => true)",
+                    "refs": ["books.status"]
+                  },
+                  {
+                    "id": "loan-book-exists",
+                    "scope": "cross",
+                    "title": "貸出中の本は蔵書に存在する",
+                    "status": "bounded",
+                    "bound": "12 steps",
+                    "expr": "loans.values().forall(l => l.bookId.in(books.keys()))",
+                    "refs": ["loans.bookId", "books.id"]
+                  },
+                  {
+                    "id": "slip-matches-loan",
+                    "scope": "cross",
+                    "title": "紙の貸出票は貸出記録と一致する",
+                    "status": "planned",
+                    "expr": "paperSlips.values().forall(s => s.loanId.in(loans.keys()))",
+                    "refs": ["paperSlips.loanId", "loans.id"]
+                  }
+                ],
+                "actions": [
+                  {
+                    "id": "lend",
+                    "params": "loanId: LoanId, bookId: BookId, memberId: MemberId",
+                    "summary": "本を貸し出す",
+                    "tags": ["貸出"],
+                    "guards": [
+                      {
+                        "key": "available",
+                        "field": "books",
+                        "at": "books.status",
+                        "label": "本が貸出可能である",
+                        "expr": "books.get(bookId).status == \"available\""
+                      },
+                      {
+                        "key": "limit",
+                        "field": "members",
+                        "at": "members.activeLoans",
+                        "label": "貸出上限 (3冊) 未満である",
+                        "expr": "members.get(memberId).activeLoans.size() < 3"
+                      }
+                    ],
+                    "writes": [
+                      { "key": "onLoan", "field": "books", "at": "books.status", "label": "貸出中にする" },
+                      { "key": "addLoan", "field": "loans", "label": "貸出記録を作る" },
+                      { "key": "issueSlip", "field": "paperSlips", "label": "紙の貸出票を発行する" }
+                    ]
+                  },
+                  {
+                    "id": "archiveSlip",
+                    "params": "slipId: SlipId",
+                    "summary": "紙の貸出票を破棄する",
+                    "tags": ["貸出"],
+                    "writes": [{ "key": "remove", "field": "paperSlips", "label": "貸出票を消す" }]
+                  }
+                ],
+                "machines": [
+                  {
+                    "id": "bookStatus",
+                    "name": "蔵書の状態",
+                    "model": "books",
+                    "derive": "books.get(bookId).status",
+                    "states": [
+                      { "id": "available", "name": "貸出可能", "kind": "initial" },
+                      { "id": "onLoan", "name": "貸出中" }
+                    ],
+                    "transitions": [{ "id": "lend", "from": "available", "to": "onLoan", "title": "貸し出す" }]
+                  }
+                ]
+              },
+              "after": {
+                "module": "lending",
+                "source": "models/lending.qnt",
+                "bcs": [
+                  { "id": "collection", "label": "蔵書と会員" },
+                  { "id": "circulation", "label": "貸出と予約" },
+                  { "id": "billing", "label": "延滞と精算" }
+                ],
+                "types": [
+                  { "name": "BookStatus", "variants": ["Available", "OnLoan", "OnHold", "Lost"] },
+                  { "name": "Fine", "variants": ["Unpaid({ amount: int, loanId: LoanId })", "Paid", "Waived"] }
+                ],
+                "models": [
+                  {
+                    "id": "books",
+                    "bc": "collection",
+                    "label": "蔵書",
+                    "signature": "BookId -> CatalogBook",
+                    "tags": ["蔵書"],
+                    "fields": [
+                      { "name": "id", "type": "BookId", "key": true },
+                      { "name": "status", "type": "BookStatus" },
+                      { "name": "isbn", "type": "ISBN" }
+                    ]
+                  },
+                  {
+                    "id": "members",
+                    "bc": "collection",
+                    "label": "会員",
+                    "signature": "MemberId -> Member",
+                    "tags": ["蔵書"],
+                    "fields": [
+                      { "name": "id", "type": "MemberId", "key": true },
+                      { "name": "activeLoans", "type": "Set[LoanId]" },
+                      { "name": "suspended", "type": "bool" }
+                    ]
+                  },
+                  {
+                    "id": "loans",
+                    "bc": "circulation",
+                    "label": "貸出",
+                    "signature": "LoanId -> Loan",
+                    "tags": ["貸出"],
+                    "fields": [
+                      { "name": "id", "type": "LoanId", "key": true },
+                      { "name": "bookId", "type": "BookId", "ref": "books.id" },
+                      { "name": "memberId", "type": "MemberId", "ref": "members.id" },
+                      { "name": "dueOn", "type": "Date" }
+                    ]
+                  },
+                  {
+                    "id": "fines",
+                    "bc": "billing",
+                    "label": "延滞料",
+                    "signature": "MemberId -> Fine",
+                    "tags": ["延滞"],
+                    "fields": [
+                      { "name": "memberId", "type": "MemberId", "key": true, "ref": "members.id" },
+                      { "name": "fine", "type": "Fine" }
+                    ]
+                  }
+                ],
+                "invariants": [
+                  {
+                    "id": "one-status",
+                    "scope": "local",
+                    "model": "books",
+                    "title": "蔵書は必ず 1 つの有効な状態を持つ",
+                    "status": "verified",
+                    "expr": "books.values().forall(b => b.status != Lost or b.isbn != \"\")",
+                    "refs": ["books.status"]
+                  },
+                  {
+                    "id": "loan-book-exists",
+                    "scope": "cross",
+                    "title": "貸出中の本は蔵書に存在する",
+                    "status": "verified",
+                    "expr": "loans.values().forall(l => l.bookId.in(books.keys()))",
+                    "refs": ["loans.bookId", "books.id"]
+                  },
+                  {
+                    "id": "no-loan-with-unpaid-fine",
+                    "scope": "cross",
+                    "title": "未払いの延滞料がある会員には貸し出さない",
+                    "status": "planned",
+                    "expr": "members.keys().forall(m => fines.get(m) != Unpaid(_) or not(members.get(m).suspended))",
+                    "refs": ["fines.fine", "members.suspended"]
+                  }
+                ],
+                "actions": [
+                  {
+                    "id": "lend",
+                    "params": "loanId: LoanId, bookId: BookId, memberId: MemberId, today: Date",
+                    "summary": "延滞のない会員へ本を貸し出す",
+                    "tags": ["貸出"],
+                    "guards": [
+                      {
+                        "key": "available",
+                        "field": "books",
+                        "at": "books.status",
+                        "label": "本が貸出可能である",
+                        "expr": "books.get(bookId).status == Available"
+                      },
+                      {
+                        "key": "limit",
+                        "field": "members",
+                        "at": "members.activeLoans",
+                        "label": "貸出上限 (5冊) 未満である",
+                        "expr": "members.get(memberId).activeLoans.size() < 5"
+                      },
+                      {
+                        "key": "noFine",
+                        "field": "fines",
+                        "at": "fines.fine",
+                        "label": "未払いの延滞料がない",
+                        "expr": "not(fines.has(memberId))"
+                      }
+                    ],
+                    "writes": [
+                      { "key": "onLoan", "field": "books", "at": "books.status", "label": "貸出中にする" },
+                      { "key": "addLoan", "field": "loans", "label": "貸出記録を作る" }
+                    ]
+                  },
+                  {
+                    "id": "settleFine",
+                    "params": "memberId: MemberId",
+                    "summary": "延滞料を精算する",
+                    "tags": ["延滞"],
+                    "guards": [
+                      { "key": "unpaid", "field": "fines", "at": "fines.fine", "label": "未払いの延滞料がある" }
+                    ],
+                    "writes": [
+                      { "key": "paid", "field": "fines", "at": "fines.fine", "label": "支払済みにする" },
+                      {
+                        "key": "unsuspend",
+                        "field": "members",
+                        "at": "members.suspended",
+                        "label": "利用停止を解除する"
+                      }
+                    ]
+                  }
+                ],
+                "machines": [
+                  {
+                    "id": "bookStatus",
+                    "name": "蔵書の状態",
+                    "model": "books",
+                    "derive": "books.get(bookId).status",
+                    "states": [
+                      { "id": "available", "name": "貸出可能", "kind": "initial" },
+                      { "id": "onLoan", "name": "貸出中" },
+                      { "id": "onHold", "name": "取置中" },
+                      { "id": "lost", "name": "紛失", "kind": "terminal" }
+                    ],
+                    "transitions": [
+                      { "id": "lend", "from": "available", "to": "onLoan", "title": "貸し出す" },
+                      { "id": "hold", "from": "available", "to": "onHold", "title": "取り置く" },
+                      { "id": "lose", "from": "onLoan", "to": "lost", "title": "紛失確定" }
+                    ]
+                  }
+                ]
+              }
+            }
+          </script>
+        </dpk-board-formal-model-diagram>
+      </dpk-page>
     </dpk-app>
   </body>
 </html>

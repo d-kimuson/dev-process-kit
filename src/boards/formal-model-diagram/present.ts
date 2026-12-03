@@ -1,7 +1,7 @@
 import { clamp } from 'es-toolkit/math';
 
 import type { FormalModelMessages } from './messages';
-import type { Action, Field, FormalModelData, Invariant, Machine, Model, Step, TypeDef } from './model';
+import type { Action, Bc, DiffStatus, Field, FormalModelData, Invariant, Machine, Model, Step, TypeDef } from './model';
 
 import { tagStateMatches, type TagState } from '../../core/board-model';
 
@@ -262,11 +262,21 @@ export type DerivedAction = {
 const kindOf = (read: boolean, write: boolean): AccessKind | null =>
   read && write ? 'rw' : write ? 'w' : read ? 'r' : null;
 
+export const diffSymbol = (diff: DiffStatus): string =>
+  diff === 'added' ? '+' : diff === 'removed' ? '−' : diff === 'changed' ? '~' : '';
+
+const diffClass = (diff: DiffStatus): string => (diff === 'same' ? '' : `is-${diff}`);
+
+const activeSteps = (action: Action, steps: readonly Step[]): readonly Step[] =>
+  action.diff === 'removed' ? steps : steps.filter((step) => step.diff !== 'removed');
+
 /** What an action touches: the models it reads and writes, and the invariants its writes can break. */
 export const deriveAction = (data: FormalModelData, action: Action): DerivedAction => {
   const modelOf = (anchor: string): string => anchor.split('.')[0] ?? anchor;
-  const writeFields = new Set(action.writes.map(anchorOf));
-  const readModels = new Set(action.guards.map((step) => modelOf(anchorOf(step))));
+  const guards = activeSteps(action, action.guards);
+  const writes = activeSteps(action, action.writes);
+  const writeFields = new Set(writes.map(anchorOf));
+  const readModels = new Set(guards.map((step) => modelOf(anchorOf(step))));
   const writeModels = new Set([...writeFields].map(modelOf));
   const touchedModels = new Set([...writeModels, ...readModels]);
   const access = data.models.flatMap((model): ActionAccess[] => {
@@ -286,8 +296,13 @@ export const deriveAction = (data: FormalModelData, action: Action): DerivedActi
     touchedModels,
     access,
     accessBcs: new Set(access.map((entry) => entry.bc)),
-    unchangedModels: data.models.map((model) => model.id).filter((id) => !touchedModels.has(id)),
-    affectedInvariants: data.invariants.filter((invariant) => invariant.refs.some(writeTouches)),
+    unchangedModels: data.models
+      .filter((model) => model.diff !== 'removed')
+      .map((model) => model.id)
+      .filter((id) => !touchedModels.has(id)),
+    affectedInvariants: data.invariants.filter(
+      (invariant) => (action.diff === 'removed' || invariant.diff !== 'removed') && invariant.refs.some(writeTouches),
+    ),
   };
 };
 
@@ -295,8 +310,8 @@ export type AnchorMark = { readonly kind: AccessKind; readonly guard: Step | nul
 
 /** Each anchor an action reads or writes, with the step that does it, for the R / W marks on the cards. */
 export const anchorMarks = (action: Action): ReadonlyMap<string, AnchorMark> => {
-  const guards = new Map(action.guards.map((step) => [anchorOf(step), step]));
-  const writes = new Map(action.writes.map((step) => [anchorOf(step), step]));
+  const guards = new Map(activeSteps(action, action.guards).map((step) => [anchorOf(step), step]));
+  const writes = new Map(activeSteps(action, action.writes).map((step) => [anchorOf(step), step]));
   const marks = new Map<string, AnchorMark>();
   for (const key of new Set([...guards.keys(), ...writes.keys()])) {
     const guard = guards.get(key) ?? null;
@@ -358,8 +373,8 @@ export const actionMatches = (action: Action, query: string): boolean =>
 
 /** The models no machine draws. */
 export const statelessModels = (data: FormalModelData): readonly Model[] => {
-  const owned = new Set(data.machines.map((machine) => machine.model));
-  return data.models.filter((model) => !owned.has(model.id));
+  const owned = new Set(data.machines.filter((machine) => machine.diff !== 'removed').map((machine) => machine.model));
+  return data.models.filter((model) => model.diff !== 'removed' && !owned.has(model.id));
 };
 
 export type MachineMeta = {
@@ -517,8 +532,11 @@ export type FieldView = {
   readonly model: string;
   readonly name: string;
   readonly type: string;
+  readonly beforeType: string | null;
   readonly key: boolean;
   readonly ref: string | null;
+  readonly diff: DiffStatus;
+  readonly symbol: string;
   readonly className: string;
   readonly title: string;
   readonly pressed: boolean;
@@ -529,9 +547,14 @@ export type FieldView = {
 export type InvariantView = {
   readonly id: string;
   readonly title: string;
+  readonly beforeTitle: string | null;
   readonly expr: string;
+  readonly beforeExpr: string | null;
   readonly status: string;
+  readonly beforeStatus: string | null;
   readonly bound: string | null;
+  readonly diff: DiffStatus;
+  readonly symbol: string;
   readonly className: string;
   readonly pressed: boolean;
 };
@@ -544,6 +567,10 @@ export type CardView = {
   readonly name: string;
   readonly label: string;
   readonly signature: string;
+  readonly beforeSignature: string | null;
+  readonly diff: DiffStatus;
+  readonly hasDiff: boolean;
+  readonly symbol: string;
   readonly className: string;
   readonly style: string;
   readonly pressed: boolean;
@@ -558,7 +585,14 @@ export type CardView = {
   readonly invariants: readonly InvariantView[];
 };
 
-export type FrameView = { readonly id: string; readonly label: string; readonly style: string };
+export type FrameView = {
+  readonly id: string;
+  readonly label: string;
+  readonly diff: Bc['diff'];
+  readonly symbol: string;
+  readonly className: string;
+  readonly style: string;
+};
 
 export type WorldView = {
   readonly frames: readonly FrameView[];
@@ -596,10 +630,14 @@ const presentField = (data: FormalModelData, model: Model, field: Field, ctx: Wo
     model: model.id,
     name: field.name,
     type: field.type,
+    beforeType: field.before !== null && field.before.type !== field.type ? field.before.type : null,
     key: field.key,
     ref: field.ref,
+    diff: field.diff,
+    symbol: diffSymbol(field.diff),
     className: classNames(
       'qc-field',
+      diffClass(field.diff),
       mark ? `is-${mark.kind}` : '',
       h.action === null && h.erd?.type === 'field' && h.erd.id === id ? 'is-field-active' : '',
       h.action === null && ctx.invRefs.has(id) ? 'is-inv-ref' : '',
@@ -615,6 +653,7 @@ const presentField = (data: FormalModelData, model: Model, field: Field, ctx: Wo
 const invariantClass = (base: string, invariant: Invariant, ctx: WorldContext): string =>
   classNames(
     base,
+    diffClass(invariant.diff),
     ctx.invHit.has(invariant.id) ? 'is-inv-hit' : '',
     ctx.h.action === null && ctx.h.erd?.type === 'inv' && ctx.h.erd.id === invariant.id ? 'is-active' : '',
     ctx.h.query !== '' && ctx.invSearch.get(invariant.id) === true ? 'is-search-hit' : '',
@@ -623,9 +662,15 @@ const invariantClass = (base: string, invariant: Invariant, ctx: WorldContext): 
 const presentInvariant = (invariant: Invariant, base: string, ctx: WorldContext): InvariantView => ({
   id: invariant.id,
   title: invariant.title,
+  beforeTitle: invariant.before !== null && invariant.before.title !== invariant.title ? invariant.before.title : null,
   expr: invariant.expr,
+  beforeExpr: invariant.before !== null && invariant.before.expr !== invariant.expr ? invariant.before.expr : null,
   status: invariant.status,
+  beforeStatus:
+    invariant.before !== null && invariant.before.status !== invariant.status ? invariant.before.status : null,
   bound: invariant.bound,
+  diff: invariant.diff,
+  symbol: diffSymbol(invariant.diff),
   className: invariantClass(base, invariant, ctx),
   pressed: isPressed(ctx.h.locked, 'inv', invariant.id),
 });
@@ -646,14 +691,22 @@ const presentCard = (data: FormalModelData, model: Model, layout: WorldLayout | 
   if (h.query !== '' && !searchOk) dim = Math.min(dim, 0.3);
   const shared = model.fields.filter((field) => field.variant === null);
   const sum = modelSum(data.types, model);
+  const hasDiff = model.diff !== 'same' || model.fields.some((field) => field.diff !== 'same');
   return {
     id: model.id,
     bc: model.bc,
     name: aggregateNameOf(model, model.id),
     label: model.label,
     signature: model.signature,
+    beforeSignature:
+      model.before !== null && model.before.signature !== model.signature ? model.before.signature : null,
+    diff: model.diff,
+    hasDiff,
+    symbol: diffSymbol(model.diff),
     className: classNames(
       'qc-card',
+      diffClass(model.diff),
+      hasDiff ? 'has-diff' : '',
       ctx.labelsOn && labelOk ? 'is-label-hit' : '',
       h.query !== '' && searchOk ? 'is-search-hit' : '',
       h.action?.touchedModels.has(model.id) === true ? 'is-related' : '',
@@ -706,6 +759,9 @@ export const presentWorld = (data: FormalModelData, layout: WorldLayout | null, 
       return {
         id: bc.id,
         label: bc.label,
+        diff: bc.diff,
+        symbol: diffSymbol(bc.diff),
+        className: classNames('qc-bc', diffClass(bc.diff)),
         style:
           rect === undefined
             ? 'left:0;top:0;width:0;height:0'
@@ -745,6 +801,8 @@ export type ActionView = {
   readonly params: readonly string[];
   readonly kind: string;
   readonly summary: string;
+  readonly diff: DiffStatus;
+  readonly symbol: string;
   readonly className: string;
   readonly locked: boolean;
   readonly hidden: boolean;
@@ -774,8 +832,11 @@ export const presentActions = (
       params: actionParams(action),
       kind: action.kind,
       summary: action.summary,
+      diff: action.diff,
+      symbol: diffSymbol(action.diff),
       className: classNames(
         'qc-action-item',
+        diffClass(action.diff),
         focus.size > 0 && !touchesFocus ? 'is-dimmed' : '',
         state.locked === null && state.hovered === action.id ? 'is-active' : '',
         locked ? 'is-locked' : '',
@@ -796,7 +857,17 @@ export const presentActions = (
   });
 };
 
-export type StepView = { readonly key: string; readonly label: string; readonly target: string; readonly expr: string };
+export type StepView = {
+  readonly key: string;
+  readonly label: string;
+  readonly beforeLabel: string | null;
+  readonly target: string;
+  readonly beforeTarget: string | null;
+  readonly expr: string;
+  readonly beforeExpr: string | null;
+  readonly diff: DiffStatus;
+  readonly symbol: string;
+};
 
 export type DetailSectionView = {
   readonly label: string;
@@ -810,12 +881,29 @@ export type ActionDetailView = {
   readonly params: readonly string[];
   readonly kind: string;
   readonly summary: string;
+  readonly beforeSummary: string | null;
+  readonly diff: DiffStatus;
+  readonly symbol: string;
   readonly meta: string;
   readonly sections: readonly DetailSectionView[];
 };
 
 const presentSteps = (steps: readonly Step[]): readonly StepView[] =>
-  steps.map((step) => ({ key: step.key, label: step.label, target: anchorOf(step), expr: step.expr }));
+  steps.map((step) => {
+    const target = anchorOf(step);
+    const prevTarget = step.before === null ? null : (step.before.at ?? step.before.field);
+    return {
+      key: step.key,
+      label: step.label,
+      beforeLabel: step.before !== null && step.before.label !== step.label ? step.before.label : null,
+      target,
+      beforeTarget: prevTarget !== null && prevTarget !== target ? prevTarget : null,
+      expr: step.expr,
+      beforeExpr: step.before !== null && step.before.expr !== step.expr ? step.before.expr : null,
+      diff: step.diff,
+      symbol: diffSymbol(step.diff),
+    };
+  });
 
 /** The open action's detail: what it reads and what it writes, and the models it leaves alone. */
 export const presentActionDetail = (derived: DerivedAction | null, m: FormalModelMessages): ActionDetailView | null => {
@@ -827,6 +915,9 @@ export const presentActionDetail = (derived: DerivedAction | null, m: FormalMode
     params: actionParams(action),
     kind: action.kind,
     summary: action.summary,
+    beforeSummary: action.before !== null && action.before.summary !== action.summary ? action.before.summary : null,
+    diff: action.diff,
+    symbol: diffSymbol(action.diff),
     meta: derived.unchangedModels.length > 0 ? m.unchangedList(derived.unchangedModels.join(', ')) : m.allUpdated,
     sections: [
       { label: m.readSection, tone: 'read', steps: presentSteps(action.guards) },
@@ -894,6 +985,8 @@ export type MachineView = {
   readonly model: string;
   readonly initial: readonly string[];
   readonly terminal: readonly string[];
+  readonly diff: DiffStatus;
+  readonly symbol: string;
 };
 
 export type StatesView = {
@@ -920,6 +1013,8 @@ export const presentStates = (
       nestedId: provider === null ? null : `${provider}__${machine.id}`,
       json: json.get(machine.id) ?? '',
       model: machine.model,
+      diff: machine.diff,
+      symbol: diffSymbol(machine.diff),
       ...machineMeta(machine),
     })),
     stateless: statelessModels(data).map((model) => ({ label: model.label, signature: model.signature })),

@@ -40,19 +40,31 @@ export type { EventStormingState } from './event-storming/index';
 export { DpkBoardExampleMapping, defineExampleMapping } from './example-mapping/index';
 export type { ExampleMappingState, MappingCard, MappingCardKind } from './example-mapping/index';
 export { DpkBoardFormalModelDiagram, defineFormalModelDiagram } from './formal-model-diagram/index';
-export { EMPTY_FORMAL_MODEL, formalModelSchema, parseFormalModel } from './formal-model-diagram/index';
+export {
+  EMPTY_FORMAL_MODEL,
+  formalModelDiffSchema,
+  formalModelSchema,
+  formalModelSnapshotSchema,
+  parseFormalModel,
+} from './formal-model-diagram/index';
 export type {
   Action,
+  ActionBefore,
   Bc,
+  DiffStatus,
   Field,
+  FieldCore,
   FormalModelData,
   FormalModelSelection,
   Invariant,
+  InvariantCore,
   Machine,
   MachineState,
   MachineTransition,
   Model,
+  ModelBefore,
   Step,
+  StepCore,
   TypeDef,
 } from './formal-model-diagram/index';
 export { DpkBoardKanban, defineKanban } from './kanban/index';

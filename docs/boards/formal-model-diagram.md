@@ -1,6 +1,6 @@
 # dpk-board-formal-model-diagram
 
-A formal model read three ways, from one JSON: the Bounded Contexts and the models (state variables) they own, the invariants over them, and the actions that read and write them (**Model**); the state machines drawn as transition diagrams (**State diagram**); and whatever the author puts there (**Code**, a slot the board leaves to the author). A segmented control at the right end of the control row switches between the panes and stays at the same place in all three.
+A formal model read three ways, from one JSON — with an optional **derived diff** between two model snapshots (`before` / `after`), just like `dpk-board-er-diagram`: the Bounded Contexts and the models (state variables) they own, the invariants over them, and the actions that read and write them (**Model**); the state machines drawn as transition diagrams (**State diagram**); and whatever the author puts there (**Code**, a slot the board leaves to the author). A segmented control at the right end of the control row switches between the panes and stays at the same place in all three.
 
 The Model pane is the port of a hand-built "Quint model" page: one column of model cards per BC on a pan/zoom canvas, the cross-model invariants in a band under them, and the actions in a drawer docked on the right. Hovering an action previews what it touches; clicking it locks that view. The source of truth stays the formal text the author slots into **Code**; the other two panes are the reader's view of it, and can only show what the JSON declares.
 
@@ -134,6 +134,42 @@ If the board is a page's content, its slotted elements are still reported to the
 ## Data
 
 The JSON child, or the `data` property with the parsed shape (`parseFormalModel` is exported from `boards.js`). It is validated strictly: an unknown key, a duplicate id or an anchor that does not resolve renders the reason instead of the board.
+
+Either pass a single model snapshot directly, or wrap two snapshots in `{ "before"?, "after" }` to show the diff between them:
+
+```json
+{
+  "before": {
+    "module": "lending",
+    "bcs": [{ "id": "collection", "label": "Books and members" }],
+    "models": [
+      {
+        "id": "books",
+        "bc": "collection",
+        "signature": "BookId -> Book",
+        "fields": [{ "name": "status", "type": "str" }]
+      }
+    ]
+  },
+  "after": {
+    "module": "lending",
+    "bcs": [{ "id": "collection", "label": "Books and members" }],
+    "models": [
+      {
+        "id": "books",
+        "bc": "collection",
+        "signature": "BookId -> Book",
+        "fields": [
+          { "name": "status", "type": "BookStatus" },
+          { "name": "isbn", "type": "str" }
+        ]
+      }
+    ]
+  }
+}
+```
+
+`before` is optional; without it (or with a plain snapshot), nothing is marked as changed. Each snapshot is validated on its own, so an anchor removed in `after` still validates in `before`. The diff is derived, never authored — BCs, models, fields, invariants, actions (including their guards and writes) and machines are matched by `id` / `name` / `key` and marked `+` added (green), `−` removed (red, dashed border and struck through) or `~` changed (amber, showing the previous value struck through next to the new one). Supplementary field `desc` is never diffed. When any diff is present, the Model pane's legend adds `+`, `−` and `~` beside `R`, `W` and `R·W`.
 
 The keys are the ones a hand-built model page already writes (`bcs`, `models`, `invariants`, `actions` with `guards` / `writes` and `at` anchors), so such a page's constants become this JSON by renaming, not by restructuring. An **anchor** is a model id (`books`) or a model field (`books.status`).
 

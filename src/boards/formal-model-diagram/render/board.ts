@@ -156,11 +156,20 @@ export const renderStates = (
   <div class="fm-machines">
     ${view.machines.map(
       (machine) => html`<section
-        class="fm-machine"
+        class=${machine.diff === 'same' ? 'fm-machine' : `fm-machine is-${machine.diff}`}
         data-machine=${machine.id}
+        data-status=${machine.diff}
         data-dpk-target=${ref('machine', machine.id)}
       >
-        <h3 class="fm-machine-name">${machine.name}</h3>
+        <h3 class="fm-machine-name">
+          <span>${machine.name}</span>${
+            machine.diff === 'same'
+              ? nothing
+              : html`<span class="qc-diff-badge is-${machine.diff}"
+                  ><span aria-hidden="true">${machine.symbol}</span>${m.diffLabel(machine.diff)}</span
+                >`
+          }
+        </h3>
         ${machine.derive === null ? nothing : html`<p class="fm-machine-derive">${machine.derive}</p>`}
         <dpk-board-state-diagram id=${machine.nestedId ?? nothing} chrome="none" heading=${machine.name}
           ><script type="application/json" .textContent=${machine.json}></script

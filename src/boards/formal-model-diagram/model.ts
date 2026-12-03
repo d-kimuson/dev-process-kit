@@ -105,7 +105,7 @@ const machineSchema = v.strictObject({
   transitions: v.optional(v.array(transitionSchema), []),
 });
 
-export const formalModelSchema = v.strictObject({
+export const formalModelSnapshotSchema = v.strictObject({
   module: text,
   source: v.optional(v.string()),
   bcs: v.pipe(v.array(v.strictObject({ id: entityIdSchema, label: v.optional(v.string(), '') })), v.minLength(1)),
@@ -121,9 +121,19 @@ export const formalModelSchema = v.strictObject({
   machines: v.optional(v.array(machineSchema), []),
 });
 
+export const formalModelDiffSchema = v.strictObject({
+  /** Omitted means "no diff": the baseline is `after` itself. */
+  before: v.optional(formalModelSnapshotSchema),
+  after: formalModelSnapshotSchema,
+});
+
+export const formalModelSchema = v.union([formalModelSnapshotSchema, formalModelDiffSchema]);
+
 /* -------------------------------------------------------------------- types */
 
-export type Field = {
+export type DiffStatus = 'same' | 'added' | 'removed' | 'changed';
+
+export type FieldCore = {
   readonly name: string;
   readonly type: string;
   readonly key: boolean;
@@ -132,6 +142,16 @@ export type Field = {
   readonly desc: string | null;
   /** The model variant this field belongs to, or `null` for a field every variant shares. */
   readonly variant: string | null;
+};
+
+export type Field = FieldCore & {
+  readonly diff: DiffStatus;
+  readonly before: FieldCore | null;
+};
+
+export type ModelBefore = {
+  readonly bc: string;
+  readonly signature: string;
 };
 
 export type Model = {
@@ -144,14 +164,28 @@ export type Model = {
   readonly fields: readonly Field[];
   /** The variant names of a sum-typed model, or `null` for a record. */
   readonly variants: readonly string[] | null;
+  readonly diff: DiffStatus;
+  readonly before: ModelBefore | null;
 };
 
-export type Step = {
+export type StepCore = {
   readonly key: string;
   readonly field: string;
   readonly at: string | null;
   readonly label: string;
   readonly expr: string;
+};
+
+export type Step = StepCore & {
+  readonly diff: DiffStatus;
+  readonly before: StepCore | null;
+};
+
+export type ActionBefore = {
+  readonly name: string;
+  readonly params: string;
+  readonly kind: string;
+  readonly summary: string;
 };
 
 export type Action = {
@@ -163,9 +197,11 @@ export type Action = {
   readonly tags: readonly string[];
   readonly guards: readonly Step[];
   readonly writes: readonly Step[];
+  readonly diff: DiffStatus;
+  readonly before: ActionBefore | null;
 };
 
-export type Invariant = {
+export type InvariantCore = {
   readonly id: string;
   readonly scope: 'local' | 'cross';
   readonly model: string | null;
@@ -175,6 +211,11 @@ export type Invariant = {
   readonly bound: string | null;
   readonly tags: readonly string[];
   readonly refs: readonly string[];
+};
+
+export type Invariant = InvariantCore & {
+  readonly diff: DiffStatus;
+  readonly before: InvariantCore | null;
 };
 
 export type TypeDef = { readonly name: string; readonly variants: readonly string[] };
@@ -207,9 +248,10 @@ export type Machine = {
   readonly derive: string | null;
   readonly states: readonly MachineState[];
   readonly transitions: readonly MachineTransition[];
+  readonly diff: DiffStatus;
 };
 
-export type Bc = { readonly id: string; readonly label: string };
+export type Bc = { readonly id: string; readonly label: string; readonly diff: 'same' | 'added' | 'removed' };
 
 export type FormalModelData = {
   readonly module: string;
@@ -221,6 +263,7 @@ export type FormalModelData = {
   readonly invariants: readonly Invariant[];
   readonly actions: readonly Action[];
   readonly machines: readonly Machine[];
+  readonly hasDiff: boolean;
 };
 
 export type FormalModelSelection = { readonly kind: 'action'; readonly id: string };
@@ -235,6 +278,7 @@ export const EMPTY_FORMAL_MODEL: FormalModelData = {
   invariants: [],
   actions: [],
   machines: [],
+  hasDiff: false,
 };
 
 /* ----------------------------------------------------------------- parsing */
@@ -247,7 +291,42 @@ const unique = (ids: readonly string[], what: string): void => {
   }
 };
 
-const checkAnchor = (anchor: string, models: ReadonlyMap<string, Model>, context: string): void => {
+type SnapshotModel = {
+  readonly id: string;
+  readonly bc: string;
+  readonly label: string;
+  readonly signature: string;
+  readonly tags: readonly string[];
+  readonly fields: readonly FieldCore[];
+  readonly variants: readonly string[] | null;
+};
+
+type SnapshotAction = {
+  readonly id: string;
+  readonly name: string;
+  readonly params: string;
+  readonly kind: string;
+  readonly summary: string;
+  readonly tags: readonly string[];
+  readonly guards: readonly StepCore[];
+  readonly writes: readonly StepCore[];
+};
+
+type SnapshotMachine = Omit<Machine, 'diff'>;
+
+type FormalModelSnapshot = {
+  readonly module: string;
+  readonly source: string | null;
+  readonly bcs: readonly { readonly id: string; readonly label: string }[];
+  readonly tags: readonly string[];
+  readonly types: readonly TypeDef[];
+  readonly models: readonly SnapshotModel[];
+  readonly invariants: readonly InvariantCore[];
+  readonly actions: readonly SnapshotAction[];
+  readonly machines: readonly SnapshotMachine[];
+};
+
+const checkAnchor = (anchor: string, models: ReadonlyMap<string, SnapshotModel>, context: string): void => {
   const [modelId = '', fieldName] = anchor.split('.');
   const model = models.get(modelId);
   if (model === undefined) throw new Error(`unknown model (in ${context}): ${modelId}`);
@@ -258,7 +337,7 @@ const checkAnchor = (anchor: string, models: ReadonlyMap<string, Model>, context
 
 type RawField = v.InferOutput<typeof fieldSchema>;
 
-const toField = (field: RawField, variant: string | null): Field => ({
+const toField = (field: RawField, variant: string | null): FieldCore => ({
   name: field.name,
   type: field.type,
   key: field.key,
@@ -268,7 +347,7 @@ const toField = (field: RawField, variant: string | null): Field => ({
   variant,
 });
 
-const toStep = (step: v.InferOutput<typeof stepSchema>): Step => ({
+const toStep = (step: v.InferOutput<typeof stepSchema>): StepCore => ({
   key: step.key,
   field: step.field,
   at: step.at ?? null,
@@ -276,8 +355,7 @@ const toStep = (step: v.InferOutput<typeof stepSchema>): Step => ({
   expr: step.expr,
 });
 
-export const parseFormalModel = (input: unknown): FormalModelData => {
-  const parsed = v.parse(formalModelSchema, input);
+const validateSnapshot = (parsed: v.InferOutput<typeof formalModelSnapshotSchema>): FormalModelSnapshot => {
   unique(
     parsed.bcs.map((bc) => bc.id),
     'bc',
@@ -300,7 +378,7 @@ export const parseFormalModel = (input: unknown): FormalModelData => {
   );
   const bcIds = new Set(parsed.bcs.map((bc) => bc.id));
 
-  const models = parsed.models.map((model): Model => {
+  const models = parsed.models.map((model): SnapshotModel => {
     if (!bcIds.has(model.bc)) throw new Error(`unknown bc (in model ${model.id}): ${model.bc}`);
     const fields = [
       ...model.fields.map((field) => toField(field, null)),
@@ -328,7 +406,7 @@ export const parseFormalModel = (input: unknown): FormalModelData => {
     }
   }
 
-  const actions = parsed.actions.map((action): Action => {
+  const actions = parsed.actions.map((action): SnapshotAction => {
     unique(
       [...action.guards, ...action.writes].map((step) => step.key),
       `step key (in action ${action.id})`,
@@ -349,7 +427,7 @@ export const parseFormalModel = (input: unknown): FormalModelData => {
     };
   });
 
-  const invariants = parsed.invariants.map((invariant): Invariant => {
+  const invariants = parsed.invariants.map((invariant): InvariantCore => {
     for (const ref of invariant.refs) checkAnchor(ref, byId, `invariant ${invariant.id}`);
     if (invariant.scope === 'local') {
       if (invariant.model === undefined) throw new Error(`a local invariant names its model: ${invariant.id}`);
@@ -368,7 +446,7 @@ export const parseFormalModel = (input: unknown): FormalModelData => {
     };
   });
 
-  const machines = parsed.machines.map((machine): Machine => {
+  const machines = parsed.machines.map((machine): SnapshotMachine => {
     if (!byId.has(machine.model)) throw new Error(`unknown model (in machine ${machine.id}): ${machine.model}`);
     unique(
       machine.states.map((state) => state.id),
@@ -423,4 +501,216 @@ export const parseFormalModel = (input: unknown): FormalModelData => {
     actions,
     machines,
   };
+};
+
+/* ------------------------------------------------------------------ diffing */
+
+const sameList = (a: readonly string[] | null, b: readonly string[] | null): boolean =>
+  a === b || (a !== null && b !== null && a.length === b.length && a.every((item, index) => item === b[index]));
+
+/** `desc` is supplementary text, never part of the diff (same as ERD's `description`). */
+const sameField = (a: FieldCore, b: FieldCore): boolean =>
+  a.type === b.type &&
+  a.key === b.key &&
+  a.ref === b.ref &&
+  a.variant === b.variant &&
+  sameList(a.variants, b.variants);
+
+const diffFields = (before: readonly FieldCore[], after: readonly FieldCore[]): readonly Field[] => {
+  const names = [...new Set([...before, ...after].map((field) => field.name))];
+  return names.flatMap((name): readonly Field[] => {
+    const oldField = before.find((field) => field.name === name);
+    const newField = after.find((field) => field.name === name);
+    if (!oldField && newField) return [{ ...newField, diff: 'added', before: null }];
+    if (oldField && !newField) return [{ ...oldField, diff: 'removed', before: null }];
+    if (!oldField || !newField) return [];
+    const changed = !sameField(oldField, newField);
+    return [{ ...newField, diff: changed ? 'changed' : 'same', before: changed ? oldField : null }];
+  });
+};
+
+const sameStep = (a: StepCore, b: StepCore): boolean =>
+  a.field === b.field && a.at === b.at && a.label === b.label && a.expr === b.expr;
+
+const diffSteps = (before: readonly StepCore[], after: readonly StepCore[]): readonly Step[] => {
+  const keys = [...new Set([...before, ...after].map((step) => step.key))];
+  return keys.flatMap((key): readonly Step[] => {
+    const oldStep = before.find((step) => step.key === key);
+    const newStep = after.find((step) => step.key === key);
+    if (!oldStep && newStep) return [{ ...newStep, diff: 'added', before: null }];
+    if (oldStep && !newStep) return [{ ...oldStep, diff: 'removed', before: null }];
+    if (!oldStep || !newStep) return [];
+    const changed = !sameStep(oldStep, newStep);
+    return [{ ...newStep, diff: changed ? 'changed' : 'same', before: changed ? oldStep : null }];
+  });
+};
+
+const sameInvariant = (a: InvariantCore, b: InvariantCore): boolean =>
+  a.scope === b.scope &&
+  a.model === b.model &&
+  a.title === b.title &&
+  a.expr === b.expr &&
+  a.status === b.status &&
+  a.bound === b.bound &&
+  sameList(a.refs, b.refs);
+
+const sameActionMeta = (a: SnapshotAction, b: SnapshotAction): boolean =>
+  a.name === b.name && a.params === b.params && a.kind === b.kind && a.summary === b.summary;
+
+const fromSingleSnapshot = (snapshot: FormalModelSnapshot): FormalModelData => ({
+  module: snapshot.module,
+  source: snapshot.source,
+  bcs: snapshot.bcs.map((bc) => ({ ...bc, diff: 'same' })),
+  tags: snapshot.tags,
+  types: snapshot.types,
+  models: snapshot.models.map((model) => ({
+    ...model,
+    fields: model.fields.map((field) => ({ ...field, diff: 'same', before: null })),
+    diff: 'same',
+    before: null,
+  })),
+  invariants: snapshot.invariants.map((invariant) => ({ ...invariant, diff: 'same', before: null })),
+  actions: snapshot.actions.map((action) => ({
+    ...action,
+    guards: action.guards.map((step) => ({ ...step, diff: 'same', before: null })),
+    writes: action.writes.map((step) => ({ ...step, diff: 'same', before: null })),
+    diff: 'same',
+    before: null,
+  })),
+  machines: snapshot.machines.map((machine) => ({ ...machine, diff: 'same' })),
+  hasDiff: false,
+});
+
+const diffSnapshots = (before: FormalModelSnapshot, after: FormalModelSnapshot): FormalModelData => {
+  const bcIds = [...new Set([...before.bcs, ...after.bcs].map((bc) => bc.id))];
+  const bcs = bcIds.flatMap((id): readonly Bc[] => {
+    const oldBc = before.bcs.find((bc) => bc.id === id);
+    const newBc = after.bcs.find((bc) => bc.id === id);
+    const source = newBc ?? oldBc;
+    if (!source) return [];
+    const diff = !oldBc ? 'added' : !newBc ? 'removed' : 'same';
+    return [{ id: source.id, label: source.label, diff }];
+  });
+
+  const typeNames = new Set(after.types.map((type) => type.name));
+  const types: readonly TypeDef[] = [...after.types, ...before.types.filter((type) => !typeNames.has(type.name))];
+
+  const modelIds = [...new Set([...before.models, ...after.models].map((model) => model.id))];
+  const models = modelIds.flatMap((id): readonly Model[] => {
+    const oldModel = before.models.find((model) => model.id === id);
+    const newModel = after.models.find((model) => model.id === id);
+    const source = newModel ?? oldModel;
+    if (!source) return [];
+    const fields = diffFields(oldModel?.fields ?? [], newModel?.fields ?? []);
+    const variants =
+      oldModel?.variants === null && newModel?.variants === null
+        ? null
+        : oldModel?.variants === undefined && newModel?.variants === null
+          ? null
+          : newModel?.variants === undefined && oldModel?.variants === null
+            ? null
+            : [...new Set([...(oldModel?.variants ?? []), ...(newModel?.variants ?? [])])];
+    if (!oldModel) return [{ ...source, fields, variants, diff: 'added', before: null }];
+    if (!newModel) return [{ ...source, fields, variants, diff: 'removed', before: null }];
+    const changed =
+      oldModel.bc !== newModel.bc ||
+      oldModel.signature !== newModel.signature ||
+      !sameList(oldModel.variants, newModel.variants) ||
+      fields.some((field) => field.diff !== 'same');
+    return [
+      {
+        ...newModel,
+        fields,
+        variants,
+        diff: changed ? 'changed' : 'same',
+        before: changed ? { bc: oldModel.bc, signature: oldModel.signature } : null,
+      },
+    ];
+  });
+
+  const invIds = [...new Set([...before.invariants, ...after.invariants].map((invariant) => invariant.id))];
+  const invariants = invIds.flatMap((id): readonly Invariant[] => {
+    const oldInv = before.invariants.find((invariant) => invariant.id === id);
+    const newInv = after.invariants.find((invariant) => invariant.id === id);
+    if (!oldInv && newInv) return [{ ...newInv, diff: 'added', before: null }];
+    if (oldInv && !newInv) return [{ ...oldInv, diff: 'removed', before: null }];
+    if (!oldInv || !newInv) return [];
+    const changed = !sameInvariant(oldInv, newInv);
+    return [{ ...newInv, diff: changed ? 'changed' : 'same', before: changed ? oldInv : null }];
+  });
+
+  const actionIds = [...new Set([...before.actions, ...after.actions].map((action) => action.id))];
+  const actions = actionIds.flatMap((id): readonly Action[] => {
+    const oldAction = before.actions.find((action) => action.id === id);
+    const newAction = after.actions.find((action) => action.id === id);
+    const source = newAction ?? oldAction;
+    if (!source) return [];
+    const guards = diffSteps(oldAction?.guards ?? [], newAction?.guards ?? []);
+    const writes = diffSteps(oldAction?.writes ?? [], newAction?.writes ?? []);
+    if (!oldAction) return [{ ...source, guards, writes, diff: 'added', before: null }];
+    if (!newAction) return [{ ...source, guards, writes, diff: 'removed', before: null }];
+    const changed =
+      !sameActionMeta(oldAction, newAction) ||
+      guards.some((step) => step.diff !== 'same') ||
+      writes.some((step) => step.diff !== 'same');
+    return [
+      {
+        ...newAction,
+        guards,
+        writes,
+        diff: changed ? 'changed' : 'same',
+        before: changed
+          ? { name: oldAction.name, params: oldAction.params, kind: oldAction.kind, summary: oldAction.summary }
+          : null,
+      },
+    ];
+  });
+
+  const machineIds = [...new Set([...before.machines, ...after.machines].map((machine) => machine.id))];
+  const machines = machineIds.flatMap((id): readonly Machine[] => {
+    const oldMachine = before.machines.find((machine) => machine.id === id);
+    const newMachine = after.machines.find((machine) => machine.id === id);
+    if (!oldMachine && newMachine) return [{ ...newMachine, diff: 'added' }];
+    if (oldMachine && !newMachine) return [{ ...oldMachine, diff: 'removed' }];
+    if (!oldMachine || !newMachine) return [];
+    const changed = JSON.stringify(oldMachine) !== JSON.stringify(newMachine);
+    return [{ ...newMachine, diff: changed ? 'changed' : 'same' }];
+  });
+
+  const hasDiff =
+    bcs.some((bc) => bc.diff !== 'same') ||
+    models.some((model) => model.diff !== 'same') ||
+    invariants.some((invariant) => invariant.diff !== 'same') ||
+    actions.some((action) => action.diff !== 'same') ||
+    machines.some((machine) => machine.diff !== 'same');
+
+  return {
+    module: after.module,
+    source: after.source,
+    bcs,
+    tags: [...new Set([...after.tags, ...before.tags])],
+    types,
+    models,
+    invariants,
+    actions,
+    machines,
+    hasDiff,
+  };
+};
+
+const isDiffInput = (input: unknown): boolean =>
+  typeof input === 'object' && input !== null && ('after' in input || 'before' in input);
+
+/**
+ * Parses either a single snapshot or a `{ before?, after }` diff envelope.
+ * The diff is derived, never authored, so red/green cannot disagree with the data.
+ */
+export const parseFormalModel = (input: unknown): FormalModelData => {
+  if (isDiffInput(input)) {
+    const parsed = v.parse(formalModelDiffSchema, input);
+    const after = validateSnapshot(parsed.after);
+    if (parsed.before === undefined) return fromSingleSnapshot(after);
+    return diffSnapshots(validateSnapshot(parsed.before), after);
+  }
+  return fromSingleSnapshot(validateSnapshot(v.parse(formalModelSnapshotSchema, input)));
 };

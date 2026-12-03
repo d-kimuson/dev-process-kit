@@ -290,6 +290,18 @@ describe('lp pages', () => {
     expect(/<script type="text\/x-diff">([\s\S]*?)<\/script>/.exec(html)?.[1] ?? '').toContain(`b/${model.source}`);
     // Every action reads or writes something, so picking it marks the cards.
     for (const action of model.actions) expect(action.guards.length + action.writes.length).toBeGreaterThan(0);
+    // The second page carries a before/after diff sample the board also accepts.
+    const boards = [
+      ...html.matchAll(
+        /<dpk-board-formal-model-diagram\b[^>]*>[\s\S]*?<script type="application\/json">([\s\S]*?)<\/script>/g,
+      ),
+    ];
+    expect(boards.length).toBeGreaterThanOrEqual(2);
+    const diffModel = parseFormalModel(JSON.parse(boards[1]?.[1] ?? ''));
+    expect(diffModel.hasDiff).toBe(true);
+    expect(diffModel.models.some((entry) => entry.diff === 'added')).toBe(true);
+    expect(diffModel.models.some((entry) => entry.diff === 'removed')).toBe(true);
+    expect(diffModel.models.some((entry) => entry.diff === 'changed')).toBe(true);
   });
 
   it.each(['usm.html', 'whiteboard.html'])('%s announces changes about things the page has', (name) => {

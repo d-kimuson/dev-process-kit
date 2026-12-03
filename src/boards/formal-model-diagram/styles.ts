@@ -506,6 +506,19 @@ export const formalModelStyles = [
     .qc-root .qc-field {
       grid-template-columns: minmax(0, 1fr) auto 38px;
     }
+    .qc-card.has-diff .qc-field {
+      grid-template-columns: 11px minmax(0, 1fr) auto 38px;
+    }
+    .qc-card:not(.has-diff) .qc-field-mark {
+      display: none;
+    }
+    .qc-field-mark {
+      width: 11px;
+      font-family: var(--dpk-mono);
+      font-size: 10.5px;
+      font-weight: 700;
+      text-align: center;
+    }
     .qc-field:hover {
       background: var(--dpk-paper-sunken);
     }
@@ -1557,6 +1570,10 @@ export const formalModelStyles = [
       min-width: 0;
     }
     .fm-machine-name {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
       margin: 0;
       font-family: var(--dpk-display);
       font-size: 15px;
@@ -1660,6 +1677,165 @@ export const formalModelStyles = [
       margin: 0;
       font-size: 11px;
       color: var(--dpk-accent);
+    }
+    /* ------------------------------------------------------------------ diff */
+    .qc-diff-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      flex-shrink: 0;
+      padding: 1px 6px;
+      border-radius: 999px;
+      font-family: var(--dpk-body);
+      font-size: 9.5px;
+      font-weight: 600;
+      line-height: 1.45;
+      white-space: nowrap;
+    }
+    .qc-diff-badge > span {
+      font-family: var(--dpk-mono);
+      font-weight: 700;
+    }
+    .qc-diff-badge.is-added {
+      background: var(--dpk-green-soft);
+      color: var(--dpk-green);
+    }
+    .qc-diff-badge.is-removed {
+      background: var(--dpk-danger-soft);
+      color: var(--dpk-danger);
+    }
+    .qc-diff-badge.is-changed {
+      background: var(--dpk-amber-soft);
+      color: var(--dpk-amber);
+    }
+    .qc-bc-label .qc-diff-badge {
+      margin-left: 6px;
+    }
+    .qc-diff-mark {
+      display: inline-block;
+      flex-shrink: 0;
+      width: 10px;
+      font-family: var(--dpk-mono);
+      font-size: 10px;
+      font-weight: 700;
+      text-align: center;
+    }
+    .qc-diff-mark.is-added {
+      color: var(--dpk-green);
+    }
+    .qc-diff-mark.is-removed {
+      color: var(--dpk-danger);
+    }
+    .qc-diff-mark.is-changed {
+      color: var(--dpk-amber);
+    }
+    .qc-bc.is-added {
+      border-color: color-mix(in srgb, var(--dpk-green) 55%, transparent);
+    }
+    .qc-bc.is-removed {
+      border-style: dashed;
+      border-color: color-mix(in srgb, var(--dpk-danger) 55%, transparent);
+    }
+    .qc-card.is-added {
+      border-color: color-mix(in srgb, var(--dpk-green) 60%, transparent);
+    }
+    .qc-card.is-removed {
+      border-style: dashed;
+      border-color: color-mix(in srgb, var(--dpk-danger) 60%, transparent);
+    }
+    .qc-card.is-removed .qc-model-name {
+      text-decoration: line-through;
+      color: var(--dpk-ink-soft);
+    }
+    .qc-card.is-changed {
+      border-color: color-mix(in srgb, var(--dpk-amber) 55%, transparent);
+    }
+    .qc-sig del,
+    .qc-inv-title del,
+    .qc-cross-title del,
+    .qc-inv-expr del,
+    .qc-tooltip-summary del,
+    .qc-tooltip-target del {
+      color: var(--dpk-danger);
+      text-decoration: line-through;
+    }
+    .qc-sig ins,
+    .qc-inv-title ins,
+    .qc-cross-title ins,
+    .qc-inv-expr ins,
+    .qc-tooltip-summary ins,
+    .qc-tooltip-target ins {
+      color: var(--dpk-green);
+      text-decoration: none;
+    }
+    .qc-field.is-added {
+      background: color-mix(in srgb, var(--dpk-green) 9%, transparent);
+    }
+    .qc-field.is-removed {
+      background: color-mix(in srgb, var(--dpk-danger) 8%, transparent);
+    }
+    .qc-field.is-removed :is(.qc-field-name, .qc-field-type) {
+      text-decoration: line-through;
+      color: var(--dpk-ink-faint);
+    }
+    .qc-field.is-changed {
+      background: color-mix(in srgb, var(--dpk-amber) 9%, transparent);
+    }
+    .qc-field.is-added .qc-field-mark {
+      color: var(--dpk-green);
+    }
+    .qc-field.is-removed .qc-field-mark {
+      color: var(--dpk-danger);
+    }
+    .qc-field.is-changed .qc-field-mark {
+      color: var(--dpk-amber);
+    }
+    .qc-inv.is-added,
+    .qc-cross-card.is-added {
+      border-color: color-mix(in srgb, var(--dpk-green) 55%, transparent);
+      background: color-mix(in srgb, var(--dpk-green) 8%, var(--dpk-paper-raised));
+    }
+    .qc-inv.is-removed,
+    .qc-cross-card.is-removed {
+      border-style: dashed;
+      border-color: color-mix(in srgb, var(--dpk-danger) 55%, transparent);
+      background: color-mix(in srgb, var(--dpk-danger) 7%, var(--dpk-paper-raised));
+    }
+    .qc-inv.is-removed .qc-inv-title,
+    .qc-cross-card.is-removed .qc-cross-title {
+      text-decoration: line-through;
+      color: var(--dpk-ink-faint);
+    }
+    .qc-inv.is-changed,
+    .qc-cross-card.is-changed {
+      border-color: color-mix(in srgb, var(--dpk-amber) 60%, transparent);
+      background: color-mix(in srgb, var(--dpk-amber) 9%, var(--dpk-paper-raised));
+    }
+    .qc-action-item.is-added {
+      background: color-mix(in srgb, var(--dpk-green) 7%, transparent);
+    }
+    .qc-action-item.is-removed {
+      background: color-mix(in srgb, var(--dpk-danger) 7%, transparent);
+    }
+    .qc-action-item.is-changed {
+      background: color-mix(in srgb, var(--dpk-amber) 7%, transparent);
+    }
+    .qc-tooltip-item.is-added {
+      background: color-mix(in srgb, var(--dpk-green) 9%, transparent);
+    }
+    .qc-tooltip-item.is-removed {
+      background: color-mix(in srgb, var(--dpk-danger) 8%, transparent);
+    }
+    .qc-tooltip-item.is-removed .qc-tooltip-text {
+      text-decoration: line-through;
+      color: var(--dpk-ink-faint);
+    }
+    .qc-tooltip-item.is-changed {
+      background: color-mix(in srgb, var(--dpk-amber) 9%, transparent);
+    }
+    .fm-machine.is-removed .fm-machine-name > span:first-child {
+      text-decoration: line-through;
+      color: var(--dpk-ink-soft);
     }
   `,
 ];

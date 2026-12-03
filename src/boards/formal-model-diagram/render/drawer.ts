@@ -1,4 +1,4 @@
-import { html, type TemplateResult } from 'lit';
+import { html, nothing, type TemplateResult } from 'lit';
 import { repeat } from 'lit/directives/repeat.js';
 
 import type { FormalModelMessages } from '../messages';
@@ -64,6 +64,7 @@ export type OverlayProps = {
   readonly drawerWidth: number;
   readonly drawerLimit: number;
   readonly showParams: boolean;
+  readonly hasDiff: boolean;
   readonly actions: readonly ActionView[];
   readonly detailAction: string | null;
   readonly detail: ActionDetailView | null;
@@ -98,6 +99,19 @@ export const renderOverlay = (
     <span class="qc-legend-item"><span class="qc-chip qc-chip--blue qc-chip--mono">R</span>${m.read}</span>
     <span class="qc-legend-item"><span class="qc-chip qc-chip--green qc-chip--mono">W</span>${m.write}</span>
     <span class="qc-legend-item"><span class="qc-chip qc-chip--violet qc-chip--mono">R·W</span>${m.both}</span>
+    ${
+      props.hasDiff
+        ? html`<span class="qc-legend-item"
+              ><span class="qc-chip qc-chip--green qc-chip--mono">+</span>${m.legendAdded}</span
+            >
+            <span class="qc-legend-item"
+              ><span class="qc-chip qc-chip--danger qc-chip--mono">−</span>${m.legendRemoved}</span
+            >
+            <span class="qc-legend-item"
+              ><span class="qc-chip qc-chip--amber qc-chip--mono">~</span>${m.legendChanged}</span
+            >`
+        : nothing
+    }
   </div>
   <section
     class="qc-drawer"
@@ -182,13 +196,19 @@ const renderAction = (
     type="button"
     class=${action.className}
     data-action=${action.id}
+    data-status=${action.diff}
     aria-pressed=${action.locked ? 'true' : 'false'}
     data-dpk-target=${handlers.ref('action', action.id)}
     @click=${() => handlers.actionClick(action.id)}
   >
     <span class="qc-action-head"
-      ><code class="qc-action-name">${renderSig(action.name, action.params)}</code
-      ><span class="qc-kind is-${action.kind}">${action.kind}</span></span
+      ><code class="qc-action-name">${renderSig(action.name, action.params)}</code>${
+        action.diff === 'same'
+          ? nothing
+          : html`<span class="qc-diff-badge is-${action.diff}"
+              ><span aria-hidden="true">${action.symbol}</span>${m.diffLabel(action.diff)}</span
+            >`
+      }<span class="qc-kind is-${action.kind}">${action.kind}</span></span
     >
     <span class="qc-action-summary">${action.summary}</span>
     <span class="qc-action-chips"
@@ -256,9 +276,23 @@ const renderDetail = (
     <div class="qc-tooltip-body">
       <div class="qc-tooltip-head">
         <span class="qc-tooltip-name">${renderSig(detail.name, detail.params)}</span>
-        <span class="qc-tooltip-chips"><span class="qc-kind is-${detail.kind}">${detail.kind}</span></span>
+        <span class="qc-tooltip-chips"
+          ><span class="qc-kind is-${detail.kind}">${detail.kind}</span>${
+            detail.diff === 'same'
+              ? nothing
+              : html`<span class="qc-diff-badge is-${detail.diff}"
+                  ><span aria-hidden="true">${detail.symbol}</span>${m.diffLabel(detail.diff)}</span
+                >`
+          }</span
+        >
       </div>
-      <p class="qc-tooltip-summary">${detail.summary}</p>
+      <p class="qc-tooltip-summary">
+        ${
+          detail.beforeSummary === null
+            ? detail.summary
+            : html`<del>${detail.beforeSummary}</del> <ins>${detail.summary}</ins>`
+        }
+      </p>
       <p class="qc-tooltip-meta">${detail.meta}</p>
       ${detail.sections.map((section) => renderSection(detail.id, section, m, handlers.ref))}
     </div>
@@ -278,14 +312,36 @@ const renderSection = (
         ? html`<li class="qc-tooltip-empty">${m.none}</li>`
         : section.steps.map(
             (step) => html`<li
-              class="qc-tooltip-item"
+              class=${step.diff === 'same' ? 'qc-tooltip-item' : `qc-tooltip-item is-${step.diff}`}
+              data-status=${step.diff}
               data-dpk-target=${ref(section.tone === 'read' ? 'guard' : 'write', action, step.key)}
             >
               <span class="qc-tooltip-line"
-                ><span class="qc-tooltip-text">${step.label}</span
-                ><span class="qc-tooltip-target"><code>${step.target}</code></span></span
+                >${
+                  step.diff === 'same'
+                    ? nothing
+                    : html`<span class="qc-diff-mark is-${step.diff}" aria-hidden="true">${step.symbol}</span>`
+                }<span class="qc-tooltip-text"
+                  >${
+                    step.beforeLabel === null
+                      ? step.label
+                      : html`<del>${step.beforeLabel}</del> <ins>${step.label}</ins>`
+                  }</span
+                ><span class="qc-tooltip-target"
+                  ><code
+                    >${
+                      step.beforeTarget === null
+                        ? step.target
+                        : html`<del>${step.beforeTarget}</del> → <ins>${step.target}</ins>`
+                    }</code
+                  ></span
+                ></span
               >
-              <code class="qc-tooltip-expr qc-expr">${step.expr}</code>
+              <code class="qc-tooltip-expr qc-expr"
+                >${
+                  step.beforeExpr === null ? step.expr : html`<del>${step.beforeExpr}</del> → <ins>${step.expr}</ins>`
+                }</code
+              >
             </li>`,
           )
     }

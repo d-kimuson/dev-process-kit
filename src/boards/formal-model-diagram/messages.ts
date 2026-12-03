@@ -1,4 +1,11 @@
+import type { DiffStatus } from './model';
+
 import { defineMessages } from '../../core/i18n';
+
+const diffText = (status: DiffStatus, en: boolean): string => {
+  if (en) return { same: 'Unchanged', added: 'Added', removed: 'Removed', changed: 'Changed' }[status];
+  return { same: '変更なし', added: '追加', removed: '削除', changed: '変更' }[status];
+};
 
 export const formalModelMessages = defineMessages({
   en: {
@@ -12,6 +19,10 @@ export const formalModelMessages = defineMessages({
     read: 'Read',
     write: 'Write',
     both: 'Both',
+    legendAdded: 'Added',
+    legendRemoved: 'Removed',
+    legendChanged: 'Changed',
+    diffLabel: (status: DiffStatus) => diffText(status, true),
     readSection: 'Precondition (Read)',
     writeSection: 'State update (Write)',
     key: 'KEY',
@@ -51,6 +62,10 @@ export const formalModelMessages = defineMessages({
     read: 'Read',
     write: 'Write',
     both: '両方',
+    legendAdded: '追加',
+    legendRemoved: '削除',
+    legendChanged: '変更',
+    diffLabel: (status: DiffStatus) => diffText(status, false),
     readSection: '事前条件 (Read)',
     writeSection: '状態更新 (Write)',
     key: 'KEY',

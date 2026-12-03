@@ -873,6 +873,7 @@ export class DpkBoardFormalModelDiagram extends BoardChromeBase<FormalModelData,
               drawerWidth: this.#drawerWidth,
               drawerLimit: drawerLimit(this.#panelWidth),
               showParams: this.#showParams,
+              hasDiff: data.hasDiff,
               actions: presentActions(data, (id) => this.#actionOf(id), {
                 query,
                 tagFilter: this.tagFilter,

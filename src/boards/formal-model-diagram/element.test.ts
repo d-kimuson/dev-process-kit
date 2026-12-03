@@ -659,4 +659,121 @@ describe('dpk-board-formal-model-diagram', () => {
     const ja = await mount(raw, 'ja');
     expect(text(ja, '#fm-tab-states')).toBe(formalModelMessages('ja').paneStates);
   });
+
+  it('renders derived diffs between before and after snapshots across cards, fields, invariants, actions, machines and legend', async () => {
+    const after = {
+      ...raw,
+      models: [
+        {
+          id: 'books',
+          bc: 'collection',
+          label: '本',
+          signature: 'BookId -> CatalogBook',
+          tags: ['蔵書'],
+          fields: [
+            { name: 'id', type: 'BookId', key: true },
+            { name: 'status', type: 'LoanStatus' },
+            { name: 'isbn', type: 'str' },
+          ],
+        },
+      ],
+      actions: [
+        {
+          id: 'lend',
+          params: 'bookId: BookId',
+          summary: '蔵書を貸し出す',
+          tags: ['貸出'],
+          guards: [
+            {
+              key: 'available',
+              field: 'books',
+              at: 'books.status',
+              label: '貸出準備完了',
+              expr: 'status == Ready',
+            },
+          ],
+          writes: [{ key: 'onLoan', field: 'books', at: 'books.status', label: '貸出中にする' }],
+        },
+      ],
+      invariants: [
+        {
+          id: 'one-status',
+          scope: 'local',
+          model: 'books',
+          title: '本の状態は 1 つ',
+          status: 'verified',
+          expr: 'x == x',
+          refs: ['books.status'],
+        },
+      ],
+      machines: [
+        {
+          ...raw.machines[0]!,
+          states: [...raw.machines[0]!.states, { id: 'lost', name: '紛失', kind: 'terminal' }],
+        },
+      ],
+    };
+
+    const element = await mount({ before: raw, after });
+    const shadow = element.shadowRoot!;
+
+    // Legend includes diff entries when a diff is present.
+    expect(text(element, '.qc-legend')).toContain(m.legendAdded);
+    expect(text(element, '.qc-legend')).toContain(m.legendRemoved);
+    expect(text(element, '.qc-legend')).toContain(m.legendChanged);
+
+    // Changed model card shows diff badge and del/ins signature.
+    const booksCard = shadow.querySelector('[data-model="books"]');
+    expect(booksCard?.getAttribute('data-status')).toBe('changed');
+    expect(booksCard?.classList.contains('has-diff')).toBe(true);
+    expect(booksCard?.querySelector('.qc-card-head .qc-diff-badge')?.textContent).toContain(m.diffLabel('changed'));
+    expect(booksCard?.querySelector('.qc-sig del')?.textContent).toBe('BookId -> Book');
+    expect(booksCard?.querySelector('.qc-sig ins')?.textContent).toBe('BookId -> CatalogBook');
+
+    // Changed and added field rows show marks and del/ins type.
+    const statusRow = shadow.querySelector('[data-field-row="books.status"]');
+    expect(statusRow?.getAttribute('data-status')).toBe('changed');
+    expect(statusRow?.querySelector('.qc-field-mark')?.textContent).toBe('~');
+    expect(statusRow?.querySelector('.qc-field-type del')?.textContent).toBe('BookStatus');
+    expect(statusRow?.querySelector('.qc-field-type ins')?.textContent).toBe('LoanStatus');
+
+    const isbnRow = shadow.querySelector('[data-field-row="books.isbn"]');
+    expect(isbnRow?.getAttribute('data-status')).toBe('added');
+    expect(isbnRow?.querySelector('.qc-field-mark')?.textContent).toBe('+');
+
+    // Removed model card stays drawn with removed status.
+    const loansCard = shadow.querySelector('[data-model="loans"]');
+    expect(loansCard?.getAttribute('data-status')).toBe('removed');
+    expect(loansCard?.classList.contains('is-removed')).toBe(true);
+
+    // Changed invariant shows previous status struck through; removed cross invariant stays drawn.
+    const localInv = shadow.querySelector('[data-inv="one-status"]');
+    expect(localInv?.getAttribute('data-status')).toBe('changed');
+    expect(localInv?.querySelector('.qc-status del')?.textContent).toBe('planned');
+
+    const crossInv = shadow.querySelector('[data-inv="loan-exists"]');
+    expect(crossInv?.getAttribute('data-status')).toBe('removed');
+
+    // Action row shows changed badge and detail tooltip shows step diffs.
+    const lendBtn = shadow.querySelector('[data-action="lend"]');
+    expect(lendBtn?.getAttribute('data-status')).toBe('changed');
+    shadow.querySelector<HTMLButtonElement>('[data-action-detail="lend"]')?.click();
+    await settle(element);
+    expect(shadow.querySelector('.qc-tooltip-summary del')?.textContent).toBe('本を貸し出す');
+    expect(shadow.querySelector('.qc-tooltip-item[data-status="changed"] .qc-tooltip-text del')?.textContent).toBe(
+      '貸出可能',
+    );
+    expect(shadow.querySelector('.qc-tooltip-item[data-status="removed"]')).not.toBeNull();
+    expect(shadow.querySelector('.qc-tooltip-item[data-status="added"]')).not.toBeNull();
+
+    // State diagram machine section carries its diff status.
+    const machine = shadow.querySelector('[data-machine="bookStatus"]');
+    expect(machine?.getAttribute('data-status')).toBe('changed');
+    expect(machine?.querySelector('.fm-machine-name .qc-diff-badge')?.textContent).toContain(m.diffLabel('changed'));
+  });
+
+  it('omits diff legend entries when no diff is present', async () => {
+    const element = await mount(raw);
+    expect(text(element, '.qc-legend')).not.toContain(m.legendAdded);
+  });
 });
