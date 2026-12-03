@@ -179,6 +179,30 @@ describe('er-diagram presentation', () => {
     expect(concealedRelations('all', data.nodes, data.edges).size).toBe(0);
   });
 
+  it('conceals nothing by a frame the diagram draws none of', () => {
+    const done = schema();
+    const ungrouped = dataOf({
+      after: {
+        tables: [
+          { id: 'users', name: 'Users', fields: [{ id: 'id', type: 'uuid', key: 'PK' }] },
+          {
+            id: 'orders',
+            name: 'Orders',
+            fields: [
+              { id: 'id', type: 'uuid', key: 'PK' },
+              { id: 'user_id', type: 'uuid', key: 'FK', ref: 'users.id' },
+            ],
+          },
+        ],
+      },
+    });
+    expect(ungrouped.edges).toHaveLength(1);
+    expect(concealedRelations('bounded-context', ungrouped.nodes, ungrouped.edges).size).toBe(0);
+    expect(concealedRelations('aggregate', ungrouped.nodes, ungrouped.edges).size).toBe(0);
+    // One frame is enough for the other relations to leave it.
+    expect(concealedRelations('aggregate', done.nodes, done.edges).size).toBe(1);
+  });
+
   it('marks the pressed scope and grouping options', () => {
     const view = presentControls(m, {
       relationScope: 'aggregate',
