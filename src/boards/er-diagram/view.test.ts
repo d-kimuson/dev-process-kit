@@ -965,6 +965,8 @@ describe('concealedRelations', () => {
       },
     });
     expect(concealedRelations('bounded-context', plain.nodes, plain.edges).size).toBe(0);
+    // A schema that declares no aggregate has none for a line to leave either.
+    expect(concealedRelations('aggregate', plain.nodes, plain.edges).size).toBe(0);
   });
 });
 

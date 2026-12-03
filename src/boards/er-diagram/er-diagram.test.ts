@@ -2309,6 +2309,53 @@ describe('dpk-board-er-diagram', () => {
       });
     });
 
+    it('draws every relation of a diagram that declares no Bounded Context or aggregate, whichever scope is left at the default', async () => {
+      const ungrouped = parseErData({
+        after: {
+          tables: [
+            { id: 'customers', name: 'customers', fields: [{ id: 'id', type: 'uuid', key: 'PK' }] },
+            {
+              id: 'orders',
+              name: 'orders',
+              fields: [
+                { id: 'id', type: 'uuid', key: 'PK' },
+                { id: 'customer_id', type: 'uuid', key: 'FK', ref: 'customers.id' },
+              ],
+            },
+            {
+              id: 'refunds',
+              name: 'refunds',
+              fields: [{ id: 'order_id', type: 'uuid', key: 'FK', ref: 'orders.id' }],
+            },
+          ],
+        },
+      });
+      const element = new DpkBoardErDiagram();
+      element.data = ungrouped;
+      document.body.append(element);
+      await settle(element);
+      const concealed = () => element.renderRoot.querySelectorAll('.er-edge.is-concealed').length;
+      const option = (label: string): HTMLButtonElement => {
+        const button = [...element.renderRoot.querySelectorAll('.er-relation-scope button')].find(
+          (candidate) => candidate.textContent?.trim() === label,
+        );
+        if (!(button instanceof HTMLButtonElement)) throw new Error(`no option for ${label}`);
+        return button;
+      };
+
+      expect(element.renderRoot.querySelectorAll('.er-edge')).toHaveLength(ungrouped.edges.length);
+      expect(concealed()).toBe(0);
+      option(m.relationScopeAggregate).click();
+      await settle(element);
+      expect(concealed()).toBe(0);
+      // Without chrome the board keeps the scope it was left at, and still leaves nothing undrawn.
+      element.chrome = 'none';
+      await settle(element);
+      expect(element.renderRoot.querySelector('.er-relation-scope')).toBeNull();
+      expect(concealed()).toBe(0);
+      element.remove();
+    });
+
     it('picks which relations draw at rest with the three-way control, without moving any table', async () => {
       const table = (id: string, boundedContext: string, aggregate: string | null, ref?: string) => ({
         id,

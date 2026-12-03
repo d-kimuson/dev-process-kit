@@ -206,6 +206,16 @@ export const delegationPokerStyles = css`
     min-width: 980px;
   }
 
+  /*
+   * The floating menu floats over the page's right edge: the trailing room the
+   * rows grow by reaches the end of the scroll, so the last column can be read
+   * there. The head scrolls in step with the board, so it grows the same way.
+   */
+  .board-head-scroll > .board-row > :last-child,
+  .board-scroll > .board-row > :last-child {
+    margin-inline-end: var(--dpk-floating-menu-clearance, 0px);
+  }
+
   .board-scroll > .board-row:first-child {
     border-top: 0;
   }

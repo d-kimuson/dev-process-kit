@@ -299,7 +299,7 @@ export class DpkViewUsm extends ViewElement<UsmState, UsmSurface> {
   /**
    * Navigation cannot reach into the settings panel, so "Show" opens the section the target is defined in; a member's section is part of its feature.
    */
-  protected override showTarget(target: ActionTarget): void {
+  override showTarget(target: ActionTarget): void {
     const section = SETTINGS_SECTION_OF[target.type];
     if (section === undefined) return;
     if (target.type === 'member' && !hasFeature(this.context().state, 'assignees')) return;

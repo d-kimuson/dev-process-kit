@@ -31,6 +31,11 @@ export const kanbanStyles = css`
       box-shadow 150ms var(--dpk-ease);
   }
 
+  /* The floating menu floats over the page's right edge: the last column ends before it. */
+  .kanban-column:last-child {
+    margin-inline-end: var(--dpk-floating-menu-clearance, 0px);
+  }
+
   .kanban-column.is-selected {
     border-color: color-mix(in srgb, var(--dpk-blue) 55%, transparent);
     box-shadow:

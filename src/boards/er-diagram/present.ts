@@ -203,10 +203,17 @@ export const highlightOf = (edges: readonly ErRelation[], focus: readonly ErFocu
 /** A relation out of scope still appears while a focus lights it. */
 export type RelationScope = 'all' | 'bounded-context' | 'aggregate';
 
+/** The Bounded Context or aggregate a table sits in, as the scope that names it reads it. */
+const groupOf = (
+  scope: Exclude<RelationScope, 'all'>,
+  table: { readonly boundedContext: string | null; readonly aggregate: string | null },
+): string | null => (scope === 'bounded-context' ? table.boundedContext : table.aggregate);
+
 /**
  * Lines that leave a frame run long and across the others, so they stay undrawn
- * until a focus lights them. By Bounded Context, the tables outside every one
- * share a side, so a schema that declares none conceals nothing.
+ * until a focus lights them. A scope that names frames leaves nothing when the
+ * diagram draws none of them: a schema that declares no Bounded Context (or no
+ * aggregate) has no line leaving one, so every line stays.
  */
 export const concealedRelations = (
   scope: RelationScope,
@@ -217,20 +224,16 @@ export const concealedRelations = (
   }[],
   edges: readonly ErRelation[],
 ): ReadonlySet<string> => {
+  if (scope === 'all') return new Set();
+  if (!tables.some((table) => groupOf(scope, table) !== null)) return new Set();
   const byId = new Map(tables.map((table) => [table.id, table] as const));
   const leaves = (edge: ErRelation): boolean => {
     const from = byId.get(edge.from);
     const to = byId.get(edge.to);
-    switch (scope) {
-      case 'all':
-        return false;
-      case 'bounded-context':
-        return from?.boundedContext !== to?.boundedContext;
-      case 'aggregate': {
-        const aggregate = from?.aggregate ?? null;
-        return edge.from !== edge.to && (aggregate === null || aggregate !== to?.aggregate);
-      }
-    }
+    if (scope === 'bounded-context') return from?.boundedContext !== to?.boundedContext;
+    // A table in no aggregate is its own side, but a self-reference never leaves.
+    const aggregate = from?.aggregate ?? null;
+    return edge.from !== edge.to && (aggregate === null || aggregate !== to?.aggregate);
   };
   return new Set(edges.filter(leaves).map((edge) => edge.id));
 };

@@ -24,7 +24,7 @@ import type {
   ViewSnapshot,
 } from '../shell/contracts';
 import type { SettingsSwitches } from '../shell/settings-panel';
-import type { DraftAction, Navigation, ViewDefinition } from '../types';
+import type { ActionTarget, DraftAction, Navigation, ViewDefinition } from '../types';
 
 import { announcedEntryUrl } from '../../lib/announce';
 import { DismissController } from '../../lib/dom/dismiss';
@@ -44,7 +44,7 @@ import {
   pageOfMark,
   type PageHost,
 } from '../page/dom/host';
-import { PAGE_STATE_EVENT, isPageContentState, type PageContentState } from '../page/element';
+import { PAGE_STATE_EVENT, isPageContentState, type PageContentElement, type PageContentState } from '../page/element';
 import { pageGrill, refCandidates } from '../page/grill';
 import { PAGE_KEY, pageNavigation } from '../page/navigation';
 import { APP_WIDE_TARGET, isAppWide, splitPage } from '../page/page-target';
@@ -90,7 +90,7 @@ export type PageContent = {
  * this module's classes.
  */
 type PageElementLike = HTMLElement & {
-  readonly content: HTMLElement | null;
+  readonly content: PageContentElement | null;
   /** What the rail's element comment toggle drives for this page's content, if it has a mode of its own. */
   readonly elementCommentSurface?: ElementCommentSurface | null;
   readonly definition: AnyDefinition;
@@ -1480,6 +1480,18 @@ export class AppElement extends ViewElement<AppState> {
     return this.#pages().find((element) => this.#nameOf(element) === id);
   }
 
+  /**
+   * A page's content hides parts of its own (a tab, a settings section) and may
+   * not draw a target at all until it opens it, so the reveal cannot reach the
+   * target's element. The page shows it here first, the way a view on its own
+   * answers Show.
+   */
+  override showTarget(target: ActionTarget): void {
+    const scoped = splitPage(target);
+    if (scoped === null) return;
+    this.#pageOf(scoped.page)?.content?.showTarget?.(scoped.target);
+  }
+
   #settingsContent(context: ViewRenderContext<AppState>): SettingsContent | null {
     const entry = this.#activeEntry(context.state, context.navigation);
     const content = (entry === undefined ? undefined : this.#pageOf(entry.id))?.content ?? null;
@@ -1489,13 +1501,31 @@ export class AppElement extends ViewElement<AppState> {
   /**
    * The fallback is never the content's name — the app's title for the first
    * page, an ordinal for the rest, since only the first can stand for the
-   * document.
+   * document. A page is named when its author named it: the `label` attribute,
+   * a board's `heading` (the content names itself), or the draft, which adds
+   * and renames a page by name.
    */
   #switcherLabel(entry: PageEntry, index: number, title: string): string {
-    const definition = this.#definitionOf(entry);
-    const isContentName = definition !== undefined && entry.label === definition.label;
-    if (!isContentName) return entry.label;
+    if (this.#namedByAuthor(entry)) return entry.label;
     return index === 0 ? title : appMessages(this.locale).pageFallback(index + 1);
+  }
+
+  /**
+   * Read from presence, not from a name compared against the content's: a board
+   * whose `heading` is written with the same string its page's `label` carries
+   * is named all the same.
+   */
+  #namedByAuthor(entry: PageEntry): boolean {
+    const page = this.#pageOf(entry.id);
+    // The draft added this page and named it; the app makes its element with that name.
+    if (page === undefined) return true;
+    // The reader renamed it: the page element still carries the name its markup gave it.
+    if (entry.label !== this.#labelOf(page)) return true;
+    if (page.getAttribute('label') !== null) return true;
+    // A board names itself through its `heading`, which the author writes on the
+    // content rather than on the page.
+    const definition = page.definition;
+    return definition.defaultLabel !== undefined && definition.label !== definition.defaultLabel;
   }
 
   /** A new page is a change of the draft; the switcher shows it at once. */

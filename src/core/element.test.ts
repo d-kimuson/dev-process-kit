@@ -69,6 +69,10 @@ const mount = (hash = '', attributes = ''): DpkViewPrototype => {
   return document.querySelector('dpk-view-prototype') as DpkViewPrototype;
 };
 
+/** The label an orphaned preview is gathered under, absent while every preview has its metadata. */
+const orphansLabel = (el: DpkViewPrototype): string | null =>
+  el.shadowRoot?.querySelector('.dpk-orphans .dpk-label')?.textContent?.trim() ?? null;
+
 const settle = async (el: DpkViewPrototype): Promise<void> => {
   await el.api.ready;
   await el.updateComplete;
@@ -161,14 +165,28 @@ describe('<dpk-view-prototype>', () => {
     expect(location.hash).toBe('#activity=onboarding&preview=auth-mobile&step=google-auth&story=account');
     expect(el.shadowRoot?.querySelector('.frame .dpk-browser-frame-url')?.textContent ?? '').toContain('auth-mobile');
 
-    expect(el.shadowRoot?.querySelector('.dpk-orphans')?.hasAttribute('hidden')).toBe(true);
+    expect(orphansLabel(el)).toBeNull();
 
     el.api.navigate({ preview: 'auth-desktop' });
     await settle(el);
     expect(el.shadowRoot?.querySelector('.frame')?.getAttribute('data-viewport')).toBe('desktop');
     expect(el.shadowRoot?.querySelector('.tab[data-current="true"]')?.textContent?.trim()).toBe('desktop');
-    expect(el.shadowRoot?.querySelector('.dpk-orphans')?.hasAttribute('hidden')).toBe(true);
+    expect(orphansLabel(el)).toBeNull();
     expect(location.hash).toContain('preview=auth-desktop');
+  });
+
+  it('gathers the previews no metadata names in an area that says so in the reader’s language', async () => {
+    document.body.innerHTML = `
+      <dpk-view-prototype storage="memory" lang="ja">
+        <script type="application/json">${JSON.stringify(base)}</script>
+        <div slot="preview" data-preview-id="landing-mobile"><p>hello</p></div>
+        <div slot="preview" data-preview-id="ghost"><p id="ghost-body">ghost</p></div>
+      </dpk-view-prototype>`;
+    const el = document.querySelector('dpk-view-prototype') as DpkViewPrototype;
+    await settle(el);
+    const orphans = el.shadowRoot?.querySelector('.dpk-orphans');
+    expect(orphans?.querySelector('.dpk-label')?.textContent).toBe(coreMessages('ja').previewsWithoutMetadata);
+    expect(orphans?.textContent?.trim()).toBe(coreMessages('ja').previewsWithoutMetadata);
   });
 
   it('navigates with the hash instead of draft actions', async () => {

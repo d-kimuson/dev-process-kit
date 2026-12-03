@@ -240,3 +240,6 @@ Give `<dpk-app>` the page's height (`docs/index.md`, Page height): the main area
 | `design:<id>`   | Design Docs                                              |
 | `question:<id>` | Questions                                                |
 | `todo:<id>`     | Tasks — clears the All/People filter so it is not hidden |
+
+The board answers `dpk-reveal-target` for these three kinds itself, so a target inside a
+closed tab is opened before the reveal looks for it ([Show](../changes.md#show-and-dpk-reveal-target)).

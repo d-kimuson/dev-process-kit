@@ -9,7 +9,10 @@ import type { TaskBoardState } from './model';
 import { atomStyles } from '../../components/atoms/styles';
 import { defineSelect } from '../../components/select';
 import { ViewElement } from '../../core/element';
+import { pageLocalTarget } from '../../core/page/page-target';
 import { SelectControllerRegistry } from '../../core/select/controller';
+import { REVEAL_TARGET_EVENT, type RevealTargetDetail } from '../../core/shell/reveal';
+import { parseTargetRef } from '../../core/target';
 import { copyText } from '../../lib/dom/clipboard';
 import { taskBoardDefinitionFor } from './definition';
 import { taskBoardIntents, type TaskBoardIntents } from './intents';
@@ -28,6 +31,9 @@ export type TaskBoardSurface = {
 };
 
 const COPIED_MS = 1500;
+
+/** The targets a tab of this board holds; every other target is the page's to show. */
+const TAB_TARGET_TYPES: ReadonlySet<string> = new Set(['design', 'question', 'todo']);
 
 /**
  * `<dpk-view-task-board>` — the left rail holds the outputs the agent produced: out of the way of
@@ -69,7 +75,7 @@ export class DpkViewTaskBoard extends ViewElement<TaskBoardState, TaskBoardSurfa
   }
 
   /** The board has no navigation: a change's target is brought forward by its tab, or by the todo filter. */
-  protected override showTarget(target: ActionTarget): void {
+  override showTarget(target: ActionTarget): void {
     switch (target.type) {
       case 'design':
         this.tab = 'designs';
@@ -85,7 +91,25 @@ export class DpkViewTaskBoard extends ViewElement<TaskBoardState, TaskBoardSurfa
     }
   }
 
+  override connectedCallback(): void {
+    super.connectedCallback();
+    this.addEventListener(REVEAL_TARGET_EVENT, this.#onRevealTarget);
+  }
+
+  /**
+   * Opens the tab a target sits in before the reveal scrolls to it. Every panel
+   * stays in the tree while its tab is closed, so the target is marked but out of
+   * sight, and the reveal cannot reach it without this answer.
+   */
+  readonly #onRevealTarget = (event: CustomEvent<RevealTargetDetail>): void => {
+    const target = pageLocalTarget(parseTargetRef(event.detail.ref));
+    if (!TAB_TARGET_TYPES.has(target.type)) return;
+    event.preventDefault();
+    this.showTarget(target);
+  };
+
   override disconnectedCallback(): void {
+    this.removeEventListener(REVEAL_TARGET_EVENT, this.#onRevealTarget);
     super.disconnectedCallback();
     clearTimeout(this.#copiedTimer);
   }

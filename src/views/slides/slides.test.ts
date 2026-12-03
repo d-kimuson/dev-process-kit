@@ -314,11 +314,11 @@ describe('<dpk-view-slides>', () => {
       '同時に編集する',
       '後勝ちで上書きされる',
     ]);
-    // Every body has a slot (the others are parked), so none of them is an orphan.
+    // Every body has a slot (the others are parked), so none of them is an orphan and the area names none.
     expect(root?.querySelector('.slide slot[name="preview:problem"]')).not.toBeNull();
     expect(root?.querySelector('.parked slot[name="preview:flow"]')).not.toBeNull();
     expect(element.querySelector('[data-preview-id="flow"]')?.getAttribute('slot')).toBe('preview:flow');
-    expect(root?.querySelector('.dpk-orphans')?.hasAttribute('hidden')).toBe(true);
+    expect(element.shadowRoot?.querySelector('.dpk-orphans')?.textContent?.trim()).toBe('');
   });
 
   it('moves with the arrow keys, but not while the reader types', async () => {

@@ -733,6 +733,11 @@ export const taskBoardStyles = css`
     box-shadow: inset 0 1px 3px var(--dpk-shade-1);
   }
 
+  /* The floating menu floats over the page's right edge: the last lane ends before it. */
+  .board-lane:last-child {
+    margin-inline-end: var(--dpk-floating-menu-clearance, 0px);
+  }
+
   /* The lane's own tone, from the shared \`data-tone\` map; grey has no entry there. */
   .board-lane[data-tone='gray'] {
     --tone: var(--dpk-ink-soft);
