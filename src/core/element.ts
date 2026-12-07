@@ -1303,6 +1303,7 @@ export abstract class ViewElement<S, Surface = ViewRenderContext<S>> extends Lit
           </div>
         </div>
         ${this.#renderBody(regions)} ${this.#renderFooter(regions)}
+        <div slot="overlay" class="dpk-overlay" data-dpk-pick="chrome">${this.#confirmDialog.render()}</div>
       </dpk-internal-layout-app>
     `;
   }

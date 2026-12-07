@@ -768,6 +768,55 @@ describe('<dpk-view-prototype> layout', () => {
       await settle(el);
       expect(el.shadowRoot!.querySelector('.stage-maximize')).toBeNull();
     });
+
+    it('offers Reset data in app view and demo mode, clearing app storage while keeping kit data', async () => {
+      localStorage.setItem('demo-app:cart', '[{"id":1}]');
+      localStorage.setItem('dev-process-kit:color-scheme', '"dark"');
+      sessionStorage.setItem('demo-app:session', 'active');
+
+      // Scenario view does not show the app-level reset button.
+      const scenario = mount('#story=checkout&step=pay');
+      await settle(scenario);
+      expect(scenario.shadowRoot!.querySelector('.stage-reset-data')).toBeNull();
+
+      // App view shows Reset data in stage tools and in demo controls.
+      const el = mount('#view=app&screen=checkout');
+      await settle(el);
+      const root = el.shadowRoot!;
+      const stageReset = root.querySelector<HTMLButtonElement>('.stage-reset-data');
+      expect(stageReset).not.toBeNull();
+
+      // Enter demo mode and click Reset data from demo controls.
+      root.querySelector<HTMLButtonElement>('.stage-demo')!.click();
+      await settle(el);
+      const demoReset = root.querySelector<HTMLButtonElement>('.demo-reset-data');
+      expect(demoReset).not.toBeNull();
+
+      const wrapper = el.querySelector<HTMLElement>('[data-preview-id="landing-mobile"]')!;
+      const resetEvents: string[] = [];
+      wrapper.addEventListener('dpk-reset-data', () => resetEvents.push('reset'));
+      wrapper.addEventListener('dpk-reload', () => resetEvents.push('reload'));
+
+      // Cancel keeps app storage intact.
+      demoReset!.click();
+      await settle(el);
+      root.querySelector<HTMLButtonElement>('.dpk-confirm-dialog button[value="cancel"]')!.click();
+      await settle(el);
+      expect(localStorage.getItem('demo-app:cart')).toBe('[{"id":1}]');
+      expect(resetEvents).toEqual([]);
+
+      // Confirm clears app storage, preserves kit keys, and notifies previews.
+      demoReset!.click();
+      await settle(el);
+      root.querySelector<HTMLButtonElement>('.dpk-confirm-dialog button[value="confirm"]')!.click();
+      await settle(el);
+      expect(localStorage.getItem('demo-app:cart')).toBeNull();
+      expect(sessionStorage.getItem('demo-app:session')).toBeNull();
+      expect(localStorage.getItem('dev-process-kit:color-scheme')).toBe('"dark"');
+      expect(resetEvents).toEqual(['reset', 'reload']);
+
+      localStorage.removeItem('dev-process-kit:color-scheme');
+    });
   });
 });
 

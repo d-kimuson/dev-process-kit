@@ -5160,5 +5160,169 @@
         </dpk-view-prototype></dpk-page
       >
     </dpk-app>
+    <script>
+      (() => {
+        const STORAGE_KEY = 'sora-market:prototype-state';
+        const UNIT_PRICES = [6800, 4400];
+        const VARIANTS = ['ナチュラル / 140×180cm', '藍'];
+        const SHIPPING = 550;
+        const DEFAULT_STATE = { quantities: [1, 1], payment: 'card' };
+        const yen = (n) => `¥${n.toLocaleString('ja-JP')}`;
+
+        const loadState = () => {
+          try {
+            const raw = localStorage.getItem(STORAGE_KEY);
+            if (!raw) return { quantities: [...DEFAULT_STATE.quantities], payment: DEFAULT_STATE.payment };
+            const parsed = JSON.parse(raw);
+            const quantities =
+              Array.isArray(parsed?.quantities) && parsed.quantities.length === 2
+                ? parsed.quantities.map((n) => Math.max(1, Math.min(99, Number(n) || 1)))
+                : [...DEFAULT_STATE.quantities];
+            const payment = parsed?.payment === 'convenience' ? 'convenience' : 'card';
+            return { quantities, payment };
+          } catch {
+            return { quantities: [...DEFAULT_STATE.quantities], payment: DEFAULT_STATE.payment };
+          }
+        };
+
+        let state = loadState();
+
+        const saveState = () => {
+          try {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+          } catch {
+            // ignore storage errors in private mode
+          }
+        };
+
+        const renderAll = () => {
+          const totalCount = state.quantities[0] + state.quantities[1];
+          const subtotal = state.quantities[0] * UNIT_PRICES[0] + state.quantities[1] * UNIT_PRICES[1];
+          const total = subtotal + SHIPPING;
+          const paymentLabel = state.payment === 'convenience' ? 'コンビニ払い' : 'VISA •••• 4242';
+
+          // Update cart badges in headers across screens.
+          for (const chip of document.querySelectorAll('a.dpk-chip[href="#screen=cart"] b')) {
+            chip.textContent = String(totalCount);
+          }
+
+          // Update cart screens (mobile & app).
+          for (const id of ['cart-mobile', 'cart-app']) {
+            const root = document.querySelector(`[data-preview-id="${id}"]`);
+            if (!root) continue;
+            const badge = root.querySelector('.sm-title-row .dpk-badge');
+            if (badge) badge.textContent = `${totalCount} 点`;
+            const items = root.querySelectorAll('.sm-item');
+            items.forEach((item, index) => {
+              const qty = state.quantities[index];
+              if (qty === undefined) return;
+              const qtySpan = item.querySelector('.sm-qty > span');
+              if (qtySpan) qtySpan.textContent = String(qty);
+              const priceEl = item.querySelector('.sm-item-price');
+              if (priceEl) priceEl.textContent = yen(qty * UNIT_PRICES[index]);
+            });
+            const dds = root.querySelectorAll('.sm-kv dd');
+            if (dds[0]) dds[0].textContent = yen(subtotal);
+            if (dds[1]) dds[1].textContent = yen(SHIPPING);
+            for (const b of root.querySelectorAll('.sm-total b')) b.textContent = yen(total);
+            const small = root.querySelector('.sm-actionbar .sm-total small');
+            if (small) small.textContent = `${totalCount} 点 · 送料込み`;
+          }
+
+          // Update delivery-payment screens (mobile & app).
+          for (const id of ['delivery-payment-mobile', 'delivery-payment-app']) {
+            const root = document.querySelector(`[data-preview-id="${id}"]`);
+            if (!root) continue;
+            const sections = root.querySelectorAll('.sm-section');
+            const paymentSection = sections[1];
+            if (paymentSection) {
+              const options = paymentSection.querySelectorAll('button.sm-option');
+              options.forEach((option, index) => {
+                const chosen =
+                  (index === 0 && state.payment === 'card') || (index === 1 && state.payment === 'convenience');
+                if (chosen) option.setAttribute('data-chosen', '');
+                else option.removeAttribute('data-chosen');
+              });
+            }
+            for (const b of root.querySelectorAll('.sm-total b')) b.textContent = yen(total);
+            const small = root.querySelector('.sm-actionbar .sm-total small');
+            if (small) small.textContent = `${totalCount} 点 · 送料込み`;
+          }
+
+          // Update review screens (mobile & app).
+          for (const id of ['review-mobile', 'review-app']) {
+            const root = document.querySelector(`[data-preview-id="${id}"]`);
+            if (!root) continue;
+            const sections = root.querySelectorAll('.sm-section');
+            const deliveryDds = sections[0]?.querySelectorAll('.sm-kv dd');
+            if (deliveryDds && deliveryDds[2]) deliveryDds[2].textContent = paymentLabel;
+            const itemsTitle = sections[1]?.querySelector('.sm-section-title');
+            if (itemsTitle) itemsTitle.innerHTML = `<span class="sm-step-no">2</span>商品（${totalCount} 点）`;
+            const items = sections[1]?.querySelectorAll('.sm-item') ?? [];
+            items.forEach((item, index) => {
+              const qty = state.quantities[index];
+              if (qty === undefined) return;
+              const variantEl = item.querySelector('.sm-item-variant');
+              if (variantEl) variantEl.textContent = `${VARIANTS[index]} × ${qty}`;
+              const priceEl = item.querySelector('.sm-item-price');
+              if (priceEl) priceEl.textContent = yen(qty * UNIT_PRICES[index]);
+            });
+            const summaryDds = sections[1]?.querySelectorAll('.sm-kv dd');
+            if (summaryDds && summaryDds[0]) summaryDds[0].textContent = yen(subtotal);
+            if (summaryDds && summaryDds[1]) summaryDds[1].textContent = yen(SHIPPING);
+            for (const b of root.querySelectorAll('.sm-total b')) b.textContent = yen(total);
+            const small = root.querySelector('.sm-actionbar .sm-total small');
+            if (small) small.textContent = `${totalCount} 点 · 送料込み`;
+          }
+        };
+
+        document.addEventListener('click', (event) => {
+          const target = event.target instanceof Element ? event.target : null;
+          if (!target) return;
+
+          // Cart quantity +/- buttons.
+          const qtyBtn = target.closest('.sm-qty > button');
+          if (qtyBtn) {
+            const item = qtyBtn.closest('.sm-item');
+            const list = item?.parentElement;
+            if (!item || !list) return;
+            const index = [...list.querySelectorAll('.sm-item')].indexOf(item);
+            if (index !== 0 && index !== 1) return;
+            const delta = qtyBtn.textContent?.includes('＋') ? 1 : -1;
+            state.quantities[index] = Math.max(1, Math.min(99, state.quantities[index] + delta));
+            saveState();
+            renderAll();
+            return;
+          }
+
+          // Payment option buttons in delivery-payment.
+          const optionBtn = target.closest('button.sm-option');
+          if (optionBtn) {
+            const section = optionBtn.closest('.sm-section');
+            const preview = optionBtn.closest('[data-preview-id]');
+            const previewId = preview?.getAttribute('data-preview-id') ?? '';
+            if (section && (previewId === 'delivery-payment-mobile' || previewId === 'delivery-payment-app')) {
+              const sections = [...preview.querySelectorAll('.sm-section')];
+              if (sections.indexOf(section) === 1) {
+                const options = [...section.querySelectorAll('button.sm-option')];
+                const index = options.indexOf(optionBtn);
+                if (index === 0 || index === 1) {
+                  state.payment = index === 1 ? 'convenience' : 'card';
+                  saveState();
+                  renderAll();
+                }
+              }
+            }
+          }
+        });
+
+        document.addEventListener('dpk-reset-data', () => {
+          state = loadState();
+          renderAll();
+        });
+
+        renderAll();
+      })();
+    </script>
   </body>
 </html>

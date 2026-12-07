@@ -125,6 +125,13 @@ export const prototypeMessages = defineMessages({
     demo: 'Demo',
     demoHint: 'Use the app in a browser across the tab, with nothing else on screen · Esc to finish',
     exitDemo: 'Exit demo',
+    resetData: 'Reset data',
+    resetDataHint: 'Clear the app’s browser storage (localStorage, sessionStorage, IndexedDB) and reload',
+    resetDataConfirmTitle: 'Reset app data?',
+    resetDataConfirmBody:
+      'Clears the app’s browser storage (localStorage, sessionStorage, IndexedDB) and reloads the preview. Your review comments and draft stay.',
+    resetDataConfirmOk: 'Reset data',
+    resetDataConfirmCancel: 'Cancel',
     browserBack: 'Back',
     browserForward: 'Forward',
     browserReload: 'Reload',
@@ -240,6 +247,14 @@ export const prototypeMessages = defineMessages({
     demo: 'デモ',
     demoHint: 'ほかに何も出さず、タブいっぱいのブラウザでアプリを触る · Esc で終了',
     exitDemo: 'デモを終了',
+    resetData: 'データをリセット',
+    resetDataHint:
+      'アプリがブラウザに保存したデータ（localStorage / sessionStorage / IndexedDB）を削除して再読み込みする',
+    resetDataConfirmTitle: 'アプリのデータをリセットしますか？',
+    resetDataConfirmBody:
+      'アプリがブラウザに保存したデータ（localStorage・sessionStorage・IndexedDB）を削除して画面を再読み込みします。レビューのコメントや下書きは残ります。',
+    resetDataConfirmOk: 'リセットする',
+    resetDataConfirmCancel: 'キャンセル',
     browserBack: '戻る',
     browserForward: '進む',
     browserReload: '再読み込み',

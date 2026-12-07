@@ -1,6 +1,6 @@
 import { html, nothing, type TemplateResult } from 'lit';
 import { unsafeHTML } from 'lit/directives/unsafe-html.js';
-import { Monitor, Play, Smartphone, Tablet, User } from 'lucide';
+import { Monitor, Play, RotateCcw, Smartphone, Tablet, User } from 'lucide';
 
 import type { SelectController } from '../../../core/select/controller';
 import type { PrototypeStageIntents } from '../intents';
@@ -57,6 +57,7 @@ export type StageControls = {
   readonly lift: StageLift | null;
   readonly onToggleMaximize: () => void;
   readonly onToggleDemo: () => void;
+  readonly onResetData: () => void;
   readonly onLiftedWheel: (event: WheelEvent) => void;
   readonly browser: Omit<BrowserFrame, 'preview' | 'hasContent' | 'viewport' | 'window' | 'demo'> | null;
   readonly devices: StageDevices | null;
@@ -138,7 +139,12 @@ export const renderStage = (
   const viewport = (browserPreview ?? shown[0])?.viewport ?? 'desktop';
   // A desktop browser has room for the demo's controls at the free end of its tab strip.
   const controlsInBrowser = demo && browser !== null && viewport !== 'mobile';
-  const demoControls: DemoControls = { onExit: options.onToggleDemo, uiComment: ui, actions: options.actions };
+  const demoControls: DemoControls = {
+    onExit: options.onToggleDemo,
+    onResetData: options.onResetData,
+    uiComment: ui,
+    actions: options.actions,
+  };
   const devicePreview = browserPreview ?? shown[0];
   const kind = browser !== null ? 'browser' : (devicePreview?.kind ?? 'browser');
   // A demo's desktop browser is the reader's own screen: it fills the tab rather than a device's size.
@@ -175,6 +181,7 @@ export const renderStage = (
                     : nothing
                 }
                 ${options.actions.groups.length > 0 ? renderActionsToggle(m, options.actions) : nothing}
+                ${shown.length > 0 && app ? renderResetDataToggle(m, options.onResetData) : nothing}
                 ${shown.length > 0 ? renderUiCommentToggle(m, ui) : nothing}
                 ${
                   shown.length === 0
@@ -253,6 +260,7 @@ export const renderStage = (
 
 const iconActor = lucide(User);
 const iconPlay = lucide(Play);
+const iconResetData = lucide(RotateCcw);
 const DEVICE_ICONS = {
   phone: lucide(Smartphone),
   tablet: lucide(Tablet),
@@ -336,6 +344,12 @@ const renderDevicePicker = (
     })}
     ${percent < 100 ? html`<span class="device-zoom" title=${m.deviceZoom(percent)}>${percent}%</span>` : nothing}
   </span>`;
+};
+
+const renderResetDataToggle = (m: PrototypeMessages, onResetData: () => void): TemplateResult => {
+  return html`<button class="dpk-btn stage-reset-data" type="button" title=${m.resetDataHint} @click=${onResetData}>
+    ${iconResetData()} ${m.resetData}
+  </button>`;
 };
 
 const renderDemoToggle = (m: PrototypeMessages, onToggle: () => void): TemplateResult => {

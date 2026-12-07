@@ -447,13 +447,15 @@ describe('maximize and demo', () => {
     button(el, '.stage-demo').click();
     await settle(el);
     const controls = [...root.querySelectorAll('.browser-tabs .demo-controls > button')].map((control) =>
-      control.classList.contains('ui-comment-toggle')
-        ? 'comment'
-        : control.classList.contains('demo-exit')
-          ? 'exit'
-          : '?',
+      control.classList.contains('demo-reset-data')
+        ? 'reset'
+        : control.classList.contains('ui-comment-toggle')
+          ? 'comment'
+          : control.classList.contains('demo-exit')
+            ? 'exit'
+            : '?',
     );
-    expect(controls).toEqual(['comment', 'exit']);
+    expect(controls).toEqual(['reset', 'comment', 'exit']);
 
     button(el, '.demo-controls .ui-comment-toggle').click();
     await settle(el);

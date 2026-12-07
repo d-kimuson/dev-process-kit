@@ -16,7 +16,7 @@ import { COMMENT_ACTION } from '../../core/action';
 import { commentBody } from '../../core/comment';
 import { ViewElement } from '../../core/element';
 import { ELEMENT_COMMENT_STATE_EVENT, type ElementCommentSurface } from '../../core/element-comment/surface';
-import { ACTION_EVENT, RELOAD_EVENT } from '../../core/events';
+import { ACTION_EVENT, RELOAD_EVENT, RESET_DATA_EVENT } from '../../core/events';
 import { parseHash } from '../../core/navigation';
 import { PopoverController } from '../../core/popover-controller';
 import { SelectController } from '../../core/select/controller';
@@ -58,6 +58,7 @@ import {
 import { prototypeDefinitionFor } from './definition';
 import { chooseDevice, deviceZoom, type DeviceChoice } from './devices';
 import { FrameBridge } from './dom/frame-bridge';
+import { collectProtectedStorageKeys, resetAppStorage } from './dom/reset-app-data';
 import { prototypeNavIntents, prototypeStageIntents, type PrototypeIntents } from './intents';
 import { prototypeMessages } from './messages';
 import {
@@ -407,6 +408,7 @@ export class DpkViewPrototype extends ViewElement<PrototypeState, PrototypeSurfa
       lift: this.#lift,
       onToggleMaximize: () => this.#setLift(this.#lift === null ? 'maximized' : null),
       onToggleDemo: () => this.#setLift(this.#lift === null ? 'demo' : null),
+      onResetData: () => void this.#resetAppData(),
       onLiftedWheel: this.#onLiftedWheel,
       // Read after the check above: leaving the page has just stopped its reload.
       browser: browser === null ? null : { ...browser, loading: this.#pendingReload !== null },
@@ -1413,6 +1415,42 @@ export class DpkViewPrototype extends ViewElement<PrototypeState, PrototypeSurfa
     }, RELOAD_MS);
     this.#pendingReload = { page: this.#shownIds.join(' '), timer };
     this.requestUpdate();
+  }
+
+  /**
+   * Clears browser storage written by the prototyped app (never the kit's own
+   * draft or settings), notifies every preview with `dpk-reset-data`, and
+   * reloads the previews so the app starts from a clean state.
+   */
+  async #resetAppData(): Promise<void> {
+    const m = prototypeMessages(this.locale);
+    const confirmed = await this.confirm({
+      title: m.resetDataConfirmTitle,
+      body: m.resetDataConfirmBody,
+      confirmLabel: m.resetDataConfirmOk,
+      cancelLabel: m.resetDataConfirmCancel,
+      tone: 'danger',
+    });
+    if (!confirmed) return;
+    await resetAppStorage({ protectedKeys: collectProtectedStorageKeys(this) });
+    for (const wrapper of this.#allPreviewWrappers()) {
+      wrapper.dispatchEvent(new CustomEvent(RESET_DATA_EVENT, { bubbles: true }));
+      const page = frameDocument(wrapper);
+      if (page !== null) {
+        page.location.reload();
+        continue;
+      }
+      for (const form of wrapper.querySelectorAll('form')) form.reset();
+      for (const dialog of wrapper.querySelectorAll('dialog')) dialog.close();
+      wrapper.scrollTop = 0;
+      wrapper.dispatchEvent(new CustomEvent(RELOAD_EVENT, { bubbles: true }));
+    }
+    this.renderRoot.querySelector('.browser .viewport')?.scrollTo?.({ top: 0 });
+    this.requestUpdate();
+  }
+
+  #allPreviewWrappers(): readonly Element[] {
+    return [...this.querySelectorAll(':scope > [data-preview-id]')];
   }
 
   #stopReload(): void {

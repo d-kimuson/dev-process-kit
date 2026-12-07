@@ -37,6 +37,7 @@ import type {
   PAGE_STATE_EVENT,
   PANEL_CHANGE_EVENT,
   RELOAD_EVENT,
+  RESET_DATA_EVENT,
   REVEAL_TARGET_EVENT,
   SELECT_CHANGE_EVENT,
   SELECTION_ACTION_EVENT,
@@ -92,6 +93,7 @@ declare global {
     [PAGE_STATE_EVENT]: CustomEvent<PageContentState>;
     [PANEL_CHANGE_EVENT]: CustomEvent<PanelChangeDetail>;
     [RELOAD_EVENT]: CustomEvent<null>;
+    [RESET_DATA_EVENT]: CustomEvent<null>;
     [REVEAL_TARGET_EVENT]: CustomEvent<RevealTargetDetail>;
     [SELECT_CHANGE_EVENT]: CustomEvent<{ readonly value: string }>;
     [SELECTION_ACTION_EVENT]: CustomEvent<SelectionBarActionDetail>;

@@ -459,7 +459,9 @@ Screens outside a browser (`native`, `mail`, `plain`) keep their own frame — a
 <a href="#screen=order-detail" data-dpk-navigate="screen=order-detail" target="_blank">SM-0918-0342</a>
 ```
 
-**Demo** takes the browser alone across the browser tab — no title, no sidebar, no tools — as close to the real app as the prototype gets: the page scrolls inside the browser, a desktop page fills the tab, and a phone or a tablet keeps its device's size in the middle of the tab (drawn smaller when the tab is shorter). "Comment on UI" and "Exit demo" sit at the free end of the tab strip (floating at the top right over a phone browser or a frame outside the browser): commenting on the UI works in the demo as it does on the page, and stays on when the demo starts. `Esc` ends commenting first, then the demo.
+**Demo** takes the browser alone across the browser tab — no title, no sidebar, no tools — as close to the real app as the prototype gets: the page scrolls inside the browser, a desktop page fills the tab, and a phone or a tablet keeps its device's size in the middle of the tab (drawn smaller when the tab is shorter). "Reset data", "Comment on UI" and "Exit demo" sit at the free end of the tab strip (floating at the top right over a phone browser or a frame outside the browser): commenting on the UI works in the demo as it does on the page, and stays on when the demo starts. `Esc` ends commenting first, then the demo.
+
+**Reset data** (shown in the app view's stage tools and in the demo controls) asks for confirmation, then clears the prototyped app's browser storage (`localStorage`, `sessionStorage`, and `IndexedDB`) while preserving `dev-process-kit`'s own draft, review comments, and settings. It dispatches a bubbling `dpk-reset-data` event on each preview wrapper and reloads same-origin iframe previews (or resets forms, dialogs, scroll, and dispatches `dpk-reload` for light DOM previews).
 
 #### Devices
 

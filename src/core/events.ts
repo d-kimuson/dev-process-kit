@@ -67,6 +67,8 @@ export const PAGE_STATE_EVENT = 'dpk-page-state';
 export const PANEL_CHANGE_EVENT = 'dpk-panel-change';
 /** Asks the enclosing prototype screen to render again (no detail). */
 export const RELOAD_EVENT = 'dpk-reload';
+/** Fired after the reader resets a prototype app's browser storage (no detail). */
+export const RESET_DATA_EVENT = 'dpk-reset-data';
 /**
  * The event a component that keeps a target out of sight (`hidden`, a tab that
  * only renders its own panel) listens for: it shows the part that holds the

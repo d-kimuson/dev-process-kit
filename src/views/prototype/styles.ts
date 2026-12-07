@@ -456,12 +456,14 @@ export const prototypeStyles = css`
   }
 
   .stage-maximize svg,
-  .stage-demo svg {
+  .stage-demo svg,
+  .stage-reset-data svg {
     width: 13px;
     height: 13px;
   }
 
-  .stage-demo {
+  .stage-demo,
+  .stage-reset-data {
     display: inline-flex;
     align-items: center;
     gap: 6px;
