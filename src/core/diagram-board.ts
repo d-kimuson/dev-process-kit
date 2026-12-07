@@ -2,6 +2,7 @@ import type { ElementActionResult } from './element-actions';
 import type { CommentTargetOption, ViewDefinition } from './types';
 
 import { withComponentSnapshot } from './comment-targets';
+import { layerDefinition } from './definition-layer';
 import { targetRef } from './target';
 
 export type DiagramBoardState = Record<string, never>;
@@ -20,7 +21,11 @@ export type DiagramBoardSource = {
   readonly elementActionResults?: () => readonly ElementActionResult[];
 };
 
-/** Call it fresh wherever a live, externally-read `definition` is needed; its comment targets are read on every call. */
+/**
+ * Call it fresh wherever a live, externally-read `definition` is needed.
+ * `commentTargets` and `elementActionResults` are read lazily on first snapshot
+ * use so callers that only need metadata or `resolveNavigation` never walk the DOM.
+ */
 export const diagramBoardDefinition = (source: DiagramBoardSource): ViewDefinition<DiagramBoardState> => {
   const bare: ViewDefinition<DiagramBoardState> = {
     kind: 'board',
@@ -39,7 +44,19 @@ export const diagramBoardDefinition = (source: DiagramBoardSource): ViewDefiniti
     commentTargets: () => [],
     title: () => source.label,
   };
-  const targets = source.commentTargets?.() ?? [];
-  const results = new Map((source.elementActionResults?.() ?? []).map((result) => [result.id, result] as const));
-  return withComponentSnapshot(bare, targets, results);
+  let layered: ViewDefinition<DiagramBoardState> | null = null;
+  const resolved = (): ViewDefinition<DiagramBoardState> => {
+    if (layered === null) {
+      const targets = source.commentTargets?.() ?? [];
+      const results = new Map((source.elementActionResults?.() ?? []).map((result) => [result.id, result] as const));
+      layered = withComponentSnapshot(bare, targets, results);
+    }
+    return layered;
+  };
+  return layerDefinition(bare, {
+    hasTarget: (state, target) => resolved().hasTarget(state, target),
+    commentTargets: (state, navigation) => resolved().commentTargets(state, navigation),
+    describe: (action, state, base) => resolved().describe(action, state, base),
+    serialize: (action) => resolved().serialize(action),
+  });
 };

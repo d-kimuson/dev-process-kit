@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import { DraftController } from './controller';
 import { diagramBoardDefinition } from './diagram-board';
@@ -63,5 +63,26 @@ describe('diagramBoardDefinition', () => {
     });
     expect(controller.derivation.stale).toEqual([]);
     expect(controller.derivation.applied).toHaveLength(1);
+  });
+
+  it('reads commentTargets and elementActionResults lazily so resolveNavigation never walks them', () => {
+    const commentTargets = vi.fn(() => [{ value: 'element:erd/node/users', label: 'users' }]);
+    const elementActionResults = vi.fn(() => [{ id: 'a1', title: 'Renamed column', tone: 'update' as const }]);
+    const definition = diagramBoardDefinition({
+      name: 'erd',
+      label: 'ER Diagram',
+      commentTargets,
+      elementActionResults,
+    });
+
+    expect(definition.resolveNavigation(definition.emptyBase(), {})).toEqual({});
+    expect(definition.title(definition.emptyBase())).toBe('ER Diagram');
+    expect(commentTargets).not.toHaveBeenCalled();
+    expect(elementActionResults).not.toHaveBeenCalled();
+
+    expect(definition.hasTarget(definition.emptyBase(), { type: 'element', id: 'erd/node/users' })).toBe(true);
+    expect(definition.commentTargets(definition.emptyBase(), {})).toHaveLength(1);
+    expect(commentTargets).toHaveBeenCalledTimes(1);
+    expect(elementActionResults).toHaveBeenCalledTimes(1);
   });
 });

@@ -1647,7 +1647,7 @@ export class AppElement extends ViewElement<AppState> {
     }
     const actions = this.controller.actions;
     const active = this.navigation[PAGE_KEY];
-    const sharedKey = `${this.dataset['theme'] ?? ''}|${this.locale}|${JSON.stringify(this.navigation)}`;
+    const sharedKey = `${this.dataset['theme'] ?? ''}|${this.locale}`;
     let handed = false;
     for (const page of this.#pages()) {
       const id = this.#nameOf(page);
@@ -1661,7 +1661,7 @@ export class AppElement extends ViewElement<AppState> {
         handed = true;
         changed = true;
       }
-      const key = `${hidden ? '0' : '1'}|${sharedKey}`;
+      const key = `${hidden ? '0' : '1'}|${sharedKey}|${JSON.stringify(pageNavigation(this.navigation, id))}`;
       if (changed || this.#pageSyncKey.get(page) !== key) {
         this.#pageSyncKey.set(page, key);
         page.refreshContent();

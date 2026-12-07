@@ -158,4 +158,24 @@ describe('a board slots a component it does not own', () => {
     // The board announces the diff's results to the app, or its change reads as target-missing.
     expect(app.api.stale.map((entry) => [entry.action.type, entry.reason])).toEqual([]);
   });
+
+  it('does not rebuild a board’s commentTargets when the app resolves sidebar hashes on navigation', async () => {
+    const app = (await mount(
+      'dpk-app',
+      `${HEAD}<dpk-page name="other" label="Other"><dpk-view-plain><script type="application/json">{"title":"Other"}</script><p>hi</p></dpk-view-plain></dpk-page><dpk-page name="third" label="Third"><dpk-view-plain><script type="application/json">{"title":"Third"}</script><p>hi</p></dpk-view-plain></dpk-page><dpk-page name="lending" label="Lending">${BOARD}</dpk-page>`,
+    )) as WithApi & { hashFor(patch: Record<string, string>): string; navigate(patch: Record<string, string>): void };
+    const board = app.querySelector('dpk-board-formal-model-diagram');
+    if (board === null) throw new Error('no board');
+    app.navigate({ page: 'other' });
+    await settle(app);
+
+    const spy = vi.spyOn(board as unknown as { commentTargets: readonly unknown[] }, 'commentTargets', 'get');
+    for (let i = 0; i < 20; i += 1) {
+      expect(app.hashFor({ page: i % 2 === 0 ? 'lending' : 'other' })).toContain('#');
+    }
+    expect(spy).not.toHaveBeenCalled();
+    app.navigate({ page: 'third' });
+    await settle(app);
+    expect(spy).not.toHaveBeenCalled();
+  });
 });

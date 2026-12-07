@@ -34,7 +34,12 @@ import {
   type ComponentSnapshot,
   type ElementActionResult,
 } from '../../core/element-actions';
-import { COMMENT_SUBMIT_EVENT, DIAGRAM_SELECT_EVENT, ELEMENT_ACTION_EVENT } from '../../core/events';
+import {
+  COMMENT_SUBMIT_EVENT,
+  COMMENT_TARGETS_CHANGE_EVENT,
+  DIAGRAM_SELECT_EVENT,
+  ELEMENT_ACTION_EVENT,
+} from '../../core/events';
 import { type Locale } from '../../core/i18n';
 import { LocaleController } from '../../core/locale-controller';
 import { pageHostOf, pageNameOf } from '../../core/page/dom/host';
@@ -115,6 +120,9 @@ export abstract class BoardChromeBase<D, S extends SelectionRef = GraphSelection
   #stopJsonChild: (() => void) | null = null;
   /** Releases the label tooltips this board listens for; see `watchShortenedLabels`. */
   #stopLabels: (() => void) | null = null;
+  /** Cached slotted providers in this board's subtree; invalidated when observed roots mutate. */
+  #embeddedCache: readonly Element[] | null = null;
+  #embeddedObserver: MutationObserver | null = null;
   readonly #actions = new ElementActionHost<D>(this, {
     targets: () => this.#announcedTargets(),
     source: {
@@ -126,6 +134,14 @@ export abstract class BoardChromeBase<D, S extends SelectionRef = GraphSelection
   readonly #commentPopover = new CommentPopoverController(this);
   readonly #i18n = new LocaleController(this, () => {
     this.#actions.reset();
+    this.#draftHost.draft?.setTemplate(
+      diagramBoardDefinition({
+        name: this.boardName(),
+        label: this.boardLabel(),
+        defaultLabel: this.defaultHeading(),
+        addable: this.boardAddable(),
+      }),
+    );
   });
   /** Forwards to the page when hosted (`board !== null`); owns real persistence standalone. */
   readonly #draftHost = new DraftHostController<DiagramBoardState>(this, {
@@ -162,17 +178,29 @@ export abstract class BoardChromeBase<D, S extends SelectionRef = GraphSelection
       },
       BASE_DATA_EXCLUDE,
     );
+    if (typeof MutationObserver !== 'undefined') {
+      this.#embeddedObserver?.disconnect();
+      this.#embeddedObserver = new MutationObserver(() => {
+        this.#embeddedCache = null;
+      });
+    }
+    this.#embeddedCache = null;
     // A board's children are its own; an enclosing page's provider scan must
     // not also treat this element as a flat, directly-owned component.
     if (this.board !== null) this.#ensureBoardController();
     this.addEventListener(COMMENT_SUBMIT_EVENT, this.#onEmbeddedComment);
     this.addEventListener(ELEMENT_ACTION_EVENT, this.#onEmbeddedAction);
+    this.addEventListener(COMMENT_TARGETS_CHANGE_EVENT, this.#onEmbeddedTargetsChange);
   }
 
   override disconnectedCallback(): void {
     super.disconnectedCallback();
     this.removeEventListener(COMMENT_SUBMIT_EVENT, this.#onEmbeddedComment);
     this.removeEventListener(ELEMENT_ACTION_EVENT, this.#onEmbeddedAction);
+    this.removeEventListener(COMMENT_TARGETS_CHANGE_EVENT, this.#onEmbeddedTargetsChange);
+    this.#embeddedObserver?.disconnect();
+    this.#embeddedObserver = null;
+    this.#embeddedCache = null;
     this.#stopLabels?.();
     this.#stopLabels = null;
     this.#stopJsonChild?.();
@@ -262,13 +290,27 @@ export abstract class BoardChromeBase<D, S extends SelectionRef = GraphSelection
    * view along with everything else in its light DOM.
    */
   #embedded(): readonly Element[] {
-    return this.board === null ? [] : findComponentProviders(this);
+    if (this.board === null) return [];
+    if (this.#embeddedCache !== null) return this.#embeddedCache;
+    this.#embeddedObserver?.disconnect();
+    this.#embeddedCache = findComponentProviders(this, (root) => {
+      if (this.isConnected) this.#embeddedObserver?.observe(root, { childList: true, subtree: true });
+    });
+    return this.#embeddedCache;
   }
 
   /**
    * A component the board slots asks its enclosing template to save a comment or
    * an element action; as a page's content, the board is that template.
    */
+  readonly #onEmbeddedTargetsChange = (event: Event): void => {
+    if (event.target === this) return;
+    this.#embeddedCache = null;
+    if (this.board === null) return;
+    this.#publish();
+    this.#actions.announce();
+  };
+
   readonly #onEmbeddedComment = (event: Event): void => {
     if (this.board === null || !(event instanceof CustomEvent) || !event.cancelable) return;
     const parsed = safeParse(componentCommentSubmissionSchema, event.detail);
@@ -310,6 +352,10 @@ export abstract class BoardChromeBase<D, S extends SelectionRef = GraphSelection
 
   /** What a changed set of comment targets is announced with, results included. */
   #announcedTargets(): readonly unknown[] {
+    const controller = this.#draftHost.draft;
+    if (this.board !== null && controller !== null) {
+      return [controller.componentSnapshot.targets, controller.componentSnapshot.providers];
+    }
     return [this.commentTargets, this.#actions.results, readComponentSnapshot(this.#embedded()).providers];
   }
 
@@ -353,6 +399,11 @@ export abstract class BoardChromeBase<D, S extends SelectionRef = GraphSelection
     });
   }
 
+  /** A page resolves this board's targets and navigation through the controller's cached definition. */
+  get liveDefinition(): ViewDefinition<DiagramBoardState> {
+    return this.#draftHost.draft?.definition ?? this.definition;
+  }
+
   get controller(): DraftController<DiagramBoardState> {
     return this.#ensureBoardController();
   }
@@ -375,6 +426,7 @@ export abstract class BoardChromeBase<D, S extends SelectionRef = GraphSelection
     const definition = diagramBoardDefinition({
       name: this.boardName(),
       label: this.boardLabel(),
+      defaultLabel: this.defaultHeading(),
       addable: this.boardAddable(),
     });
     const controller = this.#draftHost.open({ definition, base: {} });
