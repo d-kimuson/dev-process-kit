@@ -15,9 +15,9 @@ export const defineTooltip = (): void => {
   if (!customElements.get('dpk-tooltip')) customElements.define('dpk-tooltip', DpkTooltip);
   provideLabelTooltip((document): LabelTooltipSurface => {
     const tooltip = document.createElement('dpk-tooltip');
+    tooltip.setAttribute('data-dpk-label-tooltip', '');
     document.body.append(tooltip);
     if (!(tooltip instanceof DpkTooltip)) return { show: () => {}, hide: () => {} };
-    tooltip.setAttribute('data-dpk-label-tooltip', '');
     return {
       show: (anchor, content) => tooltip.showFor(anchor, content),
       hide: () => tooltip.hide(),

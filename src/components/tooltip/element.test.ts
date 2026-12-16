@@ -122,3 +122,13 @@ describe('<dpk-tooltip>', () => {
     expect(rules).toContain('background: var(--dpk-paper-raised)');
   });
 });
+
+describe('the page-wide label card', () => {
+  it('takes no line under the page it is mounted beside', async () => {
+    const tooltip = mount({ 'data-dpk-label-tooltip': '' }, false);
+    await tooltip.updateComplete;
+    expect(getComputedStyle(tooltip).display).toBe('contents');
+    expect(getComputedStyle(mount()).display).toBe('inline-block');
+    document.body.replaceChildren();
+  });
+});

@@ -67,6 +67,11 @@ export class DpkTooltip extends LitElement {
         display: inline-block;
       }
 
+      /* The page-wide label card wraps nothing: no line of its own under the page. */
+      :host([data-dpk-label-tooltip]) {
+        display: contents;
+      }
+
       .tip {
         /* A popover: the top layer is what keeps a diagram's canvas from
            cropping the card; the shared popover helper sets where it goes. */
