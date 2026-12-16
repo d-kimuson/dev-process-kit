@@ -1,6 +1,6 @@
 export type FieldValue = string | boolean;
 
-const matches = (root: ParentNode, selector: string): readonly Element[] => {
+export const matches = (root: ParentNode, selector: string): readonly Element[] => {
   try {
     return Array.from(root.querySelectorAll(selector));
   } catch {

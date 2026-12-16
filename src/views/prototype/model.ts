@@ -89,6 +89,8 @@ export type PrototypeScreen = {
   readonly description?: string;
   readonly previews: readonly PrototypePreview[];
   readonly actions: readonly ScreenAction[];
+  /** The elements this revision changed, relative to each preview's light DOM element. */
+  readonly changes?: readonly string[];
 };
 
 /** One application of the product, typically per audience; the app view shows one at a time. */
@@ -276,6 +278,7 @@ const screenSchema = v.strictObject({
   description: v.exactOptional(v.string()),
   previews: v.optional(v.array(basePreviewSchema), []),
   actions: v.optional(v.array(screenActionSchema), []),
+  changes: v.exactOptional(v.array(selectorSchema)),
 });
 
 const appSchema = v.strictObject({

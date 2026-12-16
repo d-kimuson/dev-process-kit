@@ -414,7 +414,7 @@ describe('maximize and demo', () => {
     await settle(el);
     expect(root.querySelector('.stage-maximize')).toBeNull();
     expect(root.querySelector('.stage-demo')?.textContent?.trim()).toBe(m.demo);
-    expect(root.querySelector('.ui-comment-toggle')).not.toBeNull();
+    expect(root.querySelector('.stage-tools .ui-comment-toggle')).toBeNull();
   });
 
   it('runs the demo with only the browser on screen, until Esc or the exit button', async () => {
@@ -490,7 +490,7 @@ describe('maximize and demo', () => {
     const el = mount('#view=app&screen=top');
     await settle(el);
     const root = el.shadowRoot!;
-    button(el, '.ui-comment-toggle').click();
+    el.setElementCommentOn(true);
     await settle(el);
     button(el, '.stage-demo').click();
     await settle(el);

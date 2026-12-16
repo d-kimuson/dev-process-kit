@@ -174,7 +174,7 @@ export const prototypeStyles = css`
     font-weight: 550;
   }
 
-  .tree-link .step-note {
+  .tree-link .nav-marks {
     align-self: center;
   }
 
@@ -281,8 +281,46 @@ export const prototypeStyles = css`
     text-overflow: ellipsis;
   }
 
-  .step-note {
+  .nav-marks {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
     margin-left: auto;
+  }
+
+  .mark-changed,
+  .mark-notes {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    padding: 1px 5px;
+    border-radius: 999px;
+    font-size: 9px;
+    font-weight: 600;
+    line-height: 1.4;
+    white-space: nowrap;
+  }
+
+  .mark-changed {
+    border: 1px solid var(--dpk-accent);
+    color: var(--dpk-accent);
+  }
+
+  .mark-notes {
+    border: 1px solid transparent;
+    background: var(--dpk-blue);
+    color: #fff;
+    font-family: var(--dpk-mono);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .mark-notes svg {
+    width: 10px;
+    height: 10px;
+  }
+
+  .step-note {
     min-width: 16px;
     padding: 1px 5px;
     border-radius: 999px;
@@ -457,7 +495,8 @@ export const prototypeStyles = css`
 
   .stage-maximize svg,
   .stage-demo svg,
-  .stage-reset-data svg {
+  .stage-reset-data svg,
+  .changes-toggle svg {
     width: 13px;
     height: 13px;
   }
@@ -724,7 +763,12 @@ export const prototypeStyles = css`
     pointer-events: none;
   }
 
-  .ui-hover {
+  .changes-layer {
+    display: contents;
+  }
+
+  .ui-hover,
+  .changes-box {
     outline: 2px solid var(--dpk-accent);
     outline-offset: 1px;
     background: color-mix(in srgb, var(--dpk-accent) 8%, transparent);

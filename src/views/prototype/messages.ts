@@ -127,6 +127,9 @@ export const prototypeMessages = defineMessages({
     exitDemo: 'Exit demo',
     resetData: 'Reset data',
     resetDataHint: 'Clear the app’s browser storage (localStorage, sessionStorage, IndexedDB) and reload',
+    changed: 'Changed',
+    showChanges: 'Show changes',
+    showChangesHint: 'Outline the elements this revision changed',
     resetDataConfirmTitle: 'Reset app data?',
     resetDataConfirmBody:
       'Clears the app’s browser storage (localStorage, sessionStorage, IndexedDB) and reloads the preview. Your review comments and draft stay.',
@@ -250,6 +253,9 @@ export const prototypeMessages = defineMessages({
     resetData: 'データをリセット',
     resetDataHint:
       'アプリがブラウザに保存したデータ（localStorage / sessionStorage / IndexedDB）を削除して再読み込みする',
+    changed: '差分',
+    showChanges: '差分表示',
+    showChangesHint: 'この版で変わった要素を枠で示す',
     resetDataConfirmTitle: 'アプリのデータをリセットしますか？',
     resetDataConfirmBody:
       'アプリがブラウザに保存したデータ（localStorage・sessionStorage・IndexedDB）を削除して画面を再読み込みします。レビューのコメントや下書きは残ります。',

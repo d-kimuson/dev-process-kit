@@ -357,17 +357,17 @@ describe('<dpk-view-prototype> layout', () => {
         '<nav><a href="#story=billing" data-dpk-navigate="story=billing"><span>Billing</span></a></nav><button class="pay">Pay now</button>';
       return el;
     };
-    const toggle = (el: DpkViewPrototype): HTMLButtonElement =>
-      el.shadowRoot!.querySelector<HTMLButtonElement>('.ui-comment-toggle')!;
+    /** The rail's element comment toggle: the stage tools leave commenting to it. */
+    const toggleComment = (el: DpkViewPrototype): void => el.setElementCommentOn(!el.elementCommentOn);
 
-    it('turns the mode on and off from the stage tools, with a hint while it is on', async () => {
+    it('turns the mode on and off from the rail, with a hint while it is on', async () => {
       const el = await withMock();
       const root = el.shadowRoot!;
-      expect(toggle(el).getAttribute('aria-pressed')).toBe('false');
+      expect(root.querySelector('.stage-tools .ui-comment-toggle')).toBeNull();
       expect(root.querySelector('.ui-comment-hint')).toBeNull();
-      toggle(el).click();
+      toggleComment(el);
       await settle(el);
-      expect(toggle(el).getAttribute('aria-pressed')).toBe('true');
+      expect(el.elementCommentOn).toBe(true);
       expect(root.querySelector('.stage')?.getAttribute('data-ui-comment')).toBe('picking');
       expect(root.querySelector('.ui-comment-hint')?.textContent).toContain(m.uiCommentHint);
       window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
@@ -377,7 +377,7 @@ describe('<dpk-view-prototype> layout', () => {
 
     it('takes a click on the mock as a pick: the link does not navigate and a comment lands on the element', async () => {
       const el = await withMock();
-      toggle(el).click();
+      toggleComment(el);
       await settle(el);
       el.querySelector<HTMLElement>('nav a span')!.click();
       await settle(el);
@@ -404,7 +404,7 @@ describe('<dpk-view-prototype> layout', () => {
 
     it('follows the element being commented on when the mock draws its markup again', async () => {
       const el = await withMock();
-      toggle(el).click();
+      toggleComment(el);
       await settle(el);
       el.querySelector<HTMLElement>('button.pay')!.click();
       await settle(el);
@@ -429,7 +429,7 @@ describe('<dpk-view-prototype> layout', () => {
     it('keeps a note on the element instead of sending feedback, and shows it as a badge', async () => {
       const el = await withMock();
       const root = el.shadowRoot!;
-      toggle(el).click();
+      toggleComment(el);
       await settle(el);
       el.querySelector<HTMLElement>('.pay')!.click();
       await settle(el);
@@ -513,7 +513,7 @@ describe('<dpk-view-prototype> layout', () => {
 
       badge()!.click();
       await settle(el);
-      toggle(el).click();
+      toggleComment(el);
       await settle(el);
       expect(pop()).toBeNull();
       expect(badge()).not.toBeNull();
@@ -748,7 +748,7 @@ describe('<dpk-view-prototype> layout', () => {
       await settle(el);
       el.querySelector('[data-preview-id="landing-mobile"]')!.innerHTML = '<button class="pay">Pay now</button>';
       const root = el.shadowRoot!;
-      root.querySelector<HTMLButtonElement>('.ui-comment-toggle')!.click();
+      el.setElementCommentOn(true);
       await settle(el);
       el.querySelector<HTMLElement>('.pay')!.click();
       await settle(el);

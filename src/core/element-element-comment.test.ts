@@ -185,14 +185,13 @@ describe('element comment mode in the rail', () => {
     await settle(element as unknown as DpkViewPrototype);
 
     const view = element as unknown as DpkViewPrototype;
-    const own = view.shadowRoot?.querySelector<HTMLButtonElement>('.ui-comment-toggle');
-    expect(own?.getAttribute('aria-pressed')).toBe('false');
+    expect(view.elementCommentOn).toBe(false);
 
     // The rail's toggle is a second way into the prototype's own mode, not a mode of its own.
     toggleOf(view).click();
     await settle(view);
     expect(toggleOf(view).getAttribute('aria-pressed')).toBe('true');
-    expect(own?.getAttribute('aria-pressed')).toBe('true');
+    expect(view.elementCommentOn).toBe(true);
     expect(view.shadowRoot?.querySelector('.ui-catcher')).not.toBeNull();
     expect(overlayOf(view)?.active).toBe(false);
 
@@ -200,7 +199,7 @@ describe('element comment mode in the rail', () => {
     window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
     await settle(view);
     expect(toggleOf(view).getAttribute('aria-pressed')).toBe('false');
-    expect(own?.getAttribute('aria-pressed')).toBe('false');
+    expect(view.elementCommentOn).toBe(false);
     expect(view.shadowRoot?.querySelector('.ui-catcher')).toBeNull();
   });
 });

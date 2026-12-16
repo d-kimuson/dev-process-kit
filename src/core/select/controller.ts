@@ -25,6 +25,8 @@ export type SelectRenderOptions = {
   readonly disabled?: boolean | undefined;
   /** Fired on focus and on pointer hover, e.g. to lazily fetch a listing before the reader opens it. */
   readonly onActivate?: (() => void) | undefined;
+  /** Drawn after an option's label, in the list and on the trigger: e.g. a badge. */
+  readonly trailing?: ((option: SelectOption) => unknown) | undefined;
 };
 
 let instances = 0;
@@ -87,6 +89,7 @@ export class SelectController implements ReactiveController {
         @pointerenter=${() => options.onActivate?.()}
       >
         <span class="dpk-rich-select-label">${triggerLabel}</span>
+        ${selected && options.trailing ? options.trailing(selected) : nothing}
         <span class="dpk-rich-select-chevron" aria-hidden="true" data-open=${this.#open ? 'true' : 'false'}>
           ${iconChevronDown()}
         </span>
@@ -126,6 +129,7 @@ export class SelectController implements ReactiveController {
               @click=${() => this.#pick(option.value, options)}
             >
               <span class="dpk-rich-select-option-label">${option.label}</span>
+              ${options.trailing ? options.trailing(option) : nothing}
               ${
                 option.value === options.value
                   ? html`<span class="dpk-rich-select-check" aria-hidden="true">${iconCheck()}</span>`

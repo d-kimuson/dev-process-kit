@@ -6,11 +6,20 @@ import { unsafeHTML } from 'lit/directives/unsafe-html.js';
 import type { SelectController } from '../../../core/select/controller';
 import type { PrototypeNavIntents } from '../intents';
 import type { PrototypeMessages } from '../messages';
-import type { AppScreen, AppSection, NavStep, PrototypeNavView, ScreenLocation, ScreenTreeNode } from '../present';
 
-import { iconClose } from '../../../core/render/icons';
+import { iconClose, iconNote } from '../../../core/render/icons';
 import { onCommit } from '../../../lib/dom/events';
 import { renderMarkdown } from '../../../lib/markdown';
+import {
+  prototypeAppMarks,
+  type AppScreen,
+  type AppSection,
+  type NavMarks,
+  type NavStep,
+  type PrototypeNavView,
+  type ScreenLocation,
+  type ScreenTreeNode,
+} from '../present';
 import { PROTOTYPE_VIEWS, type PrototypeView } from '../view-mode';
 
 export type NavSelects = {
@@ -67,7 +76,7 @@ const renderAppScreens = (
   select: SelectController,
 ): TemplateResult => {
   const { sections, current, description } = vm.app;
-  const row: ScreenRow = { vm, intents };
+  const row: ScreenRow = { vm, intents, m };
   const others = current?.others ?? [];
   return html`
     ${sections.length > 1 && current ? renderAppSelect(m, sections, current, select, intents) : nothing}
@@ -104,7 +113,7 @@ const renderAppScreens = (
                     aria-current=${isOn ? 'page' : nothing}
                   >
                     <span class="step-name">${screen.screen.title}</span>
-                    ${renderNotes(vm, screen)}
+                    ${renderNotes(row, screen)}
                   </a>
                 </li>`;
               })}
@@ -131,6 +140,10 @@ const renderAppSelect = (
   <span class="dpk-label">${m.appSelectLabel}</span>
   ${select.render({
     options: sections.map((section, index) => ({ value: String(index), label: section.app.name })),
+    trailing: (option) => {
+      const section = sections[Number(option.value)];
+      return section ? renderMarks(m, prototypeAppMarks(section.app)) : nothing;
+    },
     value: String(sections.indexOf(current)),
     onChange: (value) => {
       const first = sections[Number(value)]?.screens[0];
@@ -144,6 +157,7 @@ const renderAppSelect = (
 type ScreenRow = {
   readonly vm: PrototypeNavView;
   readonly intents: PrototypeNavIntents;
+  readonly m: PrototypeMessages;
 };
 
 const renderTreeNode = (row: ScreenRow, node: ScreenTreeNode, depth: number): TemplateResult => html`<li
@@ -167,7 +181,7 @@ const renderTreeNode = (row: ScreenRow, node: ScreenTreeNode, depth: number): Te
               >
                 <code class="tree-path">${node.segment}</code>
                 <span class="tree-title">${screen.screen.title}</span>
-                ${renderNotes(row.vm, screen)}
+                ${renderNotes(row, screen)}
               </a>
             </div>`;
           })
@@ -183,10 +197,28 @@ const renderTreeNode = (row: ScreenRow, node: ScreenTreeNode, depth: number): Te
 
 const isCurrent = (row: ScreenRow, entry: AppScreen): boolean => entry.screen.id === row.vm.app.currentScreenId;
 
-const renderNotes = (vm: PrototypeNavView, entry: AppScreen): TemplateResult | typeof nothing => {
-  const notes = vm.screenNotes.get(entry.screen.id) ?? 0;
-  return notes > 0 ? html`<span class="step-note">${notes}</span>` : nothing;
+/** The badges of a place in the sidebar: what this revision changed there, its kept notes, and its review comments. */
+const renderMarks = (m: PrototypeMessages, marks: NavMarks, comments = 0): TemplateResult | typeof nothing => {
+  if (!marks.changed && marks.notes === 0 && comments === 0) return nothing;
+  return html`<span class="nav-marks">
+    ${marks.changed ? html`<span class="mark-changed">${m.changed}</span>` : nothing}
+    ${
+      marks.notes > 0
+        ? html`<span class="mark-notes" title=${m.uiNotes(marks.notes)} aria-label=${m.uiNotes(marks.notes)}
+            >${iconNote()}${marks.notes}</span
+          >`
+        : nothing
+    }
+    ${comments > 0 ? html`<span class="step-note">${comments}</span>` : nothing}
+  </span>`;
 };
+
+const renderNotes = (row: ScreenRow, entry: AppScreen): TemplateResult | typeof nothing =>
+  renderMarks(
+    row.m,
+    row.vm.screenMarks.get(entry.screen.id) ?? { changed: false, notes: 0 },
+    row.vm.screenNotes.get(entry.screen.id) ?? 0,
+  );
 
 const hostOf = (origin: string): string => origin.replace(/^[a-z][a-z0-9+.-]*:\/\//i, '');
 
@@ -202,6 +234,10 @@ const renderScenarioNav = (
       <span class="dpk-label">Activity</span>
       ${selects.activity.render({
         options: scenario.activities.map((entry) => ({ value: entry.id, label: entry.name })),
+        trailing: (option) => {
+          const marks = scenario.activities.find((entry) => entry.id === option.value)?.marks;
+          return marks ? renderMarks(m, marks) : nothing;
+        },
         value: activityId,
         onChange: (value) => intents.selectActivity(value),
         ariaLabel: 'Activity',
@@ -211,6 +247,10 @@ const renderScenarioNav = (
       <span class="dpk-label">User Story</span>
       ${selects.story.render({
         options: scenario.stories.map((entry) => ({ value: entry.id, label: entry.name })),
+        trailing: (option) => {
+          const marks = scenario.stories.find((entry) => entry.id === option.value)?.marks;
+          return marks ? renderMarks(m, marks) : nothing;
+        },
         value: storyId,
         onChange: (value) => intents.selectStory(activityId, value),
         ariaLabel: 'User Story',
@@ -229,7 +269,7 @@ const renderScenarioNav = (
             <a class="step-link" href=${intents.stepHref(activityId, storyId, entry.step.id)}>
               <span class="step-index">${String(index + 1).padStart(2, '0')}</span>
               <span class="step-name">${entry.step.name}</span>
-              ${entry.commentCount > 0 ? html`<span class="step-note">${entry.commentCount}</span>` : nothing}
+              ${renderMarks(m, entry.marks, entry.commentCount)}
             </a>
             <span class="row-tools">
               <button

@@ -512,6 +512,59 @@ export const prototypeStepPreviews = (state: PrototypeState, step: PrototypeStep
   return [...stepMaterials(step), ...stepScreens(state, step).flatMap((entry) => entry.screen.previews)];
 };
 
+/** What a place of the sidebar leads to: screens this revision changed, and the notes kept on their elements. */
+export type NavMarks = {
+  readonly changed: boolean;
+  readonly notes: number;
+};
+
+const NO_MARKS: NavMarks = { changed: false, notes: 0 };
+
+const mergeMarks = (marks: readonly NavMarks[]): NavMarks =>
+  marks.reduce((sum, mark) => ({ changed: sum.changed || mark.changed, notes: sum.notes + mark.notes }), NO_MARKS);
+
+const notesOn = (previews: readonly PrototypePreview[]): number =>
+  previews.reduce((sum, preview) => sum + (preview.notes?.length ?? 0), 0);
+
+const isChanged = (screen: PrototypeScreen): boolean => (screen.changes?.length ?? 0) > 0;
+
+/** The app view is the product alone: it shows no notes, so its places lead to changes only. */
+export const prototypeScreenMarks = (screen: PrototypeScreen): NavMarks => ({ changed: isChanged(screen), notes: 0 });
+
+const stepMarks = (state: PrototypeState, step: PrototypeStep): NavMarks => ({
+  changed: stepScreens(state, step).some((entry) => isChanged(entry.screen)),
+  notes: notesOn(prototypeStepPreviews(state, step)),
+});
+
+const storyMarks = (state: PrototypeState, story: PrototypeStory): NavMarks =>
+  mergeMarks(story.steps.map((step) => stepMarks(state, step)));
+
+const activityMarks = (state: PrototypeState, activity: PrototypeActivity): NavMarks =>
+  mergeMarks(activity.stories.map((story) => storyMarks(state, story)));
+
+export const prototypeAppMarks = (app: PrototypeApp): NavMarks => mergeMarks(app.screens.map(prototypeScreenMarks));
+
+export const prototypeHasChanges = (state: PrototypeState): boolean =>
+  allScreens(state).some((entry) => isChanged(entry.screen));
+
+/** The changed elements of a screen on stage, with the renditions of it the stage shows. */
+export type ScreenChanges = {
+  readonly previewIds: readonly string[];
+  readonly selectors: readonly string[];
+};
+
+export const prototypeStageChanges = (state: PrototypeState, shownIds: readonly string[]): readonly ScreenChanges[] => {
+  const groups = new Map<string, { selectors: readonly string[]; previewIds: string[] }>();
+  for (const id of shownIds) {
+    const owner = findPreview(state, id)?.owner;
+    if (owner?.kind !== 'screen' || !isChanged(owner.screen)) continue;
+    const group = groups.get(owner.screen.id) ?? { selectors: owner.screen.changes ?? [], previewIds: [] };
+    group.previewIds.push(id);
+    groups.set(owner.screen.id, group);
+  }
+  return [...groups.values()];
+};
+
 export type LinkProblem = 'no-destination' | 'unknown-target';
 
 const NAVIGATION_KEYS = ['activity', 'story', 'step', 'screen', 'preview'] as const;
@@ -706,6 +759,7 @@ export type NavStep = {
   readonly ref: string;
   readonly step: PrototypeStep;
   readonly commentCount: number;
+  readonly marks: NavMarks;
 };
 
 export type PrototypeNavView = {
@@ -719,8 +773,8 @@ export type PrototypeNavView = {
   };
   /** The scenario view's sidebar; `null` while the app view is on. */
   readonly scenario: {
-    readonly activities: readonly { readonly id: string; readonly name: string }[];
-    readonly stories: readonly { readonly id: string; readonly name: string }[];
+    readonly activities: readonly { readonly id: string; readonly name: string; readonly marks: NavMarks }[];
+    readonly stories: readonly { readonly id: string; readonly name: string; readonly marks: NavMarks }[];
     readonly activityId: string;
     readonly storyId: string;
     readonly steps: readonly NavStep[];
@@ -730,6 +784,8 @@ export type PrototypeNavView = {
   } | null;
   /** Notes on each screen: the comments on it, plus those on the UI of its previews. */
   readonly screenNotes: ReadonlyMap<string, number>;
+  /** Changes and kept notes on each screen. */
+  readonly screenMarks: ReadonlyMap<string, NavMarks>;
 };
 
 /** Notes on one screen: a comment on the screen and one on the UI of its preview are both about it. */
@@ -770,13 +826,22 @@ export const presentPrototypeNav = (
       scenarioLocation === undefined
         ? null
         : {
-            activities: state.activities.map((entry) => ({ id: entry.id, name: entry.name })),
-            stories: scenarioLocation.activity.stories.map((entry) => ({ id: entry.id, name: entry.name })),
+            activities: state.activities.map((entry) => ({
+              id: entry.id,
+              name: entry.name,
+              marks: activityMarks(state, entry),
+            })),
+            stories: scenarioLocation.activity.stories.map((entry) => ({
+              id: entry.id,
+              name: entry.name,
+              marks: storyMarks(state, entry),
+            })),
             activityId: scenarioLocation.activity.id,
             storyId: scenarioLocation.story.id,
             steps: scenarioLocation.story.steps.map((step) => ({
               ref: stepRefOf(scenarioLocation.activity, scenarioLocation.story, step),
               step,
+              marks: stepMarks(state, step),
               commentCount:
                 commentCount({ type: 'step', id: stepRefOf(scenarioLocation.activity, scenarioLocation.story, step) }) +
                 prototypeUiCommentCount(
@@ -789,6 +854,7 @@ export const presentPrototypeNav = (
             screens: scenarioLocation.kind === 'step' ? stepScreens(state, scenarioLocation.step) : [],
           },
     screenNotes,
+    screenMarks: new Map(allScreens(state).map((entry) => [entry.screen.id, prototypeScreenMarks(entry.screen)])),
   };
 };
 

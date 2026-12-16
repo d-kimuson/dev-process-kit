@@ -5,6 +5,7 @@ import type { PrototypeMessages } from '../messages';
 
 import { iconClose, lucide } from '../../../core/render/icons';
 import { renderActionsToggle, type ActionsMenuView } from './actions-menu';
+import { renderChangesToggle, type ChangesView } from './changes';
 import { renderUiCommentToggle, type UiCommentView } from './ui-comment';
 
 const iconResetData = lucide(RotateCcw);
@@ -14,6 +15,7 @@ export type DemoControls = {
   readonly onResetData: () => void;
   readonly uiComment: UiCommentView;
   readonly actions: ActionsMenuView;
+  readonly changes: ChangesView;
 };
 
 export const renderDemoControls = (m: PrototypeMessages, controls: DemoControls): TemplateResult => {
@@ -22,7 +24,7 @@ export const renderDemoControls = (m: PrototypeMessages, controls: DemoControls)
     <button class="demo-control demo-reset-data" type="button" title=${m.resetDataHint} @click=${controls.onResetData}>
       ${iconResetData()} ${m.resetData}
     </button>
-    ${renderUiCommentToggle(m, controls.uiComment, 'demo')}
+    ${renderChangesToggle(m, controls.changes, 'demo')} ${renderUiCommentToggle(m, controls.uiComment, 'demo')}
     <button class="demo-control demo-exit" type="button" title=${m.exitDemo} @click=${controls.onExit}>
       ${iconClose()} ${m.exitDemo} <kbd>Esc</kbd>
     </button>

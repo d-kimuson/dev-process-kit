@@ -30,6 +30,7 @@ import {
 } from '../present';
 import { renderActionsMenu, renderActionsToggle, type ActionsMenuView } from './actions-menu';
 import { renderBrowser, type BrowserFrame } from './browser';
+import { renderChangesToggle, type ChangesView } from './changes';
 import { renderDemoControls, type DemoControls } from './demo-controls';
 import { frameStyle, type FrameWindow } from './frame-size';
 import { renderSheet, type SheetFrame } from './sheet';
@@ -77,6 +78,7 @@ export type StageOptions = StageControls & {
   readonly uiComment: UiCommentView;
   readonly uiNotes: UiNotesView;
   readonly actions: ActionsMenuView;
+  readonly changes: ChangesView;
 };
 
 export const renderStage = (
@@ -144,6 +146,7 @@ export const renderStage = (
     onResetData: options.onResetData,
     uiComment: ui,
     actions: options.actions,
+    changes: options.changes,
   };
   const devicePreview = browserPreview ?? shown[0];
   const kind = browser !== null ? 'browser' : (devicePreview?.kind ?? 'browser');
@@ -182,7 +185,11 @@ export const renderStage = (
                 }
                 ${options.actions.groups.length > 0 ? renderActionsToggle(m, options.actions) : nothing}
                 ${shown.length > 0 && app ? renderResetDataToggle(m, options.onResetData) : nothing}
-                ${shown.length > 0 ? renderUiCommentToggle(m, ui) : nothing}
+                ${shown.length > 0 ? renderChangesToggle(m, options.changes) : nothing}
+                ${
+                  // On the page, the rail starts commenting on the UI; a maximized stage covers the rail.
+                  shown.length > 0 && lift !== null ? renderUiCommentToggle(m, ui) : nothing
+                }
                 ${
                   shown.length === 0
                     ? nothing
@@ -247,6 +254,7 @@ export const renderStage = (
                 )
         }
         ${shown.length === 0 ? html`<p class="dpk-label">${m.noPreviewMetadata}</p>` : nothing}
+        <div class="changes-layer" aria-hidden="true"></div>
         ${renderUiNoteBadges(m, options.uiNotes)} ${renderUiCommentLayer(m, ui)}
       </div>
       ${renderUiComposer(m, ui)} ${renderUiNotesPop(m, options.uiNotes)} ${renderActionsMenu(m, options.actions)}

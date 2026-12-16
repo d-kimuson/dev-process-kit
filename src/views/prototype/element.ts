@@ -3,6 +3,7 @@ import type { Locale } from '../../core/i18n';
 import type { ShellRegions, ViewRenderContext } from '../../core/shell/contracts';
 import type { ActionsMenuView } from './render/actions-menu';
 import type { BrowserCommand } from './render/browser';
+import type { ChangesView } from './render/changes';
 import type { SheetFrame } from './render/sheet';
 import type { UiCommentView } from './render/ui-comment';
 
@@ -25,7 +26,7 @@ import { popoverSurface, prose } from '../../core/theme-styles';
 import { clipOutRects } from '../../lib/dom/clip';
 import { containDialog, releaseModalDialog } from '../../lib/dom/contained-dialog';
 import { DismissController } from '../../lib/dom/dismiss';
-import { clickElements, fillFields } from '../../lib/dom/fill';
+import { clickElements, fillFields, matches } from '../../lib/dom/fill';
 import {
   descendAt,
   findAcrossFrames,
@@ -76,7 +77,9 @@ import {
   presentPrototypeNav,
   presentPrototypeStage,
   prototypeLinkProblem,
+  prototypeHasChanges,
   prototypeScreenActions,
+  prototypeStageChanges,
   prototypeUiCommentPins,
   prototypeUiNoteBadges,
   prototypeUiTargetName,
@@ -192,6 +195,7 @@ export type PrototypeSurface = {
     readonly uiComment: UiCommentView;
     readonly uiNotes: UiNotesView;
     readonly actions: ActionsMenuView;
+    readonly changes: ChangesView;
   };
   readonly intents: PrototypeIntents;
 };
@@ -248,6 +252,8 @@ export class DpkViewPrototype extends ViewElement<PrototypeState, PrototypeSurfa
         });
   #observedCanvas: Element | null = null;
   #actionsOpenOn: string | null = null;
+  /** Outlines what this revision changed, on every stage the reader goes to until turned off. */
+  #changesOn = true;
   #actionsMenu: HTMLElement | null = null;
   #refocusActions = false;
   #notesOn: string | null = null;
@@ -387,6 +393,7 @@ export class DpkViewPrototype extends ViewElement<PrototypeState, PrototypeSurfa
         uiComment: this.#uiCommentView(context),
         uiNotes: this.#uiNotesView(context, app),
         actions: this.#actionsView(context),
+        changes: this.#changesView(context),
       },
       intents: {
         nav: prototypeNavIntents(context),
@@ -438,7 +445,13 @@ export class DpkViewPrototype extends ViewElement<PrototypeState, PrototypeSurfa
       main: renderStage(
         vm.stage,
         prototypeMessages(this.locale),
-        { ...intents.controls, uiComment: vm.uiComment, uiNotes: vm.uiNotes, actions: vm.actions },
+        {
+          ...intents.controls,
+          uiComment: vm.uiComment,
+          uiNotes: vm.uiNotes,
+          actions: vm.actions,
+          changes: vm.changes,
+        },
         intents.stage,
       ),
     };
@@ -492,6 +505,29 @@ export class DpkViewPrototype extends ViewElement<PrototypeState, PrototypeSurfa
     };
   }
 
+  #changesView(context: ViewRenderContext<PrototypeState>): ChangesView {
+    if (!prototypeHasChanges(context.state)) return null;
+    return {
+      on: this.#changesOn,
+      toggle: () => {
+        this.#changesOn = !this.#changesOn;
+        this.requestUpdate();
+      },
+    };
+  }
+
+  /** Every changed element of the screens on stage, in each of their renditions (a framed page's too). */
+  #changedElements(): readonly Element[] {
+    if (!this.#changesOn) return [];
+    const changes = prototypeStageChanges(this.derivation.state, this.#shownIds);
+    return this.#previewWrappers().flatMap((wrapper) => {
+      const id = wrapper.getAttribute('data-preview-id') ?? '';
+      const selectors = changes.find((change) => change.previewIds.includes(id))?.selectors ?? [];
+      const root = wrapper.localName === 'iframe' ? frameDocument(wrapper) : wrapper;
+      return root === null ? [] : selectors.flatMap((selector) => matches(root, selector));
+    });
+  }
+
   #openActions(on: string): void {
     this.#actionsOpenOn = on;
     this.requestUpdate();
@@ -520,7 +556,7 @@ export class DpkViewPrototype extends ViewElement<PrototypeState, PrototypeSurfa
     if (menu === this.#actionsMenu || trigger === null) return;
     this.#actionsMenu = menu;
     this.#popovers.open(menu, trigger, ACTIONS_MENU_SIZE);
-    menu.querySelector<HTMLElement>('[role="menuitem"]')?.focus({ preventScroll: true });
+    menu.querySelector<HTMLElement>('.actions-item')?.focus({ preventScroll: true });
   }
 
   #runAction(screenId: string, actionId: string): void {
@@ -1051,6 +1087,24 @@ export class DpkViewPrototype extends ViewElement<PrototypeState, PrototypeSurfa
     this.#placeUiLayer();
   };
 
+  /** One box per changed element on stage: the elements are looked up again on each placement, so a redrawn mock keeps its outline. */
+  #placeChanges(canvas: HTMLElement): void {
+    const layer = this.renderRoot.querySelector<HTMLElement>('.changes-layer');
+    if (layer === null) return;
+    const elements = this.#changedElements();
+    while (layer.children.length > elements.length) layer.lastElementChild?.remove();
+    while (layer.children.length < elements.length) {
+      const box = document.createElement('div');
+      box.className = 'ui-box changes-box';
+      layer.append(box);
+    }
+    const origin = this.#canvasOrigin(canvas);
+    elements.forEach((element, index) => {
+      const box = layer.children[index];
+      if (box instanceof HTMLElement) placeBoxOver(box, element, origin);
+    });
+  }
+
   #schedulePlacement(): void {
     if (this.#placementFrame !== null || typeof requestAnimationFrame !== 'function') return;
     this.#placementFrame = requestAnimationFrame(() => {
@@ -1062,6 +1116,7 @@ export class DpkViewPrototype extends ViewElement<PrototypeState, PrototypeSurfa
   #placeUiLayer(): void {
     const canvas = this.renderRoot.querySelector<HTMLElement>('.canvas');
     if (canvas) this.#placeMarks(canvas, '.ui-note-badge', 'left');
+    if (canvas) this.#placeChanges(canvas);
     if (this.#uiComment.kind === 'off') return;
     // An element gone with no successor yet keeps its box (and the composer on it) where it was.
     const picked = this.#pickedElement();
