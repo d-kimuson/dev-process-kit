@@ -28,6 +28,7 @@ import { containDialog, releaseModalDialog } from '../../lib/dom/contained-dialo
 import { DismissController } from '../../lib/dom/dismiss';
 import { clickElements, fillFields, matches } from '../../lib/dom/fill';
 import {
+  contentRoots,
   descendAt,
   findAcrossFrames,
   frameAddress,
@@ -523,8 +524,7 @@ export class DpkViewPrototype extends ViewElement<PrototypeState, PrototypeSurfa
     return this.#previewWrappers().flatMap((wrapper) => {
       const id = wrapper.getAttribute('data-preview-id') ?? '';
       const selectors = changes.find((change) => change.previewIds.includes(id))?.selectors ?? [];
-      const root = wrapper.localName === 'iframe' ? frameDocument(wrapper) : wrapper;
-      return root === null ? [] : selectors.flatMap((selector) => matches(root, selector));
+      return contentRoots(wrapper).flatMap((root) => selectors.flatMap((selector) => matches(root, selector)));
     });
   }
 

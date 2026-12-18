@@ -61,17 +61,30 @@ const settle = async (el: DpkViewPrototype): Promise<void> => {
   await el.updateComplete;
 };
 
-const mount = async (hash: string, data: object = base): Promise<DpkViewPrototype> => {
+const CONTACT = '<input name="order" /><button type="button" class="send">Send</button>';
+
+/** The contact screen's rendition as light DOM, or as a framed page: the iframe itself, or inside a wrapper. */
+const contactPreviews = {
+  light: `<div slot="preview" data-preview-id="contact">${CONTACT}</div>`,
+  direct: '<iframe slot="preview" data-preview-id="contact"></iframe>',
+  nested: '<div slot="preview" data-preview-id="contact"><p class="send">Outside</p><iframe></iframe></div>',
+} as const;
+
+const mount = async (
+  hash: string,
+  data: object = base,
+  contact: keyof typeof contactPreviews = 'light',
+): Promise<DpkViewPrototype> => {
   window.location.hash = hash;
   document.body.innerHTML = `
     <dpk-view-prototype storage="memory">
       <script type="application/json">${JSON.stringify(data)}</script>
-      <div slot="preview" data-preview-id="contact">
-        <input name="order" /><button type="button" class="send">Send</button>
-      </div>
+      ${contactPreviews[contact]}
       <div slot="preview" data-preview-id="search"><input name="q" /><p class="hint">Hint</p></div>
       <div slot="preview" data-preview-id="top">Top</div>
     </dpk-view-prototype>`;
+  const frame = document.querySelector('iframe');
+  if (frame !== null) frame.contentDocument!.body.innerHTML = CONTACT;
   const el = document.querySelector('dpk-view-prototype') as DpkViewPrototype;
   await el.api.ready;
   await settle(el);
@@ -160,6 +173,24 @@ describe('prototype changes: element', () => {
     expect(boxes(el)).toEqual([]);
     await go(el, '#step=contact');
     expect(boxes(el)).toEqual([]);
+  });
+
+  it('outlines the changed elements of a framed page, whether the iframe is the preview or inside it', async () => {
+    const direct = await mount('#step=contact', base, 'direct');
+    expect(boxes(direct)).toHaveLength(2);
+    // The wrapper's own markup is looked in too: its `.send` and the framed page's two elements.
+    const nested = await mount('#step=contact', base, 'nested');
+    expect(boxes(nested)).toHaveLength(3);
+  });
+
+  it('outlines nothing for a selector that matches nothing, in light DOM or a framed page', async () => {
+    const missing = structuredClone(base);
+    (missing.apps[0]!.screens[0] as { changes: string[] }).changes = ['.gone', 'not a [selector'];
+    for (const contact of ['light', 'direct', 'nested'] as const) {
+      const el = await mount('#step=contact', missing, contact);
+      expect(toggle(el)?.getAttribute('aria-pressed')).toBe('true');
+      expect(boxes(el)).toEqual([]);
+    }
   });
 
   it('offers the toggle among a demo’s controls', async () => {

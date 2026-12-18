@@ -43,6 +43,16 @@ export const hostFrame = (doc: Document): Element | null => {
   }
 };
 
+/**
+ * Where a selector written for `element`'s content is looked up: the page of a frame that is the element itself,
+ * otherwise the element and the page of each frame inside it. A frame out of reach adds nothing.
+ */
+export const contentRoots = (element: Element): readonly ParentNode[] => {
+  if (isFrame(element)) return [frameDocument(element)].filter((doc) => doc !== null);
+  const docs = [...element.querySelectorAll('iframe')].map(frameDocument).filter((doc) => doc !== null);
+  return [element, ...docs];
+};
+
 const frameRoot = (doc: Document): Element => doc.body ?? doc.documentElement;
 
 export const containsDeep = (container: Element, node: Element): boolean => {
