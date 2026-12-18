@@ -359,7 +359,7 @@ When you revise a prototype the reader has already reviewed, list on each screen
 
 - `changes` lists CSS selectors, relative to the preview wrapper as an action's are. Selectors are not checked against the markup: one that matches nothing outlines nothing.
 - The sidebar marks every place that leads to a changed screen with a "Changed" badge: its row in the app view's screens, every step showing it, and the User Story and Activity — on the select and in its options — holding those steps.
-- "Show changes" in the stage tools (and among a demo's controls), offered once any screen has `changes`, is on from the start and outlines **every** matching element in the renditions on stage (a [framed page](#a-preview-in-an-iframe) of the same origin included), as the element under the pointer is when commenting on the UI. It stays as the reader leaves it while they move between steps and screens.
+- "Show changes" in the stage tools (and among a demo's controls), offered once any screen has `changes`, is on from the start and outlines **every** matching element in the renditions on stage (a [framed page](#a-preview-in-an-iframe) of the same origin included, whether the iframe is the preview element or nested inside it), as the element under the pointer is when commenting on the UI. It stays as the reader leaves it while they move between steps and screens.
 - `changes` describes one revision: replace the list on the next revision rather than adding to it, and drop it once the reader has seen it.
 
 ### A preview in an iframe
@@ -372,7 +372,7 @@ A mock that is a real app of its own — built by your bundler, with its own rou
 
 The frame's page must be **same-origin** with the review page (files published alongside it, or served by the same dev server). The view then reaches into it as if its markup were part of the preview:
 
-- **UI comments and notes** work on the frame's elements: picking, pins and note badges are the same as for light DOM markup.
+- **UI comments, notes and [changes](#changes)** work on the frame's elements: picking, pins and note badges are the same as for light DOM markup.
 - **`data-dpk-navigate`** in the frame's page moves the view, exactly as described in [Wire every link](#wire-every-link-required). Only `data-dpk-navigate` is relayed: an `href="#/…"` without it stays your app's own routing inside the frame. The load-time link check covers each page the frame loads.
 - **Height.** The view sizes a direct iframe preview to the height of its page (the `--dpk-frame-height` custom property, set on the iframe), so the frame scrolls with the stage like light DOM does. Do not size the frame's page to its viewport (`100vh`, `height: 100%` on `html`): a page as tall as its frame never lets the frame shrink. An iframe nested inside another preview element is reached the same way but keeps the size you give it.
 - **Address.** The browser chrome shows `previews[].url`, not the frame's `src`. A frame's page that changes its route can show it by setting the attribute on its frame: `window.frameElement?.setAttribute('data-url', '/cart?step=2')`.

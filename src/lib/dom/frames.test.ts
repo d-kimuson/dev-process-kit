@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   boxInDocument,
   containsDeep,
+  contentRoots,
   descendAt,
   findAcrossFrames,
   frameAddress,
@@ -48,6 +49,29 @@ describe('frameDocument / hostFrame', () => {
     const { frame, doc } = framed('<button>Pay</button>');
     expect(parentAcrossFrames(doc.documentElement)).toBe(frame);
     expect(parentAcrossFrames(doc.querySelector('button')!)).toBe(doc.body);
+  });
+});
+
+describe('contentRoots', () => {
+  it('is the page of a frame that is the element itself', () => {
+    const { frame, doc } = framed('<button>Pay</button>');
+    expect(contentRoots(frame)).toEqual([doc]);
+  });
+
+  it('is the element and the page of each frame inside it', () => {
+    const { container, doc } = framed('<button>Pay</button>');
+    expect(contentRoots(container)).toEqual([container, doc]);
+    const plain = document.createElement('div');
+    expect(contentRoots(plain)).toEqual([plain]);
+  });
+
+  it('leaves out a frame it cannot reach', () => {
+    const { container, frame } = framed('');
+    vi.spyOn(frame, 'contentDocument', 'get').mockImplementation(() => {
+      throw new DOMException('cross-origin', 'SecurityError');
+    });
+    expect(contentRoots(container)).toEqual([container]);
+    expect(contentRoots(frame)).toEqual([]);
   });
 });
 
