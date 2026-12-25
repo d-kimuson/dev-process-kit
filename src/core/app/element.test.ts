@@ -1745,6 +1745,23 @@ describe('<dpk-page>', () => {
         expect(width(page)).toBe('400px');
       });
 
+      it('stops resizing when the pointer is released outside the edge', async () => {
+        const page = await mountWide();
+        pointer(resizer(page), 'pointerdown', 200);
+        document.body.dispatchEvent(
+          new PointerEvent('pointermove', { pointerId: 1, button: 0, clientX: 2000, bubbles: true }),
+        );
+        await page.updateComplete;
+        expect(width(page)).toBe('400px');
+        expect(body(page).hasAttribute('data-resizing')).toBe(true);
+
+        document.body.dispatchEvent(
+          new PointerEvent('pointerup', { pointerId: 1, button: 0, clientX: 2000, bubbles: true }),
+        );
+        await page.updateComplete;
+        expect(body(page).hasAttribute('data-resizing')).toBe(false);
+      });
+
       it("remembers the reader's width for the same document", async () => {
         const first = await mountWide('sidebar-wide', 'nav-width');
         press(resizer(first), 'End');

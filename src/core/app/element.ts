@@ -1363,6 +1363,7 @@ export class AppElement extends ViewElement<AppState> {
       @pointermove=${resize.handlers.pointermove}
       @pointerup=${resize.handlers.pointerup}
       @pointercancel=${resize.handlers.pointercancel}
+      @lostpointercapture=${resize.handlers.lostpointercapture}
       @keydown=${resize.handlers.keydown}
       @dblclick=${resize.handlers.dblclick}
     ></div>`;

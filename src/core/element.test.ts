@@ -728,6 +728,44 @@ describe('sidebar width', () => {
     expect(body.hasAttribute('data-resizing')).toBe(false);
   });
 
+  it('ends the drag when pointer capture is lost past the widest width', async () => {
+    const el = mount();
+    await settleAll(el);
+    const handle = edge(el) as HTMLElement;
+    const body = inner(el).querySelector('.body') as HTMLElement;
+
+    pointer(handle, 'pointerdown', 260);
+    pointer(handle, 'pointermove', 5000);
+    await settleAll(el);
+    expect(width(el)).toBe(`${SIDEBAR_WIDTH.max}px`);
+    expect(body.hasAttribute('data-resizing')).toBe(true);
+
+    handle.dispatchEvent(new PointerEvent('lostpointercapture', { pointerId: 1, bubbles: true }));
+    await settleAll(el);
+    expect(body.hasAttribute('data-resizing')).toBe(false);
+  });
+
+  it('stops the drag when the pointer is released outside the edge', async () => {
+    const el = mount();
+    await settleAll(el);
+    const handle = edge(el) as HTMLElement;
+    const body = inner(el).querySelector('.body') as HTMLElement;
+
+    pointer(handle, 'pointerdown', 260);
+    document.body.dispatchEvent(
+      new PointerEvent('pointermove', { pointerId: 1, button: 0, clientX: 5000, bubbles: true }),
+    );
+    await settleAll(el);
+    expect(width(el)).toBe(`${SIDEBAR_WIDTH.max}px`);
+    expect(body.hasAttribute('data-resizing')).toBe(true);
+
+    document.body.dispatchEvent(
+      new PointerEvent('pointerup', { pointerId: 1, button: 0, clientX: 5000, bubbles: true }),
+    );
+    await settleAll(el);
+    expect(body.hasAttribute('data-resizing')).toBe(false);
+  });
+
   it("remembers the reader's width for every page of the same template", async () => {
     document.body.innerHTML = '<dpk-view-prototype storage-key="first"></dpk-view-prototype>';
     const first = document.querySelector('dpk-view-prototype') as DpkViewPrototype;
@@ -751,6 +789,25 @@ describe('sidebar width', () => {
     press(handle, 'ArrowLeft');
     await settleAll(el);
     expect(width(el)).toBe(`${start + SIDEBAR_WIDTH.step}px`);
+  });
+
+  it('stops resizing a right-hand sidebar when the pointer is released outside its edge', async () => {
+    const el = mountRightSidebar();
+    await settleAll(el);
+    const handle = edge(el) as HTMLElement;
+    const body = inner(el).querySelector('.body') as HTMLElement;
+
+    pointer(handle, 'pointerdown', 760);
+    document.body.dispatchEvent(
+      new PointerEvent('pointermove', { pointerId: 1, button: 0, clientX: 0, bubbles: true }),
+    );
+    await settleAll(el);
+    expect(width(el)).toBe(`${SIDEBAR_WIDTH.max}px`);
+    expect(body.hasAttribute('data-resizing')).toBe(true);
+
+    document.body.dispatchEvent(new PointerEvent('pointerup', { pointerId: 1, button: 0, clientX: 0, bubbles: true }));
+    await settleAll(el);
+    expect(body.hasAttribute('data-resizing')).toBe(false);
   });
 
   it('has no edge when the template shows no sidebar', async () => {

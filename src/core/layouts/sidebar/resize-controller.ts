@@ -26,6 +26,7 @@ export type SidebarEdgeHandlers = {
   readonly pointermove: (event: PointerEvent) => void;
   readonly pointerup: (event: PointerEvent) => void;
   readonly pointercancel: (event: PointerEvent) => void;
+  readonly lostpointercapture: (event: PointerEvent) => void;
   readonly keydown: (event: KeyboardEvent) => void;
   readonly dblclick: () => void;
 };
@@ -45,6 +46,7 @@ export class SidebarResizeController implements ReactiveController {
   #key = '';
   #preference: number | null = null;
   #drag: DragState = IDLE;
+  #windowListening = false;
 
   constructor(host: ReactiveControllerHost, options: SidebarResizeOptions) {
     this.#host = host;
@@ -62,6 +64,7 @@ export class SidebarResizeController implements ReactiveController {
   }
 
   hostDisconnected(): void {
+    this.#stopWindowDrag();
     this.#drag = IDLE;
   }
 
@@ -82,7 +85,13 @@ export class SidebarResizeController implements ReactiveController {
       if (event.button !== 0) return;
       // Keeps the press from starting a text selection across the page.
       event.preventDefault();
-      if (event.currentTarget instanceof Element) event.currentTarget.setPointerCapture(event.pointerId);
+      if (event.currentTarget instanceof Element) {
+        try {
+          event.currentTarget.setPointerCapture(event.pointerId);
+        } catch {
+          // Window-level listeners keep the drag alive when capture is unavailable.
+        }
+      }
       this.#drag = {
         kind: 'dragging',
         pointerId: event.pointerId,
@@ -90,15 +99,13 @@ export class SidebarResizeController implements ReactiveController {
         startX: event.clientX,
         startWidth: this.width,
       };
+      this.#listenWindowDrag();
       this.#host.requestUpdate();
     },
-    pointermove: (event) => {
-      const drag = this.#drag;
-      if (drag.kind !== 'dragging' || drag.pointerId !== event.pointerId) return;
-      this.#show(draggedSidebarWidth(drag, event.clientX, this.#bounds));
-    },
+    pointermove: (event) => this.#onPointerMove(event),
     pointerup: (event) => this.#endDrag(event),
     pointercancel: (event) => this.#endDrag(event),
+    lostpointercapture: (event) => this.#endDrag(event),
     keydown: (event) => {
       const next = keyedSidebarWidth(this.width, this.#options.side(), event, this.#bounds);
       if (next === null) return;
@@ -112,10 +119,48 @@ export class SidebarResizeController implements ReactiveController {
     },
   };
 
-  #endDrag(event: PointerEvent): void {
+  readonly #onWindowPointerMove = (event: PointerEvent): void => {
+    this.#onPointerMove(event);
+  };
+
+  readonly #onWindowPointerEnd = (event: PointerEvent): void => {
+    this.#endDrag(event);
+  };
+
+  readonly #onWindowBlur = (): void => {
+    this.#endDrag();
+  };
+
+  #onPointerMove(event: PointerEvent): void {
     const drag = this.#drag;
     if (drag.kind !== 'dragging' || drag.pointerId !== event.pointerId) return;
+    this.#show(draggedSidebarWidth(drag, event.clientX, this.#bounds));
+  }
+
+  #listenWindowDrag(): void {
+    if (this.#windowListening) return;
+    this.#windowListening = true;
+    window.addEventListener('pointermove', this.#onWindowPointerMove);
+    window.addEventListener('pointerup', this.#onWindowPointerEnd);
+    window.addEventListener('pointercancel', this.#onWindowPointerEnd);
+    window.addEventListener('blur', this.#onWindowBlur);
+  }
+
+  #stopWindowDrag(): void {
+    if (!this.#windowListening) return;
+    this.#windowListening = false;
+    window.removeEventListener('pointermove', this.#onWindowPointerMove);
+    window.removeEventListener('pointerup', this.#onWindowPointerEnd);
+    window.removeEventListener('pointercancel', this.#onWindowPointerEnd);
+    window.removeEventListener('blur', this.#onWindowBlur);
+  }
+
+  #endDrag(event?: PointerEvent): void {
+    const drag = this.#drag;
+    if (drag.kind !== 'dragging') return;
+    if (event !== undefined && drag.pointerId !== event.pointerId) return;
     this.#drag = IDLE;
+    this.#stopWindowDrag();
     this.#save();
     this.#host.requestUpdate();
   }

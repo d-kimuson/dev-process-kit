@@ -543,6 +543,7 @@ export class DpkInternalLayoutSidebar extends LitElement {
       @pointermove=${on.pointermove}
       @pointerup=${on.pointerup}
       @pointercancel=${on.pointercancel}
+      @lostpointercapture=${on.lostpointercapture}
       @keydown=${on.keydown}
       @dblclick=${on.dblclick}
     ></div>`;
