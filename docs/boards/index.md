@@ -1,6 +1,6 @@
 # Boards (`dpk-board-*`)
 
-A board is a visual surface: a pan/zoom canvas (a diagram) or a columned surface (the kanban) with its own meaning model, its own comment targets and its own element actions. Twelve boards ship; they share one public contract — data paths, `id` / `heading`, tag filter, selection, comments, element actions, sizing — and differ only in their data and their meaning.
+A board is a visual surface: a pan/zoom canvas (a diagram) or a columned or tabular surface (the kanban, the matrix) with its own meaning model, its own comment targets and its own element actions. Sixteen boards ship; they share one public contract — data paths, `id` / `heading`, tag filter, selection, comments, element actions, sizing — and differ only in their data and their meaning.
 
 A board can be used two ways, and **placement** is the whole rule:
 
@@ -13,20 +13,24 @@ There is no attribute to switch between the two: what encloses a board decides (
 
 A sketch of a few boxes and lines with no meaning model of its own is not a board: compose it from `dpk-diagram` and its children (`docs/components/diagram.md`).
 
-| Board tag                        | Answers                                                            | Page                                  |
-| -------------------------------- | ------------------------------------------------------------------ | ------------------------------------- |
-| `dpk-board-state-diagram`        | Which states exist, and what moves between?                        | `docs/boards/state-diagram.md`        |
-| `dpk-board-sequence-diagram`     | In what order do participants talk?                                | `docs/boards/sequence-diagram.md`     |
-| `dpk-board-dependency-graph`     | What depends on what, and what is circular?                        | `docs/boards/dependency-graph.md`     |
-| `dpk-board-er-diagram`           | What changed between two schema snapshots?                         | `docs/boards/er-diagram.md`           |
-| `dpk-board-architecture-map`     | Which services exist, in which boundary?                           | `docs/boards/architecture-map.md`     |
-| `dpk-board-bpmn`                 | Who does what, in which order, across which pools?                 | `docs/boards/bpmn.md`                 |
-| `dpk-board-mind-map`             | How does one topic break down?                                     | `docs/boards/mind-map.md`             |
-| `dpk-board-whiteboard`           | Loose ideas, placed and connected freely on a canvas?              | `docs/boards/whiteboard.md`           |
-| `dpk-board-event-storming`       | What domain events happen, in what causal order?                   | `docs/boards/event-storming.md`       |
-| `dpk-board-example-mapping`      | What rules govern a story, with which examples?                    | `docs/boards/example-mapping.md`      |
-| `dpk-board-kanban`               | Where do the cards stand, and in which order?                      | `docs/boards/kanban.md`               |
-| `dpk-board-formal-model-diagram` | What states and actions a formal model declares, and how it moves? | `docs/boards/formal-model-diagram.md` |
+| Board tag                        | Answers                                                                  | Page                                  |
+| -------------------------------- | ------------------------------------------------------------------------ | ------------------------------------- |
+| `dpk-board-state-diagram`        | Which states exist, and what moves between?                              | `docs/boards/state-diagram.md`        |
+| `dpk-board-sequence-diagram`     | In what order do participants talk?                                      | `docs/boards/sequence-diagram.md`     |
+| `dpk-board-dependency-graph`     | What depends on what, and what is circular?                              | `docs/boards/dependency-graph.md`     |
+| `dpk-board-er-diagram`           | What changed between two schema snapshots?                               | `docs/boards/er-diagram.md`           |
+| `dpk-board-architecture-map`     | Which services exist, in which boundary?                                 | `docs/boards/architecture-map.md`     |
+| `dpk-board-c4`                   | Who uses a system, and what is it built from (C4 model)?                 | `docs/boards/c4.md`                   |
+| `dpk-board-bpmn`                 | Who does what, in which order, across which pools?                       | `docs/boards/bpmn.md`                 |
+| `dpk-board-mind-map`             | How does one topic break down?                                           | `docs/boards/mind-map.md`             |
+| `dpk-board-tree-diagram`         | What renders what, or how a site is organised (component tree, sitemap)? | `docs/boards/tree-diagram.md`         |
+| `dpk-board-git-graph`            | How did the branches fork and merge, and where were the releases cut?    | `docs/boards/git-graph.md`            |
+| `dpk-board-whiteboard`           | Loose ideas, placed and connected freely on a canvas?                    | `docs/boards/whiteboard.md`           |
+| `dpk-board-event-storming`       | What domain events happen, in what causal order?                         | `docs/boards/event-storming.md`       |
+| `dpk-board-example-mapping`      | What rules govern a story, with which examples?                          | `docs/boards/example-mapping.md`      |
+| `dpk-board-kanban`               | Where do the cards stand, and in which order?                            | `docs/boards/kanban.md`               |
+| `dpk-board-matrix`               | Rows × columns: risks, permissions, coverage, a confusion matrix?        | `docs/boards/matrix.md`               |
+| `dpk-board-formal-model-diagram` | What states and actions a formal model declares, and how it moves?       | `docs/boards/formal-model-diagram.md` |
 
 ```html
 <!-- embedded: a child of a view -->
@@ -45,7 +49,7 @@ A sketch of a few boxes and lines with no meaning model of its own is not a boar
 
 Embedded, a board pairs with any view — `dpk-view-plain` for a page whose subject is something else entirely (`docs/views/plain.md`), or the view whose own subject the diagram illustrates. On its own it is the page (above). Add questions over it with the app's grill (`docs/questions.md`) when you want to review it with questions instead of, or alongside, comments.
 
-`dpk-board-kanban` (`docs/boards/kanban.md`) uses no canvas: it sits in the page's normal flow at its natural height, and follows this page's contract except whatever here is specific to the canvas (pan/zoom, `resetView()`, canvas sizing, the legend). `dpk-board-formal-model-diagram` (`docs/boards/formal-model-diagram.md`) switches between panes, and only its Model pane is a canvas; its page says what differs. `dpk-formal-spec` is a component, not a board (`docs/components/formal-spec.md`), and shares only the comment integration below.
+`dpk-board-kanban` (`docs/boards/kanban.md`) uses no canvas: it sits in the page's normal flow at its natural height, and follows this page's contract except whatever here is specific to the canvas (pan/zoom, `resetView()`, canvas sizing, the legend). So does `dpk-board-matrix` (`docs/boards/matrix.md`), a table with its own legend. `dpk-board-formal-model-diagram` (`docs/boards/formal-model-diagram.md`) switches between panes, and only its Model pane is a canvas; its page says what differs. `dpk-formal-spec` is a component, not a board (`docs/components/formal-spec.md`), and shares only the comment integration below.
 
 ## Load it
 
@@ -97,11 +101,11 @@ A board draws one control row and no title: its tag chips on the left, its own c
 | `elementActions`       | draft actions                                 | This board's element actions, assigned by the enclosing view — or, when it is a page's content, by that page (see below)                                                                                                                                                                                      |
 | `elementActionResults` | `{ id, title, summary?, tone?, stale? }[]`    | How each assigned action applied (read-only)                                                                                                                                                                                                                                                                  |
 
-| Method              | Effect                                                                                                                                                                             |
-| ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `select(selection)` | Set the selection (`null` clears it)                                                                                                                                               |
-| `resetView()`       | Fit the board back into the canvas; on the sequence diagram, back to its own start. Only the canvas boards (state, sequence, dependency, ER, architecture, BPMN, mind map) have it |
-| `resetPositions()`  | Clear every reader-dragged node position, same as the board's right-click "Reset positions"                                                                                        |
+| Method              | Effect                                                                                                                                                                                                                                              |
+| ------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `select(selection)` | Set the selection (`null` clears it)                                                                                                                                                                                                                |
+| `resetView()`       | Fit the board back into the canvas; on the sequence diagram, back to its own start; on the git graph, back to its opening view. Only the canvas boards (state, sequence, dependency, ER, architecture, C4, BPMN, mind map, tree, git graph) have it |
+| `resetPositions()`  | Clear every reader-dragged node position, same as the board's right-click "Reset positions"                                                                                                                                                         |
 
 | Event                        | Detail                             | Fired when                                                                                                          |
 | ---------------------------- | ---------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
@@ -120,12 +124,12 @@ Shared interactions, with an ER-specific contextual composer:
 
 - **Tag filter** — click a tag chip to filter. Picked tags add up (`AND`); the small `AND` / `OR` select beside the chips switches the picked tags from “all of them” to “any of them”. `Clear` clears them. Which side the filter applies to is the board's own rule (a state diagram filters transitions, the others filter nodes).
 - **Selection** — click a node (or an edge's line) to select it; related elements stay lit and the rest dims. Clicking empty canvas or `Escape` clears it.
-- **Comments** — there is no details panel under the canvas; descriptions, conditions and guarantees are in each element's tooltip, and the state, sequence, architecture map, BPMN, dependency graph and mind map diagrams also list them in the side panel's [Detail](../components/panel-section.md#selected-elements-detail) for the selection. Clicking an element (or `Enter` on it) opens the panel on its detail; the click that ends a drag or a pan does not. With a stable board `id`, right-click a node, edge, participant, message, table, column or card and choose "Review comment" (レビューコメント) from the context menu to open the shared composer beside it; ordinary selection alone never opens an input, and there is no layout shift. The surface follows pan/zoom (or the kanban's document flow) and submits without opening the review. `Escape` or cancel closes it; the page's [text submit key](../shell.md#text-submit-key) (`Ctrl`/`Cmd+Enter` by default) submits. Unsent text is kept per target while the component remains mounted. The mind map keeps its own small action bar under the selected topic for adding a subtopic; its "Review comment" sits in the context menu like every other diagram's.
+- **Comments** — there is no details panel under the canvas; descriptions, conditions and guarantees are in each element's tooltip, and the state, sequence, architecture map, C4, BPMN, dependency graph, mind map, tree and git graph diagrams also list them in the side panel's [Detail](../components/panel-section.md#selected-elements-detail) for the selection. Clicking an element (or `Enter` on it) opens the panel on its detail; the click that ends a drag or a pan does not. With a stable board `id`, right-click a node, edge, participant, message, table, column or card and choose "Review comment" (レビューコメント) from the context menu to open the shared composer beside it; ordinary selection alone never opens an input, and there is no layout shift. The surface follows pan/zoom (or the kanban's document flow) and submits without opening the review. `Escape` or cancel closes it; the page's [text submit key](../shell.md#text-submit-key) (`Ctrl`/`Cmd+Enter` by default) submits. Unsent text is kept per target while the component remains mounted. The mind map and the tree diagram keep their own small action bar under the selected node for adding (and, in the tree, moving) nodes; its "Review comment" sits in the context menu like every other diagram's.
 - **Shortened labels** — a label the drawing shortened shows its full text in a tooltip: a text the browser cuts with an ellipsis or keeps to a line clamp, and a text the board cut before drawing it (a BPMN name wrapped to fewer lines than it needs). The tooltip comes up once the pointer rests on the label, and at once when the label takes keyboard focus; a label drawn in full shows none. It takes neither the pointer nor the selection, stays inside the viewport, and is the same in every board and in [`dpk-diagram`](../components/diagram.md): nothing has to be turned on.
 - **Pan / zoom** — drag empty space to pan (bounded to the content box, grown 10% per side; the drag never selects the text it sweeps over), wheel or pinch to scroll, `Ctrl`/`Cmd`+wheel to zoom, `+` / `-` / `0` on the focused canvas to zoom and fit. The `−` / `100%` / `＋` in the floating control menu at the bottom right do the same. Not on the kanban, which has no canvas, nor on the sequence diagram, whose canvas scrolls its rows at 100% instead ([its page](sequence-diagram.md#interaction)).
 - **Page scroll** — a vertical wheel scroll pans the diagram until it reaches the top or bottom edge; from there the same scroll moves the page, so reading carries on past the diagram. A diagram that fits vertically never holds the page's scroll. Horizontal scrolls always stay in the diagram. The sequence diagram's canvas scrolls the same way, without the pan.
 - **Maximize** — the control menu's maximize button makes the board cover the browser viewport (in the top layer, above the rest of the page); the same button or `Escape` restores it. `Escape` clears a selection first. While maximized the page behind does not scroll. A board that is a page's content has no maximize control: the page already gives it the whole viewport.
-- **Opening view** — embedded with chrome, a pan/zoom diagram opens at 100% with its top-left corner in view (an axis smaller than the canvas is centred); clicking the percentage fits the whole diagram. As a page's content, a canvas board opens fitted to the whole diagram ([below](#a-board-as-a-pages-content)). Exceptions: the ER diagram ([its page](er-diagram.md)), mind map ([its page](mind-map.md)) and whiteboard ([its page](whiteboard.md)) open fitted even when embedded; the architecture map opens at the top-left of its content ([its page](architecture-map.md)); the sequence diagram opens at its start at 100% and has no percentage to click; event storming and the formal model diagram open at 100% in both placements; the kanban and example mapping have no canvas and render at natural height.
+- **Opening view** — embedded with chrome, a pan/zoom diagram opens at 100% with its top-left corner in view (an axis smaller than the canvas is centred); clicking the percentage fits the whole diagram. As a page's content, a canvas board opens fitted to the whole diagram ([below](#a-board-as-a-pages-content)). Exceptions: the ER diagram ([its page](er-diagram.md)), mind map ([its page](mind-map.md)), tree diagram ([its page](tree-diagram.md)) and whiteboard ([its page](whiteboard.md)) open fitted even when embedded; the architecture map and the C4 diagram open at the top-left of their content ([architecture map](architecture-map.md), [C4](c4.md)); the git graph opens fitted when the whole history stays readable, otherwise at its start at 100% ([its page](git-graph.md)); the sequence diagram opens at its start at 100% and has no percentage to click; event storming and the formal model diagram open at 100% in both placements; the kanban and example mapping have no canvas and render at natural height.
 - **Keyboard** — cards and edges are focusable; `Enter` / `Space` select. The same goes for the kanban's columns and cards.
 - **Without chrome** — `chrome="none"` keeps selection, comments, Q badges and Check Mode, but drops the tag filter, pan/zoom, node drag and maximize: the figure is sized to its content and the page scrolls past it (see [Figure only](#figure-only-chromenone)).
 
@@ -156,7 +160,7 @@ A simple diagram reads better embedded in prose as the figure alone. Add `chrome
 </dpk-board-state-diagram>
 ```
 
-On a canvas board (state, sequence, dependency, ER, architecture, BPMN, mind map) the figure is static rather than a pan/zoom canvas:
+On a canvas board (state, sequence, dependency, ER, architecture, C4, BPMN, mind map) the figure is static rather than a pan/zoom canvas:
 
 - it takes the natural height that shows the whole figure at a scale of at most 100%, sized to what is drawn rather than the canvas's pan margin (`--diagram-height` has no effect, and small figures sit at 100% centred);
 - there is no pan, zoom, pinch or node drag; a vertical wheel or a touch drag scrolls the page instead;
@@ -165,7 +169,7 @@ On a canvas board (state, sequence, dependency, ER, architecture, BPMN, mind map
 
 Review works as it does everywhere: right-click an element for "Review comment", selection highlights and clears on a background click or `Escape` (from the selected element too), Q badges and Check Mode targets stay. The context menu offers no "Reset view", because the figure has no view to reset. The attribute is ignored on a board that is a page's content: the page is already the board's frame.
 
-The kanban and example mapping drop the frame, header and tag filter the same way, and keep their document flow. The whiteboard and event storming, which draw their own editing canvas, also drop the frame, header and filter but keep that canvas's own tools and its fixed height; use `chrome="none"` there for a small board embedded next to its explanation, not for an endless canvas.
+The kanban, the matrix and example mapping drop the frame, header and tag filter the same way, and keep their document flow. The whiteboard and event storming, which draw their own editing canvas, also drop the frame, header and filter but keep that canvas's own tools and its fixed height; use `chrome="none"` there for a small board embedded next to its explanation, not for an endless canvas.
 
 ## A board as a page's content
 
@@ -238,13 +242,13 @@ Embedded, the shell is `var(--diagram-height, 560px)` tall and the canvas takes 
 <dpk-board-er-diagram style="--diagram-height: 720px">…</dpk-board-er-diagram>
 ```
 
-As a page's content the board takes the height the page gives it, and `--diagram-height` does not apply. `<dpk-page>` calls `resetView()` on open: the state, dependency, ER, architecture, BPMN and mind-map boards open fitted to the whole diagram, and the sequence diagram opens at its start at 100%. The kanban has no canvas and so no `--diagram-height`: it takes whatever height its columns need, in the page's normal flow. Maximizing still fills the viewport, same as a diagram.
+As a page's content the board takes the height the page gives it, and `--diagram-height` does not apply. `<dpk-page>` calls `resetView()` on open: the state, dependency, ER, architecture, C4, BPMN, mind-map and tree-diagram boards open fitted to the whole diagram, the git graph opens fitted or, when that would make it unreadable, at its start at 100%, and the sequence diagram opens at its start at 100%. The kanban has no canvas and so no `--diagram-height`: it takes whatever height its columns need, in the page's normal flow. Maximizing still fills the viewport, same as a diagram.
 
-With `chrome="none"` a canvas board ignores `--diagram-height` too: it takes the height of its whole figure at a scale of at most 100%, so set no height for it. The whiteboard and event storming keep their own fixed canvas height (the tools need a surface) even without chrome; the kanban and example mapping keep their natural document height.
+With `chrome="none"` a canvas board ignores `--diagram-height` too: it takes the height of its whole figure at a scale of at most 100%, so set no height for it. The whiteboard and event storming keep their own fixed canvas height (the tools need a surface) even without chrome; the kanban, the matrix and example mapping keep their natural document height.
 
 ## Annotating for questions (grill)
 
-An annotatable element in the data may carry `questions`: a space-separated list of question references from the page's `data-dpk-grill` block (`docs/questions.md`). Which elements those are is the board's rule, and its page says so: an ERD's tables and fields, an architecture map's services, a dependency graph's modules, a state diagram's states and transitions, a sequence diagram's participants and messages, a BPMN's elements and flows, a mind map's nodes, a kanban's cards, a whiteboard's items, an event storming's notes and contexts, an example mapping's cards.
+An annotatable element in the data may carry `questions`: a space-separated list of question references from the page's `data-dpk-grill` block (`docs/questions.md`). Which elements those are is the board's rule, and its page says so: an ERD's tables and fields, an architecture map's services, a C4 diagram's elements and relationships, a dependency graph's modules, a state diagram's states and transitions, a sequence diagram's participants and messages, a BPMN's elements and flows, a mind map's nodes, a tree diagram's nodes and links, a git graph's branches and commits, a kanban's cards, a matrix's rows, columns, cells and items, a whiteboard's items, an event storming's notes and contexts, an example mapping's cards.
 
 ```json
 { "id": "inventory_reservations", "name": "在庫予約", "questions": "Q1 Q4" }

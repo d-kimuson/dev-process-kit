@@ -13,15 +13,18 @@
 import type { LayoutGeometry } from '../../src/lib/layout/metrics';
 import type { BoardFixture } from './fixtures/boards';
 
-import { boundaryTitleBox } from '../../src/boards/architecture-map/labels';
 import { boundaryBoxes, parseArchitectureData, SERVICE_SIZE } from '../../src/boards/architecture-map/model';
-import { withFacingRoutes } from '../../src/boards/architecture-map/route';
+import { boundaryTitleBox } from '../../src/boards/base/card-map/labels';
+import { withFacingRoutes } from '../../src/boards/base/card-map/route';
 import { bpmnPlacement } from '../../src/boards/bpmn/layout';
 import { parseBpmnData } from '../../src/boards/bpmn/model';
 import { withBpmnRoutes } from '../../src/boards/bpmn/route';
 import { parseStateData } from '../../src/boards/state-diagram/model';
 import { withStateRoutes } from '../../src/boards/state-diagram/route';
+import { placeTree } from '../../src/boards/tree-diagram/layout';
+import { parseTreeData } from '../../src/boards/tree-diagram/model';
 import { fixedLayout, type LayoutNodeSpec, type LayoutResult } from '../../src/lib/layout/layered';
+import { treeLinkRouteId } from '../../src/lib/layout/tree';
 import { cpuNow } from './geometry';
 
 export type BoardGeometryResult = {
@@ -142,6 +145,34 @@ const architectureMap = (input: unknown): BoardGeometryResult => {
   };
 };
 
+/** The tree places and routes in one pass, so its whole cost is `layoutMs`. */
+const treeDiagram = (input: unknown): BoardGeometryResult => {
+  const data = parseTreeData(input);
+  const started = cpuNow();
+  const layout = placeTree(data, 0);
+  const layoutMs = cpuNow() - started;
+  const routes = routesOf(layout);
+  return {
+    geometry: {
+      nodes: boxesOf(layout),
+      edges: [
+        ...edgesOf(layout, data.edges),
+        ...data.links.map((link) => ({
+          id: link.id,
+          from: link.from,
+          to: link.to,
+          points: routes.get(treeLinkRouteId(link.id)) ?? [],
+        })),
+      ],
+      frames: [],
+    },
+    width: layout.width,
+    height: layout.height,
+    layoutMs,
+    routingMs: 0,
+  };
+};
+
 /** Runs the board's own parse → place → route pipeline for one fixture. */
 export const boardGeometryOf = (fixture: BoardFixture): BoardGeometryResult => {
   switch (fixture.board) {
@@ -151,5 +182,7 @@ export const boardGeometryOf = (fixture: BoardFixture): BoardGeometryResult => {
       return stateDiagram(fixture.input);
     case 'architecture-map':
       return architectureMap(fixture.input);
+    case 'tree-diagram':
+      return treeDiagram(fixture.input);
   }
 };

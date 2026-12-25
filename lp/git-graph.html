@@ -1,0 +1,357 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="icon" href="favicon.ico" sizes="any" />
+    <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png" />
+    <link rel="apple-touch-icon" href="apple-touch-icon.png" />
+    <title>ブランチ運用と変更履歴 — Git graph | dev-process-kit</title>
+    <style>
+      html,
+      body {
+        height: 100%;
+        margin: 0;
+      }
+      dpk-app {
+        display: block;
+        height: 100%;
+      }
+
+      /* Hide the root until the kit upgrades it, so its light DOM never flashes before the first paint. */
+      body > :not(:defined) {
+        visibility: hidden;
+        animation: dpk-reveal 0s 2s forwards;
+      }
+      @keyframes dpk-reveal {
+        to {
+          visibility: visible;
+        }
+      }
+    </style>
+    <script type="module">
+      import { loadKit } from './kit.js';
+      loadKit(['boards.js']);
+    </script>
+  </head>
+  <body>
+    <dpk-app storage-key="sample-git-graph" lang="ja">
+      <script type="application/json">
+        { "title": "2.4 系のブランチ運用" }
+      </script>
+
+      <dpk-page name="flow" label="リリースとホットフィックス">
+        <dpk-board-git-graph id="release-flow" heading="2.4 リリースとホットフィックスの流れ">
+          <script type="application/json">
+            {
+              "branches": [
+                {
+                  "id": "main",
+                  "label": "main",
+                  "tone": "blue",
+                  "description": "本番に出ているコード。リリースとホットフィックスだけが入る。"
+                },
+                {
+                  "id": "hotfix",
+                  "label": "hotfix/2.4.1",
+                  "tone": "danger",
+                  "description": "2.4.0 の本番障害（レポート出力で 5xx）の修正。"
+                },
+                {
+                  "id": "release",
+                  "label": "release/2.4",
+                  "tone": "green",
+                  "description": "2.4 のリリース準備。機能追加はせず、文言と不具合だけ直す。"
+                },
+                {
+                  "id": "develop",
+                  "label": "develop",
+                  "tone": "violet",
+                  "description": "次のリリースに入る変更の統合先。"
+                },
+                {
+                  "id": "feature",
+                  "label": "feature/export",
+                  "tone": "amber",
+                  "description": "レポート出力画面の追加。"
+                }
+              ],
+              "linkKinds": [
+                {
+                  "id": "back",
+                  "label": "戻しマージ",
+                  "line": "dashed"
+                }
+              ],
+              "commits": [
+                {
+                  "id": "m1",
+                  "branch": "main",
+                  "message": "2.3 リリース",
+                  "tags": ["v2.3.0"]
+                },
+                {
+                  "id": "d1",
+                  "branch": "develop",
+                  "message": "2.4 開発開始",
+                  "from": "m1"
+                },
+                {
+                  "id": "f1",
+                  "branch": "feature",
+                  "message": "レポート出力画面",
+                  "from": "d1",
+                  "description": "日次レポートを 1 画面で出力できるようにする。"
+                },
+                {
+                  "id": "d2",
+                  "branch": "develop",
+                  "message": "一覧の並び替え"
+                },
+                {
+                  "id": "f2",
+                  "branch": "feature",
+                  "message": "出力履歴の管理"
+                },
+                {
+                  "id": "d3",
+                  "branch": "develop",
+                  "message": "Merge feature/export",
+                  "merge": {
+                    "from": "f2"
+                  }
+                },
+                {
+                  "id": "r1",
+                  "branch": "release",
+                  "message": "リリース準備",
+                  "from": "d3"
+                },
+                {
+                  "id": "r2",
+                  "branch": "release",
+                  "message": "文言修正",
+                  "description": "「レポート出力」と「エクスポート」の表記を「レポート出力」に揃える。"
+                },
+                {
+                  "id": "m2",
+                  "branch": "main",
+                  "message": "Release 2.4",
+                  "tags": ["v2.4.0"],
+                  "merge": {
+                    "from": "r2"
+                  }
+                },
+                {
+                  "id": "d4",
+                  "branch": "develop",
+                  "message": "Merge release/2.4",
+                  "merge": {
+                    "from": "r2",
+                    "kind": "back"
+                  }
+                },
+                {
+                  "id": "h1",
+                  "branch": "hotfix",
+                  "message": "5xx 修正",
+                  "from": "m2",
+                  "emphasis": true,
+                  "description": "レポートの行数が 2,000 を超えると出力で 500 を返していた。"
+                },
+                {
+                  "id": "m3",
+                  "branch": "main",
+                  "message": "Hotfix 2.4.1",
+                  "tags": ["v2.4.1"],
+                  "merge": {
+                    "from": "h1"
+                  }
+                },
+                {
+                  "id": "d5",
+                  "branch": "develop",
+                  "message": "Merge hotfix/2.4.1",
+                  "merge": {
+                    "from": "h1",
+                    "kind": "back"
+                  }
+                }
+              ]
+            }
+          </script>
+        </dpk-board-git-graph>
+      </dpk-page>
+
+      <dpk-page name="history" label="3.x の変更履歴">
+        <dpk-board-git-graph id="v3-history" heading="3.0 から 3.2 までの変更履歴">
+          <script type="application/json">
+            {
+              "branches": [
+                {
+                  "id": "main",
+                  "label": "main",
+                  "tone": "blue"
+                },
+                {
+                  "id": "search",
+                  "label": "feature/search",
+                  "tone": "violet"
+                },
+                {
+                  "id": "billing",
+                  "label": "feature/billing",
+                  "tone": "green"
+                },
+                {
+                  "id": "perf",
+                  "label": "fix/slow-list",
+                  "tone": "amber"
+                }
+              ],
+              "linkKinds": [
+                {
+                  "id": "squash",
+                  "label": "スカッシュマージ",
+                  "line": "dotted"
+                }
+              ],
+              "commits": [
+                {
+                  "id": "w1",
+                  "branch": "main",
+                  "message": "v3.0 リリース",
+                  "tags": ["v3.0.0"]
+                },
+                {
+                  "id": "s1",
+                  "branch": "search",
+                  "message": "検索 API の下書き",
+                  "from": "w1"
+                },
+                {
+                  "id": "w2",
+                  "branch": "main",
+                  "message": "依存更新"
+                },
+                {
+                  "id": "b1",
+                  "branch": "billing",
+                  "message": "請求書モデル",
+                  "from": "w2"
+                },
+                {
+                  "id": "s2",
+                  "branch": "search",
+                  "message": "全文検索インデックス"
+                },
+                {
+                  "id": "b2",
+                  "branch": "billing",
+                  "message": "税率の計算"
+                },
+                {
+                  "id": "w3",
+                  "branch": "main",
+                  "message": "ログ出力の整理"
+                },
+                {
+                  "id": "s3",
+                  "branch": "search",
+                  "message": "検索結果のハイライト"
+                },
+                {
+                  "id": "p1",
+                  "branch": "perf",
+                  "message": "一覧の N+1 を解消",
+                  "tags": ["perf"],
+                  "from": "w3"
+                },
+                {
+                  "id": "b3",
+                  "branch": "billing",
+                  "message": "請求書 PDF"
+                },
+                {
+                  "id": "w4",
+                  "branch": "main",
+                  "message": "Merge fix/slow-list",
+                  "merge": {
+                    "from": "p1",
+                    "kind": "squash"
+                  },
+                  "tags": ["perf"]
+                },
+                {
+                  "id": "s4",
+                  "branch": "search",
+                  "message": "main を取り込み",
+                  "merge": {
+                    "from": "w4"
+                  }
+                },
+                {
+                  "id": "b4",
+                  "branch": "billing",
+                  "message": "支払い期限の通知"
+                },
+                {
+                  "id": "s5",
+                  "branch": "search",
+                  "message": "絞り込み条件の保存"
+                },
+                {
+                  "id": "w5",
+                  "branch": "main",
+                  "message": "Merge feature/search",
+                  "merge": {
+                    "from": "s5"
+                  }
+                },
+                {
+                  "id": "b5",
+                  "branch": "billing",
+                  "message": "レビュー指摘の修正"
+                },
+                {
+                  "id": "w6",
+                  "branch": "main",
+                  "message": "v3.1 リリース",
+                  "tags": ["v3.1.0"]
+                },
+                {
+                  "id": "b6",
+                  "branch": "billing",
+                  "message": "main を取り込み",
+                  "merge": {
+                    "from": "w6"
+                  }
+                },
+                {
+                  "id": "b7",
+                  "branch": "billing",
+                  "message": "請求の締め処理"
+                },
+                {
+                  "id": "w7",
+                  "branch": "main",
+                  "message": "Merge feature/billing",
+                  "merge": {
+                    "from": "b7"
+                  }
+                },
+                {
+                  "id": "w8",
+                  "branch": "main",
+                  "message": "v3.2 リリース",
+                  "tags": ["v3.2.0"],
+                  "emphasis": true
+                }
+              ]
+            }
+          </script>
+        </dpk-board-git-graph>
+      </dpk-page>
+    </dpk-app>
+  </body>
+</html>

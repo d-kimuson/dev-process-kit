@@ -5,14 +5,18 @@ import { describe, expect, it } from 'vitest';
 
 import { parseArchitectureData } from './boards/architecture-map/model';
 import { parseBpmnData } from './boards/bpmn/model';
+import { parseC4Data } from './boards/c4/model';
 import { parseDependencyData } from './boards/dependency-graph/model';
 import { parseErData } from './boards/er-diagram/model';
 import { parseExampleMappingBase } from './boards/example-mapping/model';
 import { parseFormalModel } from './boards/formal-model-diagram/model';
+import { parseGitGraphData } from './boards/git-graph/model';
 import { parseKanbanData } from './boards/kanban/model';
+import { parseMatrixData } from './boards/matrix/model';
 import { parseMindMapData } from './boards/mind-map/model';
 import { parseSequenceData } from './boards/sequence-diagram/model';
 import { parseStateData } from './boards/state-diagram/model';
+import { parseTreeData } from './boards/tree-diagram/model';
 import { frameOf, parseWhiteboardBase } from './boards/whiteboard/model';
 import { parseChangeLog, revisionsOf } from './core/changes';
 import { parseGrill } from './core/grill';
@@ -269,6 +273,96 @@ describe('lp pages', () => {
     for (const frame of frames) {
       expect(board.items.some((item) => item.kind === 'sticky' && frameOf(board, item)?.id === frame.id)).toBe(true);
     }
+  });
+
+  it('c4.html draws one system at the context, container and component levels', () => {
+    const html = lpPage('c4.html');
+    expect(entriesOf(html)).toContain('boards.js');
+    const [context, container, component] = [0, 1, 2].map((index) =>
+      parseC4Data(jsonChild(html, 'dpk-board-c4', index)),
+    );
+    expect([context?.level, container?.level, component?.level]).toEqual(['context', 'container', 'component']);
+    expect(context?.nodes.some((node) => node.kind === 'system' && !node.external)).toBe(true);
+    expect(container?.boundaries.map((boundary) => boundary.kind)).toEqual(['system']);
+    expect(component?.boundaries.map((boundary) => boundary.kind)).toEqual(['container']);
+    expect(container?.edges.some((edge) => edge.async)).toBe(true);
+    expect(component?.edges.some((edge) => edge.interface !== null)).toBe(true);
+  });
+
+  it('matrix.html covers the risk, access, stakeholder, attack-stage and confusion matrices', () => {
+    const html = lpPage('matrix.html');
+    expect(entriesOf(html)).toContain('boards.js');
+    const [risk, access, stakeholders, attack, confusion] = [0, 1, 2, 3, 4].map((index) =>
+      parseMatrixData(jsonChild(html, 'dpk-board-matrix', index)),
+    );
+    expect(risk?.score).not.toBeNull();
+    expect(risk?.itemMode).toBe('packed');
+    expect(risk?.aside?.kind).toBe('score');
+    expect(access?.groups.length).toBeGreaterThan(1);
+    expect(access?.marks.length).toBeGreaterThan(1);
+    expect(stakeholders?.itemMode).toBe('placed');
+    expect(attack?.columnHeads).toBe('stages');
+    expect(attack?.columns.length).toBeGreaterThan(10);
+    expect(attack?.cells.some((cell) => cell.gap)).toBe(true);
+    expect(confusion?.aside?.kind).toBe('list');
+    expect(confusion?.cells.every((cell) => cell.value !== null)).toBe(true);
+  });
+
+  it('git-graph.html covers a release flow with back-merges and a history too long to fit', () => {
+    const html = lpPage('git-graph.html');
+    expect(entriesOf(html)).toContain('boards.js');
+    const [flow, history] = [0, 1].map((index) => parseGitGraphData(jsonChild(html, 'dpk-board-git-graph', index)));
+    expect(flow?.branches.map((branch) => branch.label)).toEqual([
+      'main',
+      'hotfix/2.4.1',
+      'release/2.4',
+      'develop',
+      'feature/export',
+    ]);
+    expect(flow?.commits.flatMap((commit) => commit.tags)).toEqual(['v2.3.0', 'v2.4.0', 'v2.4.1']);
+    expect(flow?.commits.filter((commit) => commit.merge?.kind === 'back')).toHaveLength(2);
+    expect(flow?.commits.find((commit) => commit.emphasis)?.branch).toBe('hotfix');
+    expect(history?.commits.length).toBeGreaterThan(20);
+  });
+
+  it('tree-diagram.html covers a UI component tree and a sitemap', () => {
+    const html = lpPage('tree-diagram.html');
+    expect(entriesOf(html)).toContain('boards.js');
+    const [components, sitemap] = [0, 1].map((index) =>
+      parseTreeData(jsonChild(html, 'dpk-board-tree-diagram', index)),
+    );
+    expect(components?.direction).toBe('down');
+    expect(components?.nodes.some((node) => node.edgeLabel !== null)).toBe(true);
+    expect(components?.nodes.some((node) => node.collapsed)).toBe(true);
+    expect(components?.links.length).toBeGreaterThan(0);
+    expect(sitemap?.direction).toBe('right');
+    expect(sitemap?.levels.length).toBeGreaterThan(1);
+    expect(sitemap?.nodes.some((node) => node.tooDeep)).toBe(true);
+    expect(sitemap?.links.some((link) => link.end === 'none')).toBe(true);
+  });
+
+  it('persona-storyboard.html builds a persona and a storyboard from atoms, each card and frame commentable', () => {
+    const html = lpPage('persona-storyboard.html');
+    expect(entriesOf(html)).toEqual(['views/plain.js', 'components.js']);
+    const pages = [0, 1].map((index) => parsePlainBase(jsonChild(html, 'dpk-view-plain', index)));
+    const sections = pages.flatMap((page) => page.sections.map((section) => section.id));
+    expect(sections).toEqual(['persona', 'storyboard']);
+    const buttons = [...html.matchAll(/data-dpk-comment="section:([^"]+)"/g)].map((match) => match[1]);
+    expect(buttons).toEqual(sections);
+    const commentables = [...html.matchAll(/<dpk-commentable id="([^"]+)"/g)].map((match) => match[1]);
+    expect(commentables).toEqual(['persona-sato', 'storyboard-out-of-stock']);
+    const items = [...html.matchAll(/data-dpk-item="([^"]+)"/g)].map((match) => match[1] ?? '');
+    expect(new Set(items).size).toBe(items.length);
+    expect(items.filter((item) => item.startsWith('persona:'))).toEqual([
+      'persona:profile',
+      'persona:goals',
+      'persona:frustrations',
+      'persona:day',
+      'persona:quote',
+    ]);
+    expect(items.filter((item) => item.startsWith('frame:'))).toHaveLength(6);
+    // Only the frame the requirement comes from is emphasized.
+    expect([...html.matchAll(/data-state="highlight"/g)]).toHaveLength(1);
   });
 
   it('formal-model-diagram.html carries a model the formal-model board accepts', () => {

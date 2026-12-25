@@ -1,0 +1,464 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="icon" href="favicon.ico" sizes="any" />
+    <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png" />
+    <link rel="apple-touch-icon" href="apple-touch-icon.png" />
+    <!--
+      Hides the root element until it upgrades, so the content inside does not flash
+      before the kit paints its chrome (docs/index.md#page-height). The animation is a
+      safety net: if the script fails to load, the content still shows after 2s.
+    -->
+    <style>
+      body > :not(:defined) {
+        visibility: hidden;
+        animation: dpk-reveal 0s 2s forwards;
+      }
+      @keyframes dpk-reveal {
+        to {
+          visibility: visible;
+        }
+      }
+    </style>
+    <title>ペルソナとストーリーボード | dev-process-kit</title>
+    <!--
+      Two recipes from docs/recipes.md: a persona and a storyboard, each one
+      dpk-view-plain page in a dpk-app. Neither is a board: the layout is CSS atoms
+      (.dpk-grid, .dpk-card, .dpk-avatar, .dpk-dl, .dpk-smartphone), and
+      dpk-commentable makes each card and each frame a comment target.
+    -->
+    <script type="module">
+      import { loadKit } from './kit.js';
+      loadKit(['views/plain.js', 'components.js']);
+    </script>
+    <style>
+      html,
+      body {
+        height: 100%;
+        margin: 0;
+      }
+      dpk-app {
+        display: block;
+        height: 100%;
+      }
+
+      /* Layout only: the text in slot="main" is set at the kit's reading sizes. */
+      .doc {
+        width: 100%;
+        max-width: 960px;
+        margin: 0 auto 64px;
+      }
+      .head {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px 12px;
+      }
+      .head h2 {
+        flex: 1 1 auto;
+        margin: 0;
+      }
+
+      .persona {
+        grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+        --dpk-card-gap: 12px;
+      }
+      .persona figure {
+        margin: 0;
+      }
+      .persona h3 {
+        font-size: var(--dpk-text-md);
+      }
+      .persona .dpk-dl {
+        margin-top: 12px;
+        font-size: inherit;
+      }
+      .persona-who {
+        padding-bottom: 12px;
+        border-bottom: 1px solid var(--dpk-rule);
+        display: flex;
+        align-items: center;
+        gap: 12px;
+      }
+      .persona-who h3 {
+        margin: 0;
+      }
+      .persona-who p {
+        margin: 0;
+      }
+      .persona ul,
+      .persona ol {
+        padding-left: 1.2em;
+      }
+      .persona blockquote {
+        margin: 0;
+        color: var(--dpk-ink);
+        font-size: var(--dpk-text-lg);
+        line-height: 1.6;
+      }
+      @media (max-width: 760px) {
+        .persona {
+          grid-template-columns: minmax(0, 1fr);
+        }
+      }
+
+      .storyboard {
+        margin: 0;
+        padding: 0;
+        list-style: none;
+      }
+      .frame figure {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        margin: 0;
+      }
+      .frame-visual {
+        position: relative;
+        display: grid;
+        place-items: center;
+        height: 252px;
+        border-radius: var(--dpk-radius-lg);
+        background: var(--dpk-paper-sunken);
+      }
+      .frame-visual > .dpk-badge {
+        position: absolute;
+        top: 8px;
+        left: 8px;
+      }
+      .frame figcaption {
+        color: var(--dpk-ink);
+        font-size: var(--dpk-text-sm);
+        line-height: 1.55;
+      }
+      .frame .dpk-smartphone {
+        --dpk-smartphone-width: 124px;
+        padding: 6px;
+        border-radius: 20px;
+      }
+      .frame .dpk-smartphone-screen {
+        clip-path: inset(0 round 14px);
+      }
+
+      /* The sketch inside each phone screen: a light screen, like the atom's. */
+      .screen {
+        display: flex;
+        flex-direction: column;
+        gap: 5px;
+        padding: 12px 8px;
+        font-size: 10px;
+        line-height: 1.35;
+      }
+      .screen b {
+        font-size: 11px;
+      }
+      .screen-row {
+        padding: 5px 6px;
+        border: 1px solid #e3e6ec;
+        border-radius: 5px;
+      }
+      .screen-row[aria-current='true'] {
+        border-color: #3f5fd8;
+        background: #eef2ff;
+        font-weight: 600;
+      }
+      .screen-button {
+        margin-top: auto;
+        padding: 6px;
+        border-radius: 6px;
+        background: #3f5fd8;
+        color: #fff;
+        font-weight: 600;
+        text-align: center;
+      }
+      .screen-push {
+        margin-top: 28px;
+        padding: 8px;
+        border-radius: 8px;
+        background: #f1f3f7;
+        box-shadow: 0 2px 6px rgba(20, 28, 44, 0.12);
+      }
+
+      .sketch {
+        width: 180px;
+        height: auto;
+        fill: none;
+        stroke: var(--dpk-ink-soft);
+        stroke-width: 2;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+      }
+      .sketch .fill {
+        fill: var(--dpk-paper-raised);
+      }
+      .sketch .tone {
+        fill: var(--dpk-accent-soft);
+        stroke: var(--dpk-accent);
+      }
+    </style>
+  </head>
+  <body>
+    <dpk-app storage-key="sample-persona-storyboard">
+      <script type="application/json">
+        { "title": "ペルソナとストーリーボード" }
+      </script>
+
+      <dpk-page name="persona" label="ペルソナ"
+        ><dpk-view-plain>
+          <script type="application/json">
+            {
+              "title": "ペルソナ: プロジェクトマネージャー",
+              "sections": [{ "id": "persona", "title": "プロジェクトマネージャーのペルソナ" }]
+            }
+          </script>
+
+          <div class="doc" slot="main">
+            <section class="dpk-stack" data-dpk-target="section:persona">
+              <div class="head">
+                <h2>プロジェクトマネージャーのペルソナ</h2>
+                <button type="button" class="dpk-comment-btn" data-reveal data-dpk-comment="section:persona">
+                  <svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5">
+                    <path d="M2.5 3.2h11v7.4H7.4L4 13.3v-2.7H2.5z" />
+                  </svg>
+                  このペルソナにコメント
+                </button>
+              </div>
+              <p class="dpk-muted">
+                プロジェクトマネージャー 6 名へのインタビュー (2026 年 11 月)
+                から作成。進捗共有の機能を作る前に、デザイナーとエンジニアが同じ相手を想定するための 1 枚。
+              </p>
+
+              <dpk-commentable id="persona-sato" heading="ペルソナ: 佐藤 健太">
+                <div class="dpk-grid persona">
+                  <article class="dpk-card" data-dpk-item="persona:profile" data-dpk-label="佐藤 健太: 人物像">
+                    <div class="persona-who">
+                      <span class="dpk-avatar" data-size="lg" data-tone="blue" aria-hidden="true">佐</span>
+                      <div>
+                        <h3>佐藤 健太</h3>
+                        <p class="dpk-muted">プロジェクトマネージャー · 38 歳</p>
+                      </div>
+                    </div>
+                    <dl class="dpk-dl">
+                      <dt>担当プロジェクト</dt>
+                      <dd>12 件</dd>
+                      <dt>チーム</dt>
+                      <dd>18 名 (リモート中心)</dd>
+                      <dt>端末</dt>
+                      <dd>Mac と Windows の PC</dd>
+                      <dt>IT 習熟</dt>
+                      <dd>高 (表計算と自動化が得意)</dd>
+                    </dl>
+                  </article>
+
+                  <div class="dpk-grid" data-cols="2">
+                    <section class="dpk-card" data-dpk-item="persona:goals" data-dpk-label="佐藤 健太: 目標">
+                      <h3>目標</h3>
+                      <ul>
+                        <li>進捗確認の会議を半分にする</li>
+                        <li>週次レポートを自動でまとめる</li>
+                        <li>属人化したタスクを減らす</li>
+                      </ul>
+                    </section>
+                    <section class="dpk-card" data-dpk-item="persona:frustrations" data-dpk-label="佐藤 健太: 不満">
+                      <h3>不満</h3>
+                      <ul>
+                        <li>進捗がチャット・表計算・タスク管理に分散している</li>
+                        <li>同じ内容を複数のツールへ手で転記している</li>
+                        <li>急な仕様変更の影響範囲を追いきれない</li>
+                      </ul>
+                    </section>
+                    <section class="dpk-card" data-dpk-item="persona:day" data-dpk-label="佐藤 健太: 1 日の流れ">
+                      <h3>1 日の流れ</h3>
+                      <dl class="dpk-dl">
+                        <dt>9:00</dt>
+                        <dd>朝会で blocker を確認する</dd>
+                        <dt>午前</dt>
+                        <dd>関係者と優先度を調整する</dd>
+                        <dt>夕方</dt>
+                        <dd>進捗レポートを更新する</dd>
+                        <dt>週初</dt>
+                        <dd>来週の計画を立てる</dd>
+                      </dl>
+                    </section>
+                    <figure
+                      class="dpk-card"
+                      data-tone="accent"
+                      data-dpk-item="persona:quote"
+                      data-dpk-label="佐藤 健太: 口癖"
+                    >
+                      <h3>口癖</h3>
+                      <blockquote>
+                        <p>「進捗を聞くために、毎週 3 つのツールを開いて回っている」</p>
+                      </blockquote>
+                      <figcaption class="dpk-muted">インタビューで 6 名中 4 名が同じ趣旨を話した</figcaption>
+                    </figure>
+                  </div>
+                </div>
+              </dpk-commentable>
+            </section>
+          </div>
+        </dpk-view-plain></dpk-page
+      >
+
+      <dpk-page name="storyboard" label="ストーリーボード"
+        ><dpk-view-plain>
+          <script type="application/json">
+            {
+              "title": "ストーリーボード: 在庫切れ通知から代替品を選ぶ",
+              "sections": [{ "id": "storyboard", "title": "在庫切れ通知から代替品を選ぶ" }]
+            }
+          </script>
+
+          <div class="doc" slot="main">
+            <section class="dpk-stack" data-dpk-target="section:storyboard">
+              <div class="head">
+                <h2>在庫切れ通知から代替品を選ぶ</h2>
+                <button type="button" class="dpk-comment-btn" data-reveal data-dpk-comment="section:storyboard">
+                  <svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5">
+                    <path d="M2.5 3.2h11v7.4H7.4L4 13.3v-2.7H2.5z" />
+                  </svg>
+                  このストーリーボードにコメント
+                </button>
+              </div>
+              <p class="dpk-muted">
+                在庫切れ通知の仕様を決める前に、利用者が仕事帰りの電車で操作する場面を 6
+                コマで描いた。通知を受けた直後に代替品を 1 タップで選べることが、この場面の要件になる。
+              </p>
+
+              <dpk-commentable id="storyboard-out-of-stock" heading="ストーリーボード: 在庫切れ通知">
+                <ol class="dpk-grid storyboard" data-cols="3">
+                  <li class="dpk-card frame" data-dpk-item="frame:train" data-dpk-label="コマ 1: 電車でアプリを開く">
+                    <figure>
+                      <div class="frame-visual">
+                        <span class="dpk-badge" aria-hidden="true">1</span>
+                        <svg
+                          class="sketch"
+                          viewBox="0 0 180 150"
+                          role="img"
+                          aria-label="電車の座席でスマートフォンを見る人"
+                        >
+                          <path d="M8 10 H172" />
+                          <path d="M120 10 V22" />
+                          <circle cx="120" cy="28" r="6" />
+                          <rect class="fill" x="104" y="44" width="62" height="40" rx="6" />
+                          <path d="M8 132 H172" />
+                          <path class="fill" d="M24 108 H92 V118 H24 Z M24 108 V66" />
+                          <circle class="fill" cx="50" cy="48" r="12" />
+                          <path class="fill" d="M38 108 V78 Q38 64 50 64 Q62 64 62 78 V108 Z" />
+                          <path d="M62 108 H84 V132" />
+                          <path d="M60 84 L74 92" />
+                          <rect class="tone" x="72" y="82" width="11" height="17" rx="2" />
+                        </svg>
+                      </div>
+                      <figcaption>仕事帰りの電車で、ネットスーパーのアプリを開く</figcaption>
+                    </figure>
+                  </li>
+                  <li class="dpk-card frame" data-dpk-item="frame:checkout" data-dpk-label="コマ 2: 注文を確定する">
+                    <figure>
+                      <div class="frame-visual">
+                        <span class="dpk-badge" aria-hidden="true">2</span>
+                        <div class="dpk-smartphone">
+                          <div class="dpk-smartphone-screen">
+                            <div class="screen">
+                              <b>カート (6 品)</b>
+                              <span class="screen-row">牛乳 1L</span>
+                              <span class="screen-row">食パン</span>
+                              <span class="screen-row">卵 10 個</span>
+                              <span class="screen-row">ほか 3 品</span>
+                              <span class="screen-button">注文を確定</span>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                      <figcaption>6 品をカートに入れて、注文を確定する</figcaption>
+                    </figure>
+                  </li>
+                  <li
+                    class="dpk-card frame"
+                    data-state="highlight"
+                    data-dpk-item="frame:notice"
+                    data-dpk-label="コマ 3: 在庫切れの通知が届く"
+                  >
+                    <figure>
+                      <div class="frame-visual">
+                        <span class="dpk-badge" data-tone="accent" aria-hidden="true">3</span>
+                        <div class="dpk-smartphone">
+                          <div class="dpk-smartphone-screen">
+                            <div class="screen">
+                              <div class="screen-push">
+                                <b>牛乳 1L が在庫切れ</b><br />配送前に代わりの商品を選べます
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                      <figcaption>配送の前に「牛乳が在庫切れ」の通知が届く</figcaption>
+                    </figure>
+                  </li>
+                  <li class="dpk-card frame" data-dpk-item="frame:options" data-dpk-label="コマ 4: 代替品の候補を見る">
+                    <figure>
+                      <div class="frame-visual">
+                        <span class="dpk-badge" aria-hidden="true">4</span>
+                        <div class="dpk-smartphone">
+                          <div class="dpk-smartphone-screen">
+                            <div class="screen">
+                              <b>代わりの商品</b>
+                              <span class="screen-row">低脂肪乳 1L</span>
+                              <span class="screen-row">牛乳 500mL × 2</span>
+                              <span class="screen-row">豆乳 1L</span>
+                              <span class="screen-row">今回は取り消す</span>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                      <figcaption>代替品の候補が 3 つと、取り消しが表示される</figcaption>
+                    </figure>
+                  </li>
+                  <li class="dpk-card frame" data-dpk-item="frame:pick" data-dpk-label="コマ 5: 1 タップで代替品を選ぶ">
+                    <figure>
+                      <div class="frame-visual">
+                        <span class="dpk-badge" aria-hidden="true">5</span>
+                        <div class="dpk-smartphone">
+                          <div class="dpk-smartphone-screen">
+                            <div class="screen">
+                              <b>代わりの商品</b>
+                              <span class="screen-row">低脂肪乳 1L</span>
+                              <span class="screen-row" aria-current="true">✓ 牛乳 500mL × 2</span>
+                              <span class="screen-row">豆乳 1L</span>
+                              <span class="screen-button">変更しました</span>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                      <figcaption>1 タップで代替品を選ぶと、そのまま注文が変わる</figcaption>
+                    </figure>
+                  </li>
+                  <li class="dpk-card frame" data-dpk-item="frame:delivery" data-dpk-label="コマ 6: 玄関で受け取る">
+                    <figure>
+                      <div class="frame-visual">
+                        <span class="dpk-badge" aria-hidden="true">6</span>
+                        <svg class="sketch" viewBox="0 0 180 150" role="img" aria-label="玄関で荷物を受け取る人">
+                          <path d="M8 132 H172" />
+                          <rect class="fill" x="116" y="34" width="46" height="98" rx="3" />
+                          <circle cx="152" cy="86" r="2.5" />
+                          <circle class="fill" cx="58" cy="52" r="13" />
+                          <path class="fill" d="M44 132 V84 Q44 70 58 70 Q72 70 72 84 V132 Z" />
+                          <rect class="tone" x="74" y="92" width="28" height="22" rx="2" />
+                          <path d="M70 98 H76" />
+                        </svg>
+                      </div>
+                      <figcaption>夕方、玄関で荷物を受け取る。牛乳の代わりも届いている</figcaption>
+                    </figure>
+                  </li>
+                </ol>
+              </dpk-commentable>
+            </section>
+          </div>
+        </dpk-view-plain></dpk-page
+      >
+    </dpk-app>
+  </body>
+</html>

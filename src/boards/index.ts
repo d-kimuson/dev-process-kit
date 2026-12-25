@@ -10,6 +10,17 @@ export type { DiagramMessages } from './base/messages';
 export { diagramStyles } from './base/styles';
 export { DpkBoardArchitectureMap, defineArchitectureMap } from './architecture-map/index';
 export { DpkBoardBpmn, defineBpmn } from './bpmn/index';
+export { DpkBoardC4, defineC4 } from './c4/index';
+export type {
+  C4Boundary,
+  C4BoundaryKind,
+  C4ContainerShape,
+  C4Data,
+  C4Element,
+  C4ElementKind,
+  C4Level,
+  C4Relationship,
+} from './c4/index';
 export type { BpmnData, BpmnFlow, BpmnFlowKind, BpmnNode, BpmnPool } from './bpmn/index';
 export type {
   ArchitectureBoundary,
@@ -67,28 +78,38 @@ export type {
   StepCore,
   TypeDef,
 } from './formal-model-diagram/index';
+export { DpkBoardGitGraph, defineGitGraph } from './git-graph/index';
+export type { GitBranch, GitCommit, GitGraphData, GitLinkKind } from './git-graph/index';
 export { DpkBoardKanban, defineKanban } from './kanban/index';
 export type { KanbanCard, KanbanColor, KanbanColumn, KanbanData } from './kanban/index';
+export { DpkBoardMatrix, defineMatrix } from './matrix/index';
+export type { MatrixData, MatrixItem, MatrixMark } from './matrix/index';
 export { DpkBoardMindMap, defineMindMap } from './mind-map/index';
 export type { MindMapData, MindMapNode, MindMapSide } from './mind-map/index';
 export { DpkBoardSequenceDiagram, defineSequenceDiagram } from './sequence-diagram/index';
 export type { SequenceDiagramData, SequenceMessage, SequenceParticipant } from './sequence-diagram/index';
 export { DpkBoardStateDiagram, defineStateDiagram } from './state-diagram/index';
 export type { StateDiagramData, StateNode, StateTransition } from './state-diagram/index';
+export { DpkBoardTreeDiagram, defineTreeDiagram } from './tree-diagram/index';
+export type { TreeData, TreeLink, TreeNode } from './tree-diagram/index';
 export { DpkBoardWhiteboard, defineWhiteboard } from './whiteboard/index';
 export type { WhiteboardState } from './whiteboard/index';
 
 import { defineArchitectureMap } from './architecture-map/index';
 import { defineBpmn } from './bpmn/index';
+import { defineC4 } from './c4/index';
 import { defineDependencyGraph } from './dependency-graph/index';
 import { defineErDiagram } from './er-diagram/index';
 import { defineEventStorming } from './event-storming/index';
 import { defineExampleMapping } from './example-mapping/index';
 import { defineFormalModelDiagram } from './formal-model-diagram/index';
+import { defineGitGraph } from './git-graph/index';
 import { defineKanban } from './kanban/index';
+import { defineMatrix } from './matrix/index';
 import { defineMindMap } from './mind-map/index';
 import { defineSequenceDiagram } from './sequence-diagram/index';
 import { defineStateDiagram } from './state-diagram/index';
+import { defineTreeDiagram } from './tree-diagram/index';
 import { defineWhiteboard } from './whiteboard/index';
 
 export const registerBoardElements = (): void => {
@@ -97,9 +118,13 @@ export const registerBoardElements = (): void => {
   defineDependencyGraph();
   defineErDiagram();
   defineArchitectureMap();
+  defineC4();
   defineBpmn();
   defineMindMap();
+  defineTreeDiagram();
+  defineGitGraph();
   defineKanban();
+  defineMatrix();
   defineExampleMapping();
   defineWhiteboard();
   defineEventStorming();

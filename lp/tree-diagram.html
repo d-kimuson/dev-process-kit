@@ -1,0 +1,371 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="icon" href="favicon.ico" sizes="any" />
+    <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png" />
+    <link rel="apple-touch-icon" href="apple-touch-icon.png" />
+    <title>購入画面のコンポーネントとサイト構成 — Tree diagram | dev-process-kit</title>
+    <style>
+      html,
+      body {
+        height: 100%;
+        margin: 0;
+      }
+      dpk-app {
+        display: block;
+        height: 100%;
+      }
+
+      /* Hide the root until the kit upgrades it, so its light DOM never flashes before the first paint. */
+      body > :not(:defined) {
+        visibility: hidden;
+        animation: dpk-reveal 0s 2s forwards;
+      }
+      @keyframes dpk-reveal {
+        to {
+          visibility: visible;
+        }
+      }
+    </style>
+    <script type="module">
+      import { loadKit } from './kit.js';
+      loadKit(['boards.js']);
+    </script>
+  </head>
+  <body>
+    <dpk-app storage-key="sample-tree-diagram" lang="ja">
+      <script type="application/json">
+        { "title": "購入画面とサイトの構成" }
+      </script>
+
+      <dpk-page name="components" label="コンポーネントツリー">
+        <dpk-board-tree-diagram id="checkout-components" heading="購入画面のコンポーネントツリー">
+          <script type="application/json">
+            {
+              "direction": "down",
+              "kinds": [
+                {
+                  "id": "page",
+                  "label": "ページ",
+                  "tone": "blue",
+                  "emphasis": true
+                },
+                {
+                  "id": "layout",
+                  "label": "レイアウト",
+                  "tone": "neutral"
+                },
+                {
+                  "id": "feature",
+                  "label": "機能コンポーネント",
+                  "tone": "green"
+                },
+                {
+                  "id": "ui",
+                  "label": "共有 UI",
+                  "tone": "violet"
+                }
+              ],
+              "linkKinds": [
+                {
+                  "id": "event",
+                  "label": "イベント",
+                  "line": "dashed",
+                  "tone": "amber"
+                }
+              ],
+              "root": {
+                "id": "app",
+                "label": "App",
+                "kind": "layout",
+                "detail": "<App>",
+                "description": "ルーティングと認証状態を持つ最上位",
+                "children": [
+                  {
+                    "id": "checkout",
+                    "label": "CheckoutPage",
+                    "kind": "page",
+                    "detail": "/checkout",
+                    "description": "購入手続きの画面。カートと支払いを束ねる",
+                    "tags": ["購入"],
+                    "children": [
+                      {
+                        "id": "header",
+                        "label": "Header",
+                        "kind": "layout",
+                        "detail": "<Header>",
+                        "edgeLabel": "user"
+                      },
+                      {
+                        "id": "cart",
+                        "label": "CartSummary",
+                        "kind": "feature",
+                        "detail": "items, total",
+                        "edgeLabel": "cart",
+                        "tags": ["購入"],
+                        "children": [
+                          {
+                            "id": "line-item",
+                            "label": "LineItem",
+                            "kind": "ui",
+                            "detail": "× n",
+                            "edgeLabel": "item"
+                          },
+                          {
+                            "id": "coupon",
+                            "label": "CouponField",
+                            "kind": "feature",
+                            "edgeLabel": "onApply",
+                            "tags": ["割引"]
+                          }
+                        ]
+                      },
+                      {
+                        "id": "payment",
+                        "label": "PaymentForm",
+                        "kind": "feature",
+                        "detail": "state: card",
+                        "edgeLabel": "amount",
+                        "tags": ["購入"],
+                        "questions": "q-payment",
+                        "children": [
+                          {
+                            "id": "card-input",
+                            "label": "CardInput",
+                            "kind": "ui",
+                            "edgeLabel": "value"
+                          },
+                          {
+                            "id": "address",
+                            "label": "AddressFields",
+                            "kind": "ui",
+                            "edgeLabel": "address",
+                            "collapsed": true,
+                            "children": [
+                              {
+                                "id": "postal",
+                                "label": "PostalCodeInput",
+                                "kind": "ui"
+                              },
+                              {
+                                "id": "prefecture",
+                                "label": "PrefectureSelect",
+                                "kind": "ui"
+                              }
+                            ]
+                          },
+                          {
+                            "id": "submit",
+                            "label": "SubmitButton",
+                            "kind": "ui",
+                            "edgeLabel": "disabled"
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              "links": [
+                {
+                  "id": "submit-event",
+                  "from": "submit",
+                  "to": "checkout",
+                  "kind": "event",
+                  "label": "onSubmit",
+                  "description": "押下で CheckoutPage が注文を確定する"
+                }
+              ]
+            }
+          </script>
+          <script type="application/json" data-dpk-grill>
+            {
+              "questions": [
+                {
+                  "id": "q-payment",
+                  "title": "カード入力の状態は PaymentForm と CardInput のどちらが持つ？",
+                  "options": [
+                    { "id": "form", "label": "PaymentForm が持ち、CardInput は値を受け取るだけにする" },
+                    { "id": "input", "label": "CardInput が持ち、確定時に値を渡す" }
+                  ]
+                }
+              ]
+            }
+          </script>
+        </dpk-board-tree-diagram>
+      </dpk-page>
+
+      <dpk-page name="sitemap" label="サイトマップ">
+        <dpk-board-tree-diagram id="site-map" heading="製品サイトのサイトマップ">
+          <script type="application/json">
+            {
+              "direction": "right",
+              "levels": ["サイト", "セクション", "ページ", "詳細", "深い階層"],
+              "maxDepth": 3,
+              "kinds": [
+                {
+                  "id": "top",
+                  "label": "トップ",
+                  "tone": "accent",
+                  "emphasis": true
+                },
+                {
+                  "id": "section",
+                  "label": "セクション",
+                  "tone": "blue",
+                  "emphasis": true
+                },
+                {
+                  "id": "page",
+                  "label": "ページ",
+                  "tone": "neutral"
+                },
+                {
+                  "id": "form",
+                  "label": "フォーム",
+                  "tone": "green"
+                }
+              ],
+              "linkKinds": [
+                {
+                  "id": "duplicate",
+                  "label": "重複コンテンツ",
+                  "line": "dotted",
+                  "tone": "danger"
+                }
+              ],
+              "root": {
+                "id": "home",
+                "label": "トップ",
+                "kind": "top",
+                "detail": "/",
+                "children": [
+                  {
+                    "id": "product",
+                    "label": "製品",
+                    "kind": "section",
+                    "detail": "/product",
+                    "children": [
+                      {
+                        "id": "features",
+                        "label": "機能一覧",
+                        "kind": "page",
+                        "detail": "/product/features"
+                      },
+                      {
+                        "id": "pricing",
+                        "label": "料金",
+                        "kind": "page",
+                        "detail": "/product/pricing",
+                        "tags": ["営業"]
+                      },
+                      {
+                        "id": "integrations",
+                        "label": "連携",
+                        "kind": "page",
+                        "detail": "/product/integrations",
+                        "children": [
+                          {
+                            "id": "slack",
+                            "label": "Slack 連携",
+                            "kind": "page",
+                            "detail": "/integrations/slack"
+                          },
+                          {
+                            "id": "api",
+                            "label": "API",
+                            "kind": "page",
+                            "detail": "/integrations/api",
+                            "children": [
+                              {
+                                "id": "webhook",
+                                "label": "Webhook 仕様",
+                                "kind": "page",
+                                "detail": "/api/webhook",
+                                "description": "4 階層目。maxDepth を超えるので浅い場所へ移すか検討する"
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "id": "support",
+                    "label": "サポート",
+                    "kind": "section",
+                    "detail": "/support",
+                    "children": [
+                      {
+                        "id": "faq",
+                        "label": "よくある質問",
+                        "kind": "page",
+                        "detail": "/support/faq",
+                        "children": [
+                          {
+                            "id": "faq-billing",
+                            "label": "料金の質問",
+                            "kind": "page",
+                            "detail": "/support/faq/billing",
+                            "tags": ["営業"]
+                          },
+                          {
+                            "id": "faq-account",
+                            "label": "アカウントの質問",
+                            "kind": "page",
+                            "detail": "/support/faq/account"
+                          }
+                        ]
+                      },
+                      {
+                        "id": "contact",
+                        "label": "お問い合わせ",
+                        "kind": "form",
+                        "detail": "/support/contact",
+                        "tags": ["営業"]
+                      }
+                    ]
+                  },
+                  {
+                    "id": "company",
+                    "label": "会社情報",
+                    "kind": "section",
+                    "detail": "/company",
+                    "collapsed": true,
+                    "children": [
+                      {
+                        "id": "about",
+                        "label": "会社概要",
+                        "kind": "page",
+                        "detail": "/company/about"
+                      },
+                      {
+                        "id": "careers",
+                        "label": "採用",
+                        "kind": "page",
+                        "detail": "/company/careers"
+                      }
+                    ]
+                  }
+                ]
+              },
+              "links": [
+                {
+                  "id": "pricing-dup",
+                  "from": "faq-billing",
+                  "to": "pricing",
+                  "kind": "duplicate",
+                  "label": "料金表が重複",
+                  "description": "料金の質問ページが料金表を写している。片方へ寄せる",
+                  "end": "none"
+                }
+              ]
+            }
+          </script>
+        </dpk-board-tree-diagram>
+      </dpk-page>
+    </dpk-app>
+  </body>
+</html>

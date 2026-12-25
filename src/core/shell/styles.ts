@@ -243,7 +243,7 @@ export const chromeStyles = [
       padding: 0 3px;
       border: 2px solid var(--dpk-paper);
       border-radius: 999px;
-      background: linear-gradient(145deg, var(--dpk-accent-bright), var(--dpk-accent));
+      background: linear-gradient(145deg, var(--dpk-accent), var(--dpk-accent-strong));
       color: var(--dpk-accent-ink);
       font-family: var(--dpk-mono);
       font-size: 9px;
@@ -756,7 +756,7 @@ export const chromeStyles = [
       padding: 0 4px;
       border: 2px solid var(--dpk-paper);
       border-radius: 999px;
-      background: linear-gradient(145deg, var(--dpk-accent-bright), var(--dpk-accent));
+      background: linear-gradient(145deg, var(--dpk-accent), var(--dpk-accent-strong));
       color: var(--dpk-accent-ink);
       font-family: var(--dpk-mono);
       font-size: 9.5px;
@@ -1000,7 +1000,7 @@ export const chromeStyles = [
 
     .dpk-grill-question:has(.dpk-grill-heading[aria-expanded='true']) .dpk-grill-ref {
       border-color: transparent;
-      background: linear-gradient(180deg, var(--dpk-accent-bright), var(--dpk-accent));
+      background: linear-gradient(180deg, var(--dpk-accent), var(--dpk-accent-strong));
       color: var(--dpk-accent-ink);
       box-shadow:
         inset 0 1px 0 rgba(255, 255, 255, 0.24),

@@ -1,0 +1,869 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="icon" href="favicon.ico" sizes="any" />
+    <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png" />
+    <link rel="apple-touch-icon" href="apple-touch-icon.png" />
+    <title>システム設計の判断材料 — Matrix | dev-process-kit</title>
+    <style>
+      html,
+      body {
+        height: 100%;
+        margin: 0;
+      }
+      dpk-app {
+        display: block;
+        height: 100%;
+      }
+
+      /* Hide the root until the kit upgrades it, so its light DOM never flashes before the first paint. */
+      body > :not(:defined) {
+        visibility: hidden;
+        animation: dpk-reveal 0s 2s forwards;
+      }
+      @keyframes dpk-reveal {
+        to {
+          visibility: visible;
+        }
+      }
+    </style>
+    <script type="module">
+      import { loadKit } from './kit.js';
+      loadKit(['boards.js']);
+    </script>
+  </head>
+  <body>
+    <dpk-app storage-key="sample-matrix-generic" lang="ja">
+      <script type="application/json">
+        { "title": "設計レビュー — マトリクス" }
+      </script>
+
+      <dpk-page name="risk" label="リスク評価">
+        <dpk-board-matrix id="system-risk" heading="システム移行のリスク評価">
+          <script type="application/json">
+            {
+              "rowAxis": {
+                "label": "発生確率",
+                "low": "まれ",
+                "high": "ほぼ確実"
+              },
+              "columnAxis": {
+                "label": "影響度",
+                "low": "軽微",
+                "high": "重大"
+              },
+              "rows": [
+                {
+                  "id": "p5",
+                  "label": "5",
+                  "value": 5,
+                  "description": "ほぼ確実 — 月に 1 回以上"
+                },
+                {
+                  "id": "p4",
+                  "label": "4",
+                  "value": 4,
+                  "description": "高い — 四半期に 1 回"
+                },
+                {
+                  "id": "p3",
+                  "label": "3",
+                  "value": 3,
+                  "description": "ありうる — 年に 1 回"
+                },
+                {
+                  "id": "p2",
+                  "label": "2",
+                  "value": 2,
+                  "description": "低い — 数年に 1 回"
+                },
+                {
+                  "id": "p1",
+                  "label": "1",
+                  "value": 1,
+                  "description": "まれ — 想定しにくい"
+                }
+              ],
+              "columns": [
+                {
+                  "id": "i1",
+                  "label": "1",
+                  "value": 1,
+                  "description": "軽微 — 利用者に気づかれない"
+                },
+                {
+                  "id": "i2",
+                  "label": "2",
+                  "value": 2,
+                  "description": "小 — 一部の画面が遅い"
+                },
+                {
+                  "id": "i3",
+                  "label": "3",
+                  "value": 3,
+                  "description": "中 — 業務画面が半日止まる"
+                },
+                {
+                  "id": "i4",
+                  "label": "4",
+                  "value": 4,
+                  "description": "大 — 月次の締め処理が間に合わない"
+                },
+                {
+                  "id": "i5",
+                  "label": "5",
+                  "value": 5,
+                  "description": "重大 — 個人情報の漏えい"
+                }
+              ],
+              "score": {
+                "rule": "product",
+                "bands": [
+                  {
+                    "min": 1,
+                    "tone": "green",
+                    "label": "低"
+                  },
+                  {
+                    "min": 5,
+                    "tone": "amber",
+                    "label": "中"
+                  },
+                  {
+                    "min": 15,
+                    "tone": "danger",
+                    "label": "高"
+                  }
+                ]
+              },
+              "items": [
+                {
+                  "id": "r1",
+                  "code": "R1",
+                  "label": "社用ノート PC の紛失",
+                  "row": "p4",
+                  "column": "i5",
+                  "tags": ["端末"],
+                  "description": "移動先での置き忘れ。端末に業務データが残る。"
+                },
+                {
+                  "id": "r2",
+                  "code": "R2",
+                  "label": "移行データの欠落",
+                  "row": "p3",
+                  "column": "i4",
+                  "tags": ["移行"]
+                },
+                {
+                  "id": "r3",
+                  "code": "R3",
+                  "label": "決済代行の障害",
+                  "row": "p3",
+                  "column": "i3",
+                  "tags": ["外部"]
+                },
+                {
+                  "id": "r4",
+                  "code": "R4",
+                  "label": "管理画面への総当たり",
+                  "row": "p5",
+                  "column": "i3",
+                  "tags": ["外部"]
+                },
+                {
+                  "id": "r5",
+                  "code": "R5",
+                  "label": "通知メールの遅延",
+                  "row": "p4",
+                  "column": "i1",
+                  "tags": ["外部"]
+                },
+                {
+                  "id": "r6",
+                  "code": "R6",
+                  "label": "夜間バッチの二重実行",
+                  "row": "p2",
+                  "column": "i4",
+                  "tags": ["移行"]
+                },
+                {
+                  "id": "r7",
+                  "code": "R7",
+                  "label": "バックアップの復元失敗",
+                  "row": "p1",
+                  "column": "i5"
+                }
+              ],
+              "aside": {
+                "heading": "先に手を打つ (スコア 15 以上)",
+                "minScore": 15
+              },
+              "note": "スコア = 発生確率 × 影響度。リスクはドラッグで別のセルへ動かせる。"
+            }
+          </script>
+        </dpk-board-matrix>
+      </dpk-page>
+
+      <dpk-page name="access" label="権限">
+        <dpk-board-matrix id="system-access" heading="タスク管理サービスの権限表">
+          <script type="application/json">
+            {
+              "groups": [
+                {
+                  "id": "tasks",
+                  "label": "タスク・プロジェクト"
+                },
+                {
+                  "id": "billing",
+                  "label": "請求"
+                },
+                {
+                  "id": "admin",
+                  "label": "組織の設定"
+                }
+              ],
+              "rows": [
+                {
+                  "id": "tasks-read",
+                  "label": "タスクの閲覧",
+                  "group": "tasks"
+                },
+                {
+                  "id": "tasks-write",
+                  "label": "タスクの編集",
+                  "group": "tasks"
+                },
+                {
+                  "id": "tasks-export",
+                  "label": "タスクの出力 (CSV)",
+                  "group": "tasks",
+                  "tags": ["個人情報"]
+                },
+                {
+                  "id": "billing-draft",
+                  "label": "請求の下書き",
+                  "group": "billing"
+                },
+                {
+                  "id": "billing-confirm",
+                  "label": "請求の確定",
+                  "group": "billing"
+                },
+                {
+                  "id": "admin-staff",
+                  "label": "メンバーアカウントの管理",
+                  "group": "admin"
+                },
+                {
+                  "id": "admin-audit",
+                  "label": "監査ログの閲覧",
+                  "group": "admin",
+                  "tags": ["個人情報"]
+                }
+              ],
+              "columns": [
+                {
+                  "id": "member",
+                  "label": "一般メンバー"
+                },
+                {
+                  "id": "lead",
+                  "label": "プロジェクト管理者"
+                },
+                {
+                  "id": "manager",
+                  "label": "組織管理者"
+                },
+                {
+                  "id": "guest",
+                  "label": "ゲスト"
+                },
+                {
+                  "id": "vendor",
+                  "label": "外部サポート"
+                }
+              ],
+              "marks": [
+                {
+                  "id": "allow",
+                  "label": "許可",
+                  "glyph": "dot",
+                  "tone": "green"
+                },
+                {
+                  "id": "own",
+                  "label": "担当分のみ",
+                  "glyph": "ring",
+                  "tone": "blue"
+                },
+                {
+                  "id": "approve",
+                  "label": "承認つき",
+                  "glyph": "double-ring",
+                  "tone": "violet"
+                },
+                {
+                  "id": "review",
+                  "label": "要確認",
+                  "glyph": "question",
+                  "tone": "amber"
+                }
+              ],
+              "cells": [
+                {
+                  "row": "tasks-read",
+                  "column": "member",
+                  "mark": "own"
+                },
+                {
+                  "row": "tasks-read",
+                  "column": "lead",
+                  "mark": "allow"
+                },
+                {
+                  "row": "tasks-read",
+                  "column": "manager",
+                  "mark": "allow"
+                },
+                {
+                  "row": "tasks-read",
+                  "column": "guest",
+                  "mark": "own",
+                  "text": "共有されたタスクのみ"
+                },
+                {
+                  "row": "tasks-read",
+                  "column": "vendor",
+                  "mark": "review",
+                  "emphasis": true,
+                  "text": "本番データの閲覧は必要か"
+                },
+                {
+                  "row": "tasks-write",
+                  "column": "member",
+                  "mark": "own"
+                },
+                {
+                  "row": "tasks-write",
+                  "column": "lead",
+                  "mark": "allow"
+                },
+                {
+                  "row": "tasks-export",
+                  "column": "lead",
+                  "mark": "approve"
+                },
+                {
+                  "row": "tasks-export",
+                  "column": "manager",
+                  "mark": "allow"
+                },
+                {
+                  "row": "billing-draft",
+                  "column": "lead",
+                  "mark": "allow"
+                },
+                {
+                  "row": "billing-draft",
+                  "column": "manager",
+                  "mark": "allow"
+                },
+                {
+                  "row": "billing-confirm",
+                  "column": "manager",
+                  "mark": "allow"
+                },
+                {
+                  "row": "admin-staff",
+                  "column": "manager",
+                  "mark": "allow"
+                },
+                {
+                  "row": "admin-audit",
+                  "column": "manager",
+                  "mark": "allow"
+                },
+                {
+                  "row": "admin-audit",
+                  "column": "vendor",
+                  "mark": "review"
+                }
+              ],
+              "note": "印のないセルは権限なし。セルを選んで Enter で印を変えられる。"
+            }
+          </script>
+        </dpk-board-matrix>
+      </dpk-page>
+
+      <dpk-page name="stakeholders" label="関係者">
+        <dpk-board-matrix id="system-stakeholders" heading="移行の関係者マップ">
+          <script type="application/json">
+            {
+              "rowAxis": {
+                "label": "影響力",
+                "low": "低",
+                "high": "高"
+              },
+              "columnAxis": {
+                "label": "関心",
+                "low": "低",
+                "high": "高"
+              },
+              "rows": [
+                {
+                  "id": "power-high",
+                  "label": "影響力 高"
+                },
+                {
+                  "id": "power-low",
+                  "label": "影響力 低"
+                }
+              ],
+              "columns": [
+                {
+                  "id": "interest-low",
+                  "label": "関心 低"
+                },
+                {
+                  "id": "interest-high",
+                  "label": "関心 高"
+                }
+              ],
+              "cells": [
+                {
+                  "row": "power-high",
+                  "column": "interest-low",
+                  "title": "満足を保つ"
+                },
+                {
+                  "row": "power-high",
+                  "column": "interest-high",
+                  "title": "密に連携する",
+                  "tone": "accent"
+                },
+                {
+                  "row": "power-low",
+                  "column": "interest-low",
+                  "title": "動向を見る"
+                },
+                {
+                  "row": "power-low",
+                  "column": "interest-high",
+                  "title": "情報を届ける"
+                }
+              ],
+              "items": [
+                {
+                  "id": "director",
+                  "label": "事業部門長",
+                  "row": "power-high",
+                  "column": "interest-high",
+                  "at": {
+                    "x": 0.72,
+                    "y": 0.25
+                  },
+                  "emphasis": true,
+                  "tags": ["社内"]
+                },
+                {
+                  "id": "lead",
+                  "label": "プロジェクト管理者",
+                  "row": "power-high",
+                  "column": "interest-high",
+                  "at": {
+                    "x": 0.35,
+                    "y": 0.6
+                  },
+                  "tags": ["社内"]
+                },
+                {
+                  "id": "finance",
+                  "label": "経理担当者",
+                  "row": "power-high",
+                  "column": "interest-low",
+                  "at": {
+                    "x": 0.6,
+                    "y": 0.45
+                  },
+                  "tags": ["社内"]
+                },
+                {
+                  "id": "audit",
+                  "label": "監査法人",
+                  "row": "power-high",
+                  "column": "interest-low",
+                  "at": {
+                    "x": 0.25,
+                    "y": 0.3
+                  },
+                  "tags": ["社外"]
+                },
+                {
+                  "id": "member",
+                  "label": "一般メンバー",
+                  "row": "power-low",
+                  "column": "interest-high",
+                  "at": {
+                    "x": 0.7,
+                    "y": 0.35
+                  },
+                  "tags": ["社内"]
+                },
+                {
+                  "id": "guest",
+                  "label": "カスタマーサポート",
+                  "row": "power-low",
+                  "column": "interest-high",
+                  "at": {
+                    "x": 0.35,
+                    "y": 0.65
+                  },
+                  "tags": ["社外"]
+                },
+                {
+                  "id": "vendor",
+                  "label": "外部サポート",
+                  "row": "power-low",
+                  "column": "interest-low",
+                  "at": {
+                    "x": 0.5,
+                    "y": 0.5
+                  },
+                  "tags": ["社外"]
+                }
+              ],
+              "note": "点はドラッグでセルの中や別のセルへ動かせる。"
+            }
+          </script>
+        </dpk-board-matrix>
+      </dpk-page>
+
+      <dpk-page name="attack" label="攻撃段階">
+        <dpk-board-matrix id="system-attack" heading="攻撃の段階ごとの対策状況">
+          <script type="application/json">
+            {
+              "columnHeads": "stages",
+              "rowAxis": {
+                "label": "資産"
+              },
+              "columnAxis": {
+                "label": "攻撃の段階 (MITRE ATT&CK の戦術)",
+                "low": "準備",
+                "high": "影響"
+              },
+              "rows": [
+                {
+                  "id": "portal",
+                  "label": "顧客ポータル"
+                },
+                {
+                  "id": "device",
+                  "label": "社用端末"
+                },
+                {
+                  "id": "console",
+                  "label": "管理画面"
+                },
+                {
+                  "id": "api",
+                  "label": "業務 API"
+                },
+                {
+                  "id": "backup",
+                  "label": "バックアップ"
+                }
+              ],
+              "columns": [
+                {
+                  "id": "recon",
+                  "label": "偵察"
+                },
+                {
+                  "id": "resource",
+                  "label": "リソース開発"
+                },
+                {
+                  "id": "initial",
+                  "label": "初期アクセス"
+                },
+                {
+                  "id": "execution",
+                  "label": "実行"
+                },
+                {
+                  "id": "persistence",
+                  "label": "永続化"
+                },
+                {
+                  "id": "privilege",
+                  "label": "権限昇格"
+                },
+                {
+                  "id": "evasion",
+                  "label": "防御回避"
+                },
+                {
+                  "id": "credential",
+                  "label": "認証情報アクセス"
+                },
+                {
+                  "id": "discovery",
+                  "label": "探索"
+                },
+                {
+                  "id": "lateral",
+                  "label": "横展開"
+                },
+                {
+                  "id": "collection",
+                  "label": "収集"
+                },
+                {
+                  "id": "c2",
+                  "label": "C2"
+                },
+                {
+                  "id": "exfil",
+                  "label": "持ち出し"
+                },
+                {
+                  "id": "impact",
+                  "label": "影響"
+                }
+              ],
+              "marks": [
+                {
+                  "id": "detect",
+                  "label": "対策あり",
+                  "glyph": "check",
+                  "tone": "green"
+                },
+                {
+                  "id": "partial",
+                  "label": "一部のみ",
+                  "glyph": "ring",
+                  "tone": "amber"
+                }
+              ],
+              "cells": [
+                {
+                  "row": "portal",
+                  "column": "recon",
+                  "text": "アクセスログ監視",
+                  "mark": "detect"
+                },
+                {
+                  "row": "portal",
+                  "column": "initial",
+                  "text": "WAF / レート制限",
+                  "mark": "detect"
+                },
+                {
+                  "row": "portal",
+                  "column": "credential",
+                  "text": "MFA なし",
+                  "status": "gap"
+                },
+                {
+                  "row": "portal",
+                  "column": "impact",
+                  "text": "改ざん検知のみ",
+                  "mark": "partial"
+                },
+                {
+                  "row": "device",
+                  "column": "initial",
+                  "text": "MDM 登録",
+                  "mark": "partial"
+                },
+                {
+                  "row": "device",
+                  "column": "persistence",
+                  "text": "アプリ以外を制限していない",
+                  "status": "gap"
+                },
+                {
+                  "row": "device",
+                  "column": "collection",
+                  "text": "端末暗号化",
+                  "mark": "partial"
+                },
+                {
+                  "row": "device",
+                  "column": "exfil",
+                  "text": "USB・共有の制御なし",
+                  "status": "gap",
+                  "emphasis": true
+                },
+                {
+                  "row": "console",
+                  "column": "initial",
+                  "text": "社内 IP 制限",
+                  "mark": "detect"
+                },
+                {
+                  "row": "console",
+                  "column": "privilege",
+                  "text": "権限変更を通知",
+                  "mark": "detect"
+                },
+                {
+                  "row": "console",
+                  "column": "credential",
+                  "text": "MFA は管理者のみ",
+                  "mark": "partial"
+                },
+                {
+                  "row": "console",
+                  "column": "lateral",
+                  "text": "踏み台の記録なし",
+                  "status": "gap"
+                },
+                {
+                  "row": "api",
+                  "column": "execution",
+                  "text": "入力検証",
+                  "mark": "detect"
+                },
+                {
+                  "row": "api",
+                  "column": "discovery",
+                  "text": "エラー詳細を隠す",
+                  "mark": "partial"
+                },
+                {
+                  "row": "api",
+                  "column": "c2",
+                  "text": "送信先を許可リスト化",
+                  "mark": "detect"
+                },
+                {
+                  "row": "api",
+                  "column": "exfil",
+                  "text": "大量取得のアラート",
+                  "mark": "partial"
+                },
+                {
+                  "row": "backup",
+                  "column": "persistence",
+                  "text": "不変ストレージ",
+                  "mark": "detect"
+                },
+                {
+                  "row": "backup",
+                  "column": "impact",
+                  "text": "復元訓練なし",
+                  "status": "gap",
+                  "emphasis": true
+                }
+              ],
+              "note": "未対策のセルは破線で囲む。横にスクロールしても資産名と段階は見えたまま。"
+            }
+          </script>
+        </dpk-board-matrix>
+      </dpk-page>
+
+      <dpk-page name="fraud-detection" label="不正検知">
+        <dpk-board-matrix id="fraud-detector" heading="不正注文検知モデルの評価">
+          <script type="application/json">
+            {
+              "rowAxis": {
+                "label": "実際"
+              },
+              "columnAxis": {
+                "label": "予測"
+              },
+              "rows": [
+                {
+                  "id": "fraud",
+                  "label": "不正"
+                },
+                {
+                  "id": "normal",
+                  "label": "正常"
+                }
+              ],
+              "columns": [
+                {
+                  "id": "fraud",
+                  "label": "不正"
+                },
+                {
+                  "id": "normal",
+                  "label": "正常"
+                }
+              ],
+              "cells": [
+                {
+                  "row": "fraud",
+                  "column": "fraud",
+                  "value": 86,
+                  "title": "TP",
+                  "text": "不正を検知",
+                  "tone": "green"
+                },
+                {
+                  "row": "fraud",
+                  "column": "normal",
+                  "value": 14,
+                  "title": "FN",
+                  "text": "見逃し — 被害が拡大する",
+                  "tone": "danger",
+                  "emphasis": true
+                },
+                {
+                  "row": "normal",
+                  "column": "fraud",
+                  "value": 31,
+                  "title": "FP",
+                  "text": "誤検知 — 正常な注文を止める",
+                  "tone": "amber"
+                },
+                {
+                  "row": "normal",
+                  "column": "normal",
+                  "value": 1869,
+                  "title": "TN",
+                  "tone": "green"
+                }
+              ],
+              "aside": {
+                "heading": "指標",
+                "items": [
+                  {
+                    "id": "recall",
+                    "label": "再現率",
+                    "value": "86.0%",
+                    "detail": "TP / (TP + FN) — 目標 95%",
+                    "tone": "danger"
+                  },
+                  {
+                    "id": "precision",
+                    "label": "適合率",
+                    "value": "73.5%",
+                    "detail": "TP / (TP + FP)"
+                  },
+                  {
+                    "id": "fpr",
+                    "label": "誤検知率",
+                    "value": "1.6%",
+                    "detail": "FP / (FP + TN)"
+                  },
+                  {
+                    "id": "accuracy",
+                    "label": "正解率",
+                    "value": "97.8%",
+                    "detail": "(TP + TN) / 全件"
+                  }
+                ]
+              },
+              "note": "評価データ 2,000 件 (不正 100 件)。見逃しを減らすため、しきい値を下げる案を検討中。"
+            }
+          </script>
+        </dpk-board-matrix>
+      </dpk-page>
+    </dpk-app>
+  </body>
+</html>

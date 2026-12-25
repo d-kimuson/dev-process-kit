@@ -49,19 +49,23 @@ need to agree on with the reader.
 A **board** is a self-contained visual surface. It can be embedded inside a view, and it can be
 the content of a page. That is one element used two ways, not two kinds of element.
 
-| Board            | Element                      | What it is                                                                                                |
-| ---------------- | ---------------------------- | --------------------------------------------------------------------------------------------------------- |
-| ER diagram       | `dpk-board-er-diagram`       | What changed between two schema snapshots                                                                 |
-| State diagram    | `dpk-board-state-diagram`    | Which states exist, and what moves between them                                                           |
-| Sequence diagram | `dpk-board-sequence-diagram` | In what order participants talk                                                                           |
-| Dependency graph | `dpk-board-dependency-graph` | What depends on what, and what is circular                                                                |
-| Architecture map | `dpk-board-architecture-map` | Which services exist, in which boundary                                                                   |
-| BPMN             | `dpk-board-bpmn`             | Who does what, in which order, across which pools and lanes                                               |
-| Mind map         | `dpk-board-mind-map`         | A central topic and its subtopics, fanned out left and right, with folding                                |
-| Event Storming   | `dpk-board-event-storming`   | Sticky notes on swimlanes in timeline order, with causality links                                         |
-| Example Mapping  | `dpk-board-example-mapping`  | One story per column, rules beneath it, examples beneath each rule, questions pinned to any of them       |
-| Whiteboard       | `dpk-board-whiteboard`       | Sticky notes, text, shapes and titled frames on a pannable, zoomable canvas, joined by labeled connectors |
-| Kanban           | `dpk-board-kanban`           | Columns of cards with WIP limits; reviewers move and add cards as draft actions                           |
+| Board            | Element                      | What it is                                                                                                                                                                              |
+| ---------------- | ---------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| ER diagram       | `dpk-board-er-diagram`       | What changed between two schema snapshots                                                                                                                                               |
+| State diagram    | `dpk-board-state-diagram`    | Which states exist, and what moves between them                                                                                                                                         |
+| Sequence diagram | `dpk-board-sequence-diagram` | In what order participants talk                                                                                                                                                         |
+| Dependency graph | `dpk-board-dependency-graph` | What depends on what, and what is circular                                                                                                                                              |
+| Architecture map | `dpk-board-architecture-map` | Which services exist, in which boundary                                                                                                                                                 |
+| C4 diagram       | `dpk-board-c4`               | Who uses a system and what it is built from, at the C4 model's context, container and component levels                                                                                  |
+| BPMN             | `dpk-board-bpmn`             | Who does what, in which order, across which pools and lanes                                                                                                                             |
+| Mind map         | `dpk-board-mind-map`         | A central topic and its subtopics, fanned out left and right, with folding                                                                                                              |
+| Tree diagram     | `dpk-board-tree-diagram`     | A root and its children top-down or left-to-right: UI component trees with props and events, sitemaps with depth bands and a depth limit; reviewers add and move nodes as draft actions |
+| Git graph        | `dpk-board-git-graph`        | Branches as lanes, commits in time order, forks, merges and release tags; selecting a commit lights its whole ancestry                                                                  |
+| Event Storming   | `dpk-board-event-storming`   | Sticky notes on swimlanes in timeline order, with causality links                                                                                                                       |
+| Example Mapping  | `dpk-board-example-mapping`  | One story per column, rules beneath it, examples beneath each rule, questions pinned to any of them                                                                                     |
+| Whiteboard       | `dpk-board-whiteboard`       | Sticky notes, text, shapes and titled frames on a pannable, zoomable canvas, joined by labeled connectors                                                                               |
+| Kanban           | `dpk-board-kanban`           | Columns of cards with WIP limits; reviewers move and add cards as draft actions                                                                                                         |
+| Matrix           | `dpk-board-matrix`           | Named rows × columns with marks, scores or placed items: risk, access control, stakeholder, kill chain and confusion matrices; reviewers change marks and move items as draft actions   |
 
 ### Components
 

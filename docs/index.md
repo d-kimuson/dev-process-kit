@@ -33,25 +33,30 @@ Pick the view matching what you need to agree on with the reader:
 | Design docs and the tasks under them       | `dpk-view-task-board`       | [views/task-board.md](views/task-board.md)             |
 | Who decides what, between two parties      | `dpk-view-delegation-poker` | [views/delegation-poker.md](views/delegation-poker.md) |
 | Anything else                              | `dpk-view-plain`            | [views/plain.md](views/plain.md)                       |
+| A persona or a storyboard                  | `dpk-view-plain` + atoms    | [recipes.md](recipes.md)                               |
 
 ## Choose a board
 
 A board can be a `<dpk-page>`'s sole content or embedded inside a view; placement decides which. Shared board contract: [boards/index.md](boards/index.md).
 
-| Agree on                                   | Board                            | Docs                                                             |
-| ------------------------------------------ | -------------------------------- | ---------------------------------------------------------------- |
-| Domain events, commands and causality      | `dpk-board-event-storming`       | [boards/event-storming.md](boards/event-storming.md)             |
-| Rules of a story, with concrete examples   | `dpk-board-example-mapping`      | [boards/example-mapping.md](boards/example-mapping.md)           |
-| Loose ideas to group, cluster and connect  | `dpk-board-whiteboard`           | [boards/whiteboard.md](boards/whiteboard.md)                     |
-| Schema changes                             | `dpk-board-er-diagram`           | [boards/er-diagram.md](boards/er-diagram.md)                     |
-| States and transitions                     | `dpk-board-state-diagram`        | [boards/state-diagram.md](boards/state-diagram.md)               |
-| Message order                              | `dpk-board-sequence-diagram`     | [boards/sequence-diagram.md](boards/sequence-diagram.md)         |
-| Dependencies and cycles                    | `dpk-board-dependency-graph`     | [boards/dependency-graph.md](boards/dependency-graph.md)         |
-| Services and boundaries                    | `dpk-board-architecture-map`     | [boards/architecture-map.md](boards/architecture-map.md)         |
-| A business process in pools and lanes      | `dpk-board-bpmn`                 | [boards/bpmn.md](boards/bpmn.md)                                 |
-| A topic and its subtopics                  | `dpk-board-mind-map`             | [boards/mind-map.md](boards/mind-map.md)                         |
-| Cards in columns                           | `dpk-board-kanban`               | [boards/kanban.md](boards/kanban.md)                             |
-| A formal model: state, actions, invariants | `dpk-board-formal-model-diagram` | [boards/formal-model-diagram.md](boards/formal-model-diagram.md) |
+| Agree on                                          | Board                            | Docs                                                             |
+| ------------------------------------------------- | -------------------------------- | ---------------------------------------------------------------- |
+| Domain events, commands and causality             | `dpk-board-event-storming`       | [boards/event-storming.md](boards/event-storming.md)             |
+| Rules of a story, with concrete examples          | `dpk-board-example-mapping`      | [boards/example-mapping.md](boards/example-mapping.md)           |
+| Loose ideas to group, cluster and connect         | `dpk-board-whiteboard`           | [boards/whiteboard.md](boards/whiteboard.md)                     |
+| Schema changes                                    | `dpk-board-er-diagram`           | [boards/er-diagram.md](boards/er-diagram.md)                     |
+| States and transitions                            | `dpk-board-state-diagram`        | [boards/state-diagram.md](boards/state-diagram.md)               |
+| Message order                                     | `dpk-board-sequence-diagram`     | [boards/sequence-diagram.md](boards/sequence-diagram.md)         |
+| Dependencies and cycles                           | `dpk-board-dependency-graph`     | [boards/dependency-graph.md](boards/dependency-graph.md)         |
+| Services and boundaries                           | `dpk-board-architecture-map`     | [boards/architecture-map.md](boards/architecture-map.md)         |
+| A system at the C4 model's levels                 | `dpk-board-c4`                   | [boards/c4.md](boards/c4.md)                                     |
+| A business process in pools and lanes             | `dpk-board-bpmn`                 | [boards/bpmn.md](boards/bpmn.md)                                 |
+| A topic and its subtopics                         | `dpk-board-mind-map`             | [boards/mind-map.md](boards/mind-map.md)                         |
+| Component tree or sitemap                         | `dpk-board-tree-diagram`         | [boards/tree-diagram.md](boards/tree-diagram.md)                 |
+| How the branches forked and merged                | `dpk-board-git-graph`            | [boards/git-graph.md](boards/git-graph.md)                       |
+| Cards in columns                                  | `dpk-board-kanban`               | [boards/kanban.md](boards/kanban.md)                             |
+| Rows × columns: risk, access, coverage, confusion | `dpk-board-matrix`               | [boards/matrix.md](boards/matrix.md)                             |
+| A formal model: state, actions, invariants        | `dpk-board-formal-model-diagram` | [boards/formal-model-diagram.md](boards/formal-model-diagram.md) |
 
 Multiple subjects belong as `<dpk-page name="…">` children inside one `<dpk-app>`, sharing one title, review, draft, and hand-off brief ([page.md](page.md)).
 
@@ -182,4 +187,5 @@ Read only the guides your task needs:
 | Announce revisions (`data-dpk-changes`), mark `addressed` actions, or wire **Show**                 | [changes.md](changes.md)                                      |
 | Share a draft among multiple readers                                                                | [sync.md](sync.md)                                            |
 | Publish the page as a Claude Artifact                                                               | [claude-artifact.md](claude-artifact.md)                      |
+| Build a persona, a storyboard, or a small component tree from atoms                                 | [recipes.md](recipes.md)                                      |
 | Write a specific view, board, or component                                                          | `views/<name>.md`, `boards/<name>.md`, `components/<name>.md` |

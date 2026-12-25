@@ -1,9 +1,9 @@
-import type { LayoutPoint, LayoutResult, PlacedNode } from '../../lib/layout/layered';
-import type { PortSide } from '../../lib/layout/ports';
+import type { LayoutPoint, LayoutResult, PlacedNode } from '../../../lib/layout/layered';
+import type { PortSide } from '../../../lib/layout/ports';
 
-import { boxOf, inflate, overlaps, type Box } from '../../lib/layout/box';
-import { gridSearch } from '../../lib/layout/grid-search';
-import { simplifyRoute } from '../../lib/layout/simplify';
+import { boxOf, inflate, overlaps, type Box } from '../../../lib/layout/box';
+import { gridSearch } from '../../../lib/layout/grid-search';
+import { simplifyRoute } from '../../../lib/layout/simplify';
 
 /**
  * Links of a hand-placed map, routed on a lane grid: every bend and port sits on

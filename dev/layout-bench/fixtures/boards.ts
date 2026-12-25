@@ -1,7 +1,8 @@
 /**
- * Sample diagrams for the three boards whose routers are scored next to the ER
+ * Sample diagrams for the boards whose routers are scored next to the ER
  * diagram: a BPMN process across pools and lanes, a state machine with authored
- * positions, and an architecture map with boundary frames.
+ * positions, an architecture map with boundary frames, and a tree diagram in
+ * both directions with cross links.
  *
  * They are small on purpose: the ratchet is about a router's own quality, and a
  * corpus this size still exercises a gateway fan-out, a backward flow, a
@@ -12,7 +13,7 @@
 
 export type BoardFixture = {
   readonly name: string;
-  readonly board: 'bpmn' | 'state-diagram' | 'architecture-map';
+  readonly board: 'bpmn' | 'state-diagram' | 'architecture-map' | 'tree-diagram';
   readonly input: unknown;
 };
 
@@ -145,9 +146,114 @@ const checkoutMap = {
   ],
 };
 
+const componentTree = {
+  direction: 'down',
+  root: {
+    id: 'app',
+    label: 'App',
+    detail: '<App>',
+    children: [
+      {
+        id: 'checkout',
+        label: 'CheckoutPage',
+        detail: '/checkout',
+        children: [
+          { id: 'header', label: 'Header', edgeLabel: 'user' },
+          {
+            id: 'cart',
+            label: 'CartSummary',
+            edgeLabel: 'cart',
+            children: [
+              { id: 'line', label: 'LineItem', edgeLabel: 'item' },
+              { id: 'coupon', label: 'CouponField', edgeLabel: 'onApply' },
+            ],
+          },
+          {
+            id: 'payment',
+            label: 'PaymentForm',
+            edgeLabel: 'amount',
+            children: [
+              { id: 'card', label: 'CardInput', edgeLabel: 'value' },
+              {
+                id: 'address',
+                label: 'AddressFields',
+                edgeLabel: 'address',
+                children: [
+                  { id: 'postal', label: 'PostalCodeInput' },
+                  { id: 'prefecture', label: 'PrefectureSelect' },
+                ],
+              },
+              { id: 'submit', label: 'SubmitButton', edgeLabel: 'disabled' },
+            ],
+          },
+        ],
+      },
+    ],
+  },
+  links: [
+    { id: 'submit-event', from: 'submit', to: 'checkout', label: 'onSubmit' },
+    { id: 'coupon-event', from: 'coupon', to: 'payment', label: 'discount' },
+  ],
+};
+
+const sitemap = {
+  direction: 'right',
+  levels: ['サイト', 'セクション', 'ページ', '詳細'],
+  maxDepth: 3,
+  root: {
+    id: 'top',
+    label: 'トップ',
+    detail: '/',
+    children: [
+      {
+        id: 'product',
+        label: '製品',
+        children: [
+          { id: 'features', label: '機能一覧' },
+          { id: 'pricing', label: '料金' },
+          {
+            id: 'integrations',
+            label: '連携',
+            children: [
+              { id: 'slack', label: 'Slack 連携' },
+              { id: 'api', label: 'API', children: [{ id: 'webhook', label: 'Webhook 仕様' }] },
+            ],
+          },
+        ],
+      },
+      {
+        id: 'support',
+        label: 'サポート',
+        children: [
+          {
+            id: 'faq',
+            label: 'よくある質問',
+            children: [
+              { id: 'faq-billing', label: '料金の質問' },
+              { id: 'faq-account', label: 'アカウントの質問' },
+            ],
+          },
+          { id: 'contact', label: 'お問い合わせ' },
+        ],
+      },
+      {
+        id: 'company',
+        label: '会社情報',
+        children: [
+          { id: 'about', label: '概要' },
+          { id: 'careers', label: '採用' },
+        ],
+      },
+    ],
+  },
+  links: [{ id: 'pricing-dup', from: 'faq-billing', to: 'pricing', label: '料金表が重複', end: 'none' }],
+};
+
 export const BOARD_FIXTURES: readonly BoardFixture[] = [
   { name: 'bpmn-order', board: 'bpmn', input: orderProcess },
   { name: 'bpmn-retry', board: 'bpmn', input: retryProcess },
   { name: 'state-checkout', board: 'state-diagram', input: checkoutStates },
   { name: 'arch-map-checkout', board: 'architecture-map', input: checkoutMap },
+  { name: 'tree-components', board: 'tree-diagram', input: componentTree },
+  { name: 'tree-sitemap', board: 'tree-diagram', input: sitemap },
 ];

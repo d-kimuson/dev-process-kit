@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 
 import { fixedLayout, type LayoutPoint, type LayoutResult } from '../../lib/layout/layered';
-import { boundaryTitleBox, rateLinkLabels } from './labels';
+import { boundaryTitleBox, rateLinkLabels } from '../base/card-map/labels';
+import { withFacingRoutes, type RoutedLinks } from '../base/card-map/route';
 import { boundaryBoxes, parseArchitectureData, SERVICE_SIZE } from './model';
-import { withFacingRoutes, type RoutedLinks } from './route';
 
 /**
  * The drawn polyline of every link is pinned as a golden: the router is being

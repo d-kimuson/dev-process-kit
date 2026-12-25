@@ -1,15 +1,9 @@
 import { describe, expect, it } from 'vitest';
 
+import { presentCardLinkPaths } from '../base/card-map/links';
 import { architectureMapMessages } from './messages';
 import { boundaryBoxes, parseArchitectureData, type ArchitectureData } from './model';
-import {
-  monogram,
-  presentCanvas,
-  presentDetail,
-  presentLinkPaths,
-  presentToolbar,
-  type ArchCanvasSource,
-} from './present';
+import { monogram, presentCanvas, presentDetail, presentToolbar, type ArchCanvasSource } from './present';
 
 const m = architectureMapMessages('en');
 
@@ -103,11 +97,11 @@ describe('architecture-map presentation', () => {
         ],
       ],
     ]);
-    const first = presentLinkPaths({ routes, dragging: false, cache: null });
+    const first = presentCardLinkPaths({ routes, dragging: false, cache: null });
     expect(first.cache).not.toBeNull();
-    const second = presentLinkPaths({ routes, dragging: false, cache: first.cache });
+    const second = presentCardLinkPaths({ routes, dragging: false, cache: first.cache });
     expect(second.cache).toBe(first.cache);
-    const dragged = presentLinkPaths({ routes, dragging: true, cache: first.cache });
+    const dragged = presentCardLinkPaths({ routes, dragging: true, cache: first.cache });
     expect(dragged.cache).toBeNull();
     expect(dragged.drawn.get('web-api')?.end).not.toBeNull();
   });

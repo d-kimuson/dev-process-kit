@@ -434,6 +434,9 @@ export const LAYOUT_BENCH_BASELINE: Readonly<Record<string, number>> = {
   'bpmn-retry': 109.32995328872617,
   'state-checkout': 253.3154066985646,
   'arch-map-checkout': 718.0095152423787,
+  // A tree's sibling runs share one bus by design, so `collinear` counts those shared rails.
+  'tree-components': 243.24266596787496,
+  'tree-sitemap': 472.3741338966526,
 };
 
 /**
@@ -532,6 +535,8 @@ export const LAYOUT_BENCH_CROSSINGS_BASELINE: Readonly<Record<string, number>> =
   'bpmn-retry': 0,
   'state-checkout': 1,
   'arch-map-checkout': 6,
+  'tree-components': 0,
+  'tree-sitemap': 2,
 };
 
 /**
@@ -635,6 +640,8 @@ export const LAYOUT_BENCH_OUTLINE_HUGGING_BASELINE: Readonly<Record<string, numb
   'bpmn-retry': 0,
   'state-checkout': 0,
   'arch-map-checkout': 0,
+  'tree-components': 0,
+  'tree-sitemap': 1,
 };
 
 /**
@@ -729,4 +736,7 @@ export const LAYOUT_BENCH_TIME_BASELINE: Readonly<
   'bpmn-retry': { layoutMs: 20, routingMs: 20 },
   'state-checkout': { layoutMs: 20, routingMs: 40 },
   'arch-map-checkout': { layoutMs: 20, routingMs: 120 },
+  // The tree places and routes in one pass, all of it counted as `layoutMs`.
+  'tree-components': { layoutMs: 20, routingMs: 5 },
+  'tree-sitemap': { layoutMs: 20, routingMs: 5 },
 };

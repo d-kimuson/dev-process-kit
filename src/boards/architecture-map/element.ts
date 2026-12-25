@@ -5,10 +5,12 @@ import type { LayoutResult } from '../../lib/layout/layered';
 import type { CanvasDetail } from '../base/components/detail-fields';
 
 import { openingCorner } from '../../lib/layout/viewport';
+import { boundaryTitleBox, rateLinkLabels } from '../base/card-map/labels';
+import { presentCardLinkPaths, type CardLinkPathCache } from '../base/card-map/links';
+import { withFacingRoutes, type RoutedLinks } from '../base/card-map/route';
 import { BoardCanvasElement } from '../base/graph/element';
 import { EMPTY_REACH, reach, type DiagramSelection, type GraphSelection, type Reach } from '../base/model';
 import { diagramStyles } from '../base/styles';
-import { boundaryTitleBox, rateLinkLabels } from './labels';
 import { architectureMapMessages } from './messages';
 import {
   boundaryBoxes,
@@ -17,16 +19,8 @@ import {
   type ArchitectureData,
   type BoundaryBox,
 } from './model';
-import {
-  presentCanvas,
-  presentDetail,
-  presentLinkPaths,
-  presentToolbar,
-  type ArchCanvasView,
-  type ArchPathCache,
-} from './present';
+import { presentCanvas, presentDetail, presentToolbar, type ArchCanvasView } from './present';
 import { renderCanvas, renderToolbar, type ArchHandlers } from './render/canvas';
-import { withFacingRoutes, type RoutedLinks } from './route';
 import { architectureStyles } from './styles';
 
 /** Room around the cards: a boundary frame, its title, and two lanes for links going round it. */
@@ -41,7 +35,7 @@ export class DpkBoardArchitectureMap extends BoardCanvasElement<ArchitectureData
 
   #showBoundaries = true;
   /** Jumped paths keyed by route signature; a selection reuses them. */
-  #paths: ArchPathCache | null = null;
+  #paths: CardLinkPathCache | null = null;
 
   protected override parseData(input: unknown): ArchitectureData {
     return parseArchitectureData(input);
@@ -198,7 +192,7 @@ export class DpkBoardArchitectureMap extends BoardCanvasElement<ArchitectureData
     const visible = this.visible;
     const data: ArchitectureData = { ...items, nodes: visible.nodes, edges: visible.edges };
     const routes = new Map(visible.edges.map((link) => [link.id, this.routeOf(link.id)] as const));
-    const paths = presentLinkPaths({ routes, dragging: this.draggedNodeIds().size > 0, cache: this.#paths });
+    const paths = presentCardLinkPaths({ routes, dragging: this.draggedNodeIds().size > 0, cache: this.#paths });
     this.#paths = paths.cache;
     return presentCanvas({
       data,

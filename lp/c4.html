@@ -1,0 +1,573 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="icon" href="favicon.ico" sizes="any" />
+    <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png" />
+    <link rel="apple-touch-icon" href="apple-touch-icon.png" />
+    <title>Taskly の構成 — C4 diagram | dev-process-kit</title>
+    <style>
+      html,
+      body {
+        height: 100%;
+        margin: 0;
+      }
+      dpk-app {
+        display: block;
+        height: 100%;
+      }
+
+      /* Hide the root until the kit upgrades it, so its light DOM never flashes before the first paint. */
+      body > :not(:defined) {
+        visibility: hidden;
+        animation: dpk-reveal 0s 2s forwards;
+      }
+      @keyframes dpk-reveal {
+        to {
+          visibility: visible;
+        }
+      }
+    </style>
+    <script type="module">
+      import { loadKit } from './kit.js';
+      loadKit(['boards.js']);
+    </script>
+  </head>
+  <body>
+    <dpk-app storage-key="sample-c4-taskly" lang="ja">
+      <script type="application/json">
+        { "title": "Taskly — C4 モデル" }
+      </script>
+
+      <dpk-page name="context" label="システムコンテキスト">
+        <dpk-board-c4 id="taskly-context" heading="Tasklyのシステムコンテキスト">
+          <script type="application/json">
+            {
+              "level": "context",
+              "elements": [
+                {
+                  "id": "member",
+                  "kind": "person",
+                  "name": "プロジェクトメンバー",
+                  "description": "タスクを確認・更新する",
+                  "position": {
+                    "x": 0,
+                    "y": 0
+                  },
+                  "tags": ["利用者"]
+                },
+                {
+                  "id": "lead",
+                  "kind": "person",
+                  "name": "プロジェクトリーダー",
+                  "description": "進捗と進捗を確認する",
+                  "position": {
+                    "x": 0,
+                    "y": 240
+                  },
+                  "tags": ["利用者"]
+                },
+                {
+                  "id": "guest",
+                  "kind": "person",
+                  "name": "社外ゲスト",
+                  "description": "共有されたタスクを閲覧する",
+                  "external": true,
+                  "position": {
+                    "x": 0,
+                    "y": 480
+                  },
+                  "tags": ["利用者"]
+                },
+                {
+                  "id": "taskly",
+                  "kind": "system",
+                  "name": "Taskly",
+                  "description": "チームのタスク管理と進捗共有を行う",
+                  "position": {
+                    "x": 460,
+                    "y": 240
+                  },
+                  "questions": "ゲスト向けの閲覧画面は同じシステムに含めるか、別システムに切り出すか。"
+                },
+                {
+                  "id": "billing",
+                  "kind": "system",
+                  "name": "決済・請求サービス",
+                  "description": "サブスクリプションの請求を処理する",
+                  "external": true,
+                  "position": {
+                    "x": 920,
+                    "y": 0
+                  },
+                  "tags": ["外部連携"]
+                },
+                {
+                  "id": "mail",
+                  "kind": "system",
+                  "name": "メール配信サービス",
+                  "description": "通知メールを送る",
+                  "external": true,
+                  "position": {
+                    "x": 920,
+                    "y": 240
+                  },
+                  "tags": ["外部連携"]
+                },
+                {
+                  "id": "idp",
+                  "kind": "system",
+                  "name": "ID プロバイダ",
+                  "description": "シングルサインオンを提供する",
+                  "external": true,
+                  "position": {
+                    "x": 920,
+                    "y": 480
+                  },
+                  "tags": ["外部連携"]
+                }
+              ],
+              "relationships": [
+                {
+                  "id": "member-taskly",
+                  "from": "member",
+                  "to": "taskly",
+                  "label": "タスクを更新する",
+                  "technology": "HTTPS"
+                },
+                {
+                  "id": "lead-taskly",
+                  "from": "lead",
+                  "to": "taskly",
+                  "label": "進捗を確認する",
+                  "technology": "HTTPS"
+                },
+                {
+                  "id": "guest-taskly",
+                  "from": "guest",
+                  "to": "taskly",
+                  "label": "共有タスクを閲覧する",
+                  "technology": "HTTPS"
+                },
+                {
+                  "id": "taskly-billing",
+                  "from": "taskly",
+                  "to": "billing",
+                  "label": "請求情報を送る",
+                  "technology": "SFTP",
+                  "description": "月初に前月分の利用料をまとめて送る。"
+                },
+                {
+                  "id": "taskly-mail",
+                  "from": "taskly",
+                  "to": "mail",
+                  "label": "通知を依頼する",
+                  "technology": "HTTPS",
+                  "async": true
+                },
+                {
+                  "id": "taskly-idp",
+                  "from": "taskly",
+                  "to": "idp",
+                  "label": "ログインを委任する",
+                  "technology": "OIDC"
+                }
+              ]
+            }
+          </script>
+        </dpk-board-c4>
+      </dpk-page>
+
+      <dpk-page name="container" label="コンテナ">
+        <dpk-board-c4 id="taskly-container" heading="Tasklyのコンテナ">
+          <script type="application/json">
+            {
+              "level": "container",
+              "boundaries": [
+                {
+                  "id": "taskly",
+                  "kind": "system",
+                  "name": "Taskly"
+                }
+              ],
+              "elements": [
+                {
+                  "id": "member",
+                  "kind": "person",
+                  "name": "プロジェクトメンバー",
+                  "description": "タスクを確認・更新する",
+                  "position": {
+                    "x": 0,
+                    "y": 0
+                  }
+                },
+                {
+                  "id": "guest",
+                  "kind": "person",
+                  "name": "社外ゲスト",
+                  "description": "共有されたタスクを閲覧する",
+                  "external": true,
+                  "position": {
+                    "x": 400,
+                    "y": 0
+                  }
+                },
+                {
+                  "id": "idp",
+                  "kind": "system",
+                  "name": "ID プロバイダ",
+                  "description": "シングルサインオンを提供する",
+                  "external": true,
+                  "position": {
+                    "x": 1240,
+                    "y": 300
+                  }
+                },
+                {
+                  "id": "web",
+                  "kind": "container",
+                  "name": "Web アプリ",
+                  "technology": "React, Vite",
+                  "description": "タスク管理と進捗確認の画面",
+                  "boundary": "taskly",
+                  "position": {
+                    "x": 0,
+                    "y": 300
+                  },
+                  "tags": ["フロントエンド"]
+                },
+                {
+                  "id": "api",
+                  "kind": "container",
+                  "name": "業務 API",
+                  "technology": "Node.js, Hono",
+                  "description": "認証・タスク・通知の処理",
+                  "boundary": "taskly",
+                  "position": {
+                    "x": 400,
+                    "y": 300
+                  },
+                  "tags": ["バックエンド"]
+                },
+                {
+                  "id": "queue",
+                  "kind": "container",
+                  "shape": "queue",
+                  "name": "ジョブキュー",
+                  "technology": "Amazon SQS",
+                  "description": "通知・集計ジョブを溜める",
+                  "boundary": "taskly",
+                  "position": {
+                    "x": 800,
+                    "y": 300
+                  },
+                  "tags": ["バックエンド"]
+                },
+                {
+                  "id": "db",
+                  "kind": "container",
+                  "shape": "database",
+                  "name": "タスク DB",
+                  "technology": "PostgreSQL 16",
+                  "description": "タスク・プロジェクト・通知を保存する",
+                  "boundary": "taskly",
+                  "position": {
+                    "x": 400,
+                    "y": 540
+                  },
+                  "tags": ["データ"]
+                },
+                {
+                  "id": "worker",
+                  "kind": "container",
+                  "name": "通知ワーカー",
+                  "technology": "Node.js",
+                  "description": "通知送信と集計処理",
+                  "boundary": "taskly",
+                  "position": {
+                    "x": 800,
+                    "y": 540
+                  },
+                  "tags": ["バックエンド"],
+                  "questions": "通知の再送は冪等にできているか。"
+                },
+                {
+                  "id": "billing",
+                  "kind": "system",
+                  "name": "決済・請求サービス",
+                  "description": "サブスクリプションの請求を処理する",
+                  "external": true,
+                  "position": {
+                    "x": 600,
+                    "y": 860
+                  }
+                },
+                {
+                  "id": "mail",
+                  "kind": "system",
+                  "name": "メール配信サービス",
+                  "description": "通知メールを送る",
+                  "external": true,
+                  "position": {
+                    "x": 1000,
+                    "y": 860
+                  }
+                }
+              ],
+              "relationships": [
+                {
+                  "id": "member-web",
+                  "from": "member",
+                  "to": "web",
+                  "label": "タスクを更新する",
+                  "technology": "HTTPS"
+                },
+                {
+                  "id": "guest-web",
+                  "from": "guest",
+                  "to": "web",
+                  "label": "共有タスクを閲覧する",
+                  "technology": "HTTPS"
+                },
+                {
+                  "id": "web-api",
+                  "from": "web",
+                  "to": "api",
+                  "label": "API を呼ぶ",
+                  "technology": "REST / JSON"
+                },
+                {
+                  "id": "api-queue",
+                  "from": "api",
+                  "to": "queue",
+                  "label": "ジョブを投入する",
+                  "technology": "SQS",
+                  "async": true
+                },
+                {
+                  "id": "api-db",
+                  "from": "api",
+                  "to": "db",
+                  "label": "タスクを読み書きする",
+                  "technology": "SQL / TCP"
+                },
+                {
+                  "id": "api-idp",
+                  "from": "api",
+                  "to": "idp",
+                  "label": "トークンを検証する",
+                  "technology": "OIDC"
+                },
+                {
+                  "id": "worker-queue",
+                  "from": "worker",
+                  "to": "queue",
+                  "label": "ジョブを取得する",
+                  "technology": "SQS"
+                },
+                {
+                  "id": "worker-db",
+                  "from": "worker",
+                  "to": "db",
+                  "label": "通知対象を読む",
+                  "technology": "SQL"
+                },
+                {
+                  "id": "worker-billing",
+                  "from": "worker",
+                  "to": "billing",
+                  "label": "請求情報を送る",
+                  "technology": "SFTP"
+                },
+                {
+                  "id": "worker-mail",
+                  "from": "worker",
+                  "to": "mail",
+                  "label": "通知を依頼する",
+                  "technology": "HTTPS"
+                }
+              ]
+            }
+          </script>
+        </dpk-board-c4>
+      </dpk-page>
+
+      <dpk-page name="component" label="コンポーネント">
+        <dpk-board-c4 id="taskly-component" heading="業務 API のコンポーネント">
+          <script type="application/json">
+            {
+              "level": "component",
+              "boundaries": [
+                {
+                  "id": "api",
+                  "kind": "container",
+                  "name": "業務 API",
+                  "technology": "Node.js, Hono"
+                }
+              ],
+              "elements": [
+                {
+                  "id": "web",
+                  "kind": "container",
+                  "name": "Web アプリ",
+                  "technology": "React, Vite",
+                  "description": "タスク管理と進捗確認の画面",
+                  "position": {
+                    "x": 400,
+                    "y": 0
+                  }
+                },
+                {
+                  "id": "auth",
+                  "kind": "component",
+                  "name": "認証",
+                  "technology": "Hono middleware",
+                  "description": "トークンを検証する",
+                  "boundary": "api",
+                  "position": {
+                    "x": 0,
+                    "y": 300
+                  }
+                },
+                {
+                  "id": "tasks",
+                  "kind": "component",
+                  "name": "タスク",
+                  "technology": "Hono route",
+                  "description": "タスクを登録・参照する",
+                  "boundary": "api",
+                  "position": {
+                    "x": 400,
+                    "y": 300
+                  },
+                  "questions": "保存形式を変えるとき、TaskQuery の互換を残すか。"
+                },
+                {
+                  "id": "notify",
+                  "kind": "component",
+                  "name": "通知",
+                  "technology": "Service",
+                  "description": "メールとアプリへ通知する",
+                  "boundary": "api",
+                  "position": {
+                    "x": 800,
+                    "y": 300
+                  }
+                },
+                {
+                  "id": "projects",
+                  "kind": "component",
+                  "name": "プロジェクト",
+                  "technology": "Repository",
+                  "description": "プロジェクト情報を参照する",
+                  "boundary": "api",
+                  "position": {
+                    "x": 0,
+                    "y": 540
+                  }
+                },
+                {
+                  "id": "analytics",
+                  "kind": "component",
+                  "name": "集計",
+                  "technology": "Service",
+                  "description": "プロジェクトの進捗を集計する",
+                  "boundary": "api",
+                  "position": {
+                    "x": 400,
+                    "y": 540
+                  },
+                  "tags": ["影響あり"]
+                },
+                {
+                  "id": "db",
+                  "kind": "container",
+                  "shape": "database",
+                  "name": "タスク DB",
+                  "technology": "PostgreSQL 16",
+                  "description": "タスク・プロジェクト・通知を保存する",
+                  "position": {
+                    "x": 0,
+                    "y": 820
+                  }
+                },
+                {
+                  "id": "queue",
+                  "kind": "container",
+                  "shape": "queue",
+                  "name": "ジョブキュー",
+                  "technology": "Amazon SQS",
+                  "description": "通知・集計ジョブを溜める",
+                  "position": {
+                    "x": 800,
+                    "y": 820
+                  }
+                }
+              ],
+              "relationships": [
+                {
+                  "id": "web-auth",
+                  "from": "web",
+                  "to": "auth",
+                  "label": "ログインする",
+                  "technology": "JSON / HTTPS"
+                },
+                {
+                  "id": "web-tasks",
+                  "from": "web",
+                  "to": "tasks",
+                  "label": "タスクを登録・参照する",
+                  "technology": "JSON / HTTPS"
+                },
+                {
+                  "id": "tasks-auth",
+                  "from": "tasks",
+                  "to": "auth",
+                  "label": "トークンを検証する",
+                  "interface": "TokenVerifier"
+                },
+                {
+                  "id": "tasks-notify",
+                  "from": "tasks",
+                  "to": "notify",
+                  "label": "更新を知らせる",
+                  "interface": "Notifier"
+                },
+                {
+                  "id": "analytics-tasks",
+                  "from": "analytics",
+                  "to": "tasks",
+                  "label": "集計対象のタスクを読む",
+                  "interface": "RecordQuery"
+                },
+                {
+                  "id": "analytics-projects",
+                  "from": "analytics",
+                  "to": "projects",
+                  "label": "プロジェクト情報を読む",
+                  "interface": "ProjectQuery"
+                },
+                {
+                  "id": "projects-db",
+                  "from": "projects",
+                  "to": "db",
+                  "label": "プロジェクトを読む",
+                  "technology": "SQL"
+                },
+                {
+                  "id": "notify-queue",
+                  "from": "notify",
+                  "to": "queue",
+                  "label": "通知ジョブを投入する",
+                  "technology": "SQS",
+                  "async": true
+                }
+              ]
+            }
+          </script>
+        </dpk-board-c4>
+      </dpk-page>
+    </dpk-app>
+  </body>
+</html>

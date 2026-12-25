@@ -8,12 +8,12 @@ import { currentPositionStorageKey } from '../../core/dom/layout-position-storag
 import { parseTargetRef } from '../../core/target';
 import { scoreLayout, type LayoutGeometry } from '../../lib/layout/metrics';
 import { stepsData } from '../../lib/layout/path-steps';
+import { cardLinkSteps } from '../base/card-map/links';
+import { withFacingRoutes } from '../base/card-map/route';
 import { DpkBoardArchitectureMap } from './element';
 import { defineArchitectureMap } from './index';
 import { architectureMapMessages } from './messages';
 import { boundaryBoxes, parseArchitectureData, SERVICE_SIZE } from './model';
-import { archLinkSteps } from './present';
-import { withFacingRoutes } from './route';
 
 defineArchitectureMap();
 
@@ -264,11 +264,11 @@ describe('architecture map drawn edges', () => {
   });
 });
 
-describe('archLinkSteps', () => {
+describe('cardLinkSteps', () => {
   it('draws a straight link as a plain line', () => {
     expect(
       stepsData(
-        archLinkSteps([
+        cardLinkSteps([
           { x: 0, y: 0 },
           { x: 80, y: 0 },
         ]),
@@ -279,7 +279,7 @@ describe('archLinkSteps', () => {
   it('rounds each bend and keeps the run into the arrowhead straight', () => {
     expect(
       stepsData(
-        archLinkSteps([
+        cardLinkSteps([
           { x: 0, y: 0 },
           { x: 60, y: 0 },
           { x: 60, y: 60 },
@@ -292,7 +292,7 @@ describe('archLinkSteps', () => {
   it('leaves no rounding on a short last run into the arrowhead', () => {
     expect(
       stepsData(
-        archLinkSteps([
+        cardLinkSteps([
           { x: 0, y: 0 },
           { x: 60, y: 0 },
           { x: 60, y: 20 },

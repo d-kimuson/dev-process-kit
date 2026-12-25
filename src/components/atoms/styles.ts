@@ -63,7 +63,7 @@ export const atomStyles = css`
     padding: 4px 11px 4px 9px;
     border-radius: 999px;
     background: var(--tone-soft);
-    color: color-mix(in srgb, var(--tone) 80%, var(--dpk-ink));
+    color: color-mix(in srgb, var(--tone) 70%, var(--dpk-ink));
     font-size: var(--dpk-text-sm);
     font-weight: 650;
     line-height: 1.5;
@@ -754,7 +754,7 @@ export const atomStyles = css`
     padding: 2px 8px;
     border-radius: 999px;
     background: var(--tone-soft);
-    color: var(--tone);
+    color: color-mix(in srgb, var(--tone) 70%, var(--dpk-ink));
     font-size: var(--dpk-text-xs);
     font-weight: 600;
     line-height: 1.5;
@@ -810,7 +810,7 @@ export const atomStyles = css`
     padding-left: 12px;
     border-color: color-mix(in srgb, var(--tone) 35%, transparent);
     background: var(--tone-soft);
-    color: var(--tone);
+    color: color-mix(in srgb, var(--tone) 70%, var(--dpk-ink));
   }
 
   :where(.dpk-chip) > :where(b) {

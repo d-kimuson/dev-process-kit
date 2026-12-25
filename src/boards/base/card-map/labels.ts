@@ -1,8 +1,8 @@
-import type { LayoutPoint } from '../../lib/layout/layered';
+import type { LayoutPoint } from '../../../lib/layout/layered';
 
-import { END_MARKERS, markerZone } from '../../components/diagram/edge/glyphs';
-import { inflate, overlaps, type Box } from '../../lib/layout/box';
-import { endFrame } from '../../lib/layout/path-steps';
+import { END_MARKERS, markerZone } from '../../../components/diagram/edge/glyphs';
+import { inflate, overlaps, type Box } from '../../../lib/layout/box';
+import { endFrame } from '../../../lib/layout/path-steps';
 
 /**
  * A chip sits on its own link — that is what ties the two together without a
@@ -14,6 +14,8 @@ import { endFrame } from '../../lib/layout/path-steps';
 export type LabelledRoute = {
   readonly id: string;
   readonly label: string;
+  /** A second line under the label, set in the mono face (a C4 relationship's technology). */
+  readonly detail?: string;
   readonly points: readonly LayoutPoint[];
 };
 
@@ -24,8 +26,16 @@ export type LabelObstacles = {
   readonly routes: readonly { readonly id: string; readonly points: readonly LayoutPoint[] }[];
 };
 
-/** Chip metrics, matching `.arch-link-chip` in `styles.ts`. */
-export const LINK_CHIP = { height: 20, tallHeight: 34, maxWidth: 176, minWidth: 48, padding: 9, fontSize: 11 } as const;
+/** Chip metrics, matching the link chip of each board's `styles.ts`. */
+export const LINK_CHIP = {
+  height: 20,
+  tallHeight: 34,
+  maxWidth: 176,
+  minWidth: 48,
+  padding: 9,
+  fontSize: 11,
+  detailFontSize: 10,
+} as const;
 /** Widths of a shortened chip, as a share of the label's full width, tried in turn until one fits. */
 const SHORTENED = [0.75, 0.55, 0.4] as const;
 
@@ -60,12 +70,28 @@ const labelWidth = (label: string): number => {
   return width;
 };
 
+/** A mono glyph is 0.6 of the font size wide, a CJK one a full em. */
+const detailWidth = (detail: string): number =>
+  estimatedTextWidth(detail, LINK_CHIP.detailFontSize, LINK_CHIP.detailFontSize * 0.6);
+
 const chipWidth = (text: number): number => Math.ceil(text) + LINK_CHIP.padding * 2 + 2;
 
-export const linkChipWidth = (label: string): number => Math.min(LINK_CHIP.maxWidth, chipWidth(labelWidth(label)));
+export const linkChipWidth = (label: string, detail?: string): number =>
+  Math.min(LINK_CHIP.maxWidth, chipWidth(Math.max(labelWidth(label), detail === undefined ? 0 : detailWidth(detail))));
 
-/** The chip sizes to try for `label`, best first: one line, two lines, then one line cut short. */
-const chipSizes = (label: string): readonly { readonly width: number; readonly height: number }[] => {
+/**
+ * The chip sizes to try for `label`, best first: one line, two lines, then one line cut short.
+ * A chip with a `detail` always has its two lines, so it only gets cut short.
+ */
+const chipSizes = (label: string, detail?: string): readonly { readonly width: number; readonly height: number }[] => {
+  if (detail !== undefined) {
+    const full = linkChipWidth(label, detail);
+    const least = Math.min(full, LINK_CHIP.minWidth);
+    return [
+      { width: full, height: LINK_CHIP.tallHeight },
+      ...SHORTENED.map((share) => ({ width: Math.max(least, Math.round(full * share)), height: LINK_CHIP.tallHeight })),
+    ];
+  }
   const full = linkChipWidth(label);
   const least = Math.min(full, LINK_CHIP.minWidth);
   // Lines break between any two glyphs, so the first takes a little over half.
@@ -203,10 +229,11 @@ export const rateLinkLabels = (
     const others = obstacles.routes.filter((other) => other.id !== route.id);
     const chips = [...placed.values()].map((chip) => inflate(chip.box, 4));
     let best: (PlacedLabel & { readonly score: number }) | null = null;
-    chipSizes(route.label).forEach(({ width, height }, size) => {
+    chipSizes(route.label, route.detail).forEach(({ width, height }, size) => {
       // A smaller chip is worth trying only while the best place so far still lies on something.
       if (best !== null && best.score < PENALTY.border) return;
-      const sized = size === 0 ? 0 : height > LINK_CHIP.height ? PENALTY.wrapped : PENALTY.shortened + size;
+      const wrapped = route.detail === undefined && height > LINK_CHIP.height;
+      const sized = size === 0 ? 0 : wrapped ? PENALTY.wrapped : PENALTY.shortened + size;
       for (const candidate of candidatesOf(route.points, width, height)) {
         const { box } = candidate;
         const covering = [...solid, ...chips].some((obstacle) => overlaps(box, obstacle));
@@ -240,7 +267,7 @@ export const placeLinkLabels = (
 ): ReadonlyMap<string, Box> =>
   new Map([...rateLinkLabels(labelled, obstacles)].map(([id, label]) => [id, label.box] as const));
 
-/** Boundary title metrics, matching `.arch-boundary-title` in `styles.ts`. */
+/** Boundary title metrics, matching the boundary title of each board's `styles.ts`. */
 export const BOUNDARY_TITLE = { height: 22, inset: 14, padding: 9, wide: 11.8, narrow: 7.4 } as const;
 
 export const boundaryTitleBox = (frame: Box, label: string): Box => ({

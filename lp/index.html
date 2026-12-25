@@ -56,7 +56,7 @@
         --paper-sunken: light-dark(#f3f5f8, #111317);
         --ink: light-dark(#1a1d24, #e6e9ef);
         --ink-soft: light-dark(#4d5566, #aeb5c2);
-        --ink-faint: light-dark(#7c8599, #7f8798);
+        --ink-faint: light-dark(#5d6677, #7f8798);
         --rule: light-dark(rgba(20, 28, 44, 0.08), rgba(222, 230, 245, 0.09));
         --rule-strong: light-dark(rgba(20, 28, 44, 0.14), rgba(222, 230, 245, 0.16));
         --rule-hover: light-dark(rgba(20, 28, 44, 0.22), rgba(222, 230, 245, 0.26));
@@ -1902,17 +1902,23 @@
               <a href="#catalog-diagram-group">diagram group</a>
               <a href="#catalog-diagram-composed">dpk-diagram</a>
               <a href="#catalog-mind-map">mind map</a>
+              <a href="#catalog-tree-diagram">tree diagram</a>
+              <a href="#catalog-git-graph">git graph</a>
               <a href="#catalog-state-diagram">state diagram</a>
               <a href="#catalog-sequence-diagram">sequence diagram</a>
               <a href="#catalog-dependency-graph">dependency graph</a>
               <a href="#catalog-er-diagram">ER diagram</a>
               <a href="#catalog-architecture-map">architecture map</a>
+              <a href="#catalog-c4">C4 diagram</a>
               <a href="#catalog-bpmn">BPMN</a>
               <a href="#catalog-kanban">kanban</a>
+              <a href="#catalog-matrix">matrix board</a>
               <a href="#catalog-formal-model-diagram">formal model</a>
               <a href="#catalog-formal-spec">formal spec</a>
               <a href="#catalog-diff">diff</a>
               <a href="#catalog-composed">custom diagrams</a>
+              <a href="#catalog-persona">persona</a>
+              <a href="#catalog-storyboard">storyboard</a>
               <b>App</b>
               <a href="#catalog-page-nav">page navigation</a>
             </div>
@@ -2219,6 +2225,19 @@
                     <!-- prettier-ignore -->
                     <p class="dpk-muted" data-i18n="architectureSample">サービスと境界を一枚に置き、どこが何に依存するかを見る。</p>
                   </a>
+                  <a class="dpk-card" href="c4.html">
+                    <div class="thumb">
+                      <iframe src="c4.html" loading="lazy" tabindex="-1" aria-hidden="true"></iframe>
+                      <ul class="thumb-tags">
+                        <li>
+                          <span class="dpk-badge" data-tone="violet"><code>dpk-board-c4</code></span>
+                        </li>
+                      </ul>
+                    </div>
+                    <h4>C4</h4>
+                    <!-- prettier-ignore -->
+                    <p class="dpk-muted" data-i18n="c4Sample">システムを利用者・コンテナ・コンポーネントの 3 段階に分けて描く。</p>
+                  </a>
                   <a class="dpk-card" href="mind-map.html">
                     <div class="thumb">
                       <iframe src="mind-map.html" loading="lazy" tabindex="-1" aria-hidden="true"></iframe>
@@ -2232,6 +2251,32 @@
                     <!-- prettier-ignore -->
                     <p class="dpk-muted" data-i18n="mindMapSample">中心のトピックから左右に枝を広げ、論点の全体像をつかむ。</p>
                   </a>
+                  <a class="dpk-card" href="tree-diagram.html">
+                    <div class="thumb">
+                      <iframe src="tree-diagram.html" loading="lazy" tabindex="-1" aria-hidden="true"></iframe>
+                      <ul class="thumb-tags">
+                        <li>
+                          <span class="dpk-badge" data-tone="violet"><code>dpk-board-tree-diagram</code></span>
+                        </li>
+                      </ul>
+                    </div>
+                    <h4>Tree diagram</h4>
+                    <!-- prettier-ignore -->
+                    <p class="dpk-muted" data-i18n="treeDiagramSample">画面のコンポーネント構成とサイトマップを、親子の階層として描いて深さを確かめる。</p>
+                  </a>
+                  <a class="dpk-card" href="git-graph.html">
+                    <div class="thumb">
+                      <iframe src="git-graph.html" loading="lazy" tabindex="-1" aria-hidden="true"></iframe>
+                      <ul class="thumb-tags">
+                        <li>
+                          <span class="dpk-badge" data-tone="violet"><code>dpk-board-git-graph</code></span>
+                        </li>
+                      </ul>
+                    </div>
+                    <h4>Git graph</h4>
+                    <!-- prettier-ignore -->
+                    <p class="dpk-muted" data-i18n="gitGraphSample">リリース・ホットフィックス・戻しマージの流れを、ブランチごとのレーンに並べて確かめる。</p>
+                  </a>
                   <a class="dpk-card" href="kanban.html">
                     <div class="thumb">
                       <iframe src="kanban.html" loading="lazy" tabindex="-1" aria-hidden="true"></iframe>
@@ -2244,6 +2289,19 @@
                     <h4>Kanban</h4>
                     <!-- prettier-ignore -->
                     <p class="dpk-muted" data-i18n="kanbanSample">作業を列に分けて並べ、どこがどこまで進んでいるかを追う。</p>
+                  </a>
+                  <a class="dpk-card" href="matrix.html">
+                    <div class="thumb">
+                      <iframe src="matrix.html" loading="lazy" tabindex="-1" aria-hidden="true"></iframe>
+                      <ul class="thumb-tags">
+                        <li>
+                          <span class="dpk-badge" data-tone="violet"><code>dpk-board-matrix</code></span>
+                        </li>
+                      </ul>
+                    </div>
+                    <h4>Matrix</h4>
+                    <!-- prettier-ignore -->
+                    <p class="dpk-muted" data-i18n="matrixSample">リスク・権限・関係者・攻撃段階・評価結果を、行と列の表に置いて判断する。</p>
                   </a>
                   <a class="dpk-card" href="event-storming.html">
                     <div class="thumb">
@@ -2400,6 +2458,22 @@
                     <h4 data-i18n="grillTitle">Grill</h4>
                     <!-- prettier-ignore -->
                     <p class="dpk-muted" data-i18n="grill">Agent からの質問を、どのテンプレートの上にも重ねて出す。ここでは Plain の上で、図とあわせて見せる。</p>
+                  </a>
+                  <a class="dpk-card" href="persona-storyboard.html">
+                    <div class="thumb">
+                      <iframe src="persona-storyboard.html" loading="lazy" tabindex="-1" aria-hidden="true"></iframe>
+                      <ul class="thumb-tags">
+                        <li>
+                          <span class="dpk-badge" data-tone="violet"><code>dpk-view-plain</code></span>
+                        </li>
+                        <li>
+                          <span class="dpk-badge" data-tone="violet"><code>dpk-commentable</code></span>
+                        </li>
+                      </ul>
+                    </div>
+                    <h4 data-i18n="personaStoryboardTitle">ペルソナとストーリーボード</h4>
+                    <!-- prettier-ignore -->
+                    <p class="dpk-muted" data-i18n="personaStoryboard">インタビューから作ったペルソナと、要件を決める場面を 6 コマで描いたストーリーボードを、atoms だけで組む。カードとコマごとにコメントできる。</p>
                   </a>
                   <a class="dpk-card" href="promo-video.html">
                     <div class="thumb">
@@ -5488,6 +5562,22 @@
                 <div class="stage" data-tag="dpk-board-mind-map"></div>
               </article>
 
+              <article id="catalog-tree-diagram" class="entry">
+                <header>
+                  <h3>&lt;dpk-board-tree-diagram&gt;</h3>
+                </header>
+                <p>何が何を持ち、どこまで深いか</p>
+                <div class="stage" data-tag="dpk-board-tree-diagram" data-source="tree-diagram.html"></div>
+              </article>
+
+              <article id="catalog-git-graph" class="entry">
+                <header>
+                  <h3>&lt;dpk-board-git-graph&gt;</h3>
+                </header>
+                <p>ブランチがどう分かれ、どこで合流したか</p>
+                <div class="stage" data-tag="dpk-board-git-graph" data-source="git-graph.html"></div>
+              </article>
+
               <article id="catalog-state-diagram" class="entry">
                 <header>
                   <h3>&lt;dpk-board-state-diagram&gt;</h3>
@@ -5536,12 +5626,28 @@
                 <div class="stage" data-tag="dpk-board-architecture-map"></div>
               </article>
 
+              <article id="catalog-c4" class="entry">
+                <header>
+                  <h3>&lt;dpk-board-c4&gt;</h3>
+                </header>
+                <p>システムを誰が使い、何とつながるか</p>
+                <div class="stage" data-tag="dpk-board-c4" data-source="c4.html"></div>
+              </article>
+
               <article id="catalog-kanban" class="entry">
                 <header>
                   <h3>&lt;dpk-board-kanban&gt;</h3>
                 </header>
                 <p>どの作業がどこまで進んでいるか</p>
                 <div class="stage is-document" data-tag="dpk-board-kanban"></div>
+              </article>
+
+              <article id="catalog-matrix" class="entry">
+                <header>
+                  <h3>&lt;dpk-board-matrix&gt;</h3>
+                </header>
+                <p>行と列の交点に何があるか</p>
+                <div class="stage is-document" data-tag="dpk-board-matrix" data-source="matrix.html"></div>
               </article>
 
               <article id="catalog-dpk-matrix" class="entry">
@@ -5754,6 +5860,93 @@
                   </dpk-commentable>
                 </div>
               </article>
+
+              <article id="catalog-persona" class="entry">
+                <header>
+                  <h3>Persona</h3>
+                </header>
+                <p>
+                  プロフィール・目標・不満・口癖をカードに分けたペルソナ。<code>.dpk-avatar</code> と
+                  <code>dl.dpk-dl</code> を使い、カードごとに <code>data-dpk-item</code> でコメントを受ける。
+                </p>
+                <div class="demo" data-code>
+                  <dpk-commentable id="persona" heading="ペルソナ: 佐藤 健太">
+                    <div class="dpk-grid" data-cols="2">
+                      <article
+                        class="dpk-card"
+                        data-dpk-item="persona:profile"
+                        data-dpk-label="佐藤 健太: プロフィール"
+                      >
+                        <div class="dpk-cluster">
+                          <span class="dpk-avatar" data-size="lg" data-tone="blue" aria-hidden="true">佐</span>
+                          <div>
+                            <h4 style="margin: 0">佐藤 健太</h4>
+                            <p class="dpk-muted" style="margin: 0">プロジェクトマネージャー · 38 歳</p>
+                          </div>
+                        </div>
+                        <dl class="dpk-dl">
+                          <dt>担当プロジェクト</dt>
+                          <dd>12 件</dd>
+                          <dt>端末</dt>
+                          <dd>Mac と Windows の PC</dd>
+                        </dl>
+                      </article>
+                      <article class="dpk-card" data-dpk-item="persona:frustrations" data-dpk-label="佐藤 健太: 不満">
+                        <h4>不満</h4>
+                        <ul>
+                          <li>進捗がチャット・表計算・タスク管理に分散している</li>
+                          <li>同じ内容を複数のツールへ手で転記している</li>
+                        </ul>
+                      </article>
+                      <figure
+                        class="dpk-card"
+                        style="grid-column: 1 / -1; margin: 0"
+                        data-tone="accent"
+                        data-dpk-item="persona:quote"
+                        data-dpk-label="佐藤 健太: 口癖"
+                      >
+                        <blockquote style="margin: 0">
+                          「進捗を聞くために、毎週 3 つのツールを開いて回っている」
+                        </blockquote>
+                        <figcaption class="dpk-muted">6 名中 4 名が同じ趣旨を話した</figcaption>
+                      </figure>
+                    </div>
+                  </dpk-commentable>
+                </div>
+              </article>
+
+              <article id="catalog-storyboard" class="entry">
+                <header>
+                  <h3>Storyboard</h3>
+                </header>
+                <p>
+                  1 コマに 1 つの出来事を描くストーリーボード。<code>ol.dpk-grid</code> にコマのカードを並べ、
+                  山場のコマだけ <code>data-state="highlight"</code> で強調する。
+                </p>
+                <div class="demo" data-code>
+                  <dpk-commentable id="storyboard" heading="ストーリーボード: 在庫切れ通知">
+                    <ol class="dpk-grid" data-cols="3" style="margin: 0; padding: 0; list-style: none">
+                      <li class="dpk-card" data-dpk-item="frame:checkout" data-dpk-label="コマ 1: 注文を確定する">
+                        <span class="dpk-badge">1</span>
+                        <p>6 品をカートに入れて、注文を確定する</p>
+                      </li>
+                      <li
+                        class="dpk-card"
+                        data-state="highlight"
+                        data-dpk-item="frame:notice"
+                        data-dpk-label="コマ 2: 在庫切れの通知"
+                      >
+                        <span class="dpk-badge" data-tone="accent">2</span>
+                        <p>配送の前に「牛乳 1L が在庫切れ」の通知が届く</p>
+                      </li>
+                      <li class="dpk-card" data-dpk-item="frame:pick" data-dpk-label="コマ 3: 代替品を選ぶ">
+                        <span class="dpk-badge">3</span>
+                        <p>1 タップで代替品を選ぶと、そのまま注文が変わる</p>
+                      </li>
+                    </ol>
+                  </dpk-commentable>
+                </div>
+              </article>
             </section>
 
             <section class="group">
@@ -5905,8 +6098,14 @@
         dependencySample:
           'Follow the dependencies between modules to find cycles and layers that leak into each other.',
         architectureSample: 'Place services and boundaries on one map and see what depends on what.',
+        c4Sample: 'Draw a system at three levels: its people and neighbours, its containers, and their components.',
         mindMapSample: 'Grow branches left and right from a central topic to see the whole argument at a glance.',
+        treeDiagramSample:
+          'Draw a screen’s component tree and a sitemap as parent and child levels, and check how deep they go.',
+        gitGraphSample: 'Lay releases, hotfixes and back-merges out on one lane per branch, and check how they flow.',
         kanbanSample: 'Split the work into columns and follow how far each item has come.',
+        matrixSample:
+          'Weigh risks, permissions, stakeholders, attack stages and model results in a table of rows and columns.',
         diagramsSample: 'The eight diagram types side by side on one Plain page.',
         bpmnSample: 'Draw an order-to-shipment process across customer, sales and warehouse pools and lanes.',
         designDoc:
@@ -5928,6 +6127,9 @@
         grillTitle: 'Grill',
         grill:
           'Ask questions from the agent on top of any view or board. Here they sit over the plain view, alongside the boards.',
+        personaStoryboardTitle: 'Persona and storyboard',
+        personaStoryboard:
+          'A persona built from interviews and a six-frame storyboard of the moment that sets a requirement, made from atoms only. Each card and frame takes comments.',
         usageTitle: 'Usage',
         usageLede: 'Load only the entries the page needs, from a version-pinned URL.',
         usageNote:
