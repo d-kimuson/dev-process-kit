@@ -26,7 +26,6 @@ const renderTransition = (transition: StateTransitionView, handlers: StateHandle
       ${edgeBody({
         d: transition.d,
         ends: transition.ends,
-        flow: true,
         hit: { label: transition.ariaLabel, onSelect: select },
       })}
     </g>

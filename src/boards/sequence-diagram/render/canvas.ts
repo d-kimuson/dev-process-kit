@@ -111,7 +111,6 @@ const renderMessageEdge = (message: SequenceMessageEdgeView, handlers: SequenceH
           select();
         }}></path>
       <path class="sequence-message is-${message.style}" d=${message.d}></path>
-      <path class="d-edge-flow" d=${message.d}></path>
       ${edgeEnds([{ side: 'end', marker: END_MARKERS[message.marker], frame: message.endFrame }])}
     </g>
   `;

@@ -40,7 +40,9 @@ describe('dpk-diagram', () => {
     const element = await mount(CHAIN);
     const root = element.shadowRoot!;
     expect(root.querySelectorAll('.d-edge')).toHaveLength(2);
-    expect(root.querySelectorAll('.d-edge.is-flowing .d-edge-flow')).toHaveLength(1);
+    expect(root.querySelectorAll('.d-edge.is-flowing')).toHaveLength(1);
+    expect(root.querySelector('.d-edge.is-flowing .d-edge-path')).not.toBeNull();
+    expect(root.querySelectorAll('.d-edge-flow')).toHaveLength(0);
     expect(root.querySelector('.frame-title')?.textContent).toBe('Shop');
     expect(root.querySelector('figure')?.getAttribute('aria-label')).toBe('Checkout');
   });

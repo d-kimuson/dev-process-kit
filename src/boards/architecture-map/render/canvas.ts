@@ -64,7 +64,6 @@ const renderLink = (link: ArchLinkView, handlers: ArchHandlers): TemplateResult 
       ${edgeBody({
         d: link.d,
         ends: link.end === null ? [] : [link.end],
-        flow: true,
         hit: { label: link.ariaLabel, onSelect: select },
       })}
     </g>

@@ -542,6 +542,7 @@ export const erStyles = css`
 
   :where(.er-edge.is-removed) {
     --d-edge-line: var(--dpk-accent);
+    --d-edge-flow-offset: -9px;
   }
 
   :where(.er-edge.is-changed) {

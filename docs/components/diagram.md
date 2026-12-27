@@ -68,7 +68,7 @@ and gives the box its size; an edge's content is its label, and an edge with no 
 | `from` / `to`   | required         | The ids of the two nodes.                                                                                                                                      |
 | `line`          | `solid`          | `solid`, `dashed` or `dotted`.                                                                                                                                 |
 | `start` / `end` | `none` / `arrow` | The glyph at each end: `none`, `arrow`, `open-arrow`, `hollow-arrow`, `circle`, `diamond` or `slash`.                                                          |
-| `flow`          | off              | Present (and not `"false"`): the line shows a moving dash in its direction. Reduced motion stops it.                                                           |
+| `flow`          | off              | Present (and not `"false"`): the line's dashes move in its direction; a solid line takes a moving dash pattern. Reduced motion leaves the dashes still.        |
 | `tone`          | `neutral`        | The line's and the label's colour, from the same tones as a node.                                                                                              |
 | `emphasis`      | off              | Present (and not `"false"`): draws the line and its end glyph heavier, for a highlighted path through the figure. The colour is still the one `tone` gives it. |
 

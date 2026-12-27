@@ -80,7 +80,6 @@ const renderFlow = (flow: BpmnFlowView, handlers: BpmnHandlers): TemplateResult 
       ${edgeBody({
         d: flow.d,
         ends: flow.ends,
-        flow: flow.flow,
         hit: {
           label: flow.ariaLabel,
           onSelect: select,

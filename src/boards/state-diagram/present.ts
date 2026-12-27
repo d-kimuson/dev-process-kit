@@ -140,7 +140,7 @@ export const presentCanvas = (source: StateSource): StateCanvasView => {
           'state-edge',
           edge.kind === 'exception' && 'is-exception',
           lineStyleClass(edge.kind === 'exception' ? 'dashed' : 'solid'),
-          state.related && 'is-flowing',
+          (state.related || state.selected) && 'is-flowing',
         ),
         title: transitionTooltip(edge),
         d: source.paths.get(edge.id) ?? '',

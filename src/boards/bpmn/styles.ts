@@ -372,6 +372,10 @@ export const bpmnStyles = css`
     --d-edge-line: var(--dpk-green);
   }
 
+  .bpmn-flow.is-message {
+    --d-edge-flow-offset: -11px;
+  }
+
   .bpmn-flow.is-message .d-edge-path {
     stroke-dasharray: 6 5;
   }

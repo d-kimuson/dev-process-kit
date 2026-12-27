@@ -134,6 +134,7 @@ export const sequenceStyles = css`
 
   :where(.sequence-message-row.is-response) {
     --d-edge-line: color-mix(in srgb, var(--sequence-hue, var(--dpk-ink-faint)) 55%, var(--dpk-ink-faint));
+    --d-edge-flow-offset: -9px;
   }
 
   .sequence-message {

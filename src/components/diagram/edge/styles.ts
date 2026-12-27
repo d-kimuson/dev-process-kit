@@ -1,6 +1,18 @@
 import { css } from 'lit';
 
 export const edgeStyles = css`
+  .d-edge {
+    --d-edge-flow-offset: -11px;
+  }
+
+  .d-edge.is-dashed {
+    --d-edge-flow-offset: -9px;
+  }
+
+  .d-edge.is-dotted {
+    --d-edge-flow-offset: -4.1px;
+  }
+
   .d-edge.is-dashed .d-edge-path {
     stroke-dasharray: 5 4;
   }
@@ -25,28 +37,25 @@ export const edgeStyles = css`
     fill: var(--d-edge-paper, var(--dpk-paper-sunken));
   }
 
-  .d-edge-flow {
-    fill: none;
-    stroke: none;
-    pointer-events: none;
-  }
-
-  .d-edge:is(.is-flowing, .is-lit, .is-selected) .d-edge-flow {
-    stroke: var(--d-edge-line, var(--dpk-rule-strong));
-    stroke-width: 3;
-    stroke-linecap: round;
-    stroke-dasharray: 0.1 13;
+  /*
+   * Flow moves the line's own dashes in its direction. A solid line takes a
+   * dashed pattern; a line already dashed or dotted keeps its pattern and moves
+   * it. The rule stays low-specificity so a board's own pattern (a response
+   * message, a removed relation) wins over the default.
+   */
+  :where(.d-edge.is-flowing) :is(.d-edge-path, .sequence-message) {
+    stroke-dasharray: 6 5;
     animation: d-edge-flow 900ms linear infinite;
   }
 
   @keyframes d-edge-flow {
     to {
-      stroke-dashoffset: -13.1;
+      stroke-dashoffset: var(--d-edge-flow-offset, -11px);
     }
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .d-edge:is(.is-flowing, .is-lit, .is-selected) .d-edge-flow {
+    :where(.d-edge.is-flowing) :is(.d-edge-path, .sequence-message) {
       animation: none;
     }
   }

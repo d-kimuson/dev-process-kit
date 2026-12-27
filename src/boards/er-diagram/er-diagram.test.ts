@@ -915,6 +915,7 @@ describe('dpk-board-er-diagram', () => {
     await element.updateComplete;
     expect(hovered?.getAttribute('data-relation')).toBe('customers:id>orders:customer_id');
     expect(hovered?.classList).toContain('is-lit');
+    expect(hovered?.classList).toContain('is-flowing');
     hovered?.dispatchEvent(new Event('pointerleave'));
     await element.updateComplete;
     expect(element.renderRoot.querySelector('.er-edge.is-lit')).toBeNull();

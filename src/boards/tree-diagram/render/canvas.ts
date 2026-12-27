@@ -64,7 +64,6 @@ const renderLink = (link: TreeLinkView, handlers: TreeHandlers): TemplateResult 
     ${edgeBody({
       d: link.d,
       ends: link.end === null ? [] : [link.end],
-      flow: false,
       hit: {
         label: link.ariaLabel,
         onSelect: () => handlers.openLink(link.id),

@@ -226,7 +226,7 @@ export const presentCanvas = (source: DependencySource): DependencyCanvasView =>
           'd-edge',
           'dep-edge',
           `is-${kind}`,
-          (kind === 'outgoing' || kind === 'incoming') && 'is-flowing',
+          (kind === 'outgoing' || kind === 'incoming' || state.selected) && 'is-flowing',
         ),
         target: source.commentRef('edge', link.id),
         title: [link.contract, link.description].filter((value) => value !== null).join('\n') || link.id,

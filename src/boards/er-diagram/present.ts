@@ -623,6 +623,7 @@ const presentRelation = (
       'er-edge',
       `is-${relation.status}`,
       lit && 'is-lit',
+      (lit || state.selected) && 'is-flowing',
       highlight.edges.size > 0 && !lit && 'is-faded',
       (dimmedTables.has(relation.from) || dimmedTables.has(relation.to)) && 'is-bc-dimmed',
       source.concealed.has(relation.id) && !lit && 'is-concealed',

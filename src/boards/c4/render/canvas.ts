@@ -71,7 +71,6 @@ const renderLink = (link: C4LinkView, handlers: C4Handlers): TemplateResult => s
     ${edgeBody({
       d: link.d,
       ends: link.end === null ? [] : [link.end],
-      flow: true,
       hit: {
         label: link.ariaLabel,
         onSelect: () => handlers.openEdge(link.id),

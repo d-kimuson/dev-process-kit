@@ -819,6 +819,7 @@ export class DpkBoardErDiagram extends BoardCanvasElement<ErData> {
     for (const edge of root.querySelectorAll<SVGGElement>('.er-edge')) {
       const id = edge.getAttribute('data-relation') ?? '';
       edge.classList.toggle('is-lit', lit.edges.has(id));
+      edge.classList.toggle('is-flowing', lit.edges.has(id));
       edge.classList.toggle('is-faded', lit.edges.size > 0 && !lit.edges.has(id));
       edge.classList.toggle('is-concealed', concealed.has(id) && !lit.edges.has(id));
       const d = paths.get(id);

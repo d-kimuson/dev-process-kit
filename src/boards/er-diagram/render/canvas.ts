@@ -72,7 +72,6 @@ const renderRelation = (relation: ErRelationView, handlers: ErCanvasHandlers): T
     >
       <title>${relation.title}</title>
       <path class="d-edge-path" d=${relation.d}></path>
-      <path class="d-edge-flow" d=${relation.d}></path>
       <path
         class="d-edge-hit"
         d=${relation.d}

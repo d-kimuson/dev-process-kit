@@ -425,16 +425,16 @@ describe('dpk-board-sequence-diagram', () => {
     expect(element.renderRoot.querySelectorAll('.sequence-message-row.is-related')).toHaveLength(5);
   });
 
-  it('draws the shared flow path on selected and participant-related messages', async () => {
+  it('marks selected and participant-related messages as flowing', async () => {
     const element = await mount();
     const row = (id: string): Element => element.renderRoot.querySelector(`[data-message="${id}"]`)!;
-    const flow = (id: string): SVGPathElement | null => row(id).querySelector('.d-edge-flow');
 
     element.select({ kind: 'message', id: 'm2' });
     await settle(element);
     expect(row('m2').classList).toContain('is-selected');
-    expect(flow('m2')).not.toBeNull();
-    expect(flow('m2')?.getAttribute('d')).toBe(row('m2').querySelector('.sequence-message')?.getAttribute('d'));
+    expect(row('m2').classList).toContain('is-flowing');
+    expect(row('m2').querySelector('.sequence-message')).not.toBeNull();
+    expect(row('m2').querySelector('.d-edge-flow')).toBeNull();
     expect(row('m3').querySelector('.sequence-message')?.classList).toContain('is-response');
 
     element.select({ kind: 'participant', id: 'api' });
@@ -443,7 +443,8 @@ describe('dpk-board-sequence-diagram', () => {
     expect(related).toHaveLength(5);
     for (const message of related) {
       expect(message.classList).toContain('is-lit');
-      expect(message.querySelector('.d-edge-flow')).not.toBeNull();
+      expect(message.classList).toContain('is-flowing');
+      expect(message.querySelector('.d-edge-flow')).toBeNull();
     }
   });
 

@@ -79,7 +79,6 @@ const renderEdge = (edge: DependencyEdgeView, handlers: DependencyHandlers): Tem
       ${edgeBody({
         d: edge.d,
         ends: edge.end === null ? [] : [edge.end],
-        flow: true,
         hit: { label: edge.ariaLabel, onSelect: select },
       })}
       ${

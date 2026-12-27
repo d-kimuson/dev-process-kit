@@ -100,5 +100,5 @@ With `chrome="none"` (`docs/boards/index.md`, Figure only) the diagram is a stat
 
 - **Fold** a fragment from its header (`▾` / `▸`). Folding is per fragment; there is no "collapse all".
 - A selected participant highlights every message it sends or receives.
-- A selected message, and the messages of a selected participant, animate their flow dots; reduced motion leaves them still.
+- A selected message, and the messages of a selected participant, move their dashes along the line; reduced motion leaves them still.
 - **Read down** a long diagram by scrolling the canvas; a row is as tall as its title needs.

@@ -1,4 +1,4 @@
-import { LitElement, html, svg, type CSSResultGroup, type PropertyValues } from 'lit';
+import { LitElement, html, svg, type CSSResultGroup, type PropertyValues, type TemplateResult } from 'lit';
 
 import type { ContextMenuGroup, ContextMenuRequest } from '../../core/context-menu/types';
 import type { CommentTargetOption } from '../../core/types';
@@ -170,7 +170,7 @@ export class DpkDiagram extends LitElement {
     this.#commentPopover.sync(this.renderRoot.querySelector<HTMLElement>('.comment-pop'));
   }
 
-  protected override render(): unknown {
+  protected override render(): TemplateResult {
     const m = this.#m;
     const popover = this.#commentPopover.render({
       locale: this.#i18n.locale,
@@ -221,11 +221,12 @@ export class DpkDiagram extends LitElement {
             <svg class="lines" width=${width} height=${height} aria-hidden=${view === null ? 'true' : 'false'}>
               ${view?.edges.map((edge) => {
                 const state = this.#edgeState(edge.id, edge.from, edge.to);
+                const flowing = edge.flow || state === 'is-selected' || state === 'is-lit';
                 const classes = [
                   'd-edge',
                   `tone-${edge.tone}`,
                   lineStyleClass(edge.line),
-                  edge.flow ? 'is-flowing' : false,
+                  flowing && 'is-flowing',
                   edge.emphasis ? 'is-emphasized' : false,
                   state,
                 ].filter(Boolean);
@@ -233,7 +234,6 @@ export class DpkDiagram extends LitElement {
                   ${edgeBody({
                     d: edge.d,
                     ends: edge.ends,
-                    flow: edge.flow || state === 'is-selected' || state === 'is-lit',
                     hit: {
                       label: this.#edgeLabel(edge.id),
                       onSelect: () => this.#setSelection({ kind: 'edge', id: edge.id }),
@@ -279,7 +279,7 @@ export class DpkDiagram extends LitElement {
     return this.commentTargets.find((target) => target.value === value)?.label ?? id;
   }
 
-  #summary(): unknown {
+  #summary(): TemplateResult | null {
     const diagram = this.#diagram;
     if (diagram === null) return null;
     const m = this.#m;

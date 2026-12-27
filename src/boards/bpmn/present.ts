@@ -141,7 +141,6 @@ export type BpmnFlowView = {
   readonly title: string;
   readonly d: string;
   readonly ends: readonly EdgeEndView[];
-  readonly flow: boolean;
   readonly ariaLabel: string;
   readonly grillQuestions: string | null;
 };
@@ -267,12 +266,11 @@ export const presentCanvas = (source: BpmnSource): BpmnCanvasView => {
           'bpmn-flow',
           `is-${flow.kind}`,
           lineStyleClass(spec.line),
-          state.related && 'is-flowing',
+          (state.related || state.selected) && spec.flow === 'active' && 'is-flowing',
         ),
         title: flow.condition ?? flow.label ?? m.flowKind(flow.kind),
         d: source.paths.get(flow.id) ?? '',
         ends,
-        flow: spec.flow === 'active',
         ariaLabel: m.flowLabel(m.flowKind(flow.kind), nameOf(data, flow.from, m), nameOf(data, flow.to, m), flow.label),
         grillQuestions: flow.questions === undefined ? null : source.questionsOf(flow),
       };

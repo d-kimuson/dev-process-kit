@@ -224,6 +224,7 @@ export const presentCanvas = (
         'd-edge',
         `is-${row.message.style}`,
         state.related && 'is-lit',
+        (state.related || state.selected) && 'is-flowing',
         emphasis.className,
         state.selected && 'is-selected',
         state.related && 'is-related',

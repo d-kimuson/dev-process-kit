@@ -307,8 +307,8 @@ describe('dpk-board-state-diagram', () => {
       expect(end.getAttribute('data-end')).toBe('end');
       expect(end.querySelector('polygon')).not.toBeNull();
     }
-    // Every transition draws the shared flow overlay for its arrowless companion path.
-    expect(element.renderRoot.querySelectorAll('.state-edge .d-edge-flow')).toHaveLength(4);
+    // Every transition carries a line path the shared flow animation can move.
+    expect(element.renderRoot.querySelectorAll('.state-edge .d-edge-path')).toHaveLength(4);
   });
 
   it('dashes an exception transition through the shared line-style class', async () => {
@@ -322,7 +322,7 @@ describe('dpk-board-state-diagram', () => {
     element.renderRoot.querySelector<HTMLButtonElement>('[data-state="paid"]')?.click();
     await element.updateComplete;
     expect(ids(element, '.state-edge.is-flowing')).toEqual(['charge', 'refund']);
-    expect(element.renderRoot.querySelectorAll('.state-edge.is-flowing .d-edge-flow')).toHaveLength(2);
+    expect(element.renderRoot.querySelectorAll('.state-edge.is-flowing .d-edge-path')).toHaveLength(2);
   });
 
   it('filters by transition tag and drops states left without transitions', async () => {
